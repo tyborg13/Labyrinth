@@ -40,6 +40,18 @@ func prepare(before: Dictionary, after: Dictionary) -> void:
 	_snapshot_shown = -1
 	_snapshot_enemies_by_id.clear()
 
+func settle_committed(state: Dictionary) -> void:
+	# A cut may skip the last render submission, or the entire FIFO. Retain
+	# its journal identity so another producer cannot reopen the same events.
+	var events: Array = state.get("death_burst_events", [])
+	if events != _events:
+		_events = events.duplicate(true)
+	_shown = _events.size()
+	_baseline = _shown
+	_texts.clear()
+	_snapshot_shown = -1
+	_snapshot_enemies_by_id.clear()
+
 func display_state(state: Dictionary, presentation: Dictionary) -> Dictionary:
 	if _events.is_empty() or _shown >= _events.size(): return state
 	_shown = maxi(_shown, int(presentation.get("burst_playback_count", _baseline)))

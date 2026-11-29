@@ -1328,7 +1328,6 @@
     "reward_embers": 80,
     "accent": "#8bd9ed",
     "art_path": "res://assets/art/enemies/iskaldra.png",
-    "art_scale": 1.78,
     "art_offset_y": 12,
     "idle_sheet_columns": 4,
     "idle_sheet_rows": 4,

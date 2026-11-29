@@ -27,7 +27,7 @@ const PORTRAITS := [
 	{"key": "tharokh", "source": "res://assets/units/tharokh_cutout/front/rest.png", "out": "res://assets/art/portraits/tharokh.png", "focus": Vector2i(76, 128)},
 	{"key": "vyraketh", "source": "res://assets/units/vyraketh_cutout/front/rest.png", "out": "res://assets/art/portraits/vyraketh.png", "focus": Vector2i(72, 126)},
 	{"key": "vaeloryx", "source": "res://assets/units/vaeloryx_cutout/front/rest.png", "out": "res://assets/art/portraits/vaeloryx.png", "focus": Vector2i(80, 120)},
-	{"key": "iskaldra", "source": "res://assets/units/iskaldra_cutout/front/rest.png", "out": "res://assets/art/portraits/iskaldra.png", "focus": Vector2i(72, 120)},
+	{"key": "iskaldra", "source": "res://assets/units/iskaldra_cutout/front/rest.png", "out": "res://assets/art/portraits/iskaldra.png", "focus": Vector2i(76, 92)},
 	{"key": "noctyrax", "source": "res://assets/units/noctyrax_cutout/front/rest.png", "out": "res://assets/art/portraits/noctyrax.png", "focus": Vector2i(88, 96)},
 	{"key": "last_lamplighter", "source": "res://assets/units/last_lamplighter_cutout/humanoid_v2/front/rest.png", "out": "res://assets/art/portraits/guardians/last_lamplighter_portrait.png", "focus": TODO_DESIGN_LAST_LAMPLIGHTER_PORTRAIT_FOCUS},
 	{"key": "lightning_wisp", "source": "res://assets/units/lightning_wisp_cutout/front/rest.png", "out": "res://assets/art/portraits/lightning_wisp.png", "focus": TODO_DESIGN_LIGHTNING_WISP_PORTRAIT_FOCUS},

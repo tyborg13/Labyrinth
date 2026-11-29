@@ -266,6 +266,11 @@ func _run_opening_hand_entry_regression() -> void:
 	_expect(preview_scrim != null and preview_scrim.visible, "Combat entry should pause on the pre-battle preview before Start")
 	var sfx_before: int = _sfx_generation_total(instance.get("_sfx_players") as Array)
 	instance.call("_on_pre_battle_start_pressed")
+	if not instance.call("_reduced_motion_enabled"):
+		_expect(preview_scrim != null and preview_scrim.visible, "Start should keep the dossier visible for the outgoing dip")
+	var reveal_deadline: int = Time.get_ticks_msec() + 2000
+	while preview_scrim != null and preview_scrim.visible and Time.get_ticks_msec() < reveal_deadline:
+		await process_frame
 	var hand_box: Control = instance.get("hand_box") as Control
 	var objective_hud: Control = instance.get("_combat_objective_hud") as Control
 	_expect(preview_scrim != null and not preview_scrim.visible, "Start should uncover the combat room before the opening deal")
@@ -1023,15 +1028,20 @@ func _expect(condition: bool, message: String) -> void:
 func _run_retained_content_regression(instance: Node, source: Dictionary) -> void:
 	var previous: Dictionary = {}
 	var exits: Dictionary = {}
+	# These snapshots replace the hand directly, so carry the surviving
+	# instances explicitly instead of asking presentation to infer duplicates.
 	var hands: Array = [
-		["shadow_step", "brace", "quick_stab"],
-		["quick_stab", "shadow_step", "quick_stab"],
-		["shadow_step", "quick_stab"],
-		["brace", "quick_stab", "shadow_step"],
+		{"cards": ["shadow_step", "brace", "quick_stab"], "uids": [101, 102, 103]},
+		{"cards": ["quick_stab", "shadow_step", "quick_stab"], "uids": [103, 101, 104]},
+		{"cards": ["shadow_step", "quick_stab"], "uids": [101, 103]},
+		{"cards": ["brace", "quick_stab", "shadow_step"], "uids": [105, 103, 101]},
 	]
-	for hand: Array in hands:
+	for fixture: Dictionary in hands:
+		var hand: Array = fixture["cards"]
 		var state: Dictionary = source.duplicate(true)
 		state["deck"]["hand"] = hand.duplicate()
+		state["deck"]["hand_uids"] = (fixture["uids"] as Array).duplicate()
+		state["deck"]["next_hand_uid"] = 106
 		instance.set("_combat_state", state)
 		(instance.get("_run_state") as Dictionary)["combat_state"] = state
 		instance.call("_mark_combat_preview_state_changed")

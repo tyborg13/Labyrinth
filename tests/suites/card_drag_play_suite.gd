@@ -823,7 +823,7 @@ static func _test_controller_targeting_reuses_shared_arrow(tree: SceneTree, expe
 	await tree.process_frame
 	expect.call(_enemy_hp(instance) < enemy_hp_before and not _hand(instance).has("lantern_shot"), "Controller Accept should resolve the same selected-card target path exactly once")
 	expect.call(str(instance.get_meta("last_card_play_source_kind", "")) == "hand" and _last_play_source_inside_hand(instance), "Controller arrow confirmation should retain the normal hand-origin play launch")
-	expect.call(arrow != null and not arrow.visible and analog_cursor != null and not analog_cursor.visible, "Controller card resolution should clear the shared arrow and return focus to the hand")
+	expect.call(arrow != null and not arrow.visible and analog_cursor != null and analog_cursor.visible and instance.get("_controller_board_tile") == PLAYER_TILE, "Controller card resolution should clear the arrow and focus the hero tile when the empty hand still has Movement")
 	instance.queue_free()
 	await tree.process_frame
 

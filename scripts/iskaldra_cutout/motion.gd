@@ -20,7 +20,7 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 	if clip == "idle":
 		# The hips follow the breathing trunk; support IK keeps both claws
 		# planted. Counter-translating entire legs exposed the cut at the hip.
-		var bob := Vector2(0, -1.7 * (0.5 - 0.5 * cos(TAU * t)))
+		var bob := Vector2(0, -1.7 * float(layout.get("idle_height_ratio", 1.0)) * (0.5 - 0.5 * cos(TAU * t)))
 		pose["pelvis"]["position"] += bob
 		for side: String in ["near", "far"]:
 			_solve_hind_leg(pose, layout, side, point(layout, "foot_" + side), 0.0, rear)
@@ -132,7 +132,7 @@ static func _sole(layout: Dictionary, foot: String) -> Vector2:
 	var p: Array = layout["landmarks"]["sole_" + foot.trim_prefix("foot_")]
 	return Vector2(float(p[0]),float(p[1]))
 
-static func _solve_hind_leg(pose: Dictionary, layout: Dictionary, side: String, target: Vector2, lift: float, rear: bool) -> void:
+static func _solve_hind_leg(pose: Dictionary, layout: Dictionary, side: String, target: Vector2, lift: float, _rear: bool) -> void:
 	var hip_name: String = "hip_" + side
 	var knee_name: String = "knee_" + side
 	var foot_name: String = "foot_" + side
@@ -141,10 +141,16 @@ static func _solve_hind_leg(pose: Dictionary, layout: Dictionary, side: String, 
 	var bind_foot: Vector2 = point(layout,foot_name)
 	var parent_world: Transform2D = world(pose,layout,parent(layout,hip_name))
 	var hip: Vector2 = world(pose,layout,hip_name).origin
-	# Projected lengths vary independently; painted width and rigid paws do not.
-	var knee: Vector2 = bind_knee + (hip-bind_hip)*0.45 + (target-bind_foot)*0.55
-	var bend_sign: float = -1.0 if rear else 1.0
-	knee += Vector2(bend_sign * 0.40 * lift, -0.35 * lift)
+	# Register the authored knee's longitudinal fraction and signed bend
+	# against the current hip-to-ankle chord. Translation can shorten that
+	# chord without changing which side of it the knee projects onto.
+	var bind_axis: Vector2 = bind_foot - bind_hip
+	var axis: Vector2 = target - hip
+	var knee_fraction: float = (bind_knee - bind_hip).dot(bind_axis) / bind_axis.length_squared()
+	var bend: float = (bind_knee - bind_hip).dot(bind_axis.normalized().orthogonal())
+	var knee: Vector2 = hip + axis * knee_fraction
+	knee += axis.normalized().orthogonal() * (bend + signf(bend) * 0.35 * lift)
+
 	var hip_world: Transform2D = _segment(bind_knee-bind_hip,knee-hip,hip)
 	var knee_world: Transform2D = _segment(bind_foot-bind_knee,target-knee,knee)
 	_store(pose,hip_name,parent_world.affine_inverse()*hip_world)

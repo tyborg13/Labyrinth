@@ -901,7 +901,7 @@
     "assets/art/enemies/hoarfrost_seer_rear.png": "fd32c03cf65c60e7250556506c8c1ae966e03ba3",
     "assets/art/enemies/hollow_mimic.png": "600966e766d8ec23949e90afdda557ff09f9dc6d",
     "assets/art/enemies/hollow_mimic_rear.png": "693e27673e74743aeed04ffe4aa00fb7c7c6810d",
-    "assets/art/enemies/iskaldra.png": "f953e16065ff6e773f3a635f5824f676f6c73851",
+    "assets/art/enemies/iskaldra.png": "a102ad5ebc6405f60df6b7e6d929218153b3eadb",
     "assets/art/enemies/iskaldra_death.png": "afb87c084b6ae9bb462a5e561f3741f50aa1bb92",
     "assets/art/enemies/iskaldra_idle.png": "a7d6a25c08ccbb0330b9eac015f6eeca1b174899",
     "assets/art/enemies/noctyrax.png": "cc7422dd45d50a052031d9843236e3dc9ef4defa",
@@ -1101,7 +1101,7 @@
     "assets/art/icons/lightning_strikes.png": "efe1aa2f1d90286812bc663758713b4daaf55b15",
     "assets/art/icons/loadout.png": "08fb629460196ce75959599f3417292eb2ef1467",
     "assets/art/icons/lob.png": "170c282cde9d6f2956feadbb089ef9030b1830d2",
-    "assets/art/icons/map/boss_iskaldra.png": "3d2e50cae23599e9a6f140a1c8678799c10abf61",
+    "assets/art/icons/map/boss_iskaldra.png": "bd22fa5bb866c9ca3995b554cee150f939a2dddd",
     "assets/art/icons/map/boss_noctyrax.png": "a6864d47d386a7c269c05521500ff52852b8e7e5",
     "assets/art/icons/map/boss_tharokh.png": "8b2d2797a036bc7530403463ab7e789b297f156f",
     "assets/art/icons/map/boss_vaeloryx.png": "2e2bb87126bc402d6f617af96fcda82434854fd2",
@@ -1278,7 +1278,7 @@
     "assets/art/portraits/gust_shrike.png": "2bbe5fdf9adfce5d8f4a05c6f2157ac8dd594446",
     "assets/art/portraits/hoarfrost_seer.png": "1188b288c8ee1968c227db66609251cff3ea94d7",
     "assets/art/portraits/hollow_mimic.png": "fc182cd38845bdd65ec08f9b67605292dac7aa09",
-    "assets/art/portraits/iskaldra.png": "85f0c3546490f54b9066dfc8185bf216cbf45c98",
+    "assets/art/portraits/iskaldra.png": "b2801bc028c3dbcf28c03e9fd1a76830ed2207c9",
     "assets/art/portraits/lightning_wisp.png": "ab9e068789871b24184d6380a18b76c4840c40d3",
     "assets/art/portraits/noctyrax.png": "8e6660479609a6419aa9ac16bf0d4854ded95e57",
     "assets/art/portraits/player_reaver.png": "a4d2eeffe9f00d2e2b10aefad1a133bd2592ddf8",
@@ -3606,53 +3606,53 @@
     "assets/units/hollow_mimic_cutout/rear/sleeve_near_hidden.png": "d72e0d095383c9d9a300af35a9fd905836cb56da",
     "assets/units/hollow_mimic_cutout/rear/torso.png": "365dcca8446d56b54cd928a05cf7d64bcd9ab1d5",
     "assets/units/hollow_mimic_cutout/rear/torso_hidden.png": "2085c8bfb5d0010e29fce9dbc1bdfaa34b9f02ad",
-    "assets/units/iskaldra_cutout/front.json": "127b134280c28ccb4a9b0b3e64865f73aa99dc3a",
-    "assets/units/iskaldra_cutout/front/arm_far.png": "ca604fb6dc39a8562185f8b60771e4bbc65eaa53",
-    "assets/units/iskaldra_cutout/front/arm_near.png": "10afdebc114da6ad1da2b2e6c43f2834aeef086a",
-    "assets/units/iskaldra_cutout/front/arm_socket_far.png": "52fa8e79f546ef2fa116f48699f0645a57431cc2",
-    "assets/units/iskaldra_cutout/front/arm_socket_near.png": "d06c592f4f443c479a14bfaaa3fe8c8e1f45bac6",
-    "assets/units/iskaldra_cutout/front/foot_far.png": "1dabf73d6dd297afe7965c3013d82db4c52d1ae4",
-    "assets/units/iskaldra_cutout/front/foot_near.png": "cea24a95b624b8e44b478c63f78f1a0a76728c9f",
-    "assets/units/iskaldra_cutout/front/head.png": "f3403a6c703831cc88087163062b3aad1318f2db",
-    "assets/units/iskaldra_cutout/front/hip_fill_far.png": "8c8df0a80f3925eeffa389fbcaf50d3e5aeda7e7",
-    "assets/units/iskaldra_cutout/front/hip_fill_near.png": "81b29643cd6339c41b2d9634276efae97f3a40fc",
-    "assets/units/iskaldra_cutout/front/leg_far.png": "4e1f065667c4832c238acfb173d4980d04e33890",
-    "assets/units/iskaldra_cutout/front/leg_near.png": "6f3746d6fefd59f87be736bbad080f3639747f72",
-    "assets/units/iskaldra_cutout/front/neck_socket.png": "57db7c35754f8becb22cece6fee2fce89e12aba5",
-    "assets/units/iskaldra_cutout/front/rest.png": "5a9a740d1618ca602f701e403d28bb2544cb5e08",
-    "assets/units/iskaldra_cutout/front/tail.png": "67f3003900f97caa47a0e331c954d499de8b43d1",
-    "assets/units/iskaldra_cutout/front/tail_socket.png": "2bff85325bb3d95f741c87f836237a1a2041836e",
-    "assets/units/iskaldra_cutout/front/talon_far.png": "07edbc2945034b70324c0e52cc7fb63056eda911",
-    "assets/units/iskaldra_cutout/front/talon_near.png": "7b84c8dfa37839c01a1af0d820c875ab306729d9",
-    "assets/units/iskaldra_cutout/front/torso.png": "39348ad6a8b06a0c5f2af064d9e8466d38b7c3a1",
-    "assets/units/iskaldra_cutout/front/wing_far.png": "9abda8bdd1a576b9f32f1e03198bf3a6c7a31f6e",
-    "assets/units/iskaldra_cutout/front/wing_near.png": "2e69e89aba76d866d633d504c0bea312b2d9264a",
-    "assets/units/iskaldra_cutout/front/wing_socket_far.png": "03ca934de870cf9aeaf907c0bfd646502bcb9eb4",
-    "assets/units/iskaldra_cutout/front/wing_socket_near.png": "38679a116320b22b5e4f18b63f78b87305b2a37a",
-    "assets/units/iskaldra_cutout/rear.json": "4b3d423355b2a3d3e28a170068aefeeeb6a38c28",
-    "assets/units/iskaldra_cutout/rear/arm_far.png": "bf3033797eb9823bd9a75e04a261cd6a4f33ef7e",
-    "assets/units/iskaldra_cutout/rear/arm_near.png": "4356e5759e1ffe3e247ca498ab02657b18ff4fab",
-    "assets/units/iskaldra_cutout/rear/arm_socket_far.png": "6109c6d4052371de5081bfb7fa0e1eb417ef7bf6",
-    "assets/units/iskaldra_cutout/rear/arm_socket_near.png": "b84e19ea9e320a71a1da204508819b5a69cbab58",
-    "assets/units/iskaldra_cutout/rear/foot_far.png": "8538f844757c569f736944bded93f1cc0f34241f",
-    "assets/units/iskaldra_cutout/rear/foot_near.png": "b0f9197acec6ded508951816c073e7b07c96ecd3",
-    "assets/units/iskaldra_cutout/rear/head.png": "b4c0c0dbbc52f2194561cfb150f52315f14873c6",
-    "assets/units/iskaldra_cutout/rear/hip_fill_far.png": "7c64a3f208d005bf9ff703afbf96d5b14559bfac",
-    "assets/units/iskaldra_cutout/rear/hip_fill_near.png": "21488b08a17a6d109d9c6e48df2e433fd6b56323",
-    "assets/units/iskaldra_cutout/rear/leg_far.png": "72677d7fd3ad70384d56c5c7a95602a08eb51f85",
-    "assets/units/iskaldra_cutout/rear/leg_near.png": "2262ab63680a40897eb610a7f002917abd49d599",
-    "assets/units/iskaldra_cutout/rear/neck_socket.png": "cec3e385245f9c42d9fe999593f742f236083ec5",
-    "assets/units/iskaldra_cutout/rear/pelvic_bridge.png": "4f24e2e10f32684417c40411494f1cde615ce789",
-    "assets/units/iskaldra_cutout/rear/rest.png": "1211ab99f858c2890ebd6bf45bf55a0dcffd1180",
-    "assets/units/iskaldra_cutout/rear/tail.png": "a68d5201086bfa26f1ef5725c3c98359c86aabdd",
-    "assets/units/iskaldra_cutout/rear/tail_socket.png": "f01d94c8c0b3360aef9efba3551f93c45a35602b",
-    "assets/units/iskaldra_cutout/rear/talon_far.png": "114c65a699e9b4fe6db237fe7299f6eb08ed44bc",
-    "assets/units/iskaldra_cutout/rear/talon_near.png": "efca81a6cf77364e39942b18483fdbe4a866bcd0",
-    "assets/units/iskaldra_cutout/rear/torso.png": "1c8fee6fe7b8a8f80532930428348869012e1871",
-    "assets/units/iskaldra_cutout/rear/wing_far.png": "56e1fcb16ebe72fda7a0eef3b7745f4a53c6f891",
-    "assets/units/iskaldra_cutout/rear/wing_near.png": "def4db83ee998ceb2e5d6fc41bf40d62d29960b0",
-    "assets/units/iskaldra_cutout/rear/wing_socket_far.png": "aeb8ed5214edc3b700076a036a95c897def08c5c",
-    "assets/units/iskaldra_cutout/rear/wing_socket_near.png": "20ca4a551cb1756951372383668f845857b46086",
+    "assets/units/iskaldra_cutout/front.json": "01b8783b70b599673922f3b95de96ec3ace1a35a",
+    "assets/units/iskaldra_cutout/front/arm_far.png": "7a1fcc5d5730e4d791921d4d85659b690015a24e",
+    "assets/units/iskaldra_cutout/front/arm_near.png": "5e86bc31f7139ccec99084dd22071aeead268f84",
+    "assets/units/iskaldra_cutout/front/arm_socket_far.png": "437d8a271a9d48a6f80068bc97f4d0967ecf75d5",
+    "assets/units/iskaldra_cutout/front/arm_socket_near.png": "2bbb417371018153bd6cd327ee58f4ce7b314799",
+    "assets/units/iskaldra_cutout/front/foot_far.png": "a6c73a6d1c359b5191751729224c7a1772d71bac",
+    "assets/units/iskaldra_cutout/front/foot_near.png": "52c47c2638a7fb28ded7bacb85a5ebd53023132d",
+    "assets/units/iskaldra_cutout/front/head.png": "d5bf6cc8e2f495b6f2606a831e5ec1de523f3ed2",
+    "assets/units/iskaldra_cutout/front/hip_fill_far.png": "37f4cd90a6f59d237d3998ca7ff549e2e7ea2ba8",
+    "assets/units/iskaldra_cutout/front/hip_fill_near.png": "b308add91c1f428a69754c35fc0335bee1f38cab",
+    "assets/units/iskaldra_cutout/front/leg_far.png": "827222053bd3888c1d8af5cb57feb0e6ed4b47d0",
+    "assets/units/iskaldra_cutout/front/leg_near.png": "b0360606b2ca84a4661db86d2a7b641c14186c39",
+    "assets/units/iskaldra_cutout/front/neck_socket.png": "78ea19b14f00d70c1c833c86c2beaeb192319f9b",
+    "assets/units/iskaldra_cutout/front/rest.png": "a102ad5ebc6405f60df6b7e6d929218153b3eadb",
+    "assets/units/iskaldra_cutout/front/tail.png": "f29ddb4ba0ec46f4fbb24d572b7d922f2993c47c",
+    "assets/units/iskaldra_cutout/front/tail_socket.png": "1738dd231fdd2ea9b720a5d75633ef57f8815434",
+    "assets/units/iskaldra_cutout/front/talon_far.png": "0ae7c6c857ebf03977fd2817055e4d9e2355a4b0",
+    "assets/units/iskaldra_cutout/front/talon_near.png": "13fce7965edbe503cace36a05687356c208599a7",
+    "assets/units/iskaldra_cutout/front/torso.png": "316f99b02ea3971a011bf97e581bde2f0ab8b7f0",
+    "assets/units/iskaldra_cutout/front/wing_far.png": "af597af1dc199988f034da681c8566b6c3068144",
+    "assets/units/iskaldra_cutout/front/wing_near.png": "884022607bd10b17f34ecb1ce0c23e2b2aa1c93b",
+    "assets/units/iskaldra_cutout/front/wing_socket_far.png": "8ede89c13fba32661dcdf138408efc9132256d3f",
+    "assets/units/iskaldra_cutout/front/wing_socket_near.png": "3343d01c9e631e7e1056fed7db212f787ee3621c",
+    "assets/units/iskaldra_cutout/rear.json": "2dd980f530e36bf9675c6ea2efd56e0309e3c775",
+    "assets/units/iskaldra_cutout/rear/arm_far.png": "6f6e32eaa48bf9601b41362b35b974234250fff6",
+    "assets/units/iskaldra_cutout/rear/arm_near.png": "d5c3d8da73f8eccea6c568aa26ef8c74db5ca948",
+    "assets/units/iskaldra_cutout/rear/arm_socket_far.png": "7f6882b39ddd27a13859cfeebdf25ad274b032a3",
+    "assets/units/iskaldra_cutout/rear/arm_socket_near.png": "e68d06a569b3cbb073a8c37b3e0fdaf2c4a98f91",
+    "assets/units/iskaldra_cutout/rear/foot_far.png": "481ec5d37cf0a4300e77da1d26aea633e329c7cc",
+    "assets/units/iskaldra_cutout/rear/foot_near.png": "de72809e9103dc3aea5031195f7216223898d6bf",
+    "assets/units/iskaldra_cutout/rear/head.png": "5119d4c40001e23219b55de8d1936c8d7889f720",
+    "assets/units/iskaldra_cutout/rear/hip_fill_far.png": "6c581ab95cf22a7c3a467888059f305007c2ef12",
+    "assets/units/iskaldra_cutout/rear/hip_fill_near.png": "d8cd328c4c3234eecbc1524cf3589aa9a3ea4c97",
+    "assets/units/iskaldra_cutout/rear/leg_far.png": "d545d0213ed77e04abb1ec53651c2e49c938b48f",
+    "assets/units/iskaldra_cutout/rear/leg_near.png": "195f3039fe85e6b0a4cda07b4bc11e3f68e66a7b",
+    "assets/units/iskaldra_cutout/rear/neck_socket.png": "81734fd5f21f27ec4548703fe6e84248e6e5d328",
+    "assets/units/iskaldra_cutout/rear/pelvic_bridge.png": "9546a54a206268c9bf3044a5824e935866546a45",
+    "assets/units/iskaldra_cutout/rear/rest.png": "fdc585b094fa22ea079e2f1fbe1293afae53f3b2",
+    "assets/units/iskaldra_cutout/rear/tail.png": "456d8e20f63877388cba74f78c40ad24d169b56b",
+    "assets/units/iskaldra_cutout/rear/tail_socket.png": "aeee05fb29cd2c404ee14a971acb07b3edc8ce54",
+    "assets/units/iskaldra_cutout/rear/talon_far.png": "54e1e0e39f3d67a3c3e703106d90e7357d5f6368",
+    "assets/units/iskaldra_cutout/rear/talon_near.png": "d41113caa84e1026bc7e8d428f25d067ebd80f42",
+    "assets/units/iskaldra_cutout/rear/torso.png": "ca53c5d12cb9190b2957307ba1aa724ef6a3e6b1",
+    "assets/units/iskaldra_cutout/rear/wing_far.png": "b371896d80d063b307b124052f7b632601ad251c",
+    "assets/units/iskaldra_cutout/rear/wing_near.png": "6f259108aeeb2d1382a1a06c403bbac063ba4753",
+    "assets/units/iskaldra_cutout/rear/wing_socket_far.png": "8b7c41ee15c14520d73a1c5e333cc3b32c38abd5",
+    "assets/units/iskaldra_cutout/rear/wing_socket_near.png": "25019e8bef439185e05832007ef63f86244e7160",
     "assets/units/last_lamplighter.png": "97c9067bb86ed9e1685ad8c4225a57e763cf873c",
     "assets/units/last_lamplighter_cutout/humanoid_v2/compiled_motion.json": "0181bd35ddde3e40c22a249153d1840f6bb0be3c",
     "assets/units/last_lamplighter_cutout/humanoid_v2/director_motion.json": "ee8f23903cd836edfdd477d6fbda530770e28f4d",
@@ -10518,10 +10518,10 @@
     },
     "assets/art/enemies/iskaldra.png": {
       "alpha_bounds": [
-        11,
-        8,
-        245,
-        247
+        20,
+        22,
+        237,
+        243
       ],
       "size": [
         255,
@@ -15018,7 +15018,7 @@
     },
     "assets/art/portraits/iskaldra.png": {
       "alpha_bounds": [
-        3,
+        21,
         0,
         128,
         128
@@ -38853,72 +38853,72 @@
       "alpha_bounds": [
         0,
         0,
-        37,
-        47
+        47,
+        45
       ],
       "size": [
-        37,
-        47
+        47,
+        45
       ]
     },
     "assets/units/iskaldra_cutout/front/arm_near.png": {
       "alpha_bounds": [
         0,
         0,
-        51,
-        58
+        43,
+        66
       ],
       "size": [
-        51,
-        58
+        43,
+        66
       ]
     },
     "assets/units/iskaldra_cutout/front/arm_socket_far.png": {
       "alpha_bounds": [
-        1,
         0,
-        24,
-        25
+        0,
+        31,
+        35
       ],
       "size": [
-        24,
-        25
+        31,
+        35
       ]
     },
     "assets/units/iskaldra_cutout/front/arm_socket_near.png": {
       "alpha_bounds": [
         0,
         0,
-        26,
-        28
+        34,
+        41
       ],
       "size": [
-        26,
-        28
+        34,
+        41
       ]
     },
     "assets/units/iskaldra_cutout/front/foot_far.png": {
       "alpha_bounds": [
         0,
         0,
-        22,
-        21
+        30,
+        17
       ],
       "size": [
-        22,
-        21
+        30,
+        17
       ]
     },
     "assets/units/iskaldra_cutout/front/foot_near.png": {
       "alpha_bounds": [
         0,
         0,
-        29,
-        30
+        34,
+        19
       ],
       "size": [
-        29,
-        30
+        34,
+        19
       ]
     },
     "assets/units/iskaldra_cutout/front/head.png": {
@@ -38926,79 +38926,79 @@
         0,
         0,
         105,
-        131
+        98
       ],
       "size": [
         105,
-        131
+        98
       ]
     },
     "assets/units/iskaldra_cutout/front/hip_fill_far.png": {
       "alpha_bounds": [
-        1,
         0,
-        34,
-        34
+        0,
+        28,
+        31
       ],
       "size": [
-        34,
-        34
+        28,
+        31
       ]
     },
     "assets/units/iskaldra_cutout/front/hip_fill_near.png": {
       "alpha_bounds": [
         0,
         0,
-        34,
-        33
+        52,
+        38
       ],
       "size": [
-        34,
-        33
+        52,
+        38
       ]
     },
     "assets/units/iskaldra_cutout/front/leg_far.png": {
       "alpha_bounds": [
         0,
         0,
-        34,
-        23
+        23,
+        35
       ],
       "size": [
-        34,
-        23
+        23,
+        35
       ]
     },
     "assets/units/iskaldra_cutout/front/leg_near.png": {
       "alpha_bounds": [
         0,
         0,
-        40,
-        39
+        56,
+        56
       ],
       "size": [
-        40,
-        39
+        56,
+        56
       ]
     },
     "assets/units/iskaldra_cutout/front/neck_socket.png": {
       "alpha_bounds": [
         0,
         0,
-        30,
-        38
+        38,
+        22
       ],
       "size": [
-        30,
-        38
+        38,
+        22
       ]
     },
     "assets/units/iskaldra_cutout/front/rest.png": {
       "alpha_bounds": [
-        11,
-        8,
-        245,
-        247
+        20,
+        22,
+        237,
+        243
       ],
       "size": [
         255,
@@ -39009,228 +39009,228 @@
       "alpha_bounds": [
         0,
         0,
-        165,
-        120
+        173,
+        61
       ],
       "size": [
-        165,
-        120
+        173,
+        61
       ]
     },
     "assets/units/iskaldra_cutout/front/tail_socket.png": {
       "alpha_bounds": [
         0,
         0,
-        24,
-        28
+        28,
+        37
       ],
       "size": [
-        24,
-        31
+        28,
+        37
       ]
     },
     "assets/units/iskaldra_cutout/front/talon_far.png": {
       "alpha_bounds": [
         0,
         0,
-        50,
-        41
+        38,
+        23
       ],
       "size": [
-        50,
-        41
+        38,
+        23
       ]
     },
     "assets/units/iskaldra_cutout/front/talon_near.png": {
       "alpha_bounds": [
         0,
         0,
-        45,
-        30
+        47,
+        23
       ],
       "size": [
-        45,
-        30
+        47,
+        24
       ]
     },
     "assets/units/iskaldra_cutout/front/torso.png": {
       "alpha_bounds": [
         0,
         0,
-        67,
-        111
+        174,
+        119
       ],
       "size": [
-        67,
-        111
+        174,
+        119
       ]
     },
     "assets/units/iskaldra_cutout/front/wing_far.png": {
       "alpha_bounds": [
         0,
         0,
-        95,
-        148
+        27,
+        25
       ],
       "size": [
-        95,
-        148
+        27,
+        25
       ]
     },
     "assets/units/iskaldra_cutout/front/wing_near.png": {
       "alpha_bounds": [
         0,
         0,
-        128,
-        168
+        108,
+        109
       ],
       "size": [
-        128,
-        168
+        108,
+        109
       ]
     },
     "assets/units/iskaldra_cutout/front/wing_socket_far.png": {
       "alpha_bounds": [
         0,
         0,
-        27,
-        29
+        19,
+        25
       ],
       "size": [
-        27,
-        29
+        19,
+        25
       ]
     },
     "assets/units/iskaldra_cutout/front/wing_socket_near.png": {
       "alpha_bounds": [
         0,
         0,
-        38,
-        33
+        41,
+        42
       ],
       "size": [
-        38,
-        33
+        41,
+        42
       ]
     },
     "assets/units/iskaldra_cutout/rear/arm_far.png": {
       "alpha_bounds": [
         0,
         0,
-        37,
-        39
+        24,
+        20
       ],
       "size": [
-        37,
-        39
+        24,
+        20
       ]
     },
     "assets/units/iskaldra_cutout/rear/arm_near.png": {
       "alpha_bounds": [
         0,
         0,
-        38,
-        41
+        35,
+        35
       ],
       "size": [
-        38,
-        41
+        35,
+        35
       ]
     },
     "assets/units/iskaldra_cutout/rear/arm_socket_far.png": {
       "alpha_bounds": [
         0,
         0,
-        24,
-        29
+        31,
+        35
       ],
       "size": [
-        25,
-        29
+        31,
+        35
       ]
     },
     "assets/units/iskaldra_cutout/rear/arm_socket_near.png": {
       "alpha_bounds": [
         0,
         0,
-        27,
-        28
+        29,
+        35
       ],
       "size": [
-        27,
-        28
+        29,
+        35
       ]
     },
     "assets/units/iskaldra_cutout/rear/foot_far.png": {
       "alpha_bounds": [
         0,
         0,
-        24,
-        16
+        42,
+        20
       ],
       "size": [
-        24,
-        16
+        42,
+        20
       ]
     },
     "assets/units/iskaldra_cutout/rear/foot_near.png": {
       "alpha_bounds": [
         0,
         0,
-        56,
-        32
+        27,
+        16
       ],
       "size": [
-        56,
-        32
+        29,
+        20
       ]
     },
     "assets/units/iskaldra_cutout/rear/head.png": {
       "alpha_bounds": [
         0,
         0,
-        37,
-        38
+        94,
+        71
       ],
       "size": [
-        37,
-        38
+        94,
+        71
       ]
     },
     "assets/units/iskaldra_cutout/rear/hip_fill_far.png": {
       "alpha_bounds": [
         0,
         0,
-        29,
-        32
+        44,
+        34
       ],
       "size": [
-        31,
-        33
+        44,
+        34
       ]
     },
     "assets/units/iskaldra_cutout/rear/hip_fill_near.png": {
       "alpha_bounds": [
-        2,
         0,
-        40,
-        38
+        0,
+        42,
+        40
       ],
       "size": [
-        40,
-        38
+        42,
+        40
       ]
     },
     "assets/units/iskaldra_cutout/rear/leg_far.png": {
       "alpha_bounds": [
         0,
         0,
-        30,
-        30
+        44,
+        68
       ],
       "size": [
-        30,
-        30
+        44,
+        68
       ]
     },
     "assets/units/iskaldra_cutout/rear/leg_near.png": {
@@ -39238,43 +39238,43 @@
         0,
         0,
         50,
-        38
+        49
       ],
       "size": [
         50,
-        38
+        49
       ]
     },
     "assets/units/iskaldra_cutout/rear/neck_socket.png": {
       "alpha_bounds": [
         0,
         0,
-        38,
-        31
+        34,
+        27
       ],
       "size": [
-        38,
-        31
+        34,
+        27
       ]
     },
     "assets/units/iskaldra_cutout/rear/pelvic_bridge.png": {
       "alpha_bounds": [
         0,
         0,
-        40,
-        29
+        67,
+        47
       ],
       "size": [
-        40,
-        29
+        67,
+        47
       ]
     },
     "assets/units/iskaldra_cutout/rear/rest.png": {
       "alpha_bounds": [
-        24,
-        9,
-        243,
-        242
+        33,
+        16,
+        223,
+        235
       ],
       "size": [
         255,
@@ -39285,91 +39285,19 @@
       "alpha_bounds": [
         0,
         0,
-        143,
-        115
+        121,
+        84
       ],
       "size": [
-        143,
-        115
+        121,
+        84
       ]
     },
     "assets/units/iskaldra_cutout/rear/tail_socket.png": {
       "alpha_bounds": [
         0,
         0,
-        36,
-        34
-      ],
-      "size": [
-        36,
-        34
-      ]
-    },
-    "assets/units/iskaldra_cutout/rear/talon_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        23,
-        22
-      ],
-      "size": [
-        23,
-        22
-      ]
-    },
-    "assets/units/iskaldra_cutout/rear/talon_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        24,
-        20
-      ],
-      "size": [
-        24,
-        20
-      ]
-    },
-    "assets/units/iskaldra_cutout/rear/torso.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        112,
-        123
-      ],
-      "size": [
-        112,
-        123
-      ]
-    },
-    "assets/units/iskaldra_cutout/rear/wing_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        93,
-        171
-      ],
-      "size": [
-        93,
-        171
-      ]
-    },
-    "assets/units/iskaldra_cutout/rear/wing_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        106,
-        169
-      ],
-      "size": [
-        106,
-        169
-      ]
-    },
-    "assets/units/iskaldra_cutout/rear/wing_socket_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        34,
+        35,
         31
       ],
       "size": [
@@ -39377,15 +39305,87 @@
         31
       ]
     },
+    "assets/units/iskaldra_cutout/rear/talon_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        31,
+        16
+      ],
+      "size": [
+        31,
+        16
+      ]
+    },
+    "assets/units/iskaldra_cutout/rear/talon_near.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        28,
+        12
+      ],
+      "size": [
+        28,
+        12
+      ]
+    },
+    "assets/units/iskaldra_cutout/rear/torso.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        164,
+        136
+      ],
+      "size": [
+        164,
+        136
+      ]
+    },
+    "assets/units/iskaldra_cutout/rear/wing_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        59,
+        75
+      ],
+      "size": [
+        59,
+        75
+      ]
+    },
+    "assets/units/iskaldra_cutout/rear/wing_near.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        99,
+        98
+      ],
+      "size": [
+        99,
+        98
+      ]
+    },
+    "assets/units/iskaldra_cutout/rear/wing_socket_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        34,
+        33
+      ],
+      "size": [
+        34,
+        33
+      ]
+    },
     "assets/units/iskaldra_cutout/rear/wing_socket_near.png": {
       "alpha_bounds": [
-        1,
         0,
-        36,
+        0,
+        24,
         35
       ],
       "size": [
-        36,
+        24,
         35
       ]
     },
@@ -52669,16 +52669,16 @@
     },
     "iskaldra": {
       "front": [
-        137.5,
-        191.0
+        111.415795,
+        204.532954
       ],
       "height": [
-        183.0,
-        180.5
+        182.532954,
+        168.814361
       ],
       "rear": [
-        149.5,
-        189.5
+        144.282995,
+        184.814361
       ]
     },
     "last_lamplighter": {

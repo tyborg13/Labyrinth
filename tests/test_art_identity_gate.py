@@ -274,6 +274,44 @@ class GateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "supplied raw differs"):
             gate.process_raw(kit_path.parent / "refs/edit.png", kit_path, out)
 
+    def test_masked_composite_binds_mask_and_preserves_processing_frame(self):
+        kit_path = self.raw_step_kit()
+        refs = kit_path.parent / "refs"
+        kit = gate.read_json(kit_path)
+        raw = gate.replay_raw_steps(kit_path)
+        before = gate.process_raw(None, kit_path, self.temp / "before.png")
+        edit = Image.new("RGBA", raw.size, (0, 255, 0, 255))
+        edit.save(refs / "full_edit.png")
+        mask = Image.new("L", raw.size)
+        ImageDraw.Draw(mask).rectangle((16, 8, 20, 55), fill=255)
+        mask.save(refs / "edit_mask.png")
+        box = [16, 8, 21, 56]
+        expected = raw.copy()
+        expected.paste(edit, mask=mask)
+        inputs = {role: {"path": "refs/" + name, "sha256": gate.sha((refs / name).read_bytes())}
+                  for role, name in (("edit", "full_edit.png"), ("mask", "edit_mask.png"))}
+        inputs["raw"] = {"previous_output_pixel_sha256": gate.pixel_digest(raw)}
+        kit["raw_steps"].append({"kind": "composite_region", "inputs": inputs,
+                                 "parameters": {"box": box, "resample": "LANCZOS",
+                                                "preserve_processing_frame": True},
+                                 "output_raw_pixel_sha256": gate.pixel_digest(expected)})
+        gate.write_json(kit_path, kit)
+        self.assertEqual(gate.replay_raw_steps(kit_path).tobytes(), expected.tobytes())
+        out = kit_path.with_name("processed.png")
+        after = gate.process_raw(None, kit_path, out)
+        self.assertNotEqual(before["pixel_sha256"], after["pixel_sha256"])
+        for field in ("fit_scale", "drawn_size", "placement"):
+            self.assertEqual(before[field], after[field])
+        self.assertEqual(len(gate.verify_job_recipe(kit_path)), 3)
+        mask.putpixel((17, 9), 128)
+        mask.save(refs / "edit_mask.png")
+        with self.assertRaisesRegex(ValueError, "mask input sha256 changed"):
+            gate.replay_raw_steps(kit_path)
+        kit["raw_steps"][-1]["inputs"]["mask"]["sha256"] = gate.sha((refs / "edit_mask.png").read_bytes())
+        gate.write_json(kit_path, kit)
+        with self.assertRaisesRegex(ValueError, "mask must be binary"):
+            gate.replay_raw_steps(kit_path)
+
     def test_tone_max_chroma_excludes_amber_while_toning_brown(self):
         image = Image.fromarray(np.array([TONE_LIMIT_FIXTURE_COLORS], dtype=np.uint8))
         region = dict(TONE_LIMIT_FIXTURE_REGION)

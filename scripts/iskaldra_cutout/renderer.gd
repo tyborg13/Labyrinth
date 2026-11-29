@@ -1,4 +1,4 @@
-extends Node
+extends "res://scripts/dragon_body_fx/renderer.gd"
 
 const ReactionPlayback = preload("res://scripts/cutout_reaction_playback.gd")
 
@@ -10,7 +10,8 @@ const REST_PATH: String = "res://assets/units/iskaldra_cutout/front/rest.png"
 const SOURCE_SIZE := Vector2(255,255)
 const SOURCE_OFFSET := Vector2(128,128)
 const CANVAS_SIZE := Vector2i(512,512)
-const WALK_CYCLE_SECONDS: float = 0.60
+const WALK_CYCLE_SECONDS: float = 0.80
+const REFERENCE_TRAVEL_SECONDS: float = 0.60
 const WALK_FRAME_SECONDS: float = 1.0 / 60.0
 const IDLE_CYCLE_SECONDS: float = 2.0
 
@@ -44,19 +45,16 @@ func _ready() -> void:
 			push_error("Iskaldra cutout could not load: " + str(rig.load_errors))
 		rigs[view] = rig
 	_apply_pose()
+	_mount_body_fx("iskaldra")
 
 static func walk_cycle_distance() -> float:
-	return (Motion.walk_cycle_info({},"front")["travel_per_cycle"] as Vector2).length()
+	var reference_distance: float = (Motion.walk_cycle_info({}, "front")["travel_per_cycle"] as Vector2).length()
+	return reference_distance * WALK_CYCLE_SECONDS / REFERENCE_TRAVEL_SECONDS
 
 static func walk_segment_frames(source_distance: float) -> int:
 	# Duration follows distance; the fitted support cycle may vary its stride,
 	# but rounding a cycle must never add a whole extra cycle of travel time.
 	return maxi(1, roundi(source_distance / walk_cycle_distance() * WALK_CYCLE_SECONDS / WALK_FRAME_SECONDS))
-
-static func walk_segment_cycles(source_distance: float) -> int:
-	# Every resolved segment finishes at the accepted resting stance. Adjust
-	# stride to its exact distance instead of dropping an incomplete cycle.
-	return maxi(1,roundi(source_distance / walk_cycle_distance()))
 
 static func direction_for_delta(delta: Vector2i) -> Dictionary:
 	return EnemyFacing.direction_for_delta(delta)
@@ -64,6 +62,7 @@ static func direction_for_delta(delta: Vector2i) -> Dictionary:
 func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 	active = enabled
 	reduced_motion = reduce
+	_sync_body_fx(reduce, enabled and str(motion.get("clip", "")) != "death")
 	if ReactionPlayback.present(self, motion):
 		return
 	if not active:
@@ -86,7 +85,7 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 		phase = clampf(phase, 0.0, 1.0)
 	elif requested == "walk":
 		clip = "walk"
-		phase = fposmod(phase,1.0)
+		phase = clampf(phase, 0.0, 1.0) if travel_per_cycle > 0.0 else fposmod(phase, 1.0)
 	elif requested == "attack" and phase < 1.0:
 		# The shared facing policy sees an action. The sampler sees the precise
 		# dragon family; no humanoid weapon animation is used here.

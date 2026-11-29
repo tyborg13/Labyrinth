@@ -158,7 +158,7 @@ func open_from_title(profile: Dictionary, opener: Control) -> void:
 		prepare_title_catalog(profile)
 	open(opener)
 
-func open(opener: Control) -> void:
+func open(opener: Control, restore_open_focus: Callable = Callable()) -> void:
 	_grimoire_restore_focus = opener
 	_grimoire_restore_navigation_focus = true
 	_reset_grimoire_search()
@@ -169,7 +169,10 @@ func open(opener: Control) -> void:
 	if not visible: opening.emit()
 	show()
 	move_to_front()
-	_focus_grimoire_after_open.call_deferred()
+	if restore_open_focus.is_valid():
+		restore_open_focus.call_deferred(_grimoire_search_input)
+	else:
+		_focus_grimoire_after_open.call_deferred()
 
 func close() -> void:
 	var was_visible: bool = visible

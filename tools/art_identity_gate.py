@@ -464,7 +464,21 @@ def mask_reference(image: Image.Image, regions: list, report=None) -> Image.Imag
     return Image.fromarray(pixels)
 
 
-def composite_region(approved: Image.Image, edit: Image.Image, box: list) -> Image.Image:
+def composite_region(approved: Image.Image, edit: Image.Image, box: list,
+                     mask: Image.Image = None) -> Image.Image:
+    if mask is not None:
+        if edit.size != approved.size or mask.size != approved.size:
+            raise ValueError("masked composite requires full-size edit and mask")
+        mask = mask.convert("L")
+        if mask.histogram()[0] + mask.histogram()[255] != mask.width * mask.height:
+            raise ValueError("composite_region mask must be binary")
+        bounds = mask.getbbox()
+        if bounds is None or any(a < b for a, b in zip(bounds[:2], box[:2])) or any(
+                a > b for a, b in zip(bounds[2:], box[2:])):
+            raise ValueError("composite_region mask must be nonempty and inside its box")
+        result = approved.convert("RGBA")
+        result.paste(edit.convert("RGBA").crop(box), tuple(box[:2]), mask.crop(box))
+        return result
     # The original director script intentionally discards alpha before resizing/pasting.
     result, edit = approved.convert("RGB"), edit.convert("RGB")
     if edit.size != result.size:
@@ -527,11 +541,13 @@ def raw_steps_image(kit: dict, kit_path: Path, allow_missing: bool = False, reco
             raise ValueError(label + " parameters and inputs must be objects")
         if kind == "composite_region":
             box = parameters.get("box")
-            if (set(parameters) != {"box", "resample"} or parameters["resample"] != "LANCZOS"
+            fixed = {"preserve_processing_frame"} if parameters.get("preserve_processing_frame") is True else set()
+            if (set(parameters) != {"box", "resample"} | fixed or parameters["resample"] != "LANCZOS"
+                    or (fixed and "mask" not in bindings)
                     or not isinstance(box, list) or len(box) != 4
                     or any(type(v) is not int for v in box) or not (0 <= box[0] < box[2] and 0 <= box[1] < box[3])):
                 raise ValueError(label + " invalid composite_region parameters")
-            expected = {"raw", "edit"}
+            expected = {"raw", "edit"} | ({"mask"} if "mask" in bindings else set())
         elif kind == "resize_canvas":
             size = parameters.get("size")
             if (set(parameters) != {"size", "resample"} or parameters["resample"] != "LANCZOS"
@@ -588,7 +604,8 @@ def raw_steps_image(kit: dict, kit_path: Path, allow_missing: bool = False, reco
             box = step["parameters"]["box"]
             if box[2] > raw.width or box[3] > raw.height:
                 raise ValueError("composite_region box exceeds approved raw")
-            result = composite_region(raw, rgba(io.BytesIO(data["edit"])), box)
+            mask = rgba(io.BytesIO(data["mask"])) if "mask" in data else None
+            result = composite_region(raw, rgba(io.BytesIO(data["edit"])), box, mask)
         elif step["kind"] == "resize_canvas":
             result = raw.resize(tuple(step["parameters"]["size"]), RESAMPLE.LANCZOS)
         elif step["kind"] == "tone_region":
@@ -769,6 +786,19 @@ def kit_version_verification(kit: dict, prompt: bytes) -> str:
     return "prompt_reconstructed" if prompt_kit_version(kit, prompt) == kit["kit_version"] else "recorded"
 
 
+def adoption_version(kit: dict) -> str:
+    return sha(json.dumps({key: value for key, value in kit.items() if key != "kit_version"},
+                          sort_keys=True).encode("utf-8"))
+
+
+def adoption_raw(kit_path: Path, kit: dict) -> Path:
+    binding = kit["raw_input"]
+    raw = repo_path(kit_path.parent, binding["path"])
+    if sha(raw.read_bytes()) != binding["sha256"]:
+        raise ValueError("adopted raw file digest changed")
+    return raw
+
+
 def canon_entries(root: Path, include_retired: bool = False) -> dict:
     """Active canon (allowed as references for new kits); with include_retired, also entries retired after the
     art they appear in was generated, so historical kit provenance stays verifiable."""
@@ -906,6 +936,86 @@ def fit_sprite(sprite: Image.Image) -> tuple:
     return sprite, fit_scale
 
 
+def keyed_paint(image: Image.Image, k_eff: float) -> tuple:
+    pixels = np.asarray(image.convert("RGB"), dtype=float)
+    distance = np.abs(pixels - np.array([0, 255, 0])).max(-1)
+    alpha = np.clip((distance - 40) / 40, 0, 1)
+    # Despill partial-key pixels and a ring of ceil(k_eff) + 1 raw pixels (one output pixel and a margin) inside the
+    # silhouette: opaque outline pixels blended with the
+    # green background otherwise survive binarization as a green fringe. Interior greens (moss, accents) are kept.
+    background = alpha <= 0.5
+    ring = background.copy()
+    for _ in range(math.ceil(k_eff) + 1):
+        grown = ring.copy()
+        grown[1:] |= ring[:-1]; grown[:-1] |= ring[1:]; grown[:, 1:] |= ring[:, :-1]; grown[:, :-1] |= ring[:, 1:]
+        ring = grown
+    spill = (alpha < 1) | (ring & ~background)
+    # Unmix the key from spill pixels: a bright edge blended with green would otherwise despill to an olive fringe.
+    # The green fraction f lowers alpha (binarization drops mostly-green blends) and is removed from the colour.
+    other = pixels[..., [0, 2]].max(-1)
+    green_share = np.where(spill, np.clip((pixels[..., 1] - other) / np.maximum(255.0 - other, 1.0), 0, 0.95), 0.0)
+    alpha = np.minimum(alpha, 1.0 - green_share)
+    pixels = (pixels - green_share[..., None] * np.array([0.0, 255.0, 0.0])) / (1.0 - green_share[..., None])
+    pixels = np.clip(pixels, 0, 255)
+    pixels[..., 1] = np.where(spill, np.minimum(pixels[..., 1], pixels[..., [0, 2]].max(-1)), pixels[..., 1])
+    return pixels, alpha
+
+
+def reduce_raw_box(pixels: np.ndarray, alpha: np.ndarray, box: tuple, size: tuple) -> Image.Image:
+    left, top, right, bottom = box
+    shape = (bottom - top, right - left)
+    a = np.zeros(shape)
+    rgb = np.zeros((*shape, 3))
+    sub = alpha[max(0, top):bottom, left:right]
+    a[shape[0] - sub.shape[0]:, :sub.shape[1]] = sub
+    rgb[shape[0] - sub.shape[0]:, :sub.shape[1]] = pixels[max(0, top):bottom, left:right]
+    return box_binary_sprite(rgb, a, size)
+
+
+def reduce_in_frame(pixels: np.ndarray, alpha: np.ndarray, frame: dict, preserve: bool = False) -> Image.Image:
+    box = frame["raw_box"]
+    if preserve:
+        y, x = np.nonzero(alpha > 0.5)
+        if np.any((x < box[0]) | (y < box[1]) | (x >= box[2]) | (y >= box[3])):
+            raise ValueError("edited paint extends outside the preserved raw reduction box")
+    sprite = reduce_raw_box(pixels, alpha, box, frame["reduced_size"])
+    for crop, size in ((frame["reduced_crop"], frame["fit_size"]), (frame["fit_crop"], None)):
+        if preserve:
+            bounds = sprite.getbbox()
+            if bounds and (any(a < b for a, b in zip(bounds[:2], crop[:2])) or
+                           any(a > b for a, b in zip(bounds[2:], crop[2:]))):
+                raise ValueError("edited paint extends outside the preserved processed canvas")
+        sprite = sprite.crop(crop)
+        if size is not None and size != sprite.size:
+            rgba_pixels = np.asarray(sprite, dtype=float)
+            sprite = box_binary_sprite(rgba_pixels[..., :3], rgba_pixels[..., 3] / 255, size)
+    return sprite
+
+
+def reduction_frame(image: Image.Image, k_eff: float) -> tuple:
+    pixels, alpha = keyed_paint(image, k_eff)
+    ys, xs = np.nonzero(alpha > 0.5)
+    if not len(xs):
+        raise ValueError("green-keyed raw has no subject")
+    left, bottom = int(xs.min()), int(ys.max()) + 1
+    # A non-integer block multiple may fall between raw pixels. Round the pad
+    # outward, retaining the prototype's bottom-left anchor and all subject paint.
+    height = math.ceil(math.ceil((bottom - int(ys.min())) / k_eff) * k_eff)
+    width = math.ceil(math.ceil((int(xs.max()) + 1 - left) / k_eff) * k_eff)
+    top = bottom - height
+    box = (left, top, left + width, bottom)
+    reduced_size = (max(1, round(width / k_eff)), max(1, round(height / k_eff)))
+    reduced = reduce_raw_box(pixels, alpha, box, reduced_size)
+    reduced_crop = alpha_bbox(reduced)
+    fitted, fit_scale = fit_sprite(reduced.crop(reduced_crop))
+    # Trim empty outside rows after each binarization. The two offsets and
+    # integer resize dimensions are both needed to replay the same sampling.
+    fit_crop = alpha_bbox(fitted)
+    frame = {"raw_box": box, "reduced_size": reduced_size, "reduced_crop": reduced_crop,
+             "fit_size": fitted.size, "fit_crop": fit_crop, "fit_scale": fit_scale}
+    return frame, fitted.crop(fit_crop)
+
+
 def processing_palette_parameters(kit_path: Path, selection=None, allow_protected_share=None) -> dict:
     """A kit's recorded processing parameters take precedence over today's defaults."""
     if selection is None:
@@ -975,47 +1085,22 @@ def process_raw(raw: Path, kit_path: Path, out: Path, root: Path = ROOT, match_f
             or type(reduction) not in (int, float) or not math.isfinite(reduction) or reduction <= 0)):
         raise ValueError("reduction_factor requires a finite positive maquette reduction")
     k_eff = reduction * image.width / RAW_CANVAS_WIDTH
-    pixels = np.asarray(image.convert("RGB"), dtype=float)
-    distance = np.abs(pixels - np.array([0, 255, 0])).max(-1)
-    alpha = np.clip((distance - 40) / 40, 0, 1)
-    # Despill partial-key pixels and a ring of ceil(k_eff) + 1 raw pixels (one output pixel and a margin) inside the
-    # silhouette: opaque outline pixels blended with the
-    # green background otherwise survive binarization as a green fringe. Interior greens (moss, accents) are kept.
-    background = alpha <= 0.5
-    ring = background.copy()
-    for _ in range(math.ceil(k_eff) + 1):
-        grown = ring.copy()
-        grown[1:] |= ring[:-1]; grown[:-1] |= ring[1:]; grown[:, 1:] |= ring[:, :-1]; grown[:, :-1] |= ring[:, 1:]
-        ring = grown
-    spill = (alpha < 1) | (ring & ~background)
-    # Unmix the key from spill pixels: a bright edge blended with green would otherwise despill to an olive fringe.
-    # The green fraction f lowers alpha (binarization drops mostly-green blends) and is removed from the colour.
-    other = pixels[..., [0, 2]].max(-1)
-    green_share = np.where(spill, np.clip((pixels[..., 1] - other) / np.maximum(255.0 - other, 1.0), 0, 0.95), 0.0)
-    alpha = np.minimum(alpha, 1.0 - green_share)
-    pixels = (pixels - green_share[..., None] * np.array([0.0, 255.0, 0.0])) / (1.0 - green_share[..., None])
-    pixels = np.clip(pixels, 0, 255)
-    pixels[..., 1] = np.where(spill, np.minimum(pixels[..., 1], pixels[..., [0, 2]].max(-1)), pixels[..., 1])
-    ys, xs = np.nonzero(alpha > 0.5)
-    if not len(xs):
-        raise ValueError("green-keyed raw has no subject")
-    left, bottom = int(xs.min()), int(ys.max()) + 1
-    # A non-integer block multiple may fall between raw pixels. Round the pad
-    # outward, retaining the prototype's bottom-left anchor and all subject paint.
-    height = math.ceil(math.ceil((bottom - int(ys.min())) / k_eff) * k_eff)
-    width = math.ceil(math.ceil((int(xs.max()) + 1 - left) / k_eff) * k_eff)
-    top = bottom - height
-    a = np.zeros((height, width))
-    rgb = np.zeros((height, width, 3))
-    sub = alpha[max(0, top):bottom, left:left + width]
-    a[height - sub.shape[0]:, :sub.shape[1]] = sub
-    rgb[height - sub.shape[0]:, :sub.shape[1]] = pixels[max(0, top):bottom, left:left + width]
-    sprite = box_binary_sprite(rgb, a, (max(1, round(width / k_eff)), max(1, round(height / k_eff))))
-    sprite = sprite.crop(alpha_bbox(sprite))
-    sprite, fit_scale = fit_sprite(sprite)
-    # Binarization can empty an outside row. Trim only transparent padding so
-    # registration follows the final painted bbox; never clip surviving paint.
-    sprite = sprite.crop(alpha_bbox(sprite))
+    fixed_index = next((i for i, step in enumerate(kit.get("raw_steps", []))
+                        if step["parameters"].get("preserve_processing_frame")), None)
+    frame_source = image
+    if fixed_index is not None:
+        if fixed_index:
+            frame_source = raw_steps_image({**kit, "raw_steps": kit["raw_steps"][:fixed_index]},
+                                           kit_path, root=root)
+        else:
+            binding = kit["raw_steps"][0]["inputs"]["raw"]
+            frame_source = rgba(io.BytesIO(recipe_input(binding, kit_path, "processing frame")))
+        if frame_source.size != image.size:
+            raise ValueError("preserved processing frame requires unchanged raw dimensions")
+    frame, sprite = reduction_frame(frame_source, k_eff)
+    if fixed_index is not None:
+        sprite = reduce_in_frame(*keyed_paint(image, k_eff), frame, preserve=True)
+    fit_scale = frame["fit_scale"]
     placement = read_json(root / IDENTITY / "bands.json")["canvas"]
     if "canvas_registration" in kit:
         registration = kit["canvas_registration"]
@@ -1160,6 +1245,15 @@ def verify_job_recipe(kit_path: Path, root: Path = ROOT, require_inputs: bool = 
     if processed.get("raw_steps") != kit.get("raw_steps"):
         raise ValueError("processed raw_steps mismatched")
     if "raw_steps" not in kit:
+        if kit.get("kit_kind") == "adoption":
+            with tempfile.TemporaryDirectory(prefix="art-identity-adoption-") as folder:
+                out = Path(folder) / "processed.png"
+                replay = process_raw(adoption_raw(kit_path, kit), kit_path, out, root,
+                                     outline=any(step.get("step") == "clean_outline" for step in steps))
+                if replay != processed or pixel_digest(rgba(source)) != replay["pixel_sha256"]:
+                    raise ValueError("replayed adopted painting differs")
+            return ["MATCH raw_sha256 " + replay["raw_sha256"],
+                    "MATCH pixel_sha256 " + replay["pixel_sha256"]]
         if "processed_post_steps" in kit:
             # Opt-in corrections bind the original raw and replay the complete
             # process, including the palette match, before certifying the job.
@@ -1170,7 +1264,7 @@ def verify_job_recipe(kit_path: Path, root: Path = ROOT, require_inputs: bool = 
             if replay != processed or pixel_digest(rgba(source)) != replay["pixel_sha256"]:
                 raise ValueError("replayed identity correction differs")
         return []
-    raw = replay_raw_steps(kit_path, allow_missing=not require_inputs, root=root)
+    raw = replay_raw_steps(kit_path, allow_missing=not (require_inputs or kit.get("kit_kind") == "adoption"), root=root)
     if processed.get("raw_pixel_sha256") != kit["raw_steps"][-1]["output_raw_pixel_sha256"]:
         raise ValueError("processed raw_pixel_sha256 differs from final raw_steps output")
     if pixel_digest(rgba(source)) != processed.get("pixel_sha256"):
@@ -1251,6 +1345,12 @@ def metric_failures(entry: dict, measured: dict, bands: dict) -> list:
 
 def coverage(root: Path) -> dict:
     enemies = read_json(root / "data/enemies.json")
+    profile_path = root / "scripts/actor_presentation.gd"
+    if profile_path.is_file():
+        profiles = profile_path.read_text().partition("const PROFILES:")[2].partition("\n}")[0]
+        for enemy_id, scale in re.findall(r'^\s*"([^"]+)": \{[^\n]*"art_scale": ([0-9.]+)', profiles, re.M):
+            if enemy_id in enemies:
+                enemies[enemy_id]["art_scale"] = float(scale)
     canon = canon_entries(root, include_retired=True)
     by_path = {e["path"]: e for e in canon.values()}
     paths = {}
@@ -1355,6 +1455,7 @@ def validate_kit_entry(entry: dict, root: Path, bands: dict, metadata: dict) -> 
     kit_path = repo_path(root, entry["kit_path"])
     kit = read_json(kit_path)
     maquette = kit.get("kit_kind") == "maquette"
+    adoption = kit.get("kit_kind") == "adoption"
     job = kit.get("job_id") if maquette else "id-%s-%s" % (kit["id"], kit["view"])
     if not isinstance(job, str) or not job.strip() or kit.get("job_id") != job or entry.get("job_id") != job:
         failures.append("kit job id missing or mismatched")
@@ -1368,13 +1469,15 @@ def validate_kit_entry(entry: dict, root: Path, bands: dict, metadata: dict) -> 
         failures.append("kit view and kind disagree")
     if maquette:
         failures.extend(validate_maquette_refs(kit, kit_path, canon, rear))
+    elif adoption:
+        failures.extend(validate_adoption(entry, kit, kit_path, root))
     elif len(kit["peers"]) != 2:
         failures.append("kit requires exactly two canon peers")
-    for peer_id in ([] if maquette else kit["peers"]):
+    for peer_id in ([] if maquette or adoption else kit["peers"]):
         peer = canon.get(peer_id)
         if peer is None or peer["kind"] != kit["kind"] or peer["anatomy"] != kit["anatomy"]:
             failures.append("kit peer is not same-kind/anatomy canon: " + peer_id)
-    if not maquette and not failures:
+    if not maquette and not adoption and not failures:
         expected_ids = ["hero_rear" if rear else "hero_front"] + [
             matching_view(canon, canon[p], rear)["id"] for p in kit["peers"]]
         if [ref["canon_id"] for ref in refs if "canon_id" in ref] != expected_ids:
@@ -1384,7 +1487,7 @@ def validate_kit_entry(entry: dict, root: Path, bands: dict, metadata: dict) -> 
     factor_bands = bands["kit_factor"]
     if str(kit["K"]) not in factor_bands or not in_band(kit["target_h"], factor_bands[str(kit["K"])]):
         failures.append("kit factor does not match target height")
-    if not maquette and rear and (not refs or refs[0]["file"] != "refs/01_front_ref.png"):
+    if not maquette and not adoption and rear and (not refs or refs[0]["file"] != "refs/01_front_ref.png"):
         failures.append("rear job requires unchanged first front reference")
     # Standard refs are regenerable: bind their job records, not today's paint.
     # Maquette refs are shipped inputs; validate_maquette_refs checks the PNGs.
@@ -1404,16 +1507,17 @@ def validate_kit_entry(entry: dict, root: Path, bands: dict, metadata: dict) -> 
         failures.append("recorded reference pixel digests differ from registry")
     if not is_digest(kit.get("kit_version")) or entry.get("kit_version") != kit.get("kit_version"):
         failures.append("kit_version missing or changed")
-    prompt = repo_path(root, entry["prompt_path"])
-    if prompt.resolve() != repo_path(kit_path.parent, kit["prompt_path"]).resolve():
-        failures.append("prompt path is not the job prompt")
-    prompt_bytes = prompt.read_bytes()
-    if sha(prompt_bytes) != kit.get("prompt_sha256"):
-        failures.append("prompt digest changed")
-    if entry.get("prompt_sha256") != kit.get("prompt_sha256"):
-        failures.append("recorded prompt digest differs from registry")
-    if maquette and prompt_kit_version(kit, prompt_bytes) != kit.get("kit_version"):
-        failures.append("maquette kit_version does not reproduce from prompt and ordered reference digests")
+    if not adoption:
+        prompt = repo_path(root, entry["prompt_path"])
+        if prompt.resolve() != repo_path(kit_path.parent, kit["prompt_path"]).resolve():
+            failures.append("prompt path is not the job prompt")
+        prompt_bytes = prompt.read_bytes()
+        if sha(prompt_bytes) != kit.get("prompt_sha256"):
+            failures.append("prompt digest changed")
+        if entry.get("prompt_sha256") != kit.get("prompt_sha256"):
+            failures.append("recorded prompt digest differs from registry")
+        if maquette and prompt_kit_version(kit, prompt_bytes) != kit.get("kit_version"):
+            failures.append("maquette kit_version does not reproduce from prompt and ordered reference digests")
     # Historical standard prompts may use the director-authorized recorded field.
     # Maquette versions must reproduce exactly; both retain all other bindings.
     raw_key = "raw_pixel_sha256" if "raw_steps" in kit else "raw_sha256"
@@ -1459,12 +1563,112 @@ def validate_kit_entry(entry: dict, root: Path, bands: dict, metadata: dict) -> 
     return failures, warnings
 
 
+def validate_adoption(entry: dict, kit: dict, kit_path: Path, root: Path) -> list:
+    """Bind an already-approved painting and the staged assembly it supplied."""
+    failures = []
+    actor, view = kit["id"], entry["facing"]
+    expected_rest = f"assets/units/{actor}_cutout/{view}/rest.png"
+    if (actor != entry["id"] or view not in ("front", "rear") or kit["view"] != f"creature_{view}"
+            or kit_path != root / IDENTITY / "adoptions" / actor / view / "kit.json"
+            or entry["path"] != expected_rest):
+        failures.append("adoption must bind its own front or rear rig rest")
+    if kit["refs"] or "prompt_path" in kit:
+        failures.append("approved source adoption has no generation prompt or generation references")
+    if kit.get("kit_version") != adoption_version(kit) or entry["kit_sha256"] != sha(kit_path.read_bytes()):
+        failures.append("adoption kit digest changed")
+    receipt = repo_path(kit_path.parent, kit["receipt_path"])
+    if (receipt != repo_path(root, entry["receipt_path"])
+            or sha(receipt.read_bytes()) != kit["receipt_sha256"]
+            or kit["receipt_sha256"] != entry["receipt_sha256"]):
+        failures.append("adoption source receipt changed")
+    if ("raw_steps" in kit) == ("raw_input" in kit):
+        failures.append("adoption requires one raw input or a bound raw recipe")
+    sheet = repo_path(root, entry["sheet_path"])
+    if sheet != kit_path.with_name("review.png") or entry["sheet_sha256"] != sha(sheet.read_bytes()):
+        failures.append("adoption review sheet digest changed")
+    record = kit_path.with_name("processed.json")
+    if entry["processed_record_sha256"] != sha(record.read_bytes()):
+        failures.append("adoption processing record digest changed")
+    density = root / "spec/assets/board_pixel_density"
+    assembly = read_json(density / "outputs.json")[expected_rest]
+    intermediate = pixel_digest(rgba(density / "sources" / expected_rest))
+    if entry["assembly"] != {
+        "registered_source_pixel_sha256": intermediate,
+        "density_parts_pixel_sha256": assembly["parts_pixel_sha256"],
+        "native_rest_pixel_sha256": assembly["pixel_sha256"],
+    } or (assembly["kind"], assembly["id"], assembly["pixel_sha256"]) != ("rest", actor, entry["pixel_sha256"]):
+        failures.append("adoption assembly bindings changed")
+    return failures
+
+
+def validate_kit_derivative(entry: dict, root: Path, by_path: dict, covered: dict) -> list:
+    actor = entry["id"]
+    source_path = f"assets/units/{actor}_cutout/front/rest.png"
+    derivative = entry["derived_from"]
+    parent = by_path.get(source_path, {})
+    if (derivative["path"] != source_path or parent.get("id") != actor
+            or parent.get("entry_kind") != "kit" or parent.get("facing") != "front"
+            or "derived_from" in parent or parent.get("pixel_sha256") != derivative["pixel_sha256"]):
+        return ["derivative must bind its own front rest kit"]
+    for key in ("job_id", "kit_path", "kit_version"):
+        if entry[key] != parent[key]:
+            return ["derivative kit binding changed: " + key]
+    source = rgba(repo_path(root, source_path))
+    if pixel_digest(source) != derivative["pixel_sha256"]:
+        return ["derivative source pixel digest changed"]
+    path = entry["path"]
+    if derivative["operation"] == "copy":
+        catalog_path = read_json(root / "data/enemies.json").get(actor, {}).get("art_path", "").removeprefix("res://")
+        if path != catalog_path or covered.get(path, {}).get("id") != actor:
+            return ["unsupported kit derivative operation or path"]
+        expected = source
+    elif derivative["operation"] == "portrait_crop" and path == f"assets/art/portraits/{actor}.png":
+        x, y = derivative["focus"]
+        expected = source.crop((x - 64, y - 64, x + 64, y + 64))
+    else:
+        return ["unsupported kit derivative operation or path"]
+    if pixel_digest(expected) != entry["pixel_sha256"]:
+        return ["kit derivative pixels do not reproduce from the front rest"]
+    return []
+
+
+def strict_adoption_derivative_errors(root: Path, entry_id: str, by_path: dict) -> dict:
+    """Resolve required derivative paths from adoption kits and the catalog."""
+    adoptions = root / IDENTITY / "adoptions"
+    errors = {}
+    if not adoptions.is_dir():
+        return errors
+    for actor, enemy in read_json(root / "data/enemies.json").items():
+        if not any((adoptions / actor / view / "kit.json").is_file() for view in ("front", "rear")):
+            continue
+        catalog_path = enemy.get("art_path", "").removeprefix("res://")
+        expected = {f"assets/art/portraits/{actor}.png": "portrait_crop", catalog_path: "copy"}
+        if (entry_id not in (None, actor, *expected)
+                and by_path.get(entry_id, {}).get("id") != actor):
+            continue
+        for path, operation in expected.items():
+            entry = by_path.get(path)
+            if entry is None:
+                errors[path] = ["missing required adopted derivative registry entry"]
+                continue
+            derivative = entry.get("derived_from")
+            if (entry.get("id") != actor or entry.get("entry_kind") != "kit"
+                    or not isinstance(derivative, dict) or derivative.get("operation") != operation):
+                errors[path] = [f"required adopted derivative must be a {operation} kit for {actor}"]
+                continue
+            parent_path = derivative.get("path")
+            if not isinstance(parent_path, str) or by_path.get(parent_path, {}).get("id") != actor:
+                errors[path] = ["required adopted derivative must bind its own actor's parent record"]
+    return errors
+
+
 def check_registry(root: Path = ROOT, entry_id: str = None, strict: bool = False) -> tuple:
     registry = read_json(root / IDENTITY / "registry.json")
     bands = read_json(root / IDENTITY / "bands.json")
     covered = coverage(root)
     entries = registry["entries"]
     paths = [e["path"] for e in entries]
+    by_path = {e["path"]: e for e in entries}
     reports, failures, warnings, skips = [], 0, 0, 0
     for path in sorted(set(covered) - set(paths)):
         reports.append("FAIL " + path + ": missing registry entry")
@@ -1476,9 +1680,23 @@ def check_registry(root: Path = ROOT, entry_id: str = None, strict: bool = False
     if entry_id is not None and not selected:
         reports.append("FAIL unknown id: " + entry_id)
         failures += 1
+    selected_paths = {e["path"] for e in selected}
+    for entry in tuple(selected):
+        derivative = entry.get("derived_from")
+        if entry.get("entry_kind") == "kit" and isinstance(derivative, dict):
+            parent_path = derivative.get("path")
+            if not isinstance(parent_path, str):
+                continue
+            if parent_path in by_path and parent_path not in selected_paths:
+                selected.append(by_path[parent_path])
+                selected_paths.add(parent_path)
+    adoption_errors = strict_adoption_derivative_errors(root, entry_id, by_path) if strict else {}
+    for path in sorted(adoption_errors.keys() - selected_paths):
+        reports.append("FAIL " + path + ": " + "; ".join(adoption_errors[path]))
+        failures += 1
     for entry in sorted(selected, key=lambda e: e["path"]):
         path = entry["path"]
-        errors = []
+        errors = adoption_errors.get(path, [])
         try:
             state = entry["entry_kind"]
             if state == "pending_reart":
@@ -1493,7 +1711,9 @@ def check_registry(root: Path = ROOT, entry_id: str = None, strict: bool = False
             elif state in ("legacy", "kit"):
                 if pixel_digest(rgba(repo_path(root, path))) != entry.get("pixel_sha256"):
                     errors.append("pixel digest changed")
-                if state == "kit":
+                if state == "kit" and "derived_from" in entry:
+                    errors.extend(validate_kit_derivative(entry, root, by_path, covered))
+                elif state == "kit":
                     kit_errors, kit_warnings = validate_kit_entry(entry, root, bands, covered.get(path, {}))
                     errors.extend(kit_errors)
                     reports.extend("WARN " + path + ": " + warning for warning in kit_warnings)
@@ -1524,10 +1744,15 @@ def check_registry(root: Path = ROOT, entry_id: str = None, strict: bool = False
             reports.append("FAIL " + path + ": " + "; ".join(errors))
         else:
             detail = entry["entry_kind"]
-            if detail == "kit":
+            if detail == "kit" and "derived_from" in entry:
+                detail += "; derived " + entry["derived_from"]["operation"]
+            elif detail == "kit":
                 kit_path = repo_path(root, entry["kit_path"])
                 kit = read_json(kit_path)
-                detail += "; kit_version " + kit_version_verification(kit, repo_path(root, entry["prompt_path"]).read_bytes())
+                if kit.get("kit_kind") == "adoption":
+                    detail += "; kit_version adopted_source"
+                else:
+                    detail += "; kit_version " + kit_version_verification(kit, repo_path(root, entry["prompt_path"]).read_bytes())
             reports.append("PASS " + path + " (" + detail + ")")
     reports.append("ART IDENTITY CHECK: %s (%d failures, %d pending_reart warnings, %d skipped replays)" %
                    ("FAIL" if failures else "PASS", failures, warnings, skips))
@@ -1755,7 +1980,11 @@ def make_sheet(front: Path, rear: Path, kit_path: Path, out: Path, art_scale: fl
     line_height = SHEET_DEFAULTS["table_line_height"]
     provenance = ["kit_version " + kit["kit_version"], "front pixels " + pixel_digest(candidate),
                   "rear pixels " + (pixel_digest(rear_image) if rear_image else "absent"),
-                  "kit file sha256 " + sha(kit_path.read_bytes()), "prompt sha256 " + kit["prompt_sha256"]]
+                  "kit file sha256 " + sha(kit_path.read_bytes())]
+    if kit.get("kit_kind") == "adoption":
+        provenance.append("source receipt sha256 " + kit["receipt_sha256"])
+    else:
+        provenance.append("prompt sha256 " + kit["prompt_sha256"])
     if revision_binding(kit):
         provenance.extend(["prompt chain: " + kit["prompt_source"] + " -> " + kit["revision_prompt_source"],
                            "revision prompt sha256 " + kit["revision_prompt_sha256"]])
@@ -1880,8 +2109,9 @@ def main() -> int:
             print("ADOPTED %d art identity entries" % len(registry["entries"]))
         elif args.command == "check":
             if args.kit:
-                if "raw_steps" not in read_json(args.kit):
-                    raise ValueError("check --kit requires raw_steps")
+                kit = read_json(args.kit)
+                if "raw_steps" not in kit and kit.get("kit_kind") != "adoption":
+                    raise ValueError("check --kit requires raw_steps or an adoption")
                 print("\n".join(verify_job_recipe(args.kit, require_inputs=True)))
                 print("ART IDENTITY REPLAY: PASS " + str(args.kit))
                 return 0

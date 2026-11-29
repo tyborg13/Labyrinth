@@ -1,0 +1,23 @@
+{
+  "doc": "Director data (dfx-03 r2 showcase). The six approved new dragon fronts, built from the imagegen raws: paste edit[box] onto approved_raw (box = x0, y0, x1, y1 in raw px), then key the #00FF00 ground exactly as spec/peer_benchmark/art/dfx01/mock3_reference.py key() does. Raws are 1254x1254; the cell is the keyed raw box-downsampled to 418x418 (premultiplied), as on the owner-approved fight-size sheet output/drg09/nofang_fight_size.png. key_override replaces only hue/sat_min/val_min of the entry's glow key for the showcase (the data/dragon_body_fx.json keys were tuned to the old rigs; these are tuned to the new paintings). Every other fx value comes from data/dragon_body_fx.json unchanged.",
+  "imagegen_root": "/Users/borgerding/workspace/Labyrinth/.git/codex-orchestrate/imagegen",
+  "background": "#16141a",
+  "cell": 418,
+  "raw_px_per_art_px": 6,
+  "screen_px_per_art_px": 2,
+  "grid": {"columns": 3, "origin": [253, 92], "step": [498, 478]},
+  "order": ["vyraketh", "zekarion", "iskaldra", "tharokh", "noctyrax", "vaeloryx"],
+  "dragons": {
+    "vyraketh": {"approved_raw": "drg08-vyr-front-a/vyraketh-front.png", "edit": "drg09-vyraketh-nofang/vyraketh-nofang.png", "box": [132, 704, 312, 826],
+                 "key_override": {"hue": [0.04, 0.13], "sat_min": 0.75, "val_min": 0.85}},
+    "zekarion": {"approved_raw": "drg08-zek-front-b/zekarion-front.png", "edit": "drg09-zekarion-nofang/zekarion-nofang.png", "box": [170, 725, 305, 860],
+                 "key_override": {"hue": [0.47, 0.58], "sat_min": 0.35, "val_min": 0.6}},
+    "iskaldra": {"approved_raw": "id-drg05_iskaldra-noblock/iskaldra-staggered-feet.png", "edit": "drg09-iskaldra-nofang/iskaldra-nofang.png", "box": [290, 566, 476, 712],
+                 "key_override": {"hue": [0.5, 0.58], "sat_min": 0.35, "val_min": 0.7}},
+    "tharokh":  {"approved_raw": "drg07-tharokh-a/tharokh.png", "edit": "drg09-tharokh-nofang/tharokh-nofang.png", "box": [36, 850, 256, 990],
+                 "key_override": {"hue": [0.075, 0.13], "sat_min": 0.5, "val_min": 0.6}},
+    "noctyrax": {"approved_raw": "drg07-noctyrax-a/noctyrax_front.png", "edit": "drg09-noctyrax-nofang/noctyrax_front_nofang.png", "box": [180, 578, 396, 716],
+                 "key_override": {"hue": [0.7, 0.8], "sat_min": 0.5, "val_min": 0.55}},
+    "vaeloryx": {"approved_raw": "img-drg08-vae-front-b/vaeloryx-front.png", "edit": null, "box": null, "key_override": null}
+  }
+}

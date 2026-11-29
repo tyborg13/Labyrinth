@@ -26,6 +26,9 @@ const PULSE_RADIANS_PER_SECOND: float = 5.0
 const UNSCALED_CLOCK_PRIORITY_OFFSET: int = -1
 
 var _ui_skin: UiSkin = UiSkin.new()
+var combat_focus_input_revision: Callable
+var _focus_request_phase: String = ""
+var _focus_request_revision: int = -1
 var _phase_id: String = ""
 var _definition: Dictionary = {}
 var _spotlight_rects: Array = []
@@ -122,7 +125,7 @@ func configure(
 	# pointer to the modal beneath it. Gameplay phases remain click-through.
 	mouse_filter = Control.MOUSE_FILTER_STOP if _phase_id == "complete" else Control.MOUSE_FILTER_IGNORE
 	_refresh_progress_segments()
-	_refresh_modality()
+	_refresh_modality(_focus_request_revision if _phase_id == _focus_request_phase else -1)
 	set_meta("prompt_id", _phase_id)
 	set_meta("prompt_text", _message.text)
 	set_meta("spotlight_rects", _spotlight_rects.duplicate())
@@ -231,6 +234,15 @@ func focus_primary_action() -> void:
 		_continue_button.grab_focus()
 	elif _skip_button.visible:
 		_skip_button.grab_focus()
+
+func set_focus_request(phase_id: String, input_revision: int) -> void:
+	_focus_request_phase = phase_id
+	_focus_request_revision = input_revision
+
+func _focus_primary_action_if_current(input_revision: int) -> void:
+	if input_revision >= 0 and combat_focus_input_revision.is_valid() and int(combat_focus_input_revision.call()) != input_revision:
+		return
+	focus_primary_action()
 
 func _presentation_msec() -> int:
 	# Match the parent's integer-millisecond pulse phase without accumulating
@@ -586,7 +598,7 @@ func _on_modality_changed(_modality: String) -> void:
 func _on_controller_family_changed(_family: String) -> void:
 	_refresh_modality()
 
-func _refresh_modality() -> void:
+func _refresh_modality(input_revision: int = -1) -> void:
 	if _message == null or _definition.is_empty():
 		return
 	var controller_active: bool = false
@@ -606,7 +618,9 @@ func _refresh_modality() -> void:
 	set_meta("prompt_text", _message.text)
 	set_meta("controller_active", controller_active)
 	if controller_active and _continue_button.visible:
-		call_deferred("focus_primary_action")
+		if input_revision < 0 and combat_focus_input_revision.is_valid():
+			input_revision = int(combat_focus_input_revision.call())
+		call_deferred("_focus_primary_action_if_current", input_revision)
 
 func _refresh_progress_segments() -> void:
 	var lesson: int = int(_definition.get("lesson", 1))

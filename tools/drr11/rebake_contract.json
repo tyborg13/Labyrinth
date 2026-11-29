@@ -1,0 +1,12 @@
+{
+  "min_images": 1,
+  "expected_sizes": ["255x255"],
+  "required_images": [
+    {
+      "pattern": "*_native_rest.png",
+      "width": 255,
+      "height": 255,
+      "regions": [{"rect": [0, 0, 255, 255], "min_luma_range": 20, "min_luma_stdev": 5}]
+    }
+  ]
+}

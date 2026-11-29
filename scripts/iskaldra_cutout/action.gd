@@ -5,6 +5,11 @@ extends RefCounted
 const Fx = preload("res://scripts/attack_fx_library.gd")
 const PREPARE_SECONDS: Dictionary = {"talon":0.32,"lance":0.24,"storm":0.36}
 
+static func walk_motion(delta: Vector2i, tile_progress: float, source_distance: float) -> Dictionary:
+	# The board owns the clock and root. Each tile maps its full distance
+	# and progress to one authored stride, including the final bind pose.
+	return {"clip": "walk", "direction": delta, "phase": tile_progress, "travel_per_cycle": source_distance}
+
 static func clip_for_effect(effect: Dictionary, actor: Dictionary) -> String:
 	if str(actor.get("type", "")) != "iskaldra": return ""
 	return preload("res://scripts/dragon_presentation.gd").clip(effect, actor)

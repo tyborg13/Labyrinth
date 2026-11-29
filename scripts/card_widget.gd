@@ -155,6 +155,66 @@ static func frame_reflection_shader() -> Shader:
 static func rarity_glow_shader() -> Shader:
 	return RarityGemGlow.shared_shader()
 
+class HandEmpowerSeal extends "res://scripts/card_empower_seal.gd":
+	static var _ring_pick_image: Image
+
+	func _has_point(point: Vector2) -> bool:
+		var card: Control = get_parent()
+		if card._hand_slot() == null:
+			return Rect2(Vector2.ZERO, size).has_point(point)
+		return contains_painted_point(point) and card._hand_surface_at_point(get_transform() * point) == self
+
+	func contains_painted_point(point: Vector2) -> bool:
+		if _badge.visible and _badge_contains_point(point):
+			return true
+		var ring_rect: Rect2 = _ring.get_rect()
+		if not ring_rect.has_point(point):
+			return false
+		# The socket paints its filled centre separately from the ring texture.
+		var face := Rect2(Vector2.ZERO, size)
+		var radius: float = _ring_radius(face, "inner_radius")
+		if _ring_center(face).distance_squared_to(point) <= radius * radius:
+			return true
+		if _ring_pick_image == null and _ring.texture != null:
+			_ring_pick_image = _ring.texture.get_image()
+		if _ring_pick_image == null:
+			return false
+		var pixel := Vector2i((point - ring_rect.position) / ring_rect.size * Vector2(_ring_pick_image.get_size()))
+		return Rect2i(Vector2i.ZERO, _ring_pick_image.get_size()).has_point(pixel) and _ring_pick_image.get_pixelv(pixel).a > 0.0
+
+	func _badge_contains_point(point: Vector2) -> bool:
+		var rect: Rect2 = _badge.get_rect()
+		if not rect.has_point(point):
+			return false
+		var style: StyleBoxFlat = _badge.get_theme_stylebox("normal") as StyleBoxFlat
+		var from_left: bool = point.x < rect.get_center().x
+		var from_top: bool = point.y < rect.get_center().y
+		var corner: Corner = CORNER_TOP_LEFT if from_left else CORNER_TOP_RIGHT
+		if not from_top:
+			corner = CORNER_BOTTOM_LEFT if from_left else CORNER_BOTTOM_RIGHT
+		var radius: float = style.get_corner_radius(corner)
+		var inset := Vector2(
+			point.x - rect.position.x if from_left else rect.end.x - point.x,
+			point.y - rect.position.y if from_top else rect.end.y - point.y
+		)
+		var from_rounding: Vector2 = Vector2(radius, radius) - inset
+		return from_rounding.x <= 0.0 or from_rounding.y <= 0.0 or from_rounding.length_squared() <= radius * radius
+
+	func _gui_input(event: InputEvent) -> void:
+		var card: Control = get_parent()
+		if card._hand_slot() == null:
+			return
+		# Consume the hand mouse gesture before BaseButton can activate from
+		# its cached inside state. Keyboard and controller still use BaseButton.
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			if event.pressed:
+				card._handle_hand_pointer(event, self)
+		elif event is InputEventMouseMotion and card._hand_pressed_seal == self:
+			accept_event()
+			card._handle_hand_pointer(event, self)
+
+
 class CardFrameReflection:
 	extends Control
 
@@ -189,6 +249,7 @@ class TimeCostBadge:
 		Vector2(-1.0, 1.0), Vector2(1.0, -1.0)
 	]
 	static var _watch_mipmapped: Texture2D
+	static var _watch_pick_image: Image
 	static var _watch_missing: bool = false
 
 	var value: int = 0
@@ -287,9 +348,7 @@ class TimeCostBadge:
 			_triangles.circle(center, case_radius, Color("6a3e18"))
 			_triangles.circle(center, case_radius * 0.72, Color("1c0f0d"))
 		else:
-			var scale_factor: float = case_radius / WATCH_CASE_RADIUS
-			var origin: Vector2 = center - WATCH_DIAL_CENTER * scale_factor
-			var rect := Rect2(origin, WATCH_TEXTURE_SIZE * scale_factor)
+			var rect: Rect2 = _watch_face_rect(center, case_radius)
 			_triangles.flush(self)
 			draw_texture_rect(watch, Rect2(rect.position + Vector2(case_radius * 0.06, case_radius * 0.10), rect.size), false, Color(0.02, 0.01, 0.005, 0.55))
 			_triangles.flush(self)
@@ -323,6 +382,22 @@ class TimeCostBadge:
 
 		_triangles.flush(self)
 
+	func contains_painted_point(point: Vector2) -> bool:
+		var center: Vector2 = size * 0.5
+		var radius: float = minf(size.x, size.y) * 0.5
+		var face: Rect2 = _watch_face_rect(center, radius)
+		if not face.has_point(point):
+			return false
+		_watch_texture()
+		if _watch_pick_image == null:
+			return center.distance_squared_to(point) <= radius * radius
+		var pixel := Vector2i((point - face.position) / face.size * Vector2(_watch_pick_image.get_size()))
+		return Rect2i(Vector2i.ZERO, _watch_pick_image.get_size()).has_point(pixel) and _watch_pick_image.get_pixelv(pixel).a > 0.0
+
+	static func _watch_face_rect(center: Vector2, radius: float) -> Rect2:
+		var scale_factor: float = radius / WATCH_CASE_RADIUS
+		return Rect2(center - WATCH_DIAL_CENTER * scale_factor, WATCH_TEXTURE_SIZE * scale_factor)
+
 	static func _watch_texture() -> Texture2D:
 		if _watch_mipmapped != null or _watch_missing:
 			return _watch_mipmapped
@@ -340,6 +415,7 @@ class TimeCostBadge:
 				image.decompress()
 			image.fix_alpha_edges()
 			image.generate_mipmaps()
+			_watch_pick_image = image
 			_watch_mipmapped = ImageTexture.create_from_image(image)
 		return _watch_mipmapped
 
@@ -610,6 +686,7 @@ class DebossedRoleEmblem:
 @onready var footer_label: Label = $Margin/VBox/DetailsPanel/DetailsMargin/DetailsVBox/Footer
 
 var card_id: String = ""
+var hand_uid: int = 0
 var _selected: bool = false
 var _dimmed: bool = false
 var _usable: bool = true
@@ -653,7 +730,9 @@ var _sentence_face: Control
 static var _printed_face_rows: Dictionary = {}
 static var _numeric_value_text: RegEx
 var _role_emblem: DebossedRoleEmblem
-var _empower_seal: Button
+var _empower_seal: HandEmpowerSeal
+var _hand_pressed_seal: HandEmpowerSeal
+var _hand_press_keeps_seal_visible: bool = false
 var _empower_rim: Control
 var _empower_raised: bool = false
 var _empower_offered: bool = false
@@ -739,6 +818,7 @@ func _notification(what: int) -> void:
 			call_deferred("_refit_summary_for_scale")
 	if what == NOTIFICATION_VISIBILITY_CHANGED and is_node_ready():
 		if not is_visible_in_tree():
+			_cancel_hand_pointer_press()
 			_local_hovered = false
 			_settle_card_motion()
 			_material_highlighted = false
@@ -752,7 +832,130 @@ func _notification(what: int) -> void:
 		if not card_id.is_empty():
 			_apply_configuration()
 
+func _has_point(point: Vector2) -> bool:
+	var on_body: bool = Rect2(Vector2.ZERO, size).has_point(point)
+	var slot: Control = _hand_slot()
+	if slot == null:
+		return on_body
+	var fan: HandFanContainer = slot.get_parent()
+	if not on_body and fan.pointer_hover_card != self and (
+		_time_badge == null or not _time_badge.visible
+		or not _time_badge.contains_painted_point(_time_badge.get_transform().affine_inverse() * point)
+	):
+		return false
+	var surface: Control = fan.surface_at_point(get_global_transform_with_canvas() * point)
+	return surface != null and (surface == self or surface == _time_badge)
+
+
+func _hand_slot() -> Control:
+	var scaler: Control = get_parent() as Control
+	var slot: Control = scaler.get_parent() as Control if scaler != null and scaler.name == "CardScaleFrame" else null
+	return slot if slot != null and slot.get_parent() is HandFanContainer else null
+
+
+func _hand_surface_at_point(point: Vector2) -> Control:
+	var slot: Control = _hand_slot()
+	if slot == null:
+		return null
+	var fan: HandFanContainer = slot.get_parent()
+	return fan.surface_at_point(get_global_transform_with_canvas() * point)
+
+
+## The fan may finish a replacement while the card's ready wave is still
+## playing. Resolve the parked pointer against the face's rest in that fan.
+func hand_layout_transform_with_canvas() -> Transform2D:
+	var drawn: Transform2D = get_global_transform_with_canvas()
+	if _ready_wave_progress <= 0.0:
+		return drawn
+	var local: Transform2D = get_transform()
+	var wave_scale: float = 1.0 + READY_WAVE_SCALE_BONUS * _ready_wave_progress
+	var rested: Transform2D = local.scaled_local(Vector2.ONE / wave_scale)
+	rested.origin = local * pivot_offset - rested.basis_xform(pivot_offset)
+	rested.origin.y -= READY_WAVE_LIFT * _ready_wave_progress
+	return drawn * local.affine_inverse() * rested
+
+func hand_layout_z_index() -> int:
+	if _ready_wave_progress <= 0.0:
+		return z_index
+	var rest_y: float = position.y - READY_WAVE_LIFT * _ready_wave_progress
+	return z_index if rest_y < 0.0 and not is_zero_approx(rest_y) else 0
+
+
+func _hand_press_crossed_threshold(origin: Vector2, endpoint: Vector2) -> bool:
+	return origin.distance_squared_to(endpoint) >= DRAG_THRESHOLD * DRAG_THRESHOLD
+
+
+func _handle_hand_pointer(event: InputEventMouse, seal: HandEmpowerSeal = null) -> void:
+	var slot: Control = _hand_slot()
+	var fan: HandFanContainer = slot.get_parent()
+	if event is InputEventMouseButton:
+		if not event.pressed or not _interactive or fan.pointer_press_card != null:
+			return
+		if seal != null:
+			if seal.disabled or not seal._has_point(event.position):
+				return
+		elif not _has_point(event.position):
+			return
+		_hand_pressed_seal = seal
+		_hand_press_keeps_seal_visible = _empower_seal != null and _empower_seal.visible
+		# Viewport coordinates from the receiving control, so pushed events that
+		# carry only a local position compare like real ones at button-up.
+		_press_position = (seal if seal != null else self).get_global_transform_with_canvas() * event.position
+		fan.pointer_press_card = self
+		if seal == null:
+			_finish_frame_reflection()
+			accept_event()
+	elif fan.pointer_press_card == self:
+		if not (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			_reset_pointer_press()
+		elif _hand_press_crossed_threshold(_press_position, (seal if seal != null else self).get_global_transform_with_canvas() * event.position):
+			if seal == null:
+				accept_event()
+			_reset_pointer_press()
+			drag_started.emit()
+
+
+func finish_hand_pointer_press(endpoint: Vector2, cancelled: bool) -> void:
+	var activate: bool = not cancelled and _interactive and is_visible_in_tree() \
+		and mouse_filter != Control.MOUSE_FILTER_IGNORE \
+		and not _hand_press_crossed_threshold(_press_position, endpoint)
+	var pressed_seal: HandEmpowerSeal = _hand_pressed_seal
+	_reset_pointer_press()
+	if activate:
+		if pressed_seal == null:
+			activated.emit()
+		elif not pressed_seal.disabled:
+			pressed_seal.pressed.emit()
+
+
+func _cancel_hand_pointer_press() -> void:
+	var slot: Control = _hand_slot()
+	if slot != null and slot.get_parent().pointer_press_card == self:
+		_reset_pointer_press()
+
+
+func _reset_pointer_press() -> void:
+	var slot: Control = _hand_slot()
+	if slot != null:
+		var fan: HandFanContainer = slot.get_parent()
+		if fan.pointer_press_card == self:
+			fan.pointer_press_card = null
+	_left_pressed = false
+	_drag_emitted = false
+	_hand_pressed_seal = null
+	_hand_press_keeps_seal_visible = false
+	_press_position = Vector2.ZERO
+	_refresh_empower_visibility()
+
+
 func _gui_input(event: InputEvent) -> void:
+	var slot: Control = _hand_slot()
+	if slot != null:
+		var fan: HandFanContainer = slot.get_parent()
+		if _interactive or fan.pointer_press_card == self:
+			if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) or event is InputEventMouseMotion:
+				_handle_hand_pointer(event)
+		return
 	if not _interactive:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -770,7 +973,7 @@ func _gui_input(event: InputEvent) -> void:
 				activated.emit()
 			_drag_emitted = false
 	elif event is InputEventMouseMotion and _left_pressed and not _drag_emitted:
-		if event.position.distance_to(_press_position) >= DRAG_THRESHOLD:
+		if _hand_press_crossed_threshold(_press_position, event.position):
 			_drag_emitted = true
 			drag_started.emit()
 			accept_event()
@@ -944,11 +1147,11 @@ func prepare_for_pool(preserve_pointer_hover: bool = false) -> void:
 		_pose_tween.kill()
 	_pose_tween = null
 	reset_ready_wave_state()
-	_left_pressed = false
-	_drag_emitted = false
 	# A card that stays in the live fan keeps native pointer ownership. There
 	# may be no new mouse_entered signal to restore its local material/badge.
 	if not preserve_pointer_hover:
+		_reset_pointer_press()
+		hand_uid = 0
 		_local_hovered = false
 	_external_highlighted = false
 	_interaction_state_dirty = true
@@ -1056,6 +1259,8 @@ func _apply_interaction_configuration(card: Dictionary = {}, refresh_frame_style
 			background = background.darkened(0.12)
 		_apply_base_style(background, accent, _usable, _previewed, _printed_playable, ElementData.card_art_background(element_id), str(card.get("rarity", "common")), element_id)
 	disabled = false
+	if not _interactive:
+		_cancel_hand_pointer_press()
 	mouse_filter = Control.MOUSE_FILTER_STOP if _interactive else Control.MOUSE_FILTER_IGNORE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _interactive else Control.CURSOR_ARROW
 	set_meta("cursor_feedback_context", "action_drag" if _interactive else "inert")
@@ -1403,7 +1608,7 @@ func _refresh_role_emblem(card: Dictionary) -> void:
 func set_empower_state(offered: bool, charged: bool, raised: bool, blocked: bool, locked: bool, glyph: String, detail: String) -> void:
 	if not offered and _empower_seal == null: return
 	if _empower_seal == null:
-		_empower_seal = preload("res://scripts/card_empower_seal.gd").new()
+		_empower_seal = HandEmpowerSeal.new()
 		_empower_seal.name = "EmpowerSeal"
 		add_child(_empower_seal)
 		_empower_seal.pressed.connect(func() -> void:
@@ -1411,7 +1616,8 @@ func set_empower_state(offered: bool, charged: bool, raised: bool, blocked: bool
 				empower_toggled.emit()
 		)
 		_empower_seal.mouse_entered.connect(func() -> void:
-			_left_pressed = false
+			if _hand_slot() == null:
+				_left_pressed = false
 			empower_hover_changed.emit(true)
 		)
 		_empower_seal.mouse_exited.connect(func() -> void: empower_hover_changed.emit(false))
@@ -1427,7 +1633,7 @@ func set_empower_state(offered: bool, charged: bool, raised: bool, blocked: bool
 
 func _refresh_empower_visibility() -> void:
 	if _empower_seal == null: return
-	_empower_seal.visible = _empower_offered and (_empower_raised or _empower_charged)
+	_empower_seal.visible = _empower_offered and (_empower_raised or _empower_charged or _hand_press_keeps_seal_visible)
 	_empower_rim.visible = _empower_offered and _empower_charged
 
 func _position_empower_seal() -> void:

@@ -8,6 +8,10 @@ const MaquettePresentation = preload("res://scripts/maquette_cutout_runtime/pres
 const SOURCE_SIZE: float = 255.0
 ## Director-authored body contact, in the same rest canvas as PROFILES.
 const GROUND_CONTACT: Dictionary = {
+	"iskaldra": {
+		"front": {"from": Vector2(178.836842, 220.489474), "to": Vector2(35.518868, 201.122642), "half_width": 24.161150, "alpha": 0.62},
+		"rear": {"from": Vector2(64.029412, 200.617647), "to": Vector2(203.318182, 176.393939), "half_width": 32.827875, "alpha": 0.62},
+	},
 	"burrow_grub": {
 		"front": {"from": Vector2(53.86120086, 237.49779122), "to": Vector2(213.86362062, 181.41817269), "half_width": 38.13637938, "alpha": 0.62},
 		"rear": {"from": Vector2(59.92722330, 244.91288333), "to": Vector2(206.39567464, 178.28768974), "half_width": 33.60432536, "alpha": 0.62},
@@ -49,7 +53,7 @@ const PROFILES: Dictionary = {
 	"tharokh": {"front": Vector2(111.25, 200.0), "rear": Vector2(138.75, 188.75), "height": Vector2(193.0000, 178.7500)},
 	"vyraketh": {"front": Vector2(124.75, 177.75), "rear": Vector2(102.0, 168.0), "height": Vector2(166.7500, 137.0000)},
 	"vaeloryx": {"front": Vector2(127.5, 227.0), "rear": Vector2(127.5, 227.0), "height": Vector2(207.0000, 206.0000)},
-	"iskaldra": {"front": Vector2(137.5, 191.0), "rear": Vector2(149.5, 189.5), "height": Vector2(183.0000, 180.5000)},
+	"iskaldra": {"front": Vector2(111.415795, 204.532954), "rear": Vector2(144.282995, 184.814361), "height": Vector2(182.532954, 168.814361), "art_scale": 1.78},
 	"noctyrax": {"front": Vector2(111.25, 188.5), "rear": Vector2(160.0, 190.0), "height": Vector2(182.5000, 187.0000)},
 	"zekarion": {"front": Vector2(116.0, 185.5), "rear": Vector2(152.75, 178.0), "height": Vector2(176.5000, 170.0000)},
 	"veilbound_acolyte": {"front": Vector2(140.0, 229.0), "rear": Vector2(134.5, 230.0), "height": Vector2(210.0000, 211.0000)},
@@ -64,6 +68,9 @@ static func floor_anchor(unit_type: String, facing: String = "front", mirrored: 
 	if mirrored:
 		anchor.x = SOURCE_SIZE - anchor.x
 	return anchor
+
+static func art_scale(unit_type: String, fallback: float = 1.0) -> float:
+	return float((PROFILES.get(unit_type, {}) as Dictionary).get("art_scale", fallback))
 
 static func height_above_floor(unit_type: String, facing: String = "") -> float:
 	var heights: Vector2 = PROFILES.get(unit_type, {}).get("height", Vector2.ZERO)
@@ -88,7 +95,7 @@ const ACTION_BOUNDS: Dictionary = {
 	"tharokh": Rect2(-140.7500, -197.0000, 281.5000, 254.2500),
 	"vyraketh": Rect2(-143.0000, -169.7500, 286.0000, 246.7500),
 	"vaeloryx": Rect2(-128.5000, -217.0000, 257.0000, 234.0000),
-	"iskaldra": Rect2(-130.5000, -187.0000, 261.0000, 243.0000),
+	"iskaldra": Rect2(-146.0, -186.0, 292.0, 257.0),
 	"noctyrax": Rect2(-155.0000, -192.0000, 310.0000, 262.5000),
 	"zekarion": Rect2(-141.7500, -183.5000, 283.5000, 249.0000),
 	"veilbound_acolyte": Rect2(-101.5000, -213.0000, 203.0000, 235.0000),

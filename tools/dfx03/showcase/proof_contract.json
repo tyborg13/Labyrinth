@@ -1,0 +1,14 @@
+{
+  "min_images": 8,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "six_reduced.png", "width": 1920, "height": 1080},
+    {"pattern": "vyraketh.png", "width": 836, "height": 836},
+    {"pattern": "zekarion.png", "width": 836, "height": 836},
+    {"pattern": "iskaldra.png", "width": 836, "height": 836},
+    {"pattern": "tharokh.png", "width": 836, "height": 836},
+    {"pattern": "noctyrax.png", "width": 836, "height": 836},
+    {"pattern": "vaeloryx.png", "width": 836, "height": 836},
+    {"pattern": "key_sheet.png"}
+  ]
+}

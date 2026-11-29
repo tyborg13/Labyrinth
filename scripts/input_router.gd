@@ -46,6 +46,7 @@ var _forced_family_for_test: String = ""
 var _forced_modality_for_test: String = ""
 var _last_controller_activity_msec: int = -10000
 var _steam_input_initialized: bool = false
+var _controller_activity_filter: Callable
 # Available only while a synchronous modality change is being delivered.
 var _modality_change_event: InputEvent
 
@@ -65,32 +66,42 @@ func record_input_activity(event: InputEvent) -> void:
 	# deterministic until the probe explicitly authors its next modality.
 	if not _forced_modality_for_test.is_empty():
 		return
-	if event is InputEventJoypadButton:
-		var button_event := event as InputEventJoypadButton
-		if button_event.pressed:
-			mark_controller_device(button_event.device, button_event)
-		return
-	if event is InputEventJoypadMotion:
-		var motion_event := event as InputEventJoypadMotion
-		if absf(motion_event.axis_value) >= JOYSTICK_ACTIVITY_THRESHOLD:
-			mark_controller_device(motion_event.device, motion_event)
+	if is_controller_event(event):
+		if controller_event_has_activity(event):
+			mark_controller_device(event.device, event)
 		return
 	if event is InputEventKey and event.pressed:
 		_last_joypad_input_device = -1
 		return
 	if event is InputEventMouseButton:
 		if (event as InputEventMouseButton).pressed:
-			set_modality(MODALITY_POINTER)
+			_set_input_modality(MODALITY_POINTER, event)
 		return
 	if event is InputEventMouseMotion:
 		if (
 			(event as InputEventMouseMotion).relative.length() >= POINTER_ACTIVITY_THRESHOLD
 			and Time.get_ticks_msec() - _last_controller_activity_msec >= POINTER_HANDOFF_GRACE_MSEC
 		):
-			set_modality(MODALITY_POINTER)
+			_set_input_modality(MODALITY_POINTER, event)
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		set_modality(MODALITY_POINTER)
+		_set_input_modality(MODALITY_POINTER, event)
+
+func set_controller_activity_filter(filter: Callable) -> void:
+	_controller_activity_filter = filter
+
+func clear_controller_activity_filter(filter: Callable) -> void:
+	if _controller_activity_filter == filter:
+		_controller_activity_filter = Callable()
+
+func controller_event_has_activity(event: InputEvent) -> bool:
+	if _controller_activity_filter.is_valid():
+		return bool(_controller_activity_filter.call(event))
+	return default_controller_activity(event)
+
+static func default_controller_activity(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton: return event.pressed
+	return event is InputEventJoypadMotion and absf(event.axis_value) >= JOYSTICK_ACTIVITY_THRESHOLD
 
 func modality() -> String:
 	return _modality
@@ -118,6 +129,15 @@ func set_modality(next_modality: String) -> void:
 
 func modality_change_action_pressed(action_name: StringName) -> bool:
 	return _modality_change_event != null and _modality_change_event.is_action_pressed(action_name)
+
+func modality_change_is_input() -> bool:
+	return _modality_change_event != null
+
+func _set_input_modality(next_modality: String, event: InputEvent) -> void:
+	var previous_event: InputEvent = _modality_change_event
+	_modality_change_event = event
+	set_modality(next_modality)
+	_modality_change_event = previous_event
 
 func mark_controller_device(device_id: int, event: InputEvent = null) -> void:
 	var previous_event: InputEvent = _modality_change_event

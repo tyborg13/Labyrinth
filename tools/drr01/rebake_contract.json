@@ -1,0 +1,8 @@
+{
+  "min_images": 2,
+  "expected_sizes": ["255x255"],
+  "required_images": [
+    {"pattern": "front_native_rest.png", "width": 255, "height": 255},
+    {"pattern": "rear_native_rest.png", "width": 255, "height": 255}
+  ]
+}

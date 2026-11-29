@@ -1,0 +1,204 @@
+{
+  "rear_consistency": {
+    "chroma_delta": 0.0035602785469149648,
+    "value_delta": 0.006713717119691931
+  },
+  "status": "TODO_DESIGN_tail_art_gate_review",
+  "views": {
+    "front": {
+      "chroma": {
+        "band": [
+          null,
+          0.4
+        ],
+        "status": "PASS",
+        "value": 0.05786048757169412
+      },
+      "edge_light_share": {
+        "band": [
+          null,
+          0.06
+        ],
+        "status": "FAIL",
+        "value": 0.07068860450944546
+      },
+      "feature_px": {
+        "band": [
+          4.4,
+          null
+        ],
+        "status": "PASS",
+        "value": 5.768793265600691
+      },
+      "height": {
+        "band": null,
+        "status": "INFO",
+        "value": 221
+      },
+      "height_drawn": {
+        "band": [
+          226,
+          255
+        ],
+        "status": "FAIL",
+        "value": 393.38
+      },
+      "lateral_axis": {
+        "band": [
+          8,
+          40
+        ],
+        "status": "PASS",
+        "value": 20.37643521383639
+      },
+      "orphan_share": {
+        "band": null,
+        "status": "INFO",
+        "value": 0.045073502612076294
+      },
+      "regions": {
+        "band": null,
+        "status": "INFO",
+        "value": 742
+      },
+      "run_length": {
+        "band": null,
+        "status": "INFO",
+        "value": 2.68752720940357
+      },
+      "symmetry": {
+        "band": [
+          null,
+          0.86
+        ],
+        "status": "PASS",
+        "value": 0.4917139397029766
+      },
+      "thin_abs": {
+        "band": [
+          null,
+          0.06
+        ],
+        "status": "PASS",
+        "value": 0.006844044871016086
+      },
+      "thin_rel": {
+        "band": [
+          null,
+          0.12
+        ],
+        "status": "PASS",
+        "value": 0.10116227270886491
+      },
+      "value": {
+        "band": [
+          0.12,
+          0.55
+        ],
+        "status": "PASS",
+        "value": 0.29086928835114817
+      },
+      "width": {
+        "band": null,
+        "status": "INFO",
+        "value": 217
+      }
+    },
+    "rear": {
+      "chroma": {
+        "band": [
+          null,
+          0.4
+        ],
+        "status": "PASS",
+        "value": 0.06279171808583574
+      },
+      "edge_light_share": {
+        "band": [
+          null,
+          0.06
+        ],
+        "status": "PASS",
+        "value": 0.057180851063829786
+      },
+      "feature_px": {
+        "band": [
+          4.4,
+          null
+        ],
+        "status": "PASS",
+        "value": 5.900968443520823
+      },
+      "height": {
+        "band": null,
+        "status": "INFO",
+        "value": 219
+      },
+      "height_drawn": {
+        "band": [
+          226,
+          255
+        ],
+        "status": "FAIL",
+        "value": 389.82
+      },
+      "lateral_axis": {
+        "band": null,
+        "status": "INFO",
+        "value": -173.83029975166764
+      },
+      "orphan_share": {
+        "band": null,
+        "status": "INFO",
+        "value": 0.04498834498834499
+      },
+      "regions": {
+        "band": null,
+        "status": "INFO",
+        "value": 616
+      },
+      "run_length": {
+        "band": null,
+        "status": "INFO",
+        "value": 2.638051900135285
+      },
+      "symmetry": {
+        "band": [
+          null,
+          0.86
+        ],
+        "status": "PASS",
+        "value": 0.51145391713278
+      },
+      "thin_abs": {
+        "band": [
+          null,
+          0.06
+        ],
+        "status": "PASS",
+        "value": 0.008951048951048923
+      },
+      "thin_rel": {
+        "band": [
+          null,
+          0.12
+        ],
+        "status": "PASS",
+        "value": 0.10662004662004665
+      },
+      "value": {
+        "band": [
+          0.12,
+          0.55
+        ],
+        "status": "PASS",
+        "value": 0.285139451711687
+      },
+      "width": {
+        "band": null,
+        "status": "INFO",
+        "value": 190
+      }
+    }
+  }
+}

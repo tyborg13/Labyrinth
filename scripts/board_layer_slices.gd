@@ -236,10 +236,13 @@ static func threat_paint(board: Control, tile: Vector2i, sources: Dictionary, po
 		if alpha < 0.0: alpha = 1.0
 		hero = tile if bool(lob[tile]["center"]) else Vector2i(-1, -1)
 	if alpha < 0.0 or not (board._board_tile_is_visible_to_player(tile) or coverage.get("announced", {}).has(tile)): return {}
+	return threat_geometry(board, tile, alpha, tile == hero, polygon)
+
+static func threat_geometry(board: Control, tile: Vector2i, alpha: float, hero: bool, polygon: PackedVector2Array) -> Dictionary:
 	if polygon.is_empty(): polygon = board.call("_tile_polygon", tile)
 	var paint: Dictionary = Threats.tile_geometry(board, tile, polygon)
 	paint["alpha"] = alpha
-	paint["hero"] = tile == hero
+	paint["hero"] = hero
 	return paint
 
 static func threat_operations(board: Control, tile: Vector2i, polygon: PackedVector2Array, sources: Dictionary) -> void:
@@ -263,6 +266,11 @@ static func rule_outline_operations(board: Control, tile: Vector2i) -> void:
 static func _threat_outline_operations(board: Control, paint: Dictionary) -> void:
 	for arguments: Array in Threats.outline_operations(paint):
 		board.call("_slice_op", "draw_polyline", arguments)
+
+static func threat_window_operations(board: Control, paint: Dictionary) -> void:
+	if not paint["hero"] or bool(board.presentation.get("reduced_motion", false)):
+		_threat_fill_operations(board, paint)
+	_threat_outline_operations(board, paint)
 
 # atk-09: the targeted tile's red fill and zone tag, after its move-range and
 # hover highlights. Its outline is drawn above the targeted-tile border.

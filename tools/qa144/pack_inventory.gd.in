@@ -1,0 +1,34 @@
+
+func _check_qa144_inventory() -> void:
+	var data: Dictionary = __QA144_DATA__
+	var texture_paths: Array = __QA144_TEXTURES__
+	var raw_image_paths: Array = __QA144_RAW_IMAGES__
+	var loaded_data: int = 0
+	var loaded_textures: int = 0
+	var loaded_raw: int = 0
+	for path: String in data:
+		var parser := JSON.new()
+		if FileAccess.get_sha256(path) != data[path] or parser.parse(FileAccess.get_file_as_string(path)) != OK:
+			push_error("EXPORT_SMOKE QA144 missing, different or invalid data: " + path)
+			failures += 1
+		else:
+			loaded_data += 1
+	for path: String in texture_paths:
+		var texture: Texture2D = ResourceLoader.load(path, "Texture2D") as Texture2D
+		if texture == null or texture.get_width() <= 0 or texture.get_height() <= 0:
+			push_error("EXPORT_SMOKE QA144 missing or empty imported texture: " + path)
+			failures += 1
+		else:
+			loaded_textures += 1
+	for path: String in raw_image_paths:
+		var image: Image = Image.load_from_file(path)
+		if image == null or image.is_empty():
+			push_error("EXPORT_SMOKE QA144 missing or empty raw image: " + path)
+			failures += 1
+		else:
+			loaded_raw += 1
+	print("QA144 EXPORT DATA json=%d/%d textures=%d/%d raw_images=%d/%d demo=%s" % [
+		loaded_data, data.size(), loaded_textures, texture_paths.size(), loaded_raw, raw_image_paths.size(), OS.has_feature("demo")])
+	if not OS.has_feature("demo"):
+		push_error("EXPORT_SMOKE QA144 requires the demo feature")
+		failures += 1

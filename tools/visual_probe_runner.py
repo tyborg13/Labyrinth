@@ -26,6 +26,11 @@ try:
 except ImportError:  # pragma: no cover - Windows probes do not use the macOS GUI lease.
     fcntl = None
 
+try:
+    from godot_home_sweep import hold_home_active, sweep_godot_homes
+except ModuleNotFoundError:  # Loaded by path from the repository's Python tests.
+    from tools.godot_home_sweep import hold_home_active, sweep_godot_homes
+
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 BRANCH_PREFIX = "codex/"
@@ -345,17 +350,14 @@ def run_process_with_watchdogs(
 def run_probe(args: argparse.Namespace, namespace: str, rendering_driver: str) -> tuple[subprocess.CompletedProcess[str], Path | None]:
     env = os.environ.copy()
     env.setdefault("LABYRINTH_CEL_LOOK", "off")
-    home_dir: Path | None = None
-    log_file: Path | None = None
+    home_root = Path(args.godot_home_root).expanduser().resolve()
+    run_dir = home_root / namespace
+    run_dir.mkdir(parents=True, exist_ok=True)
+    hold_home_active(run_dir)
+    home_dir = run_dir if args.isolated_home else None
     if args.isolated_home:
-        home_dir = Path(args.godot_home_root).expanduser().resolve() / namespace
-        home_dir.mkdir(parents=True, exist_ok=True)
-        env["HOME"] = str(home_dir)
-        log_file = home_dir / "godot.log"
-    else:
-        log_dir = Path(args.godot_home_root).expanduser().resolve() / namespace
-        log_dir.mkdir(parents=True, exist_ok=True)
-        log_file = log_dir / "godot.log"
+        env["HOME"] = str(run_dir)
+    log_file = run_dir / "godot.log"
     env["LABYRINTH_TASK_ID"] = namespace
     env["LABYRINTH_USER_DIR_NAME"] = "Escape the Umbra Visual Probe %s" % namespace
     env["LABYRINTH_DISABLE_STEAM"] = "1"
@@ -845,13 +847,15 @@ def command_run(args: argparse.Namespace) -> int:
         raise ProbeError("Invalid proof contract expected_sizes: %s" % exc) from exc
     expected_sizes = list(dict.fromkeys([*args.expect_size, *contract_sizes]))
     min_images = max(args.min_images, int(proof_contract.get("min_images", 0)))
+    home_root = Path(args.godot_home_root).expanduser().resolve()
+    sweep_godot_homes(home_root)
     # Match the full-suite bootstrap before fixture scripts parse global classes.
     # Import sidecars belong to the bootstrap, not the probe metadata snapshot.
     from godot_import_cache import ensure_imported
     # A `--godot` wrapper script adds capture flags such as --write-movie; a
     # headless import in movie mode crashes Godot, so import with plain Godot.
     import_godot = "godot" if args.godot.endswith(".sh") else args.godot
-    imported = ensure_imported(project, import_godot, task_id)
+    imported = ensure_imported(project, import_godot, task_id, godot_home_root=home_root)
     if imported:
         return imported
     metadata_before = generated_metadata_snapshot(project)

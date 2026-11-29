@@ -63,7 +63,9 @@ static func animate(scene: Control, before: Dictionary, reached: Vector2i, block
 					var scrim: Control = scene.action_banner.get_node("ActionCaptionScrim")
 					shown["floating_text_caption_global_rect"] = scrim.get_global_transform_with_canvas() * scrim.caption_scrim_rect()
 			scene._render_board_state(contact_state if contacted else before, shown, elapsed_usec != contact_usec)
-		await scene.get_tree().process_frame
+		await scene._hero_presentation_wait(scene.get_tree().process_frame)
+		if scene._hero_playback_abandoned():
+			return reveal
 		# Use unscaled frame time and submit the contact frame even if a slow
 		# frame would otherwise skip past it.
 		if not scene.get_tree().paused:

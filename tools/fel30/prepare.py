@@ -41,8 +41,8 @@ def scripts():
     engine = replace(engine, append, MARK + append)
     yield "combat_engine.gd", engine + COUNT
     scene = (path / "run_scene.gd").read_text()
-    step = "		var step: Dictionary = (step_var as Dictionary).duplicate(false)\n		_hero_facing.enemy_step = step\n"
-    yield "run_scene.gd", replace(scene, step, step.splitlines(keepends=True)[0] + HOOK + step.splitlines(keepends=True)[1])
+    step = "		var step: Dictionary = (step_var as Dictionary).duplicate(false)\n"
+    yield "run_scene.gd", replace(scene, step, step + HOOK)
     yield from draw_hooks.scripts(path, replace)
 
 

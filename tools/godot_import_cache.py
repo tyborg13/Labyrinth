@@ -77,7 +77,7 @@ def stale_reason(project: Path) -> str:
     return ""
 
 
-def ensure_imported(project: Path, godot: str, task_id: str) -> int:
+def ensure_imported(project: Path, godot: str, task_id: str, *, godot_home_root: Path | None = None) -> int:
     started = time.monotonic()
     reason = stale_reason(project)
     checked = time.monotonic() - started
@@ -85,10 +85,14 @@ def ensure_imported(project: Path, godot: str, task_id: str) -> int:
     if not reason:
         return 0
     # This is an intentional import bootstrap, never an editor parser check.
-    code = subprocess.call([
+    command = [
         sys.executable, str(Path(__file__).with_name("godot_task_runner.py")),
         "--project", str(project), "--task-id", task_id + "-import",
-        "--timeout", str(IMPORT_TIMEOUT_SECONDS), "--stream", "--",
+        "--timeout", str(IMPORT_TIMEOUT_SECONDS), "--stream",
+    ]
+    if godot_home_root is not None:
+        command.extend(["--godot-home-root", str(godot_home_root)])
+    code = subprocess.call([*command, "--",
         godot, "--headless", "--path", str(project), "--import",
     ])
     if code == 0:

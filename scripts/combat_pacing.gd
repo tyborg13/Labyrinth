@@ -39,6 +39,7 @@ var _enemy_action_active: bool = false
 var _hurry_inputs: Dictionary = {}
 var _left_press_in_enemy_turn: bool = false
 var _scope: String = ""
+var hero_trailing: bool = false
 var _base_scale: float = 1.0
 var _applied_scale: float = 1.0
 var _scale_restored: bool = false
@@ -290,6 +291,7 @@ func end_scope() -> void:
 	var owns_scale: bool = not _scope.is_empty() or (hit_stop != null and hit_stop.active)
 	restore_time_scale()
 	_scope = ""
+	hero_trailing = false
 	enemies_active = false
 	_enemy_action_active = false
 	_hurry_inputs.clear()
@@ -327,7 +329,7 @@ func _process(_delta: float) -> void:
 	if vibration.has_active_pulse() and vibration.device_id != _vibration_device():
 		vibration.stop()
 	if not _scope.is_empty():
-		if not bool(scene.get("_animation_lock")) or str((scene.get("_run_state") as Dictionary).get("mode", "")) != "combat":
+		if (not bool(scene.get("_animation_lock")) and not hero_trailing) or str((scene.get("_run_state") as Dictionary).get("mode", "")) != "combat":
 			end_scope()
 		else:
 			if not _presentation_allowed():
@@ -626,7 +628,12 @@ func decorate(state: Dictionary, presentation: Dictionary) -> void:
 	_surfaces = _active_overlays(_surfaces, clock)
 	var deaths: Array[Dictionary]
 	for entry: Dictionary in _deaths:
-		var progress: float = clampf(float(clock - int(entry["start"])) / float(entry["duration"]), 0.0, 1.0)
+		var elapsed: int = maxi(0, clock - int(entry["start"]))
+		var progress: float = clampf(float(elapsed) / float(entry["duration"]), 0.0, 1.0)
+		if entry.has("hero_frames"):
+			var count: int = entry["hero_frames"]
+			var frame: int = mini(count - 1, floori(float(elapsed) / int(entry["period_usec"])))
+			progress = 1.0 if count == 1 else float(frame) / float(count - 1)
 		for source: Dictionary in entry["units"]:
 			var unit: Dictionary = source.duplicate(true)
 			unit["death_progress"] = progress
@@ -750,12 +757,12 @@ func _release_flashes() -> void:
 	if enemies_active and _phase == "impact":
 		_change_phase("hit reaction / damage number")
 
-func overlap_defeats(before: Dictionary, after: Dictionary, skip_terrain: bool) -> bool:
+func overlap_defeats(before: Dictionary, after: Dictionary, skip_terrain: bool, hero: bool = false) -> bool:
 	# Burst journals own a sequential impact timeline, including enemy-phase
 	# Reaction deaths. Retained dissolves cannot present those events.
 	if (after.get("death_burst_events", []) as Array).size() > (before.get("death_burst_events", []) as Array).size():
 		return false
-	if not enemies_active or not (scene.call("_defeated_player_units_between_states", before, after) as Array).is_empty():
+	if (not hero and not enemies_active) or not (scene.call("_defeated_player_units_between_states", before, after) as Array).is_empty():
 		return false
 	# Terrain destruction retains its existing blocking dependency until its
 	# affected tile is available; independent actor dissolves can overlap.
@@ -771,7 +778,12 @@ func overlap_defeats(before: Dictionary, after: Dictionary, skip_terrain: bool) 
 			seconds = minf(seconds, float(scene.call("_enemy_death_frame_seconds_for_unit", unit)))
 		var entry: Dictionary = {"units": units, "start": presentation_usec(), "duration": int(frames * seconds * 1000000.0)}
 		var sequence: Dictionary = {}
-		DeathSequence.configure(sequence, scene, units, true)
+		if hero:
+			var period: int = maxi(1, roundi(seconds * 1000000.0))
+			entry["hero_frames"] = frames
+			entry["period_usec"] = period
+			entry["duration"] = frames * period
+		DeathSequence.configure(sequence, scene, units, not hero)
 		if sequence.has("unit_clocks"):
 			# Reuse the blocking path's opt-in clocks with overlap sampling. Legacy
 			# groups keep their original shared progress and lifetime byte for byte.
@@ -779,12 +791,16 @@ func overlap_defeats(before: Dictionary, after: Dictionary, skip_terrain: bool) 
 			entry["duration"] = int(sequence["hold_end_usec"])
 		_deaths.append(entry)
 		_release_held_bodies(units)
+	if hero: return not units.is_empty()
 	var order_before: Array[Dictionary]
 	order_before.assign(scene.call("_turn_order_entries_from_state", before))
 	var order_after: Array[Dictionary]
 	order_after.assign(scene.call("_turn_order_entries_from_state", after))
 	present_turn_order(order_before, order_after, scene.call("_turn_order_defeated_actor_keys", before, after))
 	return true
+
+func has_retained_deaths() -> bool:
+	return not _deaths.is_empty()
 
 # The retained frame still lists each victim at its held hit pose. Refreshed with
 # the dissolve, that later entry draws over it: the body stands until it vanishes.

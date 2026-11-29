@@ -1,0 +1,12 @@
+{
+  "min_images": 1,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {
+      "pattern": "rest_reduced.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [350, 150, 1220, 750], "min_luma_range": 24, "min_luma_stdev": 4}]
+    }
+  ]
+}

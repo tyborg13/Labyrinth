@@ -12,6 +12,8 @@ import re
 import subprocess
 import sys
 
+from godot_home_sweep import mark_home_kept
+
 
 BRANCH_PREFIX = "codex/"
 
@@ -98,6 +100,7 @@ def main(argv: list[str] | None = None) -> int:
         fixture_args.extend(["--biome", args.biome])
     fixture_args.extend(["--hero-facing", args.hero_facing])
     project = Path(args.project).expanduser().resolve()
+    home_root = (project / Path(args.godot_home_root).expanduser()).resolve()
     task_id = slugify(args.task_id or infer_task_id(project))
     run_id = slugify(args.run_id or f"{task_id}-inspection")
 
@@ -233,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
                     "runner": "tools/godot_task_runner.py",
                     "script": "tools/inspection_fixture_verify.gd",
                     "godot": args.godot,
-                    "godot_home_root": str(Path(args.godot_home_root).expanduser().resolve()),
+                    "godot_home_root": str(home_root),
                 },
                 "generated_at_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
                 "generator_command": generator_command_text,
@@ -250,6 +253,7 @@ def main(argv: list[str] | None = None) -> int:
         result = subprocess.run([sys.executable, "tools/cel_look.py", "build", "--if-stale"], cwd=str(project))
         if result.returncode != 0:
             return result.returncode
+        mark_home_kept(home_root / run_id, create_home=True)
         play_env = os.environ.copy()
         play_env.setdefault("LABYRINTH_CEL_LOOK", "all")
         return subprocess.run(direct_launch_command, cwd=str(project), env=play_env).returncode

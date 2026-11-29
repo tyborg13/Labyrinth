@@ -104,7 +104,16 @@ static func scavenger_prices() -> Dictionary:
 	return _load_json_dict(SCAVENGER_PRICES_PATH)
 
 static func enemies() -> Dictionary:
-	return _load_json_dict(ENEMIES_PATH)
+	if _cache.has(ENEMIES_PATH):
+		return _cache[ENEMIES_PATH]
+	var catalog: Dictionary = _load_json_dict(ENEMIES_PATH)
+	# Presentation profiles may own the scale. Keep the resolved field on the
+	# catalog so lineup, framing and other metadata readers share the value.
+	const Presentation = preload("res://scripts/actor_presentation.gd")
+	for unit_type: String in Presentation.PROFILES:
+		if catalog.has(unit_type) and Presentation.PROFILES[unit_type].has("art_scale"):
+			catalog[unit_type]["art_scale"] = Presentation.art_scale(unit_type)
+	return catalog
 
 static func equipment() -> Dictionary:
 	return _load_json_dict(EQUIPMENT_PATH)

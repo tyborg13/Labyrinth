@@ -40,6 +40,7 @@ const EncounterDependencies = preload("res://scripts/maquette_cutout_runtime/dep
 const BoardOcclusionSources = preload("res://scripts/board_occlusion_sources.gd")
 const PreviewRedraws = preload("res://scripts/board_preview_redraws.gd")
 const FixedVisualRects = preload("res://scripts/board_fixed_visual_rects.gd")
+const STATIC_FLOOR_MAX_DIMENSION: int = 4096
 const GildedFrame = preload("res://scripts/ui_gilded_frame.gd")
 const UiPaletteTokens = preload("res://scripts/ui_palette.gd")
 const HeroStrikeTrail = preload("res://scripts/hero_strike_trail.gd")
@@ -734,6 +735,8 @@ var _static_render_cache_viewport: SubViewport = null
 var _static_render_cache_layer: Control = null
 var _static_render_cache_texture: Sprite2D = null
 var _static_render_cache_update_count: int = 0
+var _static_render_cache_limit: int = 0
+var _static_render_cache_pending: bool = false
 var _loot_textures: Dictionary = {}
 var _terrain_textures: Dictionary = {}
 var _terrain_destruction_frames_by_kind: Dictionary = {}
@@ -2036,6 +2039,13 @@ func _create_static_render_cache() -> void:
 	_ensure_art_treatment()
 	if _static_render_cache_viewport != null and is_instance_valid(_static_render_cache_viewport):
 		return
+	var device: RenderingDevice = RenderingServer.get_rendering_device()
+	if device != null:
+		_static_render_cache_limit = mini(STATIC_FLOOR_MAX_DIMENSION, device.limit_get(RenderingDevice.LIMIT_MAX_TEXTURE_SIZE_2D))
+	elif DisplayServer.get_name() == "headless":
+		# The dummy renderer exercises the same allocation decision in probes.
+		_static_render_cache_limit = STATIC_FLOOR_MAX_DIMENSION
+	# Without a queryable device limit, the direct floor needs no allocation.
 	_static_render_cache_viewport = SubViewport.new()
 	_static_render_cache_viewport.name = "StaticBoardRenderCacheViewport"
 	_static_render_cache_viewport.transparent_bg = true
@@ -2081,21 +2091,37 @@ func _sync_static_render_cache() -> void:
 	if viewport == null:
 		return
 	_sync_art_lighting()
-	var cache_has_content: bool = _static_render_cache_enabled and not combat_state.is_empty()
-	_static_render_cache_texture.visible = cache_has_content
-	if not cache_has_content:
+	if not _static_render_cache_enabled or combat_state.is_empty():
+		_static_render_cache_texture.hide()
 		_static_render_cache_inputs.clear()
 		return
-	var cache_size: Vector2i = _static_render_cache_size()
-	var pixel_transform: Transform2D = viewport.get_stretch_transform() * get_global_transform_with_canvas()
 	_ensure_board_layout_cache()
+	# Rasterize at output pixel density in board coordinates. A slide moves
+	# the sprite and the direct draws together, so screen position cannot
+	# clip the bake or invalidate it on each step.
+	var pixel_transform: Transform2D = viewport.get_stretch_transform() * get_global_transform_with_canvas()
+	pixel_transform.origin = Vector2.ZERO
+	var pixel_rect: Rect2 = _static_floor_pixel_rect(pixel_transform)
+	var pixel_start: Vector2 = pixel_rect.position.floor()
+	var cache_size := Vector2i((pixel_rect.end.ceil() - pixel_start).max(Vector2(2, 2)))
+	if maxi(cache_size.x, cache_size.y) > _static_render_cache_limit:
+		_discard_static_floor()
+		return
+	pixel_transform.origin = -pixel_start
 	var inputs: Dictionary = _static_floor_inputs(cache_size, pixel_transform)
 	if not _static_render_cache_inputs.is_empty() and _static_render_cache_inputs == inputs:
 		_static_render_cache_reuse_count += 1
+		if not _static_render_cache_pending and not _static_render_cache_texture.visible:
+			_publish_static_floor()
 		return
 	# Own the collections so later caller mutations cannot alter the retained
 	# source guard. Texture resources remain the same immutable loaded assets.
 	_static_render_cache_inputs = inputs.duplicate(true)
+	# Until this submission has rendered, the root draws the current floor
+	# directly. The previous room's texture never hides the new floor.
+	_static_render_cache_pending = true
+	_static_render_cache_texture.hide()
+	queue_redraw()
 
 	if _static_render_cache_viewport.size != cache_size:
 		_static_render_cache_viewport.size = cache_size
@@ -2122,6 +2148,46 @@ func _sync_static_render_cache() -> void:
 	_static_render_cache_viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 	_static_render_cache_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_static_render_cache_update_count += 1
+	if DisplayServer.get_name() == "headless":
+		if not get_tree().process_frame.is_connected(_publish_static_floor):
+			get_tree().process_frame.connect(_publish_static_floor, CONNECT_ONE_SHOT)
+	elif not RenderingServer.frame_post_draw.is_connected(_publish_static_floor):
+		RenderingServer.frame_post_draw.connect(_publish_static_floor, CONNECT_ONE_SHOT)
+
+func _publish_static_floor() -> void:
+	_static_render_cache_pending = false
+	if not is_inside_tree() or _static_render_cache_inputs.is_empty() or not _static_render_cache_enabled:
+		return
+	var texture: Texture2D = _static_render_cache_texture.texture
+	var device: RenderingDevice = RenderingServer.get_rendering_device()
+	var valid: bool = texture != null
+	if valid and device != null:
+		var viewport_texture: RID = RenderingServer.viewport_get_texture(_static_render_cache_viewport.get_viewport_rid())
+		valid = texture.get_rid().is_valid() and viewport_texture.is_valid() \
+			and device.texture_is_valid(RenderingServer.texture_get_rd_texture(viewport_texture))
+	if not valid:
+		_discard_static_floor()
+		return
+	_static_render_cache_texture.show()
+	queue_redraw()
+
+func _discard_static_floor() -> void:
+	_static_render_cache_texture.hide()
+	_static_render_cache_inputs.clear()
+	_static_render_cache_pending = false
+	_static_render_cache_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	queue_redraw()
+
+func _static_floor_pixel_rect(to_pixels: Transform2D) -> Rect2:
+	var board_rect := Rect2(Vector2.ZERO, size) if not presentation.get("board_backdrop_visible", false) else Rect2()
+	var half_tile := Vector2(_board_layout_cache_tile_width * 0.5, _board_layout_cache_tile_width * 0.25)
+	var slab_size := half_tile * 2.0
+	slab_size.y += slab_size.y * TILE_DEPTH_HEIGHT_RATIO
+	for tile: Vector2i in _board_layout_cache_tiles:
+		var slab := Rect2(_board_layout_cache_tile_centers[tile] - half_tile, slab_size)
+		board_rect = board_rect.merge(slab) if board_rect.has_area() else slab
+	# Preserve the antialiased grid and depth outlines at the crop boundary.
+	return to_pixels * board_rect.grow(2.0)
 
 func _static_floor_inputs(cache_size: Vector2i, pixel_transform: Transform2D) -> Dictionary:
 	# Floor commands depend on resolved pixel geometry and visible doors, not
@@ -5574,6 +5640,13 @@ func _draw_board_commands() -> void:
 				return
 			"content_show_through_object":
 				_draw_content_show_through_object()
+				return
+			"content_show_through_attack":
+				LayerSlices.threat_window_operations(self, _content_object_source["attack_paint"])
+				return
+			"content_show_through_attack_pulse":
+				var paint: Dictionary = _content_object_source["attack_paint"]
+				_draw_slice_threat_fill(paint["inner"], paint["alpha"])
 				return
 		if _render_layer_kind == "unit_throw_shadow":
 			preload("res://scripts/displacement_throw.gd").draw_ground_shadow(self, _unit_outline_actor)
@@ -10352,6 +10425,11 @@ func _draw_unit_sprite(unit: Dictionary) -> void:
 	var umbra_clip: Dictionary = _umbra_actor_clip_for_unit(unit)
 	var texture: Texture2D = _texture_for_unit(unit)
 	if texture != null:
+		# Alpha consumers keep the rig texture. Only world paint takes the composite.
+		if preload("res://data/dragon_body_fx.json").data["dragons"].has(unit.get("type", "")):
+			var renderer: Node = unit_cutout_renderer(unit)
+			if is_instance_valid(renderer) and renderer.has_method("body_fx_display_texture"):
+				texture = renderer.body_fx_display_texture(texture)
 		var death_animation: bool = bool(unit.get("death_animation", false))
 		var draw_rect: Rect2 = _unit_texture_draw_rect(unit, _unit_center(unit))
 		var impact: float = _unit_impact_strength(unit)

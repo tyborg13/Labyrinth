@@ -21,17 +21,17 @@ const INTRO_TITLE_FONT_SIZE: int = 92
 const INTRO_TEXT_TARGET_SCALE: float = 0.32
 const INTRO_KICKER_SHADOW_COLOR := Color(0.008, 0.003, 0.012, 0.68)
 const INTRO_TITLE_SHADOW_COLOR := Color(0.008, 0.003, 0.012, 0.78)
-const INTRO_POP_SECONDS: float = 0.24
-const INTRO_HOLD_SECONDS: float = 0.56
-const INTRO_TRAVEL_SECONDS: float = 0.64
+const INTRO_POP_SECONDS: float = 0.20
+const INTRO_HOLD_SECONDS: float = 0.40
+const INTRO_TRAVEL_SECONDS: float = 0.44
 const INTRO_REDUCED_HOLD_SECONDS: float = 0.65
-const INTRO_SHADOW_FADE_SECONDS: float = 0.22
-const INTRO_CHROME_DELAY_SECONDS: float = 0.20
-const INTRO_CHROME_FADE_SECONDS: float = 0.26
-const INTRO_TEXT_FADE_DELAY_SECONDS: float = 0.36
-const INTRO_TEXT_FADE_SECONDS: float = 0.12
-const INTRO_CONTENT_DELAY_SECONDS: float = 0.52
-const INTRO_CONTENT_FADE_SECONDS: float = 0.12
+const INTRO_SHADOW_FADE_SECONDS: float = 0.15
+const INTRO_CHROME_DELAY_SECONDS: float = 0.14
+const INTRO_CHROME_FADE_SECONDS: float = 0.18
+const INTRO_TEXT_FADE_DELAY_SECONDS: float = 0.25
+const INTRO_TEXT_FADE_SECONDS: float = 0.08
+const INTRO_CONTENT_DELAY_SECONDS: float = 0.36
+const INTRO_CONTENT_FADE_SECONDS: float = 0.08
 # The gilded plate is drawn in _draw(); the StyleBox only carries margins and
 # fades with the intro chrome like before.
 const PANEL_BACKGROUND_COLOR := Color(0.0, 0.0, 0.0, 0.0)

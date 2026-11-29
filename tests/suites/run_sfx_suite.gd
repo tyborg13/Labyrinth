@@ -127,9 +127,15 @@ var test_sequence: Script
 	expect.call(door_clock.timers.size() == 1, "Door transition retains its settle timer")
 	if not door_clock.timers.is_empty():
 		expect.call(door_clock.timers[0].completed and door_clock.timers[0].completed_usec - door_clock.timers[0].started_usec >= 40000, "Door settle retains the full 40 ms before returning")
-	var door_seconds: float = float(EXPECTED_DURATIONS[RunSfxLibrary.DOOR_OPEN_ID])
-	expect.call(door_elapsed >= door_seconds - 0.06 and door_elapsed <= door_seconds + 0.30, "Door transition should remain gated for the complete trimmed creak")
+	expect.call(is_equal_approx(door_elapsed, 0.64), "Door transition should finish its 0.64-second visual beat")
 	expect.call(_has_played_sfx(instance, RunSfxLibrary.DOOR_OPEN_ID), "Door opening should route the creak through a run SFX channel")
+	var playing_full_creak: bool = false
+	for player: AudioStreamPlayer in instance.get("_sfx_players"):
+		if player.get_meta("sfx_id", "") != RunSfxLibrary.DOOR_OPEN_ID: continue
+		playing_full_creak = player.playing and player.stream != null \
+			and absf(player.stream.get_length() - EXPECTED_DURATIONS[RunSfxLibrary.DOOR_OPEN_ID]) <= 0.012
+		break
+	expect.call(playing_full_creak, "The complete creak should still play when the visual beat hands off")
 
 	var reward_state: Dictionary = (instance.get("_run_state") as Dictionary).duplicate(true)
 	reward_state["mode"] = "reward"

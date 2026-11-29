@@ -22,6 +22,7 @@ const ForcedRelicRules = preload("res://scripts/forced_relic_rules.gd")
 
 const CombatTerrainRules = preload("res://scripts/combat_terrain_rules.gd")
 const BattlefieldItemRules = preload("res://scripts/battlefield_item_rules.gd")
+const HandInstances = preload("res://scripts/combat_hand_instances.gd")
 const ItemRelicRules = preload("res://scripts/item_relic_rules.gd")
 const ElementData = preload("res://scripts/element_data.gd")
 const BoardSurfaceRules = preload("res://scripts/board_surface_rules.gd")
@@ -629,15 +630,14 @@ func use_quick_wits(state: Dictionary, hand_index: int) -> Dictionary:
 		return state.duplicate(true)
 	var next_state: Dictionary = state.duplicate(true)
 	var deck: Dictionary = (next_state.get("deck", {}) as Dictionary).duplicate(true)
-	var hand: Array = (deck.get("hand", []) as Array).duplicate()
+	var hand: Array = deck.get("hand", [])
 	if hand_index < 0 or hand_index >= hand.size():
 		return next_state
 	var hand_was_full: bool = hand.size() >= MAX_HAND_SIZE
 	var card_id: String = str(hand[hand_index])
-	hand.remove_at(hand_index)
+	HandInstances.remove_at(deck, hand_index)
 	var discard: Array = (deck.get("discard", []) as Array).duplicate()
 	discard.append(card_id)
-	deck["hand"] = hand
 	deck["discard"] = discard
 	next_state["deck"] = deck
 	# Resolve a primed Pain Remembers while the discarded card still has a stable
@@ -660,16 +660,15 @@ func use_encore(state: Dictionary, discard_index: int) -> Dictionary:
 	var next_state: Dictionary = state.duplicate(true)
 	var deck: Dictionary = (next_state.get("deck", {}) as Dictionary).duplicate(true)
 	var discard: Array = (deck.get("discard", []) as Array).duplicate()
-	var hand: Array = (deck.get("hand", []) as Array).duplicate()
+	var hand: Array = deck.get("hand", [])
 	if discard_index < 0 or discard_index >= discard.size() or hand.size() >= MAX_HAND_SIZE:
 		return next_state
 	var card_id: String = str(discard[discard_index])
 	if GameData.card_is_item(card_id):
 		return next_state
 	discard.remove_at(discard_index)
-	hand.append(card_id)
+	HandInstances.append(deck, card_id)
 	deck["discard"] = discard
-	deck["hand"] = hand
 	next_state["deck"] = deck
 	_mark_skill_used(next_state, skill_id, "%s returns %s to hand." % [SkillTreeLibrary.display_name(skill_id), str(card_def(card_id, next_state).get("name", card_id))])
 	return next_state
@@ -810,10 +809,9 @@ func _recall_latest_non_item_discard(state: Dictionary, draw_top_when_full: bool
 	var card_id: String = str(discard[index])
 	discard.remove_at(index)
 	deck["discard"] = discard
-	var hand: Array = (deck.get("hand", []) as Array).duplicate()
+	var hand: Array = deck.get("hand", [])
 	if hand.size() < MAX_HAND_SIZE:
-		hand.append(card_id)
-		deck["hand"] = hand
+		HandInstances.append(deck, card_id)
 	elif draw_top_when_full:
 		var draw: Array = (deck.get("draw", []) as Array).duplicate()
 		draw.append(card_id)
@@ -2028,17 +2026,20 @@ func _prevalidated_player_move_path_is_usable(state: Dictionary, action: Diction
 
 func finish_player_card(state: Dictionary, hand_index: int, plays_spent: int = 1, play_context: Dictionary = {}) -> Dictionary:
 	var next_state: Dictionary = state.duplicate(true)
-	var hand: Array = ((next_state.get("deck", {}) as Dictionary).get("hand", []) as Array).duplicate()
+	var before_echo_deck: Dictionary = next_state.get("deck", {})
+	var hand: Array = (before_echo_deck.get("hand", []) as Array).duplicate()
 	if hand_index < 0 or hand_index >= hand.size():
 		return next_state
 	var card_id: String = str(hand[hand_index])
+	var hand_uids: Array = HandInstances.uids(before_echo_deck).duplicate()
 	# Echo after the card actions, before payment and card-play rewards. This
 	# matches the action-only state used by hover and sequential animation.
 	next_state = IllusionRelicRules.finish_echoes(self, next_state)
 	BurstRules.forget_board(next_state)
-	hand.remove_at(hand_index)
 	var deck: Dictionary = next_state.get("deck", {}).duplicate(true)
 	deck["hand"] = hand
+	deck[HandInstances.UIDS] = hand_uids
+	HandInstances.remove_at(deck, hand_index)
 	# Price from the Quicken pending when this card began, never from Quicken
 	# the card granted itself.
 	var card: Dictionary = card_def(card_id, TempoRules.pricing_state(next_state))
@@ -8324,10 +8325,8 @@ func _draw_cards_in_place(state: Dictionary, count: int) -> Dictionary:
 		var draw_pile: Array = deck.get("draw", []).duplicate()
 		if draw_pile.is_empty():
 			break
-		var hand: Array = deck.get("hand", []).duplicate()
-		hand.append(str(draw_pile.pop_back()))
+		HandInstances.append(deck, str(draw_pile.pop_back()))
 		deck["draw"] = draw_pile
-		deck["hand"] = hand
 		deck["draw_revision"] = int(deck.get("draw_revision", 0)) + 1
 	next_state["deck"] = deck
 	return next_state

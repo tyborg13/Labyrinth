@@ -1,4 +1,4 @@
-extends Node
+extends "res://scripts/dragon_body_fx/renderer.gd"
 
 const ReactionPlayback = preload("res://scripts/cutout_reaction_playback.gd")
 
@@ -47,6 +47,7 @@ func _ready() -> void:
 			push_error("Vyraketh cutout could not load: " + str(rig.load_errors))
 		rigs[view] = rig
 	_apply_pose()
+	_mount_body_fx("vyraketh")
 
 static func walk_cycle_distance() -> float:
 	return (Motion.walk_cycle_info({}, "front")["travel_per_cycle"] as Vector2).length()
@@ -78,6 +79,7 @@ static func bite_trail_phase(progress: float) -> float:
 func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 	active = enabled
 	reduced_motion = reduce
+	_sync_body_fx(reduce, enabled and str(motion.get("clip", "")) != "death")
 	if ReactionPlayback.present(self, motion):
 		return
 	var delta: Vector2i = motion.get("direction", Vector2i.ZERO)

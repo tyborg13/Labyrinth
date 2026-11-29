@@ -1,0 +1,15 @@
+{
+  "min_images": 6,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {
+      "pattern": "movie-0[1-6].png",
+      "width": 1920,
+      "height": 1080,
+      "min_count": 6,
+      "regions": [
+        {"rect": [440, 680, 1040, 390], "min_luma_range": 45.0, "min_luma_stdev": 8.0}
+      ]
+    }
+  ]
+}

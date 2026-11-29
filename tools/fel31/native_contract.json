@@ -1,0 +1,16 @@
+{
+  "min_images": 10,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "02-*.png", "width": 1920, "height": 1080},
+    {"pattern": "06-*.png", "width": 1920, "height": 1080},
+    {"pattern": "10-*.png", "width": 1920, "height": 1080},
+    {"pattern": "12-*.png", "width": 1920, "height": 1080},
+    {"pattern": "15-*.png", "width": 1920, "height": 1080},
+    {"pattern": "16-*.png", "width": 1920, "height": 1080},
+    {"pattern": "17-*.png", "width": 1920, "height": 1080},
+    {"pattern": "19-*.png", "width": 1920, "height": 1080},
+    {"pattern": "21-*.png", "width": 1920, "height": 1080},
+    {"pattern": "23-*.png", "width": 1920, "height": 1080}
+  ]
+}

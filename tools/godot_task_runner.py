@@ -15,6 +15,7 @@ import threading
 import time
 from typing import TextIO
 
+from godot_home_sweep import has_runner_stamp, hold_home_active, mark_home_kept, sweep_godot_homes
 from windows_process_job import close_owned_job, spawn_owned_process
 
 
@@ -245,8 +246,17 @@ def command_run(args: argparse.Namespace) -> int:
     project = Path(args.project).resolve()
     task_id = slugify(args.task_id or infer_task_id(project))
     run_id = slugify(args.run_id) if args.run_id else make_unique_run_id(task_id)
-    home_dir = Path(args.godot_home_root).expanduser().resolve() / run_id
+    home_root = Path(args.godot_home_root).expanduser().resolve()
+    home_dir = home_root / run_id
+    # A caller may explicitly reuse an id shaped like an automatic run id.
+    keep_explicit = bool(args.run_id and has_runner_stamp(run_id))
+    if keep_explicit and not home_dir.is_symlink() and home_dir.is_dir():
+        mark_home_kept(home_dir)
+    sweep_godot_homes(home_root)
     home_dir.mkdir(parents=True, exist_ok=True)
+    hold_home_active(home_dir)
+    if keep_explicit:
+        mark_home_kept(home_dir)
 
     command = list(args.command)
     suite_project = None
@@ -259,7 +269,7 @@ def command_run(args: argparse.Namespace) -> int:
         from godot_import_cache import ensure_imported, full_suite_project
         suite_project = full_suite_project(command, project)
         if suite_project is not None:
-            imported = ensure_imported(suite_project, command[0], task_id)
+            imported = ensure_imported(suite_project, command[0], task_id, godot_home_root=home_root)
             if imported:
                 return imported
     if command_is_godot(command) and "--log-file" not in command:

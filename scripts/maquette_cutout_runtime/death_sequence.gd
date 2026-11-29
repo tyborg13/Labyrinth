@@ -59,7 +59,7 @@ static func sample(unit: Dictionary, elapsed: float, clock: Dictionary) -> void:
 	unit["death_frame"] = frame
 	unit["death_progress"] = progress
 
-static func play(scene: Node, clock: Dictionary, render: Callable) -> Variant:
+static func play(scene: Node, clock: Dictionary, render: Callable, hero_playback: RefCounted = null) -> Variant:
 	var schedule: Array = clock.get("schedule_usec", [])
 	var legacy: bool = not clock.has("unit_clocks")
 	var hold_end_usec: int = int(clock.get("hold_end_usec", 0))
@@ -85,4 +85,4 @@ static func play(scene: Node, clock: Dictionary, render: Callable) -> Variant:
 		render.call(progress)
 	var record_clock: Callable = func(rendered: int) -> void:
 		scene._record_runtime_animation_clock(schedule.size(), rendered, hold_end_usec, Time.get_ticks_usec() - started)
-	return PlaybackSamples.new(schedule, hold_end_usec, required, sample_frame, record_clock).play(scene._combat_pacing)
+	return PlaybackSamples.new(schedule, hold_end_usec, required, sample_frame, record_clock).play(scene._combat_pacing, hero_playback)

@@ -107,7 +107,8 @@ static func _routed_toggles(tree: SceneTree, expect: Callable, source: String, r
 	for charged: bool in [true, false]:
 		var before: int = events.size()
 		var input_frame: int = await route_toggle(tree, scene, source)
-		expect.call(events.size() > before and int(events[before]["frame"]) == input_frame, "%s: toggle sound starts on the input frame" % source)
+		var cue_frame_message: String = "mouse: toggle sound starts on the release frame" if source == "mouse" else "%s: toggle sound starts on the input frame" % source
+		expect.call(events.size() > before and int(events[before]["frame"]) == input_frame, cue_frame_message)
 		expect.call(bool(scene.call("_hand_card_empowered", 0)) == charged, "%s / reduced=%s: routed input changes the charge" % [source, reduced])
 	var actual: Array[String]
 	for event: Dictionary in events:

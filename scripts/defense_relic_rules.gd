@@ -5,6 +5,7 @@ extends RefCounted
 ## Contract: spec/card_keywords_wave3.md, relic overhaul U5.
 const Rites = preload("res://scripts/rite_rules.gd")
 const Tempo = preload("res://scripts/tempo_rules.gd")
+const HandInstances = preload("res://scripts/combat_hand_instances.gd")
 const LAST_EXHAUST_KEY := "last_exhausted_card"
 
 static func effects_of_type(effects: Array, kind: String) -> Array[Dictionary]:
@@ -138,7 +139,7 @@ static func opening_hand(engine: RefCounted, state: Dictionary) -> Dictionary:
 	for index: int in range(draw.size() - 1, -1, -1):
 		if Rites.is_rite_card(engine.card_def(str(draw[index]), state)):
 			var last_drawn: Variant = hand.back()
-			hand[hand.size() - 1] = draw[index]
+			HandInstances.replace_at(deck, hand.size() - 1, str(draw[index]))
 			draw[index] = last_drawn
 			state["deck"] = deck
 			break
@@ -195,7 +196,7 @@ static func player_turn_start(engine: RefCounted, state: Dictionary) -> Dictiona
 				burned.remove_at(index)
 				var hand: Array = deck.get("hand", []) as Array
 				if hand.size() < engine.MAX_HAND_SIZE:
-					hand.append(id)
+					HandInstances.append(deck, id)
 					deck["draw_revision"] = int(deck.get("draw_revision", 0)) + 1
 				else:
 					(deck.get("draw", []) as Array).append(id)

@@ -1,46 +1,56 @@
 # Iskaldra editable cutout and combat presentation
 
-The 2026-09-27 playtest revision is authored in `experiments/cutouts/iskaldra/feedback_v02`, copied from the current production baseline. Current idle/art changes and their verification status are recorded in [the feedback cutout notes](../playtest/dragon_cutout_feedback_notes.md). Older `v01` evidence below describes the original integration; do not replay those historical builders over the current rig. Current encounter mechanics are specified in [dragon boss encounters](dragon_boss_encounters.md).
+The editable Iskaldra case is [v03](../experiments/cutouts/iskaldra/v03/README.md).
+It forks `feedback_v02`, with the release-branch sampler used as the motion
+baseline. See [dragon boss encounters](dragon_boss_encounters.md) for encounter
+mechanics and [Actor presentation](actor_presentation.md) for board travel and
+room fitting. The retained `v01` evidence below documents the original cutout.
 
-Current travel cadence, floor registration and room fitting are specified in [Actor presentation](actor_presentation.md); the timings and offsets below describe the original integration.
-
-Generated proof paths cited below are retained in the [external roster evidence archive](enemy_cutout_roster_integration.md#evidence-archive-and-compact-history). Editable source cases remain in this repository.
-
-Iskaldra uses one persistent 512×512 SubViewport per actor with its own front and
-rear dragon rigs. Each rig uses Skeleton2D/Bone2D, rigid crystal panels and claws,
-and four hind-leg/hip-fill meshes. The production loader is shared with the
-protagonist, but the 17-joint graph, registration, paint, gait and action sampler
-belong to Iskaldra. The editable case is `experiments/cutouts/iskaldra/v01`.
+Iskaldra uses one persistent 512×512 SubViewport per actor. The front and rear
+Skeleton2D rigs keep the same 17 joints, action names and directional policy.
+Rigid parts and the four hind-leg/hip-fill meshes use the production cutout loader.
 
 ## Art and anatomy
 
-The existing front painting is retained unchanged in `source/front_original.png`
-and `source/front_registered.png` (SHA-256
-`2cec2c774387ddf351bb3fe9277b983df3f9e5ad663feb6b69925e004bb957ac`). Explicit
-ownership polygons and pixel overrides reconstruct the registered front and rear
-sources exactly. The rear is a newly generated dorsal view registered uniformly
-onto the 255×255 logical body canvas, rather than a reflected front drawing.
-`source/generation_requests.json` retains the actual prompts, references,
-selected/rejected outputs and digests. `source/registration.json` records the
-whole-source crop and fit.
+The approved staggered-feet front uses the fang patch at raw rectangle
+`[290, 566, 476, 712]`. The approved rear is take A of the 180° paint-over.
+[Both source bindings](art_identity/adoptions/iskaldra) retain the unedited
+input files, the front `raw_steps` composite, the gate's processed pixels and
+review sheets. The gate keys and reduces both paintings. The rear then receives
+one whole-image nearest-neighbor fit to match the front's ground-to-antler
+height within the full silhouette tolerance. No palette or outline step is applied.
 
-A generated torso's opaque interior scale patch supplies concealed joint overlap;
-its checkerboard background and unsuitable full assembly were rejected. The
-recipe selects no checker pixels and paints no new anatomy procedurally. Front
-fills remain beneath fully opaque original pixels; the generated rear uses its
-native nearly opaque interior alpha. `recipes/hidden_material.json` records every
-socket polygon, source crop and registration. The final native rest bakes are the
-production HUD/shadow silhouettes, with their digests in each production layout.
+The centered support plane uses the projected midpoint of the two hind soles
+for each view. The foreclaw landmarks, rear foot directions, and lower tail
+contour stay in the painted registration. Iskaldra retains his half-tile
+footprint center and 1.78 art scale. The front and rear painted heights are
+224 and 230 source pixels including the tail, or 192 and 190.229 pixels above
+the registered support midpoint. The director compared the native fight frames
+with the approved reference and confirmed the 1.78 draw scale.
 
-Wings, tail, head, torso and foreclaws stay rigid. Hind-leg meshes share a weight
-field with their overlapping hip fills; rigid paws counter the projected leg
-basis so their painted width and sole direction do not stretch. The gait keeps
-separate near/far ground lanes in the board's 2:1 projection. Travel advances the
-actor through whole gait cycles for every resolved segment. Each stride is
-calibrated to that segment’s exact source-pixel distance, while both feet retain
-their complete authored rest offsets. The entry and final poses therefore join
-the accepted resting stance without a foot jump. Supporting soles cancel actual
-root travel, including the first and final translation. The idle is a 1.7-pixel coordinated pelvis/torso/tail bob. Hind-leg roots follow the pelvis, shared proximal weights blend into it, and the existing support solver keeps both terminal paws rigid and planted. Freezing entire hind legs previously exposed their cut against the rising pelvis.
+Wings, antlers and head, foreclaws and tail are rigid. The rear paints the
+front far side as its near side, and its far side corresponds to the front
+near side. `source/anatomy.json` records the visible ownership and the socket
+polygons. Every concealed pixel comes from the same registered painting.
+`build_case.py` copies those pixels beneath the visible ownership and supplies
+shared hip, knee and cuff weight fields for each pair of leg and hip-fill
+meshes. The support solver preserves the signed bend of each painted chain
+while planting both rigid hind paws. The body-height ratio scales the
+coordinated idle bob. Whiteout Lance's existing release phase samples the
+new head-space maw registration.
+
+The dfx-03 body effect uses the approved hue 0.50–0.58, saturation at least
+0.35 and value at least 0.70. It bakes the key and edge pools from each view's
+paint. A rigid emitter follows its part transform and a mesh emitter follows
+its posed triangle. Reduced motion selects the directional rest pose, with
+steady glints and no frost drift.
+
+The production layouts and parts are density-treated. The director rebaked both
+shipped rests and updated the shadow cache in `eb28eb893`.
+`tools/drr01/adopt_native.sh` stages both validated renderer bakes together,
+records density bindings, updates the Iskaldra shadow entry and re-pins the
+affected assets. The [implementation report](../tools/drr01/result.md) records
+the preview and final capture commands.
 
 ## Runtime and timing
 
@@ -53,7 +63,7 @@ Crystal Mantle.
 | Clip | Authored time | Existing result boundary |
 | --- | --- | --- |
 | Idle | 2.0 s loop | No combat result |
-| Walk | 0.8 s per cycle; stride fitted to whole cycles per segment | Resolved path and footprint center |
+| Walk | 0.8 s authored cycle fitted to each tile's inherited travel time and distance | Resolved path and footprint center |
 | Talon | 0.32 s preparation + 0.24 s effect | Existing melee progress 0.42 |
 | Lance | 0.24 s preparation + 0.672 s effect | Release 4/42, arrival 14/42 |
 | Storm | 0.36 s preparation + 0.24 s effect | Existing area progress 0.38 |
@@ -72,16 +82,16 @@ their resolved direction; idle watches the player after completed movement. A
 policy selects front/rear and their reflections. Reduced motion displays the
 same directional rest art. Death freezes the current pose and dissolves that
 same texture; destination echoes and retained drawing layers share the actor's
-texture. The existing portrait remains in the turn clock.
+texture. The turn clock uses the dedicated portrait.
 
 The enemy definition, 2×2 footprint, boss bar, HP, initiative, reward, freeze
 immunity, frost armor, ranges, damage, terrain and other actors' resolution are
 unchanged. Existing analytics descriptors and append-only local events require
 no schema change because the resolver and event creation are unchanged.
 
-## Reproduction
+## Historical v01 reproduction
 
-Use the maintained `tools/cutout_workflow.py` commands to validate, segment, skin,
+For the original integration, use the maintained `tools/cutout_workflow.py` commands to validate, segment, skin,
 inspect and verify the case. `author.py` records ownership and `build_rig.py`
 records the rig/hidden-material/weight-field inputs. Choose new output revisions
 when rerunning segmentation or skinning; those commands refuse overwrites.

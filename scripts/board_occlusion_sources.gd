@@ -9,6 +9,8 @@ const Field = preload("res://scripts/board_pixel_surface_field.gd")
 const SurfacePaint = preload("res://scripts/board_surface_presentation.gd")
 const DragonProps = preload("res://scripts/dragon_board_props.gd")
 const Pathing = preload("res://scripts/path_utils.gd")
+const ThreatPaint = preload("res://scripts/board_layer_slices.gd")
+const FloorRed = preload("res://scripts/pass_forecast_red_tiles.gd")
 const DEATH_SITE_ID := "death_site_embers"
 const FILL_SURFACES := ["fire", "electrified", "ice"]
 
@@ -38,24 +40,53 @@ static func noctyrax_refuge_edges(grid: Array, tile: Vector2i, centers: Array[Ve
 
 # Rule decals and exit targets have a board-wide floor pass. Their lifted
 # medallions and HUD passes are separate and need no show-through.
-static func _floor_sources(board: Control, entries: Array[Dictionary]) -> void:
+static func _floor_sources(board: Control, entries: Array[Dictionary], previous_content: Dictionary,
+		tiles: Array[Vector2i], visible: Dictionary) -> bool:
 	var state: Dictionary = board.get("combat_state")
 	var shown: Dictionary = board.get("presentation")
 	var exits: Dictionary = board.get("exit_tiles")
 	var danger: Dictionary = board.get("_rest_threat_tile_alphas")
+	var owners_by_tile: Dictionary = board._floor_threat_coverage.get("owners", {})
+	var lob: Dictionary = board.LobView.floor_marks(board)
+	var enemy_rule: bool = state.get("battlefield_rule", {}).get("source", {}).get("kind") == "enemy"
+	var previous_attacks: Dictionary = {}
+	for entry: Dictionary in previous_content.values():
+		var source: Dictionary = entry["source"]
+		if source.has("attack_paint"): previous_attacks[source["tile"]] = true
 	var marks: Dictionary = {}
 	var decals: Dictionary = {}
+	var has_attacks: bool = false
 	for decal: Dictionary in shown.get("impact_decals", []):
 		if not bool(decal.get("baked_strike", false)): decals[decal.get("tile", Vector2i(-1, -1))] = true
 	for mark: Dictionary in state.get("meteor_marks", []):
 		for tile: Vector2i in mark.get("tiles", []): marks[tile] = true
-	for tile: Vector2i in board.call("_rendered_tiles_in_draw_order"):
-		if not board.call("_board_tile_is_visible_to_player", tile): continue
-		if danger.has(tile) or marks.has(tile): _add_floor(board, entries, "danger", tile)
+	for tile: Vector2i in tiles:
+		if not visible.has(tile): continue
+		var attack: bool = lob.has(tile) or (float(danger.get(tile, 0.0)) > 0.0 and _has_attack_owner(owners_by_tile.get(tile, []), enemy_rule))
+		var fading: bool = not attack and previous_attacks.has(tile)
+		if danger.has(tile) or marks.has(tile) or attack or fading:
+			_add_floor(board, entries, "danger", tile)
+			if attack or fading:
+				var source: Dictionary = entries.back()
+				source["fill"] = true
+				source["attack_active"] = attack
+				has_attacks = true
 		if exits.has(tile) or tile in shown.get("objective_exit_target_tiles", []):
 			_add_floor(board, entries, "exit", tile)
 		if decals.has(tile) or board.call("_tile_has_moss", "floor", tile):
 			_add_floor(board, entries, "decorative_decal", tile)
+	return has_attacks
+
+static func _has_attack_owner(owners: Array, enemy_rule: bool) -> bool:
+	for key: String in owners:
+		if key.begins_with("enemy_") or (enemy_rule and key == FloorRed.RULE_KEY): return true
+	return false
+
+static func attack_paint(board: Control, source: Dictionary, prior: Dictionary, lob: Dictionary) -> Dictionary:
+	var tile: Vector2i = source["tile"]
+	if source["attack_active"]: return ThreatPaint.threat_paint(board, tile, {"lob_marks": lob}, source["diamond"])
+	var paint: Dictionary = prior["source"]["attack_paint"]
+	return ThreatPaint.threat_geometry(board, tile, paint["alpha"], paint["hero"], source["diamond"])
 
 static func _add_floor(board: Control, entries: Array[Dictionary], kind: String, tile: Vector2i, parts: Array[Dictionary] = [], surface_kind: String = "") -> void:
 	var diamond: PackedVector2Array = board.call("_tile_polygon", tile)
@@ -66,18 +97,24 @@ static func _add_floor(board: Control, entries: Array[Dictionary], kind: String,
 		"eligible": true, "fill": kind in ["exit", "refuge"] or surface_kind in FILL_SURFACES,
 		"surface_kind": surface_kind, "rect": bounds, "diamond": diamond, "parts": parts})
 
-static func _add_surface(board: Control, entries: Array[Dictionary], state: Dictionary, tile: Vector2i) -> void:
-	var ground: Node = board.get("_pixel_ground")
+static func _surface_stamps_by_tile(ground: Node) -> Dictionary:
+	var by_tile: Dictionary = {}
+	if not is_instance_valid(ground): return by_tile
+	for key: Variant in ground.depth.stamps:
+		if not key is Array or key.size() < 3 or not key[0] is Vector2i: continue
+		var stamp: Node = ground.depth.stamps[key]
+		if is_instance_valid(stamp) and stamp.visible: by_tile.get_or_add(key[0], []).append(stamp)
+	return by_tile
+
+static func _add_surface(board: Control, entries: Array[Dictionary], state: Dictionary, tile: Vector2i,
+		ground: Node, depth_stamps: Array) -> void:
 	var flags: int = ground.field.tiles.get(tile, 0) if is_instance_valid(ground) else 0
 	var surface: Dictionary = Surface.surface_at(state, tile)
 	var kind: String = Surface.kind(str(surface.get("elemental", "")))
 	if flags == 0 and not bool(surface.get("rubble", false)) and kind not in Surface.ELEMENTAL_KINDS: return
 	var parts: Array[Dictionary]
 	if is_instance_valid(ground) and flags != 0:
-		for key: Variant in ground.depth.stamps:
-			if not key is Array or key.size() < 3 or not key[0] is Vector2i or key[0] != tile: continue
-			var stamp: Node = ground.depth.stamps[key]
-			if not is_instance_valid(stamp) or not stamp.visible: continue
+		for stamp: Node in depth_stamps:
 			var ink: ShaderMaterial = stamp.material
 			var region: Vector4 = ink.get_shader_parameter("art_rect")
 			parts.append({"rect": stamp.rect, "mask_texture": ink.get_shader_parameter("art_texture"),
@@ -101,30 +138,45 @@ static func _add_surface(board: Control, entries: Array[Dictionary], state: Dict
 	_add_floor(board, entries, "surface", tile, parts, surface_kind)
 
 
-static func collect(board: Control) -> Array[Dictionary]:
+static func collect(board: Control, previous_content: Dictionary = {}) -> Array[Dictionary]:
 	var entries: Array[Dictionary]
-	var units: Array = board.call("_visible_units")
 	var state: Dictionary = board.get("combat_state")
 	var shown: Dictionary = board.get("presentation")
 	var grid: Array = state.get("grid", [])
-	_floor_sources(board, entries)
+	var ground: Node = board.get("_pixel_ground")
+	var depth_stamps: Dictionary = _surface_stamps_by_tile(ground)
+	var scene_props: Dictionary = board._index_dictionary_entries_by_tile(shown.get("scene_props", []), "tile")
+	var terrain_by_tile: Dictionary = board._index_dictionary_entries_by_tile(state.get("terrain", []), "pos")
+	var lifted_loot: Dictionary = {}
+	var units_by_tile: Dictionary = {}
+	var tiles: Array[Vector2i] = board.call("_rendered_tiles_in_draw_order")
+	var visible: Dictionary = {}
+	for tile: Vector2i in tiles:
+		if board.call("_board_tile_is_visible_to_player", tile): visible[tile] = true
+	var has_attacks: bool = _floor_sources(board, entries, previous_content, tiles, visible)
 	var death_site: Dictionary = shown.get("death_site_embers", {})
 	if not death_site.is_empty():
 		_add_object(board, entries, "loot", {"id": DEATH_SITE_ID, "kind": "dropped_embers", "pos": death_site.get("tile", Vector2i(-1, -1))}, true)
 	var refuges: Array[Vector2i] = noctyrax_refuge_centers(state)
 	for loot: Dictionary in state.get("loot", []):
 		if board.call("_loot_renders_below_path", loot): _add_object(board, entries, "loot", loot, true)
+		else: lifted_loot.get_or_add(loot.get("pos", Vector2i(-1, -1)), []).append(loot)
 	for trap: Dictionary in state.get("traps", []):
 		_add_object(board, entries, "trap", trap, true)
-	for tile: Vector2i in board.call("_rendered_tiles_in_draw_order"):
+	# Depth projection can search the whole board for a moving cutout. Resolve
+	# it once per actor and retain the original order within each tile.
+	for unit: Dictionary in board.call("_visible_units"):
+		if board.call("_unit_is_preview_echo", unit): continue
+		var tile: Vector2i = board.call("_effective_unit_tile", unit)
+		units_by_tile.get_or_add(tile, []).append(unit)
+	for tile: Vector2i in tiles:
 		# Rendered tiles can briefly describe a previous board while a new state lands.
 		if tile.y < 0 or tile.y >= grid.size() or tile.x < 0 or tile.x >= (grid[tile.y] as Array).size(): continue
-		if board.call("_board_tile_is_visible_to_player", tile):
-			_add_surface(board, entries, state, tile)
+		if visible.has(tile):
+			_add_surface(board, entries, state, tile, ground, depth_stamps.get(tile, []))
 			if not refuges.is_empty() and not noctyrax_refuge_edges(grid, tile, refuges).is_empty():
 				_add_floor(board, entries, "refuge", tile)
-			for prop: Dictionary in shown.get("scene_props", []):
-				if prop.get("tile", Vector2i(-1, -1)) != tile: continue
+			for prop: Dictionary in scene_props.get(tile, []):
 				var texture: Texture2D = board.call("_texture_for_scene_prop", prop)
 				if texture != null: entries.append(_blocker(tile, board.call("_scene_prop_rect", texture, prop), str(prop.get("kind", "scene_prop")), texture))
 			var tile_id: String = board.call("_display_tile_id", str(grid[tile.y][tile.x]), tile)
@@ -138,12 +190,14 @@ static func collect(board: Control) -> Array[Dictionary]:
 			elif tile_id == "door":
 				var texture: Texture2D = board.call("_door_texture_for_tile", grid, tile)
 				if texture != null: entries.append(_blocker(tile, board.call("_prop_draw_rect", texture, board.call("_door_rect_for_tile", tile, grid)), "door", texture))
-		for terrain: Dictionary in state.get("terrain", []):
-			if terrain.get("pos", Vector2i(-1, -1)) == tile: _add_object(board, entries, "terrain", terrain)
-		for loot: Dictionary in state.get("loot", []):
-			if loot.get("pos", Vector2i(-1, -1)) == tile and not board.call("_loot_renders_below_path", loot): _add_object(board, entries, "loot", loot)
-		for unit: Dictionary in units:
-			if board.call("_effective_unit_tile", unit) != tile or board.call("_unit_is_preview_echo", unit): continue
+		elif has_attacks:
+			var stone: Dictionary = attack_only_stone(board, grid, tile)
+			if not stone.is_empty(): entries.append(stone)
+		for terrain: Dictionary in terrain_by_tile.get(tile, []):
+			_add_object(board, entries, "terrain", terrain)
+		for loot: Dictionary in lifted_loot.get(tile, []):
+			_add_object(board, entries, "loot", loot)
+		for unit: Dictionary in units_by_tile.get(tile, []):
 			if not board.call("_board_tile_is_visible_to_player", unit.get("pos", Vector2i(-1, -1))): continue
 			# Privacy is stricter than an animated Umbra edge: never reconstitute
 			# a clipped/hidden actor through the topmost outline pass.
@@ -249,6 +303,31 @@ static func drawing(board: Control, entry: Dictionary) -> Dictionary:
 static func gets_occluder_edge(source: Dictionary) -> bool:
 	return source.get("prop_kind") in ["pillar", "door"] or (
 		source["kind"] == "terrain" and (source.get("data", {}) as Dictionary).get("kind") == "wooden_crate")
+
+static func is_attack_occluder(source: Dictionary) -> bool:
+	return source.get("prop_kind") in ["pillar", "door", "wooden_crate", "wooden_box"] or (
+		source["kind"] == "terrain" and (source.get("data", {}) as Dictionary).get("kind") in ["wooden_crate", "wooden_box"])
+
+# Stone is painted even when its floor is covered by Umbra. Its exposed body
+# can hide a visible attack on the adjacent floor. Keep this source outside
+# the legacy surface, loot and unit coverage paths.
+static func attack_only_stone(board: Control, grid: Array, tile: Vector2i) -> Dictionary:
+	var kind: String = str(grid[tile.y][tile.x])
+	if kind == "door": kind = board._display_tile_id(kind, tile)
+	if kind == "wall" and not board._is_outer_boundary_tile(grid, tile): kind = "pillar"
+	var texture: Texture2D
+	var frame: Rect2
+	match kind:
+		"pillar":
+			texture = board._prop_textures.get("pillar")
+			frame = board._prop_rect_for_tile(tile)
+		"door":
+			texture = board._door_texture_for_tile(grid, tile)
+			frame = board._door_rect_for_tile(tile, grid)
+	if texture == null: return {}
+	var source: Dictionary = _blocker(tile, board._prop_draw_rect(texture, frame), kind, texture)
+	source["kind"] = "attack_prop"
+	return source
 
 static func opening_door_mask(board: Control, grid: Array, source: Dictionary) -> Dictionary:
 	if source.get("prop_kind") != "door": return {}

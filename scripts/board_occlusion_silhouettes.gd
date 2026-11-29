@@ -52,6 +52,7 @@ uniform vec4 grid;
 uniform float content_alpha;
 uniform int hidden_layers;
 uniform int floor_layers;
+uniform int attack_layer = -1;
 uniform int content_subject = -1;
 uniform bool grid_probe = false;
 varying vec2 content_point;
@@ -76,7 +77,10 @@ float content_cover() {
 		// The frontmost opaque pickup uses the whole checker slot. Painting
 		// the floor under it would apply the slot opacity twice.
 		if (subject >= floor_layers) return subject == content_subject ? fade * reveal : 0.0;
-		if (content_subject < 0) cover = max(cover, fade * reveal);
+		if (subject == attack_layer && subject == content_subject) return fade * reveal;
+		if (content_subject < 0 && subject != attack_layer) {
+			cover = max(cover, fade * reveal);
+		}
 	}
 	return cover;
 }
@@ -93,13 +97,15 @@ const CONTENT_FRAGMENT_START := """
 	} else {
 """
 const CONTENT_FRAGMENT_END := """
-		if (content_subject >= 0 && COLOR.a < 0.5) discard;
+		if (content_subject >= floor_layers && COLOR.a < 0.5) discard;
 		COLOR.a *= content_alpha * content_strength;
 	}
 """
 const CONTENT_PAINTER := "content_show_through"
 const CONTENT_FLOOR := "content_show_through_floor"
 const CONTENT_OBJECT := "content_show_through_object"
+const CONTENT_ATTACK := "content_show_through_attack"
+const CONTENT_ATTACK_PULSE := "content_show_through_attack_pulse"
 const CONTENT_FLOOR_FIELDS := ["_tile_textures", "_floor_texture_variants", "_biome_id",
 	"_biome_light_color", "_pillar_torch_light_texture", "_grid_tile_ids_cache",
 	"_floor_variant_by_tile", "_moss_tiles_by_surface", "_element_overlay_texture_variants", "_submission_cache_valid"]
@@ -149,6 +155,9 @@ var _fill_regions: Dictionary = {}
 var _fill_signature: Array
 var _fill_room: Variant
 var _content_shaders: Dictionary = {}
+var _attack_shader: Shader
+var _attack_prop_geometry: Array = []
+var _attack_coverage: Dictionary = {}
 var _content_tiles: Dictionary = {}
 var _content_order: Array[Vector2i]
 var content_show_through_enabled: bool = true:
@@ -199,8 +208,12 @@ func _collect_sources() -> Array[Dictionary]:
 	if _mask_room != room:
 		alpha_masks = Alpha.new()
 		_edge_image_cache.clear()
+		_attack_prop_geometry.clear()
+		_attack_coverage.clear()
+		for key: String in _content_entries.keys():
+			if _content_entries[key]["source"].has("attack_paint"): _content_entries.erase(key)
 		_mask_room = room
-	latest_sources = Sources.collect(board)
+	latest_sources = Sources.collect(board, _content_entries)
 	alpha_masks.prepare(latest_sources)
 	_sources_stale = false
 	sources_revision += 1
@@ -227,7 +240,7 @@ func submission_changed(structural: bool, changes: Dictionary, registrations: Di
 		invalidate()
 		return
 	for key: String in ["surface_feedback_events", "throw_surface_frames", "combat_feel_surface_frames", "surface_feedback_progress", "unit_world_positions", "unit_footprint_world_positions", "unit_draw_tiles", "unit_texture_origins",
-		"visible_enemy_ids", "umbra_visible_tiles", "umbra_stage", "umbra_action_actor_clips", "scene_props", "death_animation_units", "missed_equipment_ids", "equipped_equipment", "static_enemy_facings", "death_site_embers", "objective_exit_target_tiles", "threats_at_rest", "floor_threats_at_rest", "reduced_motion"]:
+		"visible_enemy_ids", "umbra_visible_tiles", "umbra_stage", "umbra_action_actor_clips", "scene_props", "death_animation_units", "missed_equipment_ids", "equipped_equipment", "static_enemy_facings", "death_site_embers", "objective_exit_target_tiles", "threats_at_rest", "floor_threats_at_rest", "floor_threats", "floor_threat_hero_tile", "floor_lob_aim", "reduced_motion"]:
 		if changes.has(key):
 			invalidate()
 			return
@@ -410,11 +423,11 @@ func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 			var bounds: Rect2 = asset["bounds"]
 			bounds.position += Vector2(mask["origin"])
 			mask["rect"] = bounds
-		var actual: Dictionary = mask["coverage_source"].duplicate(false)
-		actual["rect"] = mask["rect"]
 		if asset.has("coverage") or mask.has("coverage_override"):
+			var actual: Dictionary = mask["coverage_source"].duplicate(false)
+			actual["rect"] = mask["rect"]
 			actual["mask"] = asset.get("coverage", mask.get("coverage_override", {}))
-		mask["coverage_source"] = actual
+			mask["coverage_source"] = actual
 		drawable.append(mask)
 	return drawable
 
@@ -503,7 +516,7 @@ func _later_rim_blockers(sources: Array[Dictionary], index: int) -> Array[Dictio
 
 func _blocker_alpha(blocker: Dictionary) -> float:
 	var reveal: Node = board.get("_occlusion_reveal")
-	var category: String = blocker.get("category", Reveal.category_for(blocker))
+	var category: String = blocker["category"] if blocker.has("category") else Reveal.category_for(blocker)
 	if not is_instance_valid(reveal) or category.is_empty(): return 1.0
 	if category == "unit": return reveal.unit_alpha(str(blocker["key"]))
 	return reveal.prop_alpha(category, blocker["tile"])
@@ -656,31 +669,64 @@ func _advance_rims(delta: float) -> bool:
 func _sync_content(sources: Array[Dictionary], masks: Array[Dictionary], grid: Vector4) -> void:
 	var wanted: Dictionary = {}
 	var tiles: Dictionary = {}
+	var attack_masks: Array[Dictionary]
+	var lifted_loot: Array[Dictionary]
+	var lob: Dictionary
+	var attack_inputs_ready: bool = false
 	_content_fading = false
 	for index: int in sources.size():
 		var source: Dictionary = sources[index]
 		if not bool(source.get("fill", false)): continue
 		var key: String = source["key"]
 		var prior: Dictionary = _content_entries.get(key, {})
-		var blockers: Array[Dictionary] = _fill_blockers(source, index, masks)
+		var attack: bool = source.has("attack_active")
+		if attack and not source["attack_active"] and prior.is_empty(): continue
+		var blockers: Array[Dictionary]
+		var coverage: float
+		if attack:
+			if not attack_inputs_ready:
+				lob = board.LobView.floor_marks(board)
+				attack_masks = _attack_masks(sources, masks)
+				var prop_geometry: Array = []
+				for mask: Dictionary in attack_masks:
+					prop_geometry.append([mask["tile"], Alpha._geometry(mask["coverage_source"])])
+				if _attack_prop_geometry != prop_geometry:
+					_attack_prop_geometry = prop_geometry
+					_attack_coverage.clear()
+				for item: Dictionary in sources:
+					if item["kind"] == "loot" and not bool(item.get("ground", false)): lifted_loot.append(item)
+				attack_inputs_ready = true
+			var witness: Dictionary = _cached_attack_coverage(source, attack_masks)
+			coverage = witness["amount"]
+			for row: int in witness["props"]: blockers.append(attack_masks[row])
+		else:
+			blockers = _fill_blockers(source, index, masks)
 		if blockers.is_empty(): continue
-		var silhouettes: Array[Dictionary]
-		for blocker: Dictionary in blockers: silhouettes.append(blocker["coverage_source"])
 		var protected: Array[Dictionary]
-		for later: int in range(index + 1, sources.size()):
-			var foreground: Dictionary = sources[later]
-			if not (source["rect"] as Rect2).intersects(foreground["rect"]): continue
-			if foreground["kind"] == "unit":
-				if source["kind"] in ["trap", "loot"]: silhouettes.append(foreground)
-				protected.append(foreground)
-			elif foreground["kind"] == "loot" and not bool(foreground.get("ground", false)):
-				# The blocker's own floating gear may share its draw canvas.
-				protected.append(foreground)
-		var coverage: float = alpha_masks.coverage_cached(source, silhouettes, key + ":content")
-		var on: bool = switched_on(coverage, prior.get("on", false), false)
+		var bounds: Rect2 = source["rect"]
+		if attack:
+			# Rear unit masks must not punch holes in the ink over a prop.
+			# Foreground bodies still draw in their normal slots.
+			for loot: Dictionary in lifted_loot:
+				if bounds.intersects(loot["rect"]): protected.append(loot)
+		else:
+			var silhouettes: Array[Dictionary]
+			for blocker: Dictionary in blockers: silhouettes.append(blocker["coverage_source"])
+			for later: int in range(index + 1, sources.size()):
+				var foreground: Dictionary = sources[later]
+				if not bounds.intersects(foreground["rect"]): continue
+				if foreground["kind"] == "unit":
+					if source["kind"] in ["trap", "loot"]: silhouettes.append(foreground)
+					protected.append(foreground)
+				elif foreground["kind"] == "loot" and not bool(foreground.get("ground", false)):
+					# Floating gear can share the blocker's draw canvas.
+					protected.append(foreground)
+			coverage = alpha_masks.coverage_cached(source, silhouettes, key + ":content")
+		var on: bool = bool(source.get("attack_active", true)) and switched_on(coverage, prior.get("on", false), false)
 		if (not on and prior.is_empty()) or source.get("mask", {}).is_empty(): continue
+		if attack: source["attack_paint"] = Sources.attack_paint(board, source, prior, lob)
 		var opacity: float = prior.get("alpha", 0.0)
-		var entry := {"source": source, "fill_geometry": alpha_masks.fill_geometry(source),
+		var entry := {"source": source, "fill_geometry": source if attack else alpha_masks.fill_geometry(source),
 			"blockers": blockers, "protected": protected, "on": on, "alpha": opacity, "coverage": coverage}
 		_content_fading = _content_fading or opacity != float(on)
 		wanted[key] = entry
@@ -689,14 +735,26 @@ func _sync_content(sources: Array[Dictionary], masks: Array[Dictionary], grid: V
 		tiles[tile].append(entry)
 	_content_entries = wanted
 
+	# All windows in this submission copy from the same two board materials.
+	var art_parameters: Dictionary = {}
 	for tile: Vector2i in tiles:
 		var screen: Dictionary = _content_tiles.get(tile, {})
 		if screen.is_empty() or not is_instance_valid(screen["painter"]):
 			screen = {}
 			_content_tiles[tile] = screen
 		var subjects: Array = tiles[tile]
-		var floors: Array = subjects.filter(func(entry: Dictionary) -> bool: return entry["source"].has("diamond"))
-		var objects: Array = subjects.filter(func(entry: Dictionary) -> bool: return not entry["source"].has("diamond"))
+		var floors: Array = []
+		var objects: Array = []
+		var attack: Dictionary = {}
+		for subject: Dictionary in subjects:
+			var source: Dictionary = subject["source"]
+			if source.has("attack_paint"): attack = subject
+			elif source.has("diamond"): floors.append(subject)
+			else: objects.append(subject)
+		screen["attack_layer"] = -1
+		if not attack.is_empty():
+			screen["attack_layer"] = floors.size()
+			floors.append(attack)
 		screen["subjects"] = floors + objects
 		screen["floor_count"] = floors.size()
 		_sync_hidden_mask(screen)
@@ -709,14 +767,51 @@ func _sync_content(sources: Array[Dictionary], masks: Array[Dictionary], grid: V
 		elif screen["painter"].get_parent() != layer:
 			screen["painter"].reparent(layer, false)
 		screen["grid"] = grid
+		screen["mask_binding"] = [screen["mask"], screen["bounds"], screen["subjects"].size(),
+			screen["floor_count"], screen["attack_layer"], grid]
 		_bind_content_factors(screen)
-		_configure_content_painter(tile, screen)
+		_configure_content_painter(tile, screen, art_parameters)
 	for tile: Vector2i in _content_tiles.keys():
 		if not tiles.has(tile): _retire_content_tile(tile)
 	_content_order.clear()
 	for tile: Vector2i in board._rendered_tiles_in_draw_order():
 		if _content_tiles.has(tile): _content_order.append(tile)
 	_order_content_tiles()
+
+func _attack_masks(sources: Array[Dictionary], masks: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary]
+	for mask: Dictionary in masks:
+		if Sources.is_attack_occluder(mask["coverage_source"]): result.append(mask)
+	var added: bool = false
+	for index: int in sources.size():
+		var source: Dictionary = sources[index]
+		if source["kind"] != "attack_prop": continue
+		var geometry: Dictionary = Sources.static_content_geometry(board, source, alpha_masks)
+		result.append({"index": index, "tile": source["tile"], "rect": geometry["rect"],
+			"category": source["prop_kind"], "coverage_source": geometry})
+		added = true
+	if added: result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["index"] < b["index"])
+	return result
+
+func _cached_attack_coverage(source: Dictionary, masks: Array[Dictionary]) -> Dictionary:
+	var tile: Vector2i = source["tile"]
+	var geometry: Array = Alpha._geometry(source)
+	var prior: Dictionary = _attack_coverage.get(tile, {})
+	if prior.get("geometry") == geometry: return prior
+	var reach: Rect2 = source["rect"]
+	var props := PackedInt32Array()
+	var silhouettes: Array[Dictionary]
+	for row: int in masks.size():
+		var mask: Dictionary = masks[row]
+		if tile == mask["tile"] or not reach.intersects(mask["rect"]): continue
+		props.append(row)
+		silhouettes.append(mask["coverage_source"])
+	# Cache the union and the prop slots. Every screen still uses the current
+	# painter indices, which can move when another board subject appears.
+	var amount: float = Alpha.coverage(source, silhouettes) if not silhouettes.is_empty() else 0.0
+	var result: Dictionary = {"geometry": geometry, "props": props, "amount": amount}
+	_attack_coverage[tile] = result
+	return result
 
 func _sync_hidden_mask(screen: Dictionary) -> void:
 	var signature: Array = []
@@ -843,6 +938,18 @@ static func _copy_ink(source: ShaderMaterial, destination: ShaderMaterial) -> vo
 		var name: String = uniform["name"]
 		destination.set_shader_parameter(name, source.get_shader_parameter(name))
 
+static func _ink_parameters(ink: ShaderMaterial) -> Dictionary:
+	var parameters: Dictionary = {}
+	for uniform: Dictionary in ink.shader.get_shader_uniform_list():
+		var name: String = uniform["name"]
+		parameters[name] = ink.get_shader_parameter(name)
+	return parameters
+
+static func _apply_ink(parameters: Dictionary, ink: ShaderMaterial) -> void:
+	if ink.get_meta("fel_content_art_parameters", {}) == parameters: return
+	ink.set_meta("fel_content_art_parameters", parameters)
+	for name: String in parameters: ink.set_shader_parameter(name, parameters[name])
+
 func _order_content_tiles() -> void:
 	# Children draw after the scene tile's prop commands, before its body
 	# children, and before the next scene/effect slot. Preserve source order
@@ -866,10 +973,14 @@ func _order_content_tiles() -> void:
 		next_slot[layer] = index + 1
 
 func _bind_content_mask(screen: Dictionary, ink: ShaderMaterial) -> void:
+	var binding: Array = screen["mask_binding"]
+	if ink.get_meta("fel_content_mask_binding", []) == binding: return
+	ink.set_meta("fel_content_mask_binding", binding)
 	ink.set_shader_parameter("hidden_mask", screen["mask"])
 	ink.set_shader_parameter("hidden_origin", (screen["bounds"] as Rect2).position)
 	ink.set_shader_parameter("hidden_layers", screen["subjects"].size())
 	ink.set_shader_parameter("floor_layers", screen["floor_count"])
+	ink.set_shader_parameter("attack_layer", screen["attack_layer"])
 	ink.set_shader_parameter("content_factors", screen["factors"])
 	ink.set_shader_parameter("grid", screen["grid"])
 	ink.set_shader_parameter("content_alpha", CONTENT_SHOW_ALPHA)
@@ -888,38 +999,115 @@ func _bind_content_factors(screen: Dictionary) -> void:
 	screen["factors"] = ImageTexture.create_from_image(image)
 	for ink: ShaderMaterial in [screen["ink"], screen["floor_ink"]]:
 		ink.set_shader_parameter("content_factors", screen["factors"])
+	var attack: Control = screen.get("attack")
+	if is_instance_valid(attack):
+		attack.material.set_shader_parameter("content_factors", screen["factors"])
 	for item: Dictionary in screen["pixel_items"].values():
 		if is_instance_valid(item["canvas"]):
 			item["canvas"].material.set_shader_parameter("content_factors", screen["factors"])
 	for child: Control in screen["object_items"].values():
 		child.material.set_shader_parameter("content_factors", screen["factors"])
 
-func _configure_content_painter(tile: Vector2i, screen: Dictionary) -> void:
+func _configure_content_painter(tile: Vector2i, screen: Dictionary, art_parameters: Dictionary) -> void:
 	var painter: Control = screen["painter"]
 	var floor_painter: Control = screen["floor"]
 	var art: RefCounted = board.get("_art_treatment")
+	var attack_only: bool = screen["attack_layer"] >= 0 and screen["subjects"].size() == 1
+	if attack_only and screen.get("attack_only", false):
+		_sync_content_attack(tile, screen)
+		painter.visible = content_show_through_enabled
+		return
+	screen["attack_only"] = attack_only
+	if art_parameters.is_empty():
+		art_parameters["main"] = _ink_parameters(art.material)
+		art_parameters["floor"] = _ink_parameters(art.cache_bake_material)
+	var layout: Dictionary = board.get("_board_layout_cache_tile_polygons")
 	for child: Control in [floor_painter, painter]:
-		child.size = board.size
-		board.call("_copy_resolved_board_layout_to", child)
+		if (child.size != board.size or not child._board_layout_cache_valid
+				or not is_same(child._board_layout_cache_tile_polygons, layout)
+				or not is_same(child._room_framing, board._room_framing)
+				or child._navigation_uses_default_zoom != board._navigation_uses_default_zoom):
+			child.size = board.size
+			board.call("_copy_resolved_board_layout_to", child)
 		child.set("_art_treatment", art)
 		child.set("_art_treatment_enabled", board.get("_art_treatment_enabled"))
 		_bind_content_mask(screen, child.material)
 	for field: String in CONTENT_FLOOR_FIELDS: floor_painter.set(field, board.get(field))
-	_copy_ink(art.material, painter.material)
-	_copy_ink(art.cache_bake_material, floor_painter.material)
+	_apply_ink(art_parameters["main"], painter.material)
+	_apply_ink(art_parameters["floor"], floor_painter.material)
 	var floor_kinds: Dictionary = {}
 	for row: int in int(screen["floor_count"]):
+		if row == screen["attack_layer"]: continue
 		var source: Dictionary = screen["subjects"][row]["source"]
 		floor_kinds[source["kind"]] = source.get("surface_kind", "")
 	painter.set("_content_floor_kinds", floor_kinds)
 	floor_painter.visible = not floor_kinds.is_empty()
 	_sync_content_pixels(tile, screen, floor_kinds.get("surface", ""))
-	_sync_content_objects(tile, screen, art.material)
+	_sync_content_objects(tile, screen, art.material, art_parameters["main"])
+	_sync_content_attack(tile, screen)
 	_queue_content_tile(screen)
 	painter.visible = content_show_through_enabled
 	floor_painter.queue_redraw()
 
-func _sync_content_objects(tile: Vector2i, screen: Dictionary, art: ShaderMaterial) -> void:
+func _sync_content_attack(tile: Vector2i, screen: Dictionary) -> void:
+	var child: Control = screen.get("attack")
+	var row: int = screen["attack_layer"]
+	if row < 0:
+		if is_instance_valid(child):
+			child.hide()
+			child.queue_free()
+			screen.erase("attack")
+			screen.erase("attack_binding")
+			screen.erase("attack_pulse")
+		return
+	if not is_instance_valid(child):
+		child = _content_painter(screen["painter"], tile, CONTENT_ATTACK, "Attack")
+		var ink := ShaderMaterial.new()
+		if _attack_shader == null:
+			_attack_shader = Shader.new()
+			_attack_shader.code = "shader_type canvas_item;\nrender_mode unshaded;\n" + CONTENT_MASK_CODE + (
+				"void vertex() { %s }\nvoid fragment() {%s%s}" % [CONTENT_VERTEX, CONTENT_FRAGMENT_START, CONTENT_FRAGMENT_END])
+		ink.shader = _attack_shader
+		child.material = ink
+		screen["attack"] = child
+	# Floor and elemental stamps keep their existing child order behind the
+	# painter. Attack ink comes before the trap and pickup children.
+	var order: int = 1 + screen["pixel_items"].size()
+	if child.get_index() != order: screen["painter"].move_child(child, order)
+	var binding: Array = [screen["mask"], screen["grid"], row, screen["subjects"].size(), screen["floor_count"]]
+	if screen.get("attack_binding") != binding:
+		screen["attack_binding"] = binding
+		_bind_content_mask(screen, child.material)
+		child.material.set_shader_parameter("content_subject", row)
+	var source: Dictionary = screen["subjects"][row]["source"]
+	var reduced: bool = board.presentation.get("reduced_motion", false)
+	var previous: Dictionary = child.get("_content_object_source")
+	var paint_changed: bool = previous.get("attack_paint") != source["attack_paint"] or child.presentation.get("reduced_motion") != reduced
+	if paint_changed:
+		child.set("_content_object_source", source)
+		child.presentation = {"reduced_motion": reduced}
+		child.queue_redraw()
+	_sync_attack_pulse(tile, screen, child, source, paint_changed)
+
+func _sync_attack_pulse(tile: Vector2i, screen: Dictionary, outline: Control, source: Dictionary, paint_changed: bool) -> void:
+	var pulse: Control = screen.get("attack_pulse")
+	if not source["attack_paint"]["hero"] or outline.presentation["reduced_motion"]:
+		if is_instance_valid(pulse):
+			pulse.hide()
+			pulse.queue_free()
+			screen.erase("attack_pulse")
+		return
+	if not is_instance_valid(pulse):
+		pulse = _content_painter(outline, tile, CONTENT_ATTACK_PULSE, "Pulse")
+		pulse.show_behind_parent = true
+		pulse.material = outline.material
+		screen["attack_pulse"] = pulse
+		paint_changed = true
+	if paint_changed:
+		pulse.set("_content_object_source", source)
+		pulse.queue_redraw()
+
+func _sync_content_objects(tile: Vector2i, screen: Dictionary, art: ShaderMaterial, parameters: Dictionary) -> void:
 	var items: Dictionary = screen["object_items"]
 	var retained: Dictionary = {}
 	var subjects: Array = screen["subjects"]
@@ -930,7 +1118,7 @@ func _sync_content_objects(tile: Vector2i, screen: Dictionary, art: ShaderMateri
 		if not is_instance_valid(child):
 			child = _content_painter(screen["painter"], tile, CONTENT_OBJECT, "Object")
 			child.material = _content_material(art)
-		_copy_ink(art, child.material)
+		_apply_ink(parameters, child.material)
 		_bind_content_mask(screen, child.material)
 		child.material.set_shader_parameter("content_subject", row)
 		child.set("_content_object_source", source)
@@ -972,9 +1160,15 @@ func redraw_content_for_layer(kind: String, tile: Vector2i) -> void:
 	match kind:
 		"scene_tile":
 			var screen: Dictionary = _content_tiles.get(tile, {})
-			if not screen.is_empty(): _queue_content_tile(screen, true)
-		"ground", "overlays":
-			for screen: Dictionary in _content_tiles.values(): _queue_content_tile(screen)
+			if not screen.is_empty() and not screen.get("attack_only", false): _queue_content_tile(screen, true)
+		"ground":
+			for screen: Dictionary in _content_tiles.values():
+				if not screen.get("attack_only", false): _queue_content_tile(screen)
+		"overlays":
+			for screen: Dictionary in _content_tiles.values():
+				if not screen.get("attack_only", false): _queue_content_tile(screen)
+				var pulse: Control = screen.get("attack_pulse")
+				if is_instance_valid(pulse): pulse.queue_redraw()
 
 func _sync_content_pixels(tile: Vector2i, screen: Dictionary, surface_kind: String) -> void:
 	var ground: Node2D = board.get("_pixel_ground")

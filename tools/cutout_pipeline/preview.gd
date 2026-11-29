@@ -23,7 +23,7 @@ func _run() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var case_index: int = arguments.find("--case")
 	if case_index < 0 or case_index + 1 >= arguments.size():
-		push_error("Use -- --case /absolute/path/cutout.json [--interactive]")
+		push_error("Use -- --case /absolute/path/cutout.json [--interactive | --check-only]")
 		quit(1)
 		return
 	root.size = SIZE
@@ -39,8 +39,12 @@ func _run() -> void:
 	viewer.case_file = arguments[case_index+1]
 	viewer.size = Vector2(SIZE)
 	surface.add_child(viewer)
-	if not viewer.rig.load_errors.is_empty():
+	if viewer.status == null or not viewer.rig.load_errors.is_empty():
+		push_error("Cutout study initialization failed: " + str(viewer.rig.load_errors))
 		quit(1)
+		return
+	if arguments.has("--check-only"):
+		await _check_editable()
 		return
 	await viewer.bake_references()
 	if arguments.has("--interactive"):
@@ -117,6 +121,60 @@ func _run() -> void:
 	print("CUTOUT_WORKFLOW_RENDER: " + ("PASS" if failures.is_empty() else "FAIL"))
 	quit(0 if failures.is_empty() else 1)
 
+func _check_editable() -> void:
+	# The dummy renderer can exercise the viewer and serialized tracks.
+	# The native path still compares the full, unmodified image bytes.
+	viewer.set_playing(false)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	var checked: int = 0
+	for facing: String in viewer.rig.config["layouts"]:
+		viewer.select(facing, viewer.animation)
+		var path: String = OUTPUT.path_join(facing + "_check.tscn")
+		if viewer.rig.save_editable(path) != OK:
+			_check(false, "Save editable scene for " + facing)
+			break
+		var saved: Node2D = _load_editable(path, surface)
+		if saved == null: break
+		for clip_name: String in viewer.rig.config["clips"]:
+			viewer.select(facing, clip_name)
+			var frames: int = int(viewer.rig.config["clips"][clip_name]["frames"])
+			var anchors: Dictionary = {}
+			for index: int in range(viewer.timeline_frames()):
+				viewer.show_frame(index)
+				_measure(clip_name, index, anchors)
+				_check(viewer.rig.load_errors.is_empty(), "Rig or travel contract failed: " + str(viewer.rig.load_errors))
+				if index < frames:
+					_seek_editable(saved, clip_name, index)
+					_check(_matching_bones(saved), "Saved editable bone state differs: " + facing + "/" + clip_name)
+					checked += 1
+		saved.free()
+	print("CUTOUT_WORKFLOW_EDITABLE_CHECK: %s (%d loaded pose samples; pixel parity requires native rendering)" % ["PASS" if failures.is_empty() else "FAIL", checked])
+	quit(0 if failures.is_empty() else 1)
+
+func _load_editable(path: String, parent: Node) -> Node2D:
+	var scene: PackedScene = ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if scene == null:
+		_check(false, "Reload editable scene: " + path)
+		return null
+	var saved: Node2D = scene.instantiate() as Node2D
+	parent.add_child(saved)
+	return saved
+
+func _seek_editable(saved: Node2D, clip_name: String, index: int) -> void:
+	var animator: AnimationPlayer = saved.get_node("Animations") as AnimationPlayer
+	animator.play(clip_name)
+	animator.pause()
+	# A near-equal seek may interpolate and move a nearest-filtered edge.
+	var animation: Animation = animator.get_animation(clip_name)
+	animator.seek(animation.track_get_key_time(0, index), true)
+
+func _matching_bones(saved: Node2D) -> bool:
+	for bone: Bone2D in viewer.rig.bones.values():
+		var loaded: Bone2D = saved.get_node_or_null(viewer.rig.get_path_to(bone)) as Bone2D
+		if loaded == null or not loaded.transform.is_equal_approx(bone.transform) or loaded.visible != bone.visible:
+			return false
+	return true
+
 func _measure(clip_name: String, index: int, anchors: Dictionary) -> Dictionary:
 	var rig: Node2D = viewer.rig
 	var specification: Dictionary = viewer.rig.config["clips"][clip_name]
@@ -160,18 +218,13 @@ func _roundtrip(scene_path: String, clip_name: String, index: int) -> void:
 	viewport.world_2d = World2D.new()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
-	var scene: PackedScene = load(scene_path) as PackedScene
-	var saved: Node = scene.instantiate()
-	viewport.add_child(saved)
-	var animator: AnimationPlayer = saved.get_node("Animations") as AnimationPlayer
-	animator.play(clip_name)
-	animator.pause()
-	# Compare the authored sample at its saved key, not an almost-equal time.
-	# Serialized key times can differ by a few nanoseconds from duration/frames;
-	# seeking the latter interpolates and can move a nearest-filtered edge pixel.
-	var saved_animation: Animation = animator.get_animation(clip_name)
-	animator.seek(saved_animation.track_get_key_time(0, index), true)
+	var saved: Node2D = _load_editable(scene_path, viewport)
+	if saved == null:
+		viewport.queue_free()
+		return
+	_seek_editable(saved, clip_name, index)
 	viewer.show_frame(index)
+	_check(_matching_bones(saved), "Saved editable bone state differs: " + viewer.rig.facing + "/" + clip_name)
 	await _draw()
 	var identical: bool = viewport.get_texture().get_image().get_data() == viewer.puppet.get_texture().get_image().get_data()
 	_check(identical, "Saved editable scene differs: " + viewer.rig.facing + "/" + clip_name)

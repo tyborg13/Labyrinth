@@ -66,6 +66,7 @@ func _restore_focus(control: Variant) -> void:
 
 func _restore_page_focus(control: Variant, scope: Control) -> void:
 	if not _active or _scope != scope: return
+	if _inside_scope(get_viewport().gui_get_focus_owner()): return
 	if _usable(control): control.grab_focus()
 	else: _focus_first()
 

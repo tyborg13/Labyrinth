@@ -6572,8 +6572,9 @@ func _test_run_scene_direct_card_and_player_movement_selection() -> void:
 		var badges: Array = instance.get("_controller_glyph_badges").badges_snapshot()
 		_assert(not badges.any(func(badge: Dictionary) -> bool: return badge["action"] in ["controller_accept", "controller_cancel", "controller_move", "controller_dpad"]), "Movement targeting drops redundant combat glyphs")
 
-	var cancel_event := InputEventAction.new()
-	cancel_event.action = InputRouterScript.ACTION_CANCEL
+	# A real B press: combat ignores synthetic actions that no controller sent (fel-22).
+	var cancel_event := InputEventJoypadButton.new()
+	cancel_event.button_index = JOY_BUTTON_B
 	cancel_event.pressed = true
 	var controller_cancel_handled: bool = await instance.call("_handle_controller_input", cancel_event)
 	await process_frame

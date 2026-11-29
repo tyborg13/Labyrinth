@@ -1,0 +1,26 @@
+{
+  "min_images": 5,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {
+      "pattern": "idle.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [350, 150, 1220, 750], "min_luma_range": 24, "min_luma_stdev": 4}]
+    },
+    {
+      "pattern": "attack.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [350, 150, 1220, 750], "min_luma_range": 24, "min_luma_stdev": 4}]
+    },
+    {
+      "pattern": "reduced-motion.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [350, 150, 1220, 750], "min_luma_range": 24, "min_luma_stdev": 4}]
+    },
+    {"pattern": "strip.png"},
+    {"pattern": "dragon-2x.png"}
+  ]
+}

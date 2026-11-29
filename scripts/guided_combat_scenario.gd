@@ -8,6 +8,7 @@ class_name GuidedCombatScenario
 const ContextualCombatTutorial = preload("res://scripts/contextual_combat_tutorial.gd")
 const CombatObjectiveRules = preload("res://scripts/combat_objective_rules.gd")
 const GameData = preload("res://scripts/game_data.gd")
+const HandInstances = preload("res://scripts/combat_hand_instances.gd")
 const PathUtils = preload("res://scripts/path_utils.gd")
 
 const STATE_KEY: String = "guided_combat_scenario"
@@ -93,7 +94,7 @@ static func prepare_for_run(run_state: Dictionary, combat_state: Dictionary) -> 
 		_enemy_queue_entry(next_state["enemies"][1] as Dictionary, SUPPORT_FIRST_ACTIVATION_TIME, 2),
 	]
 	var deck: Dictionary = (next_state.get("deck", {}) as Dictionary).duplicate(true)
-	deck["hand"] = [PREVIEW_CARD_ID, KILL_CARD_ID, REFUND_CARD_ID, "guarded_step", "hamstring_shot"]
+	HandInstances.replace_all(deck, [PREVIEW_CARD_ID, KILL_CARD_ID, REFUND_CARD_ID, "guarded_step", "hamstring_shot"])
 	# Stage the lesson cards, then retain exactly the real loadout's remaining
 	# copies. Never inject cards or duplicate gear grants for free play.
 	var remaining_cards: Array = (run_state.get("deck_cards", GameData.starting_deck()) as Array).duplicate()

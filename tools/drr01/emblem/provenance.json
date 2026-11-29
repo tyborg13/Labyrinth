@@ -1,0 +1,24 @@
+{
+ "id": "boss_iskaldra",
+ "decision": "director-approved 2026-11-27 (drr-01): antlered emblem replaces the crystal-spiked one so the map, boss door and Chronicle match Iskaldra's new painting; owner sees it in the iskaldra-in-game item",
+ "job": "img-drr-emb-01 (round 1 resume)",
+ "session": "01a21fbf-f767-7001-9709-fbde39d86f30",
+ "raw_path": "/Users/borgerding/.codex/generated_images/01a21fbf-f767-7001-9709-fbde39d86f30/exec-946557aa-d95d-4747-8911-6f0b6588c469.png",
+ "raw_sha256": "4e3d79add1f8e71721bdd74c9ca9c353e1f8d65859e8b17b6a17e92cc34fa462",
+ "raw_size": [
+  1254,
+  1254
+ ],
+ "prompt": "tools/drr01/emblem/prompt.md",
+ "resume": "tools/drr01/emblem/resume_1.md",
+ "references": [
+  "assets/art/icons/map/boss_iskaldra.png (previous)",
+  "assets/art/icons/map/boss_tharokh.png",
+  "assets/art/icons/map/boss_vaeloryx.png",
+  "assets/art/icons/map/boss_zekarion.png (contrast)",
+  "assets/units/iskaldra_cutout/front/rest.png (4x nearest)"
+ ],
+ "production": "tools/drr01/emblem/boss_iskaldra.png",
+ "production_method": "PIL RGB convert + LANCZOS resize to 288x288, no other processing (matches the other five emblems: 288x288 RGB on near-black)",
+ "production_sha256": "4e95cd13d00764538beb8b6b11f0c2447f52f79502eb5bb690349443c5bdbb04"
+}

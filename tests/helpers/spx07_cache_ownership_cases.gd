@@ -142,6 +142,9 @@ static func _collision_state(hero: Vector2i, nonce: int) -> Dictionary:
 	var state: Dictionary = Orders.battle("air")
 	state.erase("battlefield_rule") # Keep the authored hash-collision fixture frozen.
 	state.erase("fight_seed") # zek-01 added it to every combat state; the collision predates it.
+	var deck: Dictionary = state["deck"]
+	deck.erase("hand_uids") # qa-146 added hand instance metadata after this collision was authored.
+	deck.erase("next_hand_uid")
 	state["balance_revision"] = "dragon_pressure_v3" # The revision it was authored at; card balance bumps it.
 	state.erase("wind")
 	# The pre-pla-01 objective copy, kept verbatim: it is part of the frozen hash collision.

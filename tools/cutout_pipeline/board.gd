@@ -64,12 +64,12 @@ func _unit_art_top_y(unit: Dictionary, center: Vector2) -> float:
 		return super._unit_draw_rect_for_texture(unit, center, _reference_texture()).position.y
 	return super._unit_art_top_y(unit, center)
 
-func _draw_unit_shadow(unit: Dictionary) -> void:
+func _draw_unit_shadow(unit: Dictionary, multiplier: PixelContactShadow = null) -> void:
 	if not _is_player(unit):
-		super._draw_unit_shadow(unit)
+		super._draw_unit_shadow(unit, multiplier)
 		return
 	# Reuse the production reference silhouette and shadow placement for both
 	# comparison modes. This avoids reading back the live GPU viewport per pose.
 	_drawing_reference_shadow = true
-	super._draw_unit_shadow(unit)
+	super._draw_unit_shadow(unit, multiplier)
 	_drawing_reference_shadow = false

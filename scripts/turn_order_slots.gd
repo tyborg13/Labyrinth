@@ -12,8 +12,11 @@ const SegmentedHealthBar = preload("res://scripts/segmented_health_bar.gd")
 static func controller_controls(scene: Node) -> Array[Control]:
 	var result: Array[Control]
 	for slot: Control in scene._turn_order_bar.get_children():
+		var key: String = str(slot.get_meta("turn_order_actor_key", ""))
+		if key.begins_with("enemy:") and not scene._hero_rail_actor_interactive(key.trim_prefix("enemy:")):
+			continue
 		# Tooltip presence is independent of enemy portrait navigation.
-		if slot.is_visible_in_tree() and (not slot.tooltip_text.is_empty() or str(slot.get_meta("turn_order_actor_key", "")).begins_with("enemy:")): result.append(slot)
+		if slot.is_visible_in_tree() and (not slot.tooltip_text.is_empty() or key.begins_with("enemy:")): result.append(slot)
 	var details: Control = scene._enemy_intent_toggle_button
 	if details != null and details.is_visible_in_tree() and not details.disabled: result.append(details)
 	return result
@@ -68,6 +71,17 @@ static func _part(parts: Dictionary, key: String, factory: Callable) -> Node:
 
 static func _attach(parent: Node, child: Node) -> void:
 	if child.get_parent() == null: parent.add_child(child)
+
+static func retire_defeated_interactions(scene: Node, rail: Control) -> void:
+	for slot: Control in rail.get_children():
+		var key: String = str(slot.get_meta("turn_order_actor_key", ""))
+		if not key.begins_with("enemy:") or scene._hero_rail_actor_interactive(key.trim_prefix("enemy:")):
+			continue
+		slot.release_focus()
+		slot.focus_mode = Control.FOCUS_NONE
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.tooltip_text = ""
+		slot.set_meta("turn_order_tooltip", "")
 
 static func update(scene: Node, entry: Dictionary, index: int, frame: Control = null) -> Control:
 	if str(entry.get("kind", "")) == "beat": return _update_beat(scene, entry, index, frame)

@@ -8,20 +8,21 @@ const PULSE_IN_SECONDS: float = 0.06
 const SETTLE_SECONDS: float = 0.12
 const GAIN_LABEL_RISE: float = 8.0
 
-static func play(host: Node, fx_layer: Control, stats_label: Label, amount: int, from_count: int, to_count: int, reduced_motion: bool, update_count: Callable, next_frame: Callable) -> void:
+static func play(host: Node, fx_layer: Control, stats_label: Label, amount: int, from_count: int, to_count: int, reduced_motion: bool, update_count: Callable, next_frame: Callable, hero_playback: RefCounted = null) -> void:
 	if stats_label == null:
 		return
 	var values: Array = roll_values(from_count, to_count)
 	if values.is_empty():
 		update_count.call(to_count)
 		return
-	var gain_label: Label = _spawn_gain_label(host, fx_layer, stats_label, amount, reduced_motion)
+	var gain_label: Label = _spawn_gain_label(host, fx_layer, stats_label, amount, reduced_motion, hero_playback)
 	var pulse: Tween = _start_counter_pulse(host, stats_label, reduced_motion)
+	if hero_playback != null: hero_playback.track(pulse)
 	var roll_seconds: float = ROLL_SECONDS * (0.55 if reduced_motion else 1.0)
 	var step_seconds: float = roll_seconds / float(values.size())
 	var roll_started_usec: int = preload("res://scripts/presentation_clock.gd").ticks_usec()
 	var next_value_index: int = 0
-	while next_value_index < values.size():
+	while next_value_index < values.size() and (hero_playback == null or not hero_playback.finishing):
 		var elapsed_seconds: float = float(preload("res://scripts/presentation_clock.gd").ticks_usec() - roll_started_usec) / 1000000.0
 		var due_value_index: int = mini(
 			values.size() - 1,
@@ -32,13 +33,19 @@ static func play(host: Node, fx_layer: Control, stats_label: Label, amount: int,
 			next_value_index += 1
 		if next_value_index >= values.size():
 			break
-		await next_frame.call()
+		if hero_playback == null:
+			await next_frame.call()
+		else:
+			await hero_playback.wait_for(next_frame.call())
 	update_count.call(to_count)
 	# A slow frame can catch the roll up to wall-clock time; the pulse may already be done.
 	if pulse != null and pulse.is_valid() and pulse.is_running():
 		var finished: Signal = pulse.finished
 		pulse = null
-		await finished
+		if hero_playback == null:
+			await finished
+		else:
+			await hero_playback.wait_for(finished)
 	if _node_is_alive(gain_label):
 		gain_label.visible = false
 		gain_label.queue_free()
@@ -65,7 +72,7 @@ static func total_amount(rewards: Array) -> int:
 			total += maxi(0, int((reward_var as Dictionary).get("embers", 0)))
 	return total
 
-static func _spawn_gain_label(host: Node, fx_layer: Control, stats_label: Label, amount: int, reduced_motion: bool) -> Label:
+static func _spawn_gain_label(host: Node, fx_layer: Control, stats_label: Label, amount: int, reduced_motion: bool, hero_playback: RefCounted = null) -> Label:
 	if fx_layer == null or amount <= 0:
 		return null
 	var label := Label.new()
@@ -92,6 +99,7 @@ static func _spawn_gain_label(host: Node, fx_layer: Control, stats_label: Label,
 	tween.tween_property(label, "position:y", label.position.y - rise, 0.12 if not reduced_motion else 0.06).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.12 if not reduced_motion else 0.06)
 	tween.finished.connect(label.queue_free)
+	if hero_playback != null: hero_playback.track(tween)
 	return label
 
 static func _start_counter_pulse(host: Node, stats_label: Label, reduced_motion: bool) -> Tween:

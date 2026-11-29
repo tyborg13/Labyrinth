@@ -1,0 +1,10 @@
+{
+  "min_images": 4,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "A_front.png", "regions": [{"rect": [780, 230, 475, 360], "min_luma_range": 12, "min_luma_stdev": 2}]},
+    {"pattern": "A_rear.png", "regions": [{"rect": [780, 230, 475, 360], "min_luma_range": 12, "min_luma_stdev": 2}]},
+    {"pattern": "B_front.png", "regions": [{"rect": [780, 230, 475, 360], "min_luma_range": 12, "min_luma_stdev": 2}]},
+    {"pattern": "B_rear.png", "regions": [{"rect": [780, 230, 475, 360], "min_luma_range": 12, "min_luma_stdev": 2}]}
+  ]
+}

@@ -17710,96 +17710,134 @@
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/front/arm_far.png": {
-    "pixel_sha256": "3a074bd5b3c51dc73bdbbb6bd9236a94a0312bdba38be4c25ed3d6ca36d5ccf7",
-    "source_pixel_sha256": "fd135bacd8caaa342d516e9700f6e4f50bffdd9d4fc7c91c63b4757707c6a459",
+    "pixel_sha256": "5b2924e72c7092c86838a14c9e23f594f3f9e05e5af3e0d60c61888e38732a12",
+    "source_pixel_sha256": "1be58b650f2836ad064a6097c5e02c10c11fb346aba0be0e8b0ace8716a976a0",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/arm_near.png": {
-    "pixel_sha256": "bb842169d4cc900265b3248809b34ae96af6f01b239cd5adfdd6b28cb5f3b6ac",
-    "source_pixel_sha256": "19b6e53bdd6a3ef6d018add8427ba7e23a0d956abaf1ee85b8103a5209259580",
+    "pixel_sha256": "d3dc3a4bcfb51c6faa5f8ff6c07701512625364a1dc72924ee6e66f9200d1440",
+    "source_pixel_sha256": "2b9d2e3f53b8e84b95ba89985db4eff2412f70e6012dd26f796fd678459d1332",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/arm_socket_far.png": {
-    "pixel_sha256": "276fc2604fb96005c1b52b65f3b90db55e07f0100ba330d7c71105e9190cee42",
-    "source_pixel_sha256": "a05546f469fbe50a12fc970417266b60170eead5085eba73470f361749951047",
+    "pixel_sha256": "a7b779b518ba1324ccd523fa5d8313c4ab1d842b6a709a59fbd71802c38c1b02",
+    "source_pixel_sha256": "4dd87d337c2142c9af22f82da4c2b0a18580a5283fb5e9004f390879afbb0fc5",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/arm_socket_near.png": {
-    "pixel_sha256": "6103fd30a928d698f50aea580c5a62731a3efac88f9a9922faa767231273e065",
-    "source_pixel_sha256": "94071aa333d6d6f7f92cde0efe47d3e546fb34e0d948614e9cd97d596ea76637",
+    "pixel_sha256": "e5752aad8408a97ec9d0af2222098cd47dc8d528d8194df748fa9a4d409a1a15",
+    "source_pixel_sha256": "c324efa9cd4c5cbb4ba8bd55eb121502769d17e4f43b5d77a382885d6c37f955",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/foot_far.png": {
-    "pixel_sha256": "093f2f29d157514fa20fed73c6c6f149df341a1dff3248e1212e74ff52f55d46",
-    "source_pixel_sha256": "57698ecdfd813e3e831a288688f792c6be10acc86a2de37e26fb7ec62c5f80e8",
+    "pixel_sha256": "90fef5f4ceaf3cdd0f8a60d0684f470d1db092587a6c82511d86d96822f3324d",
+    "source_pixel_sha256": "ec7131a2dc542f9fcd17e8195cb296c453ab65c7ab628372f899e9edb7edb508",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/foot_near.png": {
-    "pixel_sha256": "0be41fefb4270c8ca9d7b986af612282a4027e48a4072c3b9283250f46b7b2ef",
-    "source_pixel_sha256": "e4a89c2a67f541c88d945a55d838f58143d4ae3386cadfe863df39b02b28482c",
+    "pixel_sha256": "382c112ce145c7923a70a4e452f64fe9c385b4339f00ee4bb85ea270f6959817",
+    "source_pixel_sha256": "d9b9ec9118396a497cf563d64d7956c65be55cbc13a3c0828e767f6d1b102d51",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_foot_near_mask.png",
+        "sha256": "997d6c80284578e9af247eb43c332daf4517a21473d26b90907faaeaca740fd2"
+      },
+      "source_offset": [
+        163,
+        203
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_foot_near_outside.png",
+        "sha256": "0ee7ec38efde0122f089ed0d6290b1c6ab175f2b584725bce76e0917a3afe6db",
+        "offset": [
+          163,
+          203
+        ]
+      }
+    },
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/head.png": {
-    "pixel_sha256": "ee8bad6ffc1b51d46ba9c8ff5335ff597691099e70064be9586b9753e756e226",
-    "source_pixel_sha256": "0cbc9ac81d96a3cad67128652f037f014adebb57da189040a9279793c530eb5a",
+    "pixel_sha256": "2372171c7325e1a98badcf8aea94ba91586f3a9f3ca6e7c24367dd1881fb301c",
+    "source_pixel_sha256": "c45df629c87489dfd354d225bacd72cbb5ee7e374b3d53f43e7dba1e48f0b845",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/hip_fill_far.png": {
-    "pixel_sha256": "761e018af214584b527e8be17b98b09793d9e92b20df9df5607ba94aa4917aab",
-    "source_pixel_sha256": "aa06046361d4e5fe4c545094590bf0c95c37f80dcf70bc399837fa4f83e4620e",
+    "pixel_sha256": "ed4bcc5fff573f41b7fb76f74e9ed13284a8abcd2ea44c658b4e11ef4435f8bf",
+    "source_pixel_sha256": "cdb0c7944f164e3565aa9b9f65cb3240b8f3c951d0f49f61815f341c98d7f8be",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/hip_fill_near.png": {
-    "pixel_sha256": "4fe2bccdb78200227821984cd516a5245d49bfe66e2d6144c181e2a6a643d276",
-    "source_pixel_sha256": "88be220bb21edd6987cfc21a6c01c4497a100d5c7b5011f7a9b481d115451cb0",
+    "pixel_sha256": "428d87a2228ae190e730bd3e3e1cc8b491ac6eaa1ca402f8eaa1af8c8fcdf5f5",
+    "source_pixel_sha256": "d98997c4a2a9e28dc73fa36a0f4611c2a6e3599327537645bbc68135eafdfabc",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/leg_far.png": {
-    "pixel_sha256": "82a07f2ce334acec165d124a6158573d4f13c95bf8deacec0214571538525966",
-    "source_pixel_sha256": "c7b4d96197e75f47fff36003fe2fde27cd339f3712a3fa7032e49d6583202948",
+    "pixel_sha256": "bba40a1f24ba4a875780f82e650469f0005e5fee532681843bf0ea177911604b",
+    "source_pixel_sha256": "1894779238ae2a6a3b819f7f4ea2bd8f4c8f21d40184d2512e86b04459642081",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/leg_near.png": {
-    "pixel_sha256": "1446d95637d58332739e6af86d3f1b564c5f552207d2e1e37048a290ecd0d994",
-    "source_pixel_sha256": "6912a161facd08938ff91e0c24202be48d8ead1ec1d5a4732fe6f366299a8cb9",
+    "pixel_sha256": "01121f8170b3dc1c1841d17ef3f5d39a49aff04637d1413ed43bbc67847bdb4b",
+    "source_pixel_sha256": "15e4765365e4b9aaad3e5fa0c46cf13d3104b7110ce74913e048c15375f84ce4",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_leg_near_mask.png",
+        "sha256": "bb9b8f52cdd9a8a3fab6361d254a667bdb00b4989d095406758f826b1f9ddeb9"
+      },
+      "source_offset": [
+        150,
+        151
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_leg_near_outside.png",
+        "sha256": "f3a6d6efcf5561c1e18b4cccde1514fd195034224a370a91a933514423903b85",
+        "offset": [
+          150,
+          151
+        ]
+      }
+    },
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/neck_socket.png": {
-    "pixel_sha256": "2dcae6c5372aefec2cee8d62b2de011899e0791b797bf1f52139b489942d9a12",
-    "source_pixel_sha256": "9f39ed3fa8e2665927ab80d5fee4f45a21b97a64393a73710873abfc4b0cb601",
+    "pixel_sha256": "dfc292c4a89280458df1374bb11b793fefcd5f0a7ff47315839a8752b3b955f2",
+    "source_pixel_sha256": "8565b7b58399329c889248ccc143decdc021c7c57301f52f4c84b0f36a6227b4",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
@@ -17808,261 +17846,394 @@
   "assets/units/iskaldra_cutout/front/rest.png": {
     "kind": "rest",
     "id": "iskaldra",
-    "pixel_sha256": "b6810cd25678d8896f36b56e5e1cd55064371ee5663f2da49e85ce5942265a2d",
-    "parts_pixel_sha256": "3acfbd064dd59d333dafd4390cbcae5da915ed10cfced3bd1751c27c43a990f8"
+    "pixel_sha256": "41ec862d64efeb4c7d00b04df576f494787b8eebf8c50f3b5612f3f1309889e4",
+    "parts_pixel_sha256": "b87a8000bcb7b6b3656c0a615f3f70de1a391f9e80a22cb5e1c80095a0410f60"
   },
   "assets/units/iskaldra_cutout/front/tail.png": {
-    "pixel_sha256": "ec47a454cf496ed5a1077c2143c9534a17b94e703e19e0f6182d1f6ea9ad0560",
-    "source_pixel_sha256": "6c4fa5240a3fa0ae6743f8fb85557d07179c8ea66a3b0e64073ef403b076b026",
+    "pixel_sha256": "d50e74e17e475d5ea3eba124ea9c4d2f5b76feb657dab4afa204a0d487ccf1e4",
+    "source_pixel_sha256": "34a6cda50186a0636278d2717539552212c31697769fb9ebda218f7f138a1f84",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/tail_socket.png": {
-    "pixel_sha256": "f9c3c6f1f4ddb8ac038296dc53a9b282ac431365f7473259a0924126677b773a",
-    "source_pixel_sha256": "d05148433331a78efbc0f87539d5f7a4ab2c4ad000897c44601b54744fa12397",
+    "pixel_sha256": "593feb4351d5af97c98a547b2a26d6451fd00ee505e7d5c90097f3578cf69214",
+    "source_pixel_sha256": "16799846cdbd3144002972f4c423971b5ccddaee8407f24c1da245d408f67aa3",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/talon_far.png": {
-    "pixel_sha256": "eb23a1f96c4a0fea059c003a0711f751092eab7e2f4ae1f0cd1e414affeb0d1e",
-    "source_pixel_sha256": "8419a1a0a60a67ff5b28c8f6d1670c0af419cebe6c39cdba343b2d846d77a254",
+    "pixel_sha256": "caa92dec5a9cdd726f2cca0ffc6687137a4aa880d7bd3f23616d8d2e1bc53378",
+    "source_pixel_sha256": "1e787ff7923538694d216084dc7e0dadae983167228f20d7283109905b7c7b86",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/talon_near.png": {
-    "pixel_sha256": "4bce075e79134abf154cb4e86d8ac7cac1cdaab42fcd22e19de5811fb48b5bcd",
-    "source_pixel_sha256": "eb63dc452120e8bcca60adbdce135a51c5de9ee054315dd36ce7be7d78ac159c",
+    "pixel_sha256": "6c472d272a132724e2c608248884bc516a8e934531de0cbb05a4a1ecda22a007",
+    "source_pixel_sha256": "ef84507c07d0a2265f693065bcdebf3eee8e4b7994c3e6468cfc1f3f79c9b69e",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_talon_near_mask.png",
+        "sha256": "39b54273269a21d7ef77d3c034e721f91bd5b5c0c4d12454654808db96272fb0"
+      },
+      "source_offset": [
+        76,
+        204
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_talon_near_outside.png",
+        "sha256": "39ff81ad257456b86e35cea358a354d7690d384201e7b816390a471bbc1fbfe5",
+        "offset": [
+          76,
+          204
+        ]
+      }
+    },
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/torso.png": {
-    "pixel_sha256": "90fe577e602894cacb17874efc7eb8d9eed772c76ed44b07763266366eeab928",
-    "source_pixel_sha256": "5a428ea07a1102499b142c09df2efb8e5b25253cef0016b030024f8cb6ac6122",
+    "pixel_sha256": "055198b645692bf3e038d38c2eb11ab20b734c49df732ab2781dd59e7eaef35b",
+    "source_pixel_sha256": "6bd4df13017cd63ea90f6bce14e821820b8f4af2bdce7d833e98b21285261dbd",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_torso_mask.png",
+        "sha256": "ca8f3e01ea75b292734203152f8dd49dec506d1bf0ecde84dc3d3649576a3504"
+      },
+      "source_offset": [
+        34,
+        109
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_torso_outside.png",
+        "sha256": "240caa1fc3d45f7ea50648934b8ee409c915f4468a9acb7ec482e9f1c699fabb",
+        "offset": [
+          34,
+          109
+        ]
+      }
+    },
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/wing_far.png": {
-    "pixel_sha256": "7465c8a90c1a00a9d6d54f296b1cb05f263027aa8247a34afcafa9de755324a6",
-    "source_pixel_sha256": "6e53417c666788a6391c36de98afd84775c6ef3792791ca2c9e4808f54a785e9",
+    "pixel_sha256": "27869d5fbe83cb5795559b224edef0c68b82d02c9451840a9b869ab4b2afa282",
+    "source_pixel_sha256": "2e6eed07252ecadcf9364ffe4f561f8768e531acb3b241cfa3e09a5648e84025",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/wing_near.png": {
-    "pixel_sha256": "8e4f20b123bc87330c19aebc27c3f3a0b8c1e94fb48da01939105a4cc85bd8fc",
-    "source_pixel_sha256": "de45ab6bfc481815425543181c7fe78605db8cc4bbc2ccb9f2f98b277d836670",
+    "pixel_sha256": "e22ca005c3737f90a6cce100a030c97e71e2de76d292c621044a7694341a8470",
+    "source_pixel_sha256": "63ce565f17b61b71878fbcbb6e54bf9084f635d5cc93d08f4a49a126a11595a2",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_wing_near_mask.png",
+        "sha256": "74107809b6f0edcbfae4de4a64ce0950492c00f8bfa07a93e8bfaf8ba6233681"
+      },
+      "source_offset": [
+        129,
+        89
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_wing_near_outside.png",
+        "sha256": "bcc4b7b95a0427c50033ba0f5933198605b037164759dfa62b62d72231d2056b",
+        "offset": [
+          129,
+          89
+        ]
+      }
+    },
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/wing_socket_far.png": {
-    "pixel_sha256": "e23a78e2966b2588c27df5e81ffde8a2812461a7d24861471ba1514540593f2c",
-    "source_pixel_sha256": "94e1a142cd6abaf3a9eb91c59a9be72ea4d0e6dd68ce043dd0852bf612db3a96",
+    "pixel_sha256": "8339dc0e6ed1b060fada83ed558be61f86a3b5feed5d6254a30c0ee5f7f3095d",
+    "source_pixel_sha256": "2d9e382774765e56b1f10c60328fc4644c322c669dfb1646c2206cec64689f52",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/front/wing_socket_near.png": {
-    "pixel_sha256": "22488fc49ba1a84fb302fcc426dd3ea30807acbb41dd99a0d17c8bd77feb2a6f",
-    "source_pixel_sha256": "34727a1de2e1b1241be3162a92bc65d732569fdd5b395229b4b8b726a4f3b4d4",
+    "pixel_sha256": "cfd798b913948378568ea1929309dadb80d418d90a18599023803b7778691669",
+    "source_pixel_sha256": "3c11af136c6018c39ced69ec3318047f223e0dceb2b1df11111b876285a38581",
     "id": "iskaldra",
     "mode": "clean",
     "grid": 0.84,
     "facing": "front"
   },
   "assets/units/iskaldra_cutout/rear/arm_far.png": {
-    "pixel_sha256": "a7e78ff7a0b4876281de929181222819fa13ba31640885bd6645d0a6c311b59c",
-    "source_pixel_sha256": "d7be94780ec7d31009f2a29a851525b32b8f7884b360beaa9dd05af719b1a92d",
+    "pixel_sha256": "b29832e0a1fec17d7d8ea2f9ad4b1d1e0c768f2e6646be7e05d8d25b9d895e06",
+    "source_pixel_sha256": "65715c322f0e78e3c7bd94f1fc40109bb46164d4f313c786716b5b80b744b541",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/arm_near.png": {
-    "pixel_sha256": "3d35602b9271e989e011fbc7c4ba69f1df7c109b74222f474c82bb60030c5a85",
-    "source_pixel_sha256": "424beee4464ada4e81b4c86a2974199f357f9e247a4ed47497cc88077d044303",
+    "pixel_sha256": "c6ad1dfb60b44db6c5250671d27c0fad7a6e5bd7672554b0aa6b34d0efb3d482",
+    "source_pixel_sha256": "39320f997ead0919f575e875ac1749f1340c515aa95409c5fb861a6569739077",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/arm_socket_far.png": {
-    "pixel_sha256": "b1572b6d3ddb2029e498c44082581d624e616738a8e0464539a7b5b2ab46b634",
-    "source_pixel_sha256": "9c0283d10aa53990c968a66da5c28cfb12d149bdae654b2c9759ffd27e9ad379",
+    "pixel_sha256": "8c32d69b4ffbf2df21830650568808887beacfc3e92e2e6092474078d27f0842",
+    "source_pixel_sha256": "347aab73a956d0191a406bdd5bb55e94b542c70909b7fb5cdd3c910d0ce433d2",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/arm_socket_near.png": {
-    "pixel_sha256": "d85361b32047395675a7354a8427495b08f25bbbe7b6a0a866dbfa554846c403",
-    "source_pixel_sha256": "d377cf98eeb009bdd0428f4198d799976b16aca12ff12c90bada355f511bd312",
+    "pixel_sha256": "23bd385162a99720e212a13717360e073c3e40376dbac84994e08f4c28b14208",
+    "source_pixel_sha256": "9a3b76c0de50b19dc8091aad159e890ce7a33f98272192128c55f33a8a347677",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/foot_far.png": {
-    "pixel_sha256": "232d4ba8a188d7ae1e9d6771b8b6ac741caf1839212aed1db67845e479c3acd2",
-    "source_pixel_sha256": "59ec2a9986a7af88039338d582d38f641aa6f9e9eeeedfb1a63cb89f586ee68b",
+    "pixel_sha256": "8d8bc51af9d0c0032ed78e4cacc5358a284827946a84766d8cc7a0b580595468",
+    "source_pixel_sha256": "8899c543cee4352696aa4291c5d7a92cb33f46f4df017091235c4fc751432043",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/foot_near.png": {
-    "pixel_sha256": "7ccbad4bb9b5ac8d725272ac5e6348e901613473d497c4b65515a9f5e609121e",
-    "source_pixel_sha256": "6c86a05cf232ccef6e18044d7e95a6d7e2c21b10408be83820801121cedb7025",
+    "pixel_sha256": "7778b1402f990b058adc5addc822b16be45785ecf5778ec736f4e6d72fce42ba",
+    "source_pixel_sha256": "1065543ab9145931a8c4f2daebfe6077c8c686fcc6b3a44515c92d723971fd2e",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_foot_near_mask.png",
+        "sha256": "fbc3a13f16310336caf277dbaf21c51f192c0bbb46928c9d8ca76835fe8f5f62"
+      },
+      "source_offset": [
+        45,
+        182
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_foot_near_outside.png",
+        "sha256": "0bfa7fbbe7e4faf98696d9e2c88d8b4c69d809419014130f609a2eccac81e954",
+        "offset": [
+          45,
+          182
+        ]
+      }
+    },
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/head.png": {
-    "pixel_sha256": "3cb2071df3baaacc8c4b11daf78511b30a62b407afcfdad404bf8f7a70030c9f",
-    "source_pixel_sha256": "f4181188d6cd4bb5163ed46206f17adbd46b715800a5f48b83b67c27a1714c4a",
+    "pixel_sha256": "13506401bad397966956e5c63e96c5de42f90142c08ce21a18183848656e6513",
+    "source_pixel_sha256": "756863e9bb44e3c61b5fb33f8b40f8eca147b9cb9f8a6a183db0ef5c529c72c3",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/hip_fill_far.png": {
-    "pixel_sha256": "aa7681da3e819368d2a56ad7c5ef820de224cbd30f67318172ea0e8f70885d2a",
-    "source_pixel_sha256": "711e5b569ffa9b467fb6b42c828c540ddc9e0cc046b26fd20bcb87879981f5da",
+    "pixel_sha256": "57e4e63c1aca90affc316eca5b794a21c627c35377adf9b4cb0b1871335f550b",
+    "source_pixel_sha256": "a5ff32fa5bbc4e249fd2217ba6b7ead57a5be88dac3a95005cc2150ed6ceec0e",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/hip_fill_near.png": {
-    "pixel_sha256": "25676f95f7bf6c3cbc20be147553e0f5b3d6aef71eec26240c5b1636ac326d26",
-    "source_pixel_sha256": "98dece345d0c481d732e529ca2ee9c6daceaa9d5808042644cf8f73cefae4a71",
+    "pixel_sha256": "f81e7005e4aca40cb4e0f2fb442909e767939025b78864b4771e316bd199b24b",
+    "source_pixel_sha256": "68debc4c52c378195495f2579fb69b182e3568e1b6b7486ad7464c0ca61d3692",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/leg_far.png": {
-    "pixel_sha256": "bd7f4bd5d2dd5f1c2c1d9897dc50b32c9e0d2346dae20a31355a86955dbb05ef",
-    "source_pixel_sha256": "db213933752ca276a20c234e2ca664b58540b0c6ed9e37f7af0a321ab2d5266e",
+    "pixel_sha256": "2d4dd5757b6eb64c82e8fda13ccc04734117f5a9415b6cbceb59878035ea3ef9",
+    "source_pixel_sha256": "a60d3e1c9b3aa232e419d076f86ad8b2537eb93e5e9736557a753c832c499943",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_leg_far_mask.png",
+        "sha256": "9a5de3553dbf202f44bc7dae10ec40e01081eb3d40b093086726ce4354781b91"
+      },
+      "source_offset": [
+        106,
+        131
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_leg_far_outside.png",
+        "sha256": "e3fbb07c3e2a163552e2e0d0576e959bed54363e84bec5dc1a13503eb61d653c",
+        "offset": [
+          106,
+          131
+        ]
+      }
+    },
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/leg_near.png": {
-    "pixel_sha256": "fcdd5346cca84efbabf7c4ec2f07f603d45fa2d599fed1ff22d30a59df35196e",
-    "source_pixel_sha256": "657cc65312cd30bb392ef9abbd51ae408accf4985a267831fff5b643dbe8062c",
+    "pixel_sha256": "46945b3c6ab2472b212bfadf4e6cc766aefe50823cf7ce57afbb7a32a57cb370",
+    "source_pixel_sha256": "9e6adb49868483d9bce56aa5df1d2bb2049d804e33f850b940da1b3ff56d1cf4",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_leg_near_mask.png",
+        "sha256": "b2b92f30468bdd6bb88f2f6966c32ad768679e0480d15ea38994be9efcfa2df6"
+      },
+      "source_offset": [
+        50,
+        135
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_leg_near_outside.png",
+        "sha256": "2f5fded03206f6c12385a60c2baf7e6ff29e97a091722d59d9fd8d405883c263",
+        "offset": [
+          50,
+          135
+        ]
+      }
+    },
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/neck_socket.png": {
-    "pixel_sha256": "b48c922d74d766b6497d7fa0badfaa4f06ed8dfc1db8b1b9fcede8ed6207fd67",
-    "source_pixel_sha256": "24f2da0ba00f7bcade8d4d643f84c3e9dee4d87b0dcc14be122f85cc8fcc67f5",
+    "pixel_sha256": "60fe302ec7376f9a903c6e7d0cc536d1179640d0c7fed68e3272fe92820e0236",
+    "source_pixel_sha256": "f695d9006de4c80c9af5ae6f5d6e229a202341b62dfad10c203003a9451a9fb9",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/pelvic_bridge.png": {
-    "pixel_sha256": "0086695c4768156cfefa9ae3c3f077ad78653d030ddeec49a2ee397b0eaaefc8",
-    "source_pixel_sha256": "5fb074a42f6acd76cae10553c7fe7a7e16da5ab275e4ea09fb461ecaad008bca",
+    "pixel_sha256": "54ceb581a1258959a36d61788f97d099067aab929ea3b01fa4ba3bdaceb2ebff",
+    "source_pixel_sha256": "569ea0a2134326864107d435da6fbe1e3f4b0c21d4b4607290049681a1e595ef",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/rest.png": {
     "kind": "rest",
     "id": "iskaldra",
-    "pixel_sha256": "0dbea4cc5ffbeee133cf815c8cbadd035a55c043fc2773976cbfd73f748902d2",
-    "parts_pixel_sha256": "3acfbd064dd59d333dafd4390cbcae5da915ed10cfced3bd1751c27c43a990f8"
+    "pixel_sha256": "0bf19d3c5dc7681d0311d2957d3080a84ef8164b7d8228f58e8af80a12300c58",
+    "parts_pixel_sha256": "b87a8000bcb7b6b3656c0a615f3f70de1a391f9e80a22cb5e1c80095a0410f60"
   },
   "assets/units/iskaldra_cutout/rear/tail.png": {
-    "pixel_sha256": "4f47cf63138fc329361e9de33f53ebb87b8c48b90c26861dbf7d1a72f33e233e",
-    "source_pixel_sha256": "c13cf2d15272e4e32d0cd98905216222b5502d93a68d892704731162b5644949",
+    "pixel_sha256": "424b4973fe7830827c21dacb241d7fb9cb4f4fa66332f6be74724546563025d1",
+    "source_pixel_sha256": "cadaa53e10a941b3780c8d5f37a1487bf7e902811c84d9d51a1d5473c56ab75d",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/tail_socket.png": {
-    "pixel_sha256": "03dbb46c953924d562ae20eccc3b4563bb8018807e14d99e25244cfc16634c51",
-    "source_pixel_sha256": "d83657a5b75fb9bed83b782ea705639461c4b78db8df3f395b726f99d3f33feb",
+    "pixel_sha256": "71e3e3f500d3232b2b1b8c7ae2612581baf42f470af5aa8aa5114ae2bce3bdd2",
+    "source_pixel_sha256": "a49b6a707dc658e9b8bfaacdaa6e84c0130a16e38fee20f49cf5f2c49cefd1e1",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/talon_far.png": {
-    "pixel_sha256": "0d52053643657dcd236d25f99ddbe02d877861d7350574d526954b8b2b393d5b",
-    "source_pixel_sha256": "35936ed404c11395fe410e1cd6aad723ce555766dfa8df4e25c6022dc9ea11ff",
+    "pixel_sha256": "dc9492081407d5dab8fc88ead4c0290241691de8afca07becc87da4425253404",
+    "source_pixel_sha256": "2640d6623c891f0ef29fbb882e944b538bedd6a2eee20ed89a831e9019444c14",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/talon_near.png": {
-    "pixel_sha256": "0f4d822b29eb38d29cce39c575274c81e975007c78faf7bb592354ba902d7e42",
-    "source_pixel_sha256": "2494a56595e34433aeab294dfab94de4a16ab3dff39219aadbae6efbb3cf3bf6",
+    "pixel_sha256": "c221f6f1b9ee6bc8263cba4ac6deafabb64981b5a43693f6f8df01f85c9ba3a6",
+    "source_pixel_sha256": "35bb33e1a12af418f0115d42724d8e3f53e1fa6cdb0228631459f83ebbde783b",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/torso.png": {
-    "pixel_sha256": "ed0871bc0f6e45cacde0f5bf410af90204ec9f68ac2e28d10ef779fdd73bae28",
-    "source_pixel_sha256": "fa9a0b98885e40a3f84b4766d8d01cc151f566ab4d0f6a7d89952dca67b38639",
+    "pixel_sha256": "20c618c3070cfe026e7eb0881371a7fbba194b1944aa6c7d5ab6aa8a05e52a2f",
+    "source_pixel_sha256": "d1853088a6d7f0ed68c451b3be9131a91e37af5bc240b004b3b2990c90b52a73",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_torso_mask.png",
+        "sha256": "fe3f83286eb742ed1d3ff6c9f294a248cd6dd05abd756de506233ac07566cfb7"
+      },
+      "source_offset": [
+        45,
+        76
+      ],
+      "outside": {
+        "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_torso_outside.png",
+        "sha256": "c6e3572e639499f2f827c65226a9e3a1652320598a0d16ad765e21a7bc0edfd1",
+        "offset": [
+          45,
+          76
+        ]
+      }
+    },
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/wing_far.png": {
-    "pixel_sha256": "2de5bff18f908aeccbff8d0a00537cc256e86d76d7172ede21068b5759db02fc",
-    "source_pixel_sha256": "270ec4b172fefc7f8ef2dc1232990531cbfcce3b84435c89d6345325ac39de3d",
+    "pixel_sha256": "5988b2beb09e1201ba4c99561472507e68a94076535cfea2069ccc68c26ca35b",
+    "source_pixel_sha256": "4919b36fe18193308e2c56aeb77c4b517a56e7ffd7c55a55b6770041b06832cd",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/wing_near.png": {
-    "pixel_sha256": "8325bc39d94752ba7b426ff9c84bda840da8310ffa5887805fe1ec63f30d3bd9",
-    "source_pixel_sha256": "ddad3a0855add8f2e8e5504f202c648a3df2999e850dda246827b4f1ab5ab178",
+    "pixel_sha256": "99c8f1a2a1c11a9b116440ebc64f790c7ea35715b34fed4dfe8041f7752c13a6",
+    "source_pixel_sha256": "9a20638233ac45ff045ca99bbb59cc21b78440ab63d569b32db01c8c99c7f7ee",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/wing_socket_far.png": {
-    "pixel_sha256": "261c687fe3b6aa37720887affe0bd664e6c88a867ee1b69b46d662d3e080a605",
-    "source_pixel_sha256": "8f7c122bb19bb7e7f328678661832b5545757f28e347e28a1e5b10ad09381028",
+    "pixel_sha256": "d2ba7d25e748c57c5067bd4f93fd2666c7f24c3ff57e9f3ef27090ca804dd757",
+    "source_pixel_sha256": "2fbc4c78237055301a87b6a85f624793c164cb8d8da681bfdcc5c7e75cbb46f9",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/iskaldra_cutout/rear/wing_socket_near.png": {
-    "pixel_sha256": "e368f5d9173626a08915c9676c79adf2d62498875f6efc6e2c95c27d00199ccb",
-    "source_pixel_sha256": "a512de62ee63bd41be5edfaa216106cdbdf2dd75e85ba62aac742ddb427ecfd5",
+    "pixel_sha256": "e18673dc5873d7a34c37b45d5954943978815a10152557d066ffa1c901ed87a1",
+    "source_pixel_sha256": "554cb7afea600050fc7349e8ed2c76f9872d40f2e7cb79bd8ea9821bc8a32288",
     "id": "iskaldra",
     "mode": "clean",
-    "grid": 0.84,
+    "grid": 0.83,
     "facing": "rear"
   },
   "assets/units/last_lamplighter_cutout/humanoid_v2/front/arm_far.png": {

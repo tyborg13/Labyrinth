@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HandInstances = preload("res://scripts/combat_hand_instances.gd")
+
 const MAX_HAND_SIZE: int = 7
 
 const GameData = preload("res://scripts/game_data.gd")
@@ -48,11 +50,10 @@ static func collect(state: Dictionary, loot: Dictionary) -> void:
 		state[COPY_IDS_KEY] = copies
 		state[NEXT_COPY_ID_KEY] = copy_id + 1
 		equipped.append(card_id)
-		var hand: Array = deck.get("hand", []).duplicate()
+		var hand: Array = deck.get("hand", [])
 		# Keep the ordinary hand cap: the next draw receives a pickup when full.
 		if hand.size() < MAX_HAND_SIZE:
-			hand.append(card_id)
-			deck["hand"] = hand
+			HandInstances.append(deck, card_id)
 			loot["destination"] = "hand"
 		else:
 			var draw_pile: Array = deck.get("draw", []).duplicate()

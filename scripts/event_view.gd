@@ -191,7 +191,7 @@ func _layout_canvas() -> void:
 	_canvas.scale = Vector2.ONE * factor
 	_canvas.position = (size - REFERENCE_SIZE * factor) * 0.5
 
-func present(state: Dictionary, motion_reduced: bool = false, sound: Callable = Callable()) -> void:
+func present(state: Dictionary, motion_reduced: bool = false, sound: Callable = Callable(), settle_before_entry: bool = false) -> void:
 	_build()
 	var event_key: Array = [state.get("seed", 0), state.get("current_room", Vector2i.ZERO), Events.current_id(state)]
 	var offer_inputs: Array = [state.get("umbra_depth"), Events.RunDeck.element(state), state.get("skill_state", {}).get("pending_card")]
@@ -246,7 +246,7 @@ func present(state: Dictionary, motion_reduced: bool = false, sound: Callable = 
 		if _transition != null: _transition.kill()
 		_rebuild()
 		_play(Sounds.MENU_OPEN_ID)
-		_open_animation()
+		_open_animation(settle_before_entry)
 	if page == "choices": _prepare_choice_art.call_deferred(signature)
 
 func _prepare_choice_art(signature: int) -> void:
@@ -557,7 +557,7 @@ func _on_choice_emphasis_refreshed(emphasized: bool, button: Button) -> void:
 func _play(id: String) -> void:
 	if _sound.is_valid(): _sound.call(Sounds.entry(id))
 
-func _open_animation() -> void:
+func _open_animation(settle_before_entry: bool = false) -> void:
 	if _opening != null: _opening.kill()
 	if _painting != null: _painting.kill()
 	if _zoom != null: _zoom.kill()
@@ -569,6 +569,12 @@ func _open_animation() -> void:
 	column.modulate.a = 1
 	panel.position = PANEL_RECT.position + Vector2(0, 0 if reduced_motion else 12)
 	_set_zoom(1.0 if reduced_motion else 1.04)
+	if settle_before_entry:
+		# Submit the rebuilt invisible controls before starting the entry clock.
+		var signature: int = _signature
+		if DisplayServer.get_name() == "headless": await get_tree().process_frame
+		else: await RenderingServer.frame_post_draw
+		if signature != _signature or not visible or _closing: return
 	_opening = create_tween().set_parallel(true)
 	_opening.tween_property(_scrim, "modulate:a", 1.0, 0.18)
 	_opening.tween_method(_panel_progress, 0.0, 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

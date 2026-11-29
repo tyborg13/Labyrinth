@@ -1,0 +1,64 @@
+{
+  "K": 3,
+  "drawn_size": [
+    198,
+    240
+  ],
+  "fit_scale": 0.9022556390977443,
+  "k_eff": 3.673828125,
+  "metrics": {
+    "chroma": 0.06217166032544605,
+    "edge_light_share": 0.0347661188369153,
+    "feature_px": 6.089413139289564,
+    "height": 229,
+    "height_drawn": 229.0,
+    "orphan_share": 0.14275929968751339,
+    "regions": 630,
+    "run_length": 2.2322981366459627,
+    "symmetry": 0.5150918635170604,
+    "thin_abs": 0.00817601986216343,
+    "thin_rel": 0.09336072942082962,
+    "value": 0.2841548001487312,
+    "width": 198
+  },
+  "pixel_sha256": "5e7b799665eb68caabe31c06abaf2ed2213b7ae8cfa54174c267101461d17692",
+  "placement": [
+    29,
+    6
+  ],
+  "raw_pixel_sha256": "c3cca2b7239b508f5f964e844abe49ad5b8a274c27ca20bd95a7ae13cd4beea7",
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drr11_edit.png",
+          "sha256": "258599735465f9c0fedbd1ae20ee9a063d13a1e6b39c0538225cb97286e9d15a"
+        },
+        "mask": {
+          "path": "raw_inputs/drr11_mask.png",
+          "sha256": "97534e0f3ba8c9c69056b1adb780aea519c10ec4624049b0760124f04ef57021"
+        },
+        "raw": {
+          "path": "raw_inputs/iskaldra_rear.png",
+          "sha256": "43217728b695df96ac8febfe1e2a809df407d73c2d03c09002f3c0d3446586ba"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "c3cca2b7239b508f5f964e844abe49ad5b8a274c27ca20bd95a7ae13cd4beea7",
+      "parameters": {
+        "box": [
+          225,
+          735,
+          929,
+          1176
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

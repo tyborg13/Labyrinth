@@ -1,0 +1,67 @@
+{
+ "doc": "Dragon body fx (dfx-02). Director data from the dfx01 mockup (spec/peer_benchmark/art/dfx01/mock3_reference.py), owner approved 2026-11-27 ('sick'). Tune here, not in code. Units: art px = the dragon's own art pixel (its board pixel-density grid, 2 screen px at 1080); times in seconds; rates per second; hue/sat/val in 0..1 (HSV of the SOURCE texture texel). Ranges are tuned to the rigs currently in the game (director, 2026-11-27, from the dfx-02 key overlays): Zekarion keys its painted gold lightning (horn tips included) and its arcs/halo are gold to match; Iskaldra keys only its brightest crystal highlights. The approved ranges for the redesigned paintings stay in spec/peer_benchmark/art/dfx01/glow_values.json; restore them when those rigs land. dfx-03 native review (director, 2026-11-27): Tharokh grit and Vaeloryx gusts read as one or two specks in four frames, so grit is denser, longer-lived and falls further, and falls only from the lower body (no specks mid-body) in the ochre of the body's own highlights, never paler than the stone; gusts are more frequent and longer, arch 8 art px so they read as curling wind rather than straight lines, and travel far enough to leave the pale body onto the dark floor. Owner dragon-fx-six (2026-11-27, both tweaks approved): Vaeloryx gusts 10/s, 16 art px long, travelling 36-52 art px (were 7/s, 12, 28-40) so they read at fight size; Zekarion glow floor 0.4 (was 0.2) so a faint glow stays between bursts.\nEntries under held_until_new_painting are approved but inert: move each into dragons when that dragon's new painting is adopted.",
+ "dither_clock_hz": 30,
+ "reduced_motion": {"glow_level": "mid", "particles": false},
+ "dragons": {
+  "iskaldra": {
+   "glow": {"hue": [0.5, 0.58], "sat_min": 0.35, "val_min": 0.7, "color": "#f0fcff", "halo_color": "#7fd8f6", "halo": 0.5, "halo_radius": 1,
+            "mode": "sine", "amp": 0.75, "floor": 0.25, "period": 3.2},
+   "systems": [
+    {"type": "glint", "name": "ice_glints", "rate": 6, "life": 0.5, "radius_steps": [0, 1, 2, 2, 1, 0], "core": "#ffffff", "tip": "#9fe6ff",
+     "source": {"key": 1.0}},
+    {"type": "mote", "name": "frost_motes", "rate": 9, "life": [1.6, 2.4], "rise": [10, 18], "rise_ease": 1.0, "drift": 0, "sway": 1.2, "sway_period": 1.6,
+     "ramp": ["#d8f4ff", "#9fe6ff"], "ramp_steps": "halves", "big_share": 0.0, "big_until": 0.0, "tail_until": 0.0, "fade_from": 0.7,
+     "source": {"key": "by_count", "upper_edge": "by_count", "upper_edge_cut": 0.5}}
+   ]
+  }
+ },
+ "held_until_new_painting": {
+  "vyraketh": {
+   "glow": {"hue": [0.04, 0.13], "sat_min": 0.75, "val_min": 0.85, "color": "#ffd27a", "halo_color": "#ff7a2a", "halo": 0.55, "halo_radius": 1,
+            "mode": "sine", "amp": 0.85, "floor": 0.25, "period": 2.4},
+   "systems": [
+    {"type": "mote", "name": "embers", "rate": 14, "life": [1.1, 1.9], "rise": [14, 28], "rise_ease": 1.6, "drift": 4, "sway": 0.8, "sway_period": 0.9,
+     "ramp": ["#fff4c0", "#ffc850", "#ff8a2a", "#d8501c"], "ramp_steps": "quarters", "big_share": 0.5, "big_until": 0.5, "tail_until": 0.6, "fade_from": 0.75,
+     "source": {"key": 0.6, "upper_edge": 0.4, "upper_edge_cut": 0.55}},
+    {"type": "lick", "name": "flame_licks", "rate": 3, "life": 0.45, "fps": 10, "full_until": 0.6, "min_rows": 2,
+     "colors": {"a": "#e8561a", "b": "#ffa030", "c": "#ffe88a"},
+     "frames": [["..a..", "..a..", ".aba.", ".abb.", "abcba", "abcca", ".bcb."],
+                ["...a.", "..aa.", ".aba.", ".abb.", "abcba", ".bccb", ".bcb."],
+                [".a...", ".aa..", ".aba.", "abbb.", "abcba", "abcca", ".bcb."]],
+     "source": {"key": 1.0}}
+   ]
+  },
+  "zekarion": {
+   "glow": {"hue": [0.06, 0.18], "sat_min": 0.30, "val_min": 0.72, "color": "#ffffff", "halo_color": "#ffd77a", "halo": 0.6, "halo_radius": 1,
+            "mode": "arc_flash", "amp": 0.9, "floor": 0.4},
+   "systems": [
+    {"type": "arc", "name": "coursing_arcs", "rate": 2.6, "life": 0.24, "rejitter": 0.08, "steps": [9, 18], "step_len": [2, 2, 3], "turn": 0.8,
+     "branch_share": 0.5, "branch_turn": 1.2, "core": "#ffffff", "core_until": 0.6, "core_late": "#fff0c0", "halo": "#ffc24a", "halo_alpha": 0.85,
+     "min_part_interior": 12}
+   ]
+  },
+  "tharokh": {
+   "glow": {"show": false, "hue": [0.03, 0.13], "sat_min": 0.35, "val_min": 0.55},
+   "systems": [
+    {"type": "mote", "name": "grit", "rate": 22, "life": [0.7, 1.1], "rise": [-26, -16], "rise_ease": 0.5, "drift": 2, "sway": 0, "sway_period": 1.0,
+     "ramp": ["#c9a56f", "#9e7f53", "#765f40", "#4f4030"], "ramp_steps": "quarters", "big_share": 0.6, "big_until": 0.8, "tail_until": 0.5, "fade_from": 0.8,
+     "source": {"lower_edge": 1.0, "lower_edge_band": [0.55, 1.0]}}
+   ]
+  },
+  "noctyrax": {
+   "glow": {"hue": [0.70, 0.84], "sat_min": 0.35, "val_min": 0.22, "color": "#b98cff", "halo_color": "#6a3cc8", "halo": 0.4, "halo_radius": 1,
+            "mode": "sine", "amp": 0.7, "floor": 0.25, "period": 3.6},
+   "systems": [
+    {"type": "mote", "name": "umbral_wisps", "rate": 8, "life": [1.4, 2.2], "rise": [4, 8], "rise_ease": 0.8, "drift": 8, "sway": 1.6, "sway_period": 1.8,
+     "ramp": ["#d9c2ff", "#a47cf0", "#6a44b8", "#3a2370"], "ramp_steps": "quarters", "big_share": 0.6, "big_until": 0.6, "tail_until": 0.7, "fade_from": 0.6,
+     "source": {"upper_edge": 0.7, "upper_edge_cut": 0.5, "key": 0.3}}
+   ]
+  },
+  "vaeloryx": {
+   "systems": [
+    {"type": "streak", "name": "gusts", "rate": 10, "life": 0.7, "travel": [36, 52], "length": 16, "grow_until": 0.3, "shrink_from": 0.7, "bow": 8,
+     "head": "#f2fbf7", "body": "#c4ebde", "tail": "#86c7b6", "body_cells": 3, "min_part_interior": 12, "source": {"inside": 1.0}}
+   ]
+  }
+ }
+}

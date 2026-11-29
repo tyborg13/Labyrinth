@@ -37,5 +37,8 @@ static func play(host: Node, card_id: String, size_hint: Vector2, staged_proxy =
 	tween.tween_method(func(progress: float) -> void:
 		if is_instance_valid(proxy): apply_pose(proxy, origin, origin_scale, origin_rotation, origin_tint, progress, reduced)
 	, 0.0, 1.0, seconds)
-	await tween.finished
+	if host.has_method("_await_hero_tween"):
+		await host.call("_await_hero_tween", tween)
+	else:
+		await tween.finished
 	host.call("_release_card_proxy", proxy)

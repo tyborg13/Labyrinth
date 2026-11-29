@@ -3,17 +3,17 @@ extends RefCounted
 ## Keep plain live slots through a deal. Matching cards retain their authored
 ## motion; a changed face gets the same reset/geometry as pooled re-entry, but
 ## avoids exiting/re-entering every descendant and propagating the theme again.
-static func entries(scene: Node, next_hand: Array, prefer_prepared_pool: bool = false) -> Dictionary:
+static func entries(scene: Node, next_hand: Array, hand_uids: Array, prefer_prepared_pool: bool = false) -> Dictionary:
 	var result: Dictionary = {}
 	var available: Array = []
 	for child: Node in scene.hand_box.get_children():
 		var widget: Control = scene._card_widget_descendant(child)
 		if widget == null or widget.get_parent() == null or widget.get_parent().get_parent() != child: continue
-		available.append({"card_id": widget.card_id, "widget": widget, "slot": child,
+		available.append({"uid": widget.hand_uid, "card_id": widget.card_id, "widget": widget, "slot": child,
 			"definition_signature": int(widget.get_meta("hand_card_definition_signature", -1))})
 	for index: int in range(next_hand.size()):
 		for entry: Dictionary in available:
-			if str(entry["card_id"]) != str(next_hand[index]): continue
+			if int(entry["uid"]) != int(hand_uids[index]) or str(entry["card_id"]) != str(next_hand[index]): continue
 			result[index] = entry
 			available.erase(entry)
 			break

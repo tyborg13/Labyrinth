@@ -191,6 +191,11 @@ static func wait_for_room_preview_draw(scene: Node, present: Callable, alive: Ca
 		await present.call()
 	if bool(alive.call()): await present.call()
 
+static func wait_for_preview_entry(scene: Variant, present: Callable, alive: Callable) -> void:
+	while bool(alive.call()) and is_instance_valid(scene._pre_battle_scrim) and scene._pre_battle_scrim.visible:
+		if scene._pre_battle_panel.focus_behavior_recursive != Control.FOCUS_BEHAVIOR_DISABLED: break
+		await present.call()
+
 # The opening animation displays the committed snapshot under its input lock.
 # Match its Umbra-safe HUD copy while leaving all authoritative data untouched.
 static func opening_objective_hud_state(scene: Node, combat_state: Dictionary) -> Dictionary:
@@ -211,6 +216,7 @@ static func prepare_opening_hand_for(scene: Variant, combat_state: Dictionary, g
 	if window != null and window.generation == generation and window.defer_opening_until_draw:
 		await wait_for_room_preview_draw(scene, present, alive)
 	await Assets.wait_for_preparation_slice(present, alive)
+	await wait_for_preview_entry(scene, present, alive)
 	if not bool(alive.call()): return
 	var started: int = Time.get_ticks_usec()
 	var span: RefCounted = _trace_step("opening_hand:begin_renderers")
@@ -218,6 +224,7 @@ static func prepare_opening_hand_for(scene: Variant, combat_state: Dictionary, g
 	span = null
 	Assets.count_preparation_work(started)
 	await Assets.wait_for_preparation_slice(present, alive)
+	await wait_for_preview_entry(scene, present, alive)
 	if not bool(alive.call()): return
 	started = Time.get_ticks_usec()
 	span = _trace_step("opening_hand:begin_pool")
@@ -229,6 +236,7 @@ static func prepare_opening_hand_for(scene: Variant, combat_state: Dictionary, g
 	var copies: Dictionary = {}
 	for card_id: String in hand:
 		await Assets.wait_for_preparation_slice(present, alive)
+		await wait_for_preview_entry(scene, present, alive)
 		if not bool(alive.call()): return
 		started = Time.get_ticks_usec()
 		var copy_index: int = int(copies.get(card_id, 0))
@@ -240,7 +248,9 @@ static func prepare_opening_hand_for(scene: Variant, combat_state: Dictionary, g
 		Assets.count_preparation_work(started)
 	for index: int in range(renderer_jobs.size()):
 		await Assets.wait_for_preparation_slice(present, alive)
+		await wait_for_preview_entry(scene, present, alive)
 		if not bool(alive.call()): return
+		if scene.board_view.presentation.get("board_framing_mode") == "combat" and scene.board_view.combat_state.get("room_coord") == combat_state.get("room_coord"): return
 		started = Time.get_ticks_usec()
 		if _hitch_trace_enabled: span = _trace_step("opening_hand:renderer:%d" % index)
 		scene.board_view.prepare_unit_renderer(renderer_jobs[index], scene._reduced_motion_enabled())

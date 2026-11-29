@@ -1,0 +1,86 @@
+{
+  "K": 3,
+  "drawn_size": [
+    217,
+    224
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 3.673828125,
+  "metrics": {
+    "chroma": 0.05739841387419445,
+    "edge_light_share": 0.07068860450944546,
+    "feature_px": 5.939817217004962,
+    "height": 221,
+    "height_drawn": 221.0,
+    "orphan_share": 0.16200348220431632,
+    "regions": 700,
+    "run_length": 2.166023504648307,
+    "symmetry": 0.49196889540442346,
+    "thin_abs": 0.006761954893306887,
+    "thin_rel": 0.10130785115601082,
+    "value": 0.29036758342483454,
+    "width": 217
+  },
+  "pixel_sha256": "d9dd8a7ce824ce172c1bf7b77fa11ef1dbd5ca8f7c3e3f91649e54c6a1205bb6",
+  "placement": [
+    20,
+    22
+  ],
+  "raw_pixel_sha256": "554d054ee7958b0da4e223ea2c4a1923443ddccd1416cdba61ec1ea73e5c902a",
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/iskaldra-nofang.png",
+          "sha256": "186d30e00a0e2b813c02f5a644e25817033811b87b631e5432deae3039bfce9b"
+        },
+        "raw": {
+          "path": "raw_inputs/iskaldra-staggered-feet.png",
+          "sha256": "14b630857bba4a34d220c5643e3df7f1109523bd0ee701c52a269083e4d0c009"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "0ad8d531f415718c727aecc6228ec4ff1e90154454add3728a51d57a50a22925",
+      "parameters": {
+        "box": [
+          290,
+          566,
+          476,
+          712
+        ],
+        "resample": "LANCZOS"
+      }
+    },
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drr11_edit.png",
+          "sha256": "e55ddab880ac9dca71c36a9f7b10ff77f2e7e68dd5a505c9146847a3dab321d2"
+        },
+        "mask": {
+          "path": "raw_inputs/drr11_mask.png",
+          "sha256": "be8b668d833bcc6b0eeb9f750456ef5238f8c63d4681cee86fc65b8e4a7473f0"
+        },
+        "raw": {
+          "previous_output_pixel_sha256": "0ad8d531f415718c727aecc6228ec4ff1e90154454add3728a51d57a50a22925"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "554d054ee7958b0da4e223ea2c4a1923443ddccd1416cdba61ec1ea73e5c902a",
+      "parameters": {
+        "box": [
+          340,
+          857,
+          1037,
+          1134
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

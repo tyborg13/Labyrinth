@@ -80,6 +80,7 @@ const SurfaceAimFlow = preload("res://scripts/surface_aim_flow.gd")
 const SurfaceRelicRules = preload("res://scripts/surface_relic_rules.gd")
 const SurfaceVarietyRules = preload("res://scripts/surface_variety_relic_rules.gd")
 const CardKeywordRules = preload("res://scripts/card_keyword_rules.gd")
+const HandInstances = preload("res://scripts/combat_hand_instances.gd")
 const FloatingCombatText = preload("res://scripts/floating_combat_text.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunEngineScript = preload("res://scripts/run_engine.gd")
@@ -1411,12 +1412,16 @@ var _hovered_card_index: int = -1:
 		# Ownership also changes outside pointer enter/leave (modality, hand
 		# rebuilds and resolution cleanup). Never leave their render wait armed.
 		_invalidate_hand_hover_rest()
+		if hand_box != null:
+			hand_box.pointer_hover_card = null
 		_hovered_card_index = index
 var _updating_hand_interactions: bool = false
 var _hand_hover_refresh_pending: bool = false
-# pol-43: a hand relayout under a resting pointer holds native card enter/exit
-# until the new layout's first draw, then resolves hover once from the pointer.
+# pol-43: a hand layout change holds native card enter/exit until the pointer
+# can be resolved again. Hov-01 also holds hover through a replacement hand.
 var _hand_pointer_resolve_queued: bool = false
+var _hand_relayout_hover_pending: bool = false
+var _hand_glide_hover_pending: bool = false
 # Viewport-local input received by this scene, including pushed capture input.
 var _hand_pointer_position: Vector2 = Vector2.ZERO
 var _hand_pointer_position_valid: bool = false
@@ -1475,6 +1480,8 @@ var _escape_transition_in_progress: bool = false
 var _board_presentation: Dictionary = {}
 var _hud_forecast := preload("res://scripts/combat_hud_forecast.gd").new()
 var _push_contact_feedback := PushContactFeedback.new()
+const HeroActionPlayback = preload("res://scripts/hero_action_playback.gd")
+var _hero_playback: HeroActionPlayback
 var _player_popup_timeline_active: bool = false
 var _player_popup_timeline_started_usec: int = 0
 var _player_popup_timeline_groups: Array[Dictionary]
@@ -1774,6 +1781,10 @@ var _drag_card_source_rect: Rect2 = Rect2()
 var _drag_card_cancel_rect: Rect2 = Rect2()
 var _drag_card_grab_ratio: Vector2 = Vector2(0.5, 0.5)
 var _drag_card_base_scale: Vector2 = Vector2.ONE
+var _drag_pose_progress: float = 1.0
+var _drag_pose_origin_scale := Vector2.ONE
+var _drag_pose_origin_rotation: float = 0.0
+var _drag_pose_tween: Tween
 var _drag_last_pointer_position: Vector2 = Vector2.ZERO
 var _card_targeting_pointer_position: Vector2 = Vector2(-1.0, -1.0)
 var _pending_drag_play_source_rect: Rect2 = Rect2()
@@ -1880,12 +1891,14 @@ var _pre_battle_destination: Vector2i = INVALID_TARGET_TILE
 var _pre_battle_door_tile: Vector2i = INVALID_TARGET_TILE
 var _pre_battle_preview_run_state: Dictionary = {}
 var _pre_battle_start_pending: bool = false
+var _room_entry := preload("res://scripts/room_entry_transition.gd").new()
 var _pre_battle_card_art_texture_cache: Dictionary = {}
 var _controller_glyph_badges
 var _controller_region: String = "hand"
 var _controller_hand_index: int = -1
 var _controller_board_tile: Vector2i = INVALID_TARGET_TILE
 var _controller_hand_focused: bool = true
+var _combat_focus_input_revision: int = 0
 var _pointer_hand_tucked: bool = false
 var _controller_stick: Vector2 = Vector2.ZERO
 var _controller_dpad := preload("res://scripts/controller_axis_repeat.gd").new()
@@ -2192,6 +2205,8 @@ func _refresh_hand_panel_after_viewport_change() -> void:
 	call_deferred("_sync_card_targeting_arrow_after_layout")
 
 func _process(delta: float) -> void:
+	if _hero_playback != null and str(_run_state.get("mode", "")) != "combat":
+		_abandon_hero_playback()
 	_refresh_guided_tutorial_live_geometry()
 	if not _dialogue_active or _dialogue_text_complete or _dialogue_text_label == null:
 		return
@@ -2272,11 +2287,18 @@ func _physics_process(delta: float) -> void:
 		return
 	if _controller_region == "hand":
 		if absf(step.x) >= absf(step.y):
+			var previous_index: int = _controller_hand_index
 			_controller_cycle_hand(1 if step.x > 0.0 else -1)
+			if _controller_hand_index != previous_index:
+				_note_combat_focus_input()
 		elif step.y < 0.0:
 			_controller_enter_board(true)
+			if _controller_region == "board":
+				_note_combat_focus_input()
 
 func _input(event: InputEvent) -> void:
+	if _contain_modal_focus_navigation(event): return
+	_observe_combat_focus_input(event)
 	if event is InputEventJoypadButton and (not event.pressed or not _controller_custom_navigation_available()):
 		_controller_dpad.observe_dpad(event, get_viewport(), Callable(), false)
 	_combat_pacing.observe_hurry_input(event)
@@ -2286,9 +2308,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
 		var router: Node = get_node_or_null("/root/InputRouter")
 		if router != null: router.record_input_activity(event)
-	preload("res://scripts/hand_pointer_input.gd").observe(self, event)
+	if _observe_hand_pointer(event):
+		return
 	# kb-01's menu guard must suspend actions without losing the aiming endpoint.
 	EmpowerUi.observe_targeting_pointer(self, event)
+	if _visible_control(_menu_scrim) and event.is_action_pressed("ui_cancel"):
+		_note_combat_focus_input()
 	if is_instance_valid(_menu_focus) and _menu_focus.handle_input(event): return
 	# Motion may deliver several leave/enter pairs before this frame draws.
 	# Discrete input must observe the current presentation before acting on it.
@@ -2335,6 +2360,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if _movement_undo_button != null and _movement_undo_button.consumes_input(event):
+		_note_combat_focus_input()
 		get_viewport().set_input_as_handled()
 		_movement_undo_button.request_undo()
 		return
@@ -2386,9 +2412,11 @@ func _input(event: InputEvent) -> void:
 			return
 	if _dialogue_active:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed(InputRouterScript.ACTION_CANCEL):
+			_note_combat_focus_input()
 			_close_dialogue()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("ui_accept") and not _has_current_dialogue_options():
+			_note_combat_focus_input()
 			_advance_dialogue()
 			get_viewport().set_input_as_handled()
 		# Option-line accept/navigation belongs to the focused native buttons.
@@ -2399,16 +2427,19 @@ func _input(event: InputEvent) -> void:
 		return
 	if _skill_choice_scrim != null and _skill_choice_scrim.visible:
 		if event.is_action_pressed("ui_cancel"):
+			_note_combat_focus_input()
 			_close_skill_choice_dialog()
 			get_viewport().set_input_as_handled()
 		return
 	if _skill_status_scrim != null and _skill_status_scrim.visible:
 		if event.is_action_pressed("ui_cancel"):
+			_note_combat_focus_input()
 			_close_skill_status_popover()
 			get_viewport().set_input_as_handled()
 		return
 	if not _combat_skill_card_selection_zone.is_empty():
 		if event.is_action_pressed("ui_cancel"):
+			_note_combat_focus_input()
 			_cancel_combat_skill_card_selection()
 			get_viewport().set_input_as_handled()
 		else:
@@ -2416,6 +2447,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if _pinned_tooltip_scrim != null and _pinned_tooltip_scrim.visible:
 		if _is_shift_press_event(event) or event.is_action_pressed("ui_cancel"):
+			_note_combat_focus_input()
 			_close_pinned_tooltip()
 			get_viewport().set_input_as_handled()
 		elif event is InputEventMouseButton and _pinned_pre_battle_enemy_inspection_active():
@@ -2483,6 +2515,7 @@ func _input(event: InputEvent) -> void:
 				if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_input:7")
 				return
 		if event.is_action_pressed("ui_cancel"):
+			_note_combat_focus_input()
 			if _skill_reset_confirmation_scrim != null:
 				_close_skill_reset_confirmation()
 			else:
@@ -2497,6 +2530,7 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev") \
 				or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") \
 				or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+			_note_combat_focus_input()
 			_large_map_view.call("focus_controller_on_current")
 			get_viewport().set_input_as_handled()
 			return
@@ -2510,6 +2544,7 @@ func _input(event: InputEvent) -> void:
 			if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_input:8")
 			return
 	if _guided_tutorial_requires_continue() and event.is_action_pressed("ui_accept"):
+		_note_combat_focus_input()
 		_on_contextual_combat_prompt_completed(_guided_tutorial_phase_id)
 		get_viewport().set_input_as_handled()
 		return
@@ -2529,6 +2564,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_pressed("ui_cancel"):
+			_note_combat_focus_input()
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await _animate_drag_cancel_to_source()
 			if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_input:11")
@@ -2540,12 +2576,14 @@ func _input(event: InputEvent) -> void:
 			_clear_pointer_board_preview()
 		if _click_card_targeting_active(): _sync_click_targeting_arrow(pointer_position)
 	if _is_empower_shortcut_event(event) and not _controller_modal_visible() and EmpowerUi.can_attempt(self, EmpowerUi.index_for_input(self)):
+		_note_combat_focus_input()
 		get_viewport().set_input_as_handled()
 		if _hitch_trace_enabled: _hitch_continuation = null
 		await _toggle_pending_empower()
 		if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_input:12")
 		return
 	if _selected_card_index >= 0 and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")) and (_current_action_is_aimed_aoe() or _force_aim_rotation_available()):
+		_note_combat_focus_input()
 		_rotate_aoe_aim(-1 if event.is_action_pressed("ui_left") else 1)
 		get_viewport().set_input_as_handled()
 		return
@@ -2563,8 +2601,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _large_map_scrim != null and _large_map_scrim.visible:
+			_note_combat_focus_input()
 			_close_large_map()
 		elif _map_shortcut_can_open():
+			_note_combat_focus_input()
 			_open_large_map()
 		else:
 			return
@@ -2577,15 +2617,66 @@ func _input(event: InputEvent) -> void:
 			return
 		if not _enemy_intent_shortcut_can_toggle():
 			return
+		_note_combat_focus_input()
 		_set_show_all_enemy_intents(not _show_all_enemy_intents)
 		if _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_INSPECT_ENEMY:
 			_on_board_tile_hovered(GuidedCombatScenario.target_tile(_combat_state))
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel"):
+		if InputRouterScript.is_controller_event(event) and not _combat_controller_activity(event):
+			return
+		if not _animation_lock or _focused_intent_enemy_id >= 0 or _surface_aim.active():
+			_note_combat_focus_input()
 		if _hitch_trace_enabled: _hitch_continuation = null
 		await _on_cancel_requested(not InputRouterScript.is_controller_event(event))
 		if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_input:14")
+
+func _note_combat_focus_input() -> void:
+	if _run_state.get("mode") == "combat":
+		_combat_focus_input_revision += 1
+
+func _observe_combat_focus_input(event: InputEvent) -> void:
+	if _run_state.get("mode") != "combat": return
+	if event is InputEventMouseMotion:
+		# In controller mode only an actual handoff counts. The router also
+		# applies its grace period before announcing that modality change.
+		if not _controller_is_active() and event.relative.length() >= InputRouterScript.POINTER_ACTIVITY_THRESHOLD:
+			_note_combat_focus_input()
+	elif event is InputEventScreenDrag or ((event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed()):
+		_note_combat_focus_input()
+	elif not InputRouterScript.is_controller_event(event) or _controller_uses_gui_focus():
+		_observe_combat_gui_navigation(event)
+
+func _observe_combat_gui_navigation(event: InputEvent) -> void:
+	# GUI traversal is driven by the event and a reachable neighbor. The
+	# viewport's focus signal also fires for programmatic layout and prompt grabs.
+	var current: Control = get_viewport().gui_get_focus_owner()
+	if current == null or not is_ancestor_of(current) or not current.is_visible_in_tree(): return
+	var next: Control = ControllerNavigationScript.gui_destination(current, ControllerNavigationScript.gui_action(event))
+	if next != null and next != current:
+		_note_combat_focus_input()
+	elif event.is_action_pressed("ui_accept") and current is BaseButton and not current.disabled:
+		_note_combat_focus_input()
+
+func _combat_controller_activity(event: InputEvent) -> bool:
+	if _leaving_tree or _run_state.get("mode") != "combat":
+		return InputRouterScript.default_controller_activity(event)
+	return ControllerNavigationScript.combat_activity(self, event)
+
+func _combat_controller_gui_activity(event: InputEvent) -> bool:
+	var scope: Control = _active_controller_focus_scope()
+	var current: Control = get_viewport().gui_get_focus_owner()
+	if event.is_action_pressed("ui_cancel"):
+		return scope != null or _dialogue_active or not _combat_skill_card_selection_zone.is_empty()
+	if event.is_action_pressed("ui_accept"):
+		return (_can_restore_gui_focus(current) and current is BaseButton and not current.disabled) or _dialogue_active
+	var action: StringName = ControllerNavigationScript.gui_action(event)
+	if action == &"": return false
+	if not _focus_is_in_scope(current, scope): return scope != null
+	if current is HSlider and action in [&"ui_left", &"ui_right"]: return true
+	var target: Control = ControllerNavigationScript.gui_destination(current, action)
+	return target != current and _focus_is_in_scope(target, scope)
 
 func _build_controller_interface() -> void:
 	if _controller_glyph_badges != null:
@@ -2602,6 +2693,7 @@ func _build_controller_interface() -> void:
 	var router: Node = get_node_or_null("/root/InputRouter")
 	if router != null and router.has_signal("modality_changed") and not router.modality_changed.is_connected(_on_input_modality_changed):
 		router.modality_changed.connect(_on_input_modality_changed)
+		router.set_controller_activity_filter(_combat_controller_activity)
 	board_view.set_pointer_tooltips_suppressed(_controller_is_active())
 	_refresh_controller_prompts()
 
@@ -2609,9 +2701,10 @@ func _refresh_grimoire_input_wording() -> void:
 	if _grimoire_scrim != null: _grimoire_scrim.refresh_input_wording()
 
 func _on_input_modality_changed(modality: String) -> void:
+	var router: Node = get_node_or_null("/root/InputRouter")
+	if router != null and router.modality_change_is_input(): _note_combat_focus_input()
 	_refresh_enemy_intent_toggle()
 	_refresh_grimoire_input_wording()
-	var router: Node = get_node_or_null("/root/InputRouter")
 	if modality == InputRouterScript.MODALITY_CONTROLLER and _drag_card_index >= 0 and router != null and router.modality_change_action_pressed(InputRouterScript.ACTION_EMPOWER):
 		# Right-stick Empower edits the held card; it does not transfer the drag
 		# gesture to controller navigation or rebuild its pointer-owned layout.
@@ -2669,7 +2762,7 @@ func _on_input_modality_changed(modality: String) -> void:
 		_restore_controller_loadout_tooltip_for_focus_owner()
 		call_deferred("_sync_board_view_rect")
 		call_deferred("_layout_combat_action_dock")
-		call_deferred("_refresh_controller_after_layout")
+		call_deferred("_refresh_controller_after_layout", -1, _combat_focus_input_revision)
 	_refresh_large_map_navigation_hint()
 	_refresh_controller_prompts()
 	_start_room_map.refresh_hint(self)
@@ -2684,9 +2777,15 @@ func _handle_controller_input(event: InputEvent) -> bool:
 		return true
 	if event is InputEventJoypadButton and not (event as InputEventJoypadButton).pressed:
 		return false
-	var controller_activity: bool = true
-	if event is InputEventJoypadMotion:
-		controller_activity = absf((event as InputEventJoypadMotion).axis_value) >= InputRouterScript.JOYSTICK_ACTIVITY_THRESHOLD
+	var controller_activity: bool = _combat_controller_activity(event)
+	if not controller_activity and _run_state.get("mode") == "combat":
+		# Keep neutral and subthreshold samples for an already-controlled stick.
+		# They can release a hold without claiming the device or focus.
+		if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] \
+				and _controller_is_active() and not _controller_uses_gui_focus():
+			_controller_update_stick_axis(event)
+			return true
+		return false
 	# Neutral-axis noise should still zero an already-active controller stick, but
 	# it must not steal pointer modality or cancel a live mouse drag.
 	if not controller_activity and not _controller_is_active():
@@ -2694,8 +2793,10 @@ func _handle_controller_input(event: InputEvent) -> bool:
 	if event is InputEventJoypadButton and not event.has_meta(_controller_dpad.SYNTHETIC_PRESS):
 		_controller_dpad.stop_dpad()
 	var router: Node = get_node_or_null("/root/InputRouter")
-	if controller_activity and router != null and router.has_method("mark_controller_device"):
-		router.call("mark_controller_device", event.device, event)
+	if controller_activity:
+		# Record a usable sample before any frame or action continuation can run.
+		_note_combat_focus_input()
+		if router != null: router.mark_controller_device(event.device, event)
 	if _drag_card_index >= 0 and event.is_action_pressed(InputRouterScript.ACTION_EMPOWER):
 		if EmpowerUi.can_attempt(self, EmpowerUi.index_for_input(self, true)):
 			if _hitch_trace_enabled: _hitch_continuation = null
@@ -2718,7 +2819,7 @@ func _handle_controller_input(event: InputEvent) -> bool:
 		return true
 	if _controller_uses_gui_focus():
 		_controller_clear_board_focus()
-		call_deferred("_recover_controller_focus")
+		call_deferred("_recover_controller_focus", _combat_focus_input_revision)
 		_refresh_controller_prompts()
 		return false
 	if not _controller_custom_navigation_available():
@@ -2732,7 +2833,7 @@ func _handle_controller_input(event: InputEvent) -> bool:
 		return false
 	if event.is_action_pressed(InputRouterScript.ACTION_MENU):
 		_open_menu_overlay()
-		call_deferred("_recover_controller_focus")
+		call_deferred("_recover_controller_focus", _combat_focus_input_revision)
 		_refresh_controller_prompts()
 		return true
 	if event.is_action_pressed(InputRouterScript.ACTION_MAP):
@@ -2740,7 +2841,7 @@ func _handle_controller_input(event: InputEvent) -> bool:
 			_guided_tutorial_reject("The map can wait until the guided action is complete.")
 		else:
 			_open_large_map()
-		call_deferred("_recover_controller_focus")
+		call_deferred("_recover_controller_focus", _combat_focus_input_revision)
 		_refresh_controller_prompts()
 		return true
 	if _controller_custom_room_available():
@@ -2770,24 +2871,22 @@ func _handle_controller_input(event: InputEvent) -> bool:
 		_controller_route_dpad(event, room_direction)
 		return true
 	if event.is_action_pressed(InputRouterScript.ACTION_EMPOWER):
+		var input_revision: int = _combat_focus_input_revision
 		if EmpowerUi.can_attempt(self, EmpowerUi.index_for_input(self, true)):
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await _toggle_pending_empower("controller")
 			if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_handle_controller_input:5")
-		_refresh_controller_interface()
+		if _can_resume_controller_focus(input_revision): _refresh_controller_interface()
+		_ensure_controller_focus_endpoint()
 		return true
 	if event.is_action_pressed(InputRouterScript.ACTION_CANCEL):
+		var input_revision: int = _combat_focus_input_revision
 		var was_aiming: bool = _player_movement_selected or _selected_card_index >= 0
-		if _player_movement_selected:
+		if was_aiming:
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await _on_cancel_requested(false)
 			if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_handle_controller_input:6")
-			_controller_region = "board"
-			_controller_set_hand_focused(false)
-		elif _selected_card_index >= 0:
-			if _hitch_trace_enabled: _hitch_continuation = null
-			await _on_cancel_requested(false)
-			if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_handle_controller_input:7")
+			if not _can_resume_controller_focus(input_revision): return true
 			_controller_region = "board"
 			_controller_set_hand_focused(false)
 		elif _controller_hand_focused:
@@ -2799,6 +2898,7 @@ func _handle_controller_input(event: InputEvent) -> bool:
 		if was_aiming and not _player_movement_selected and _selected_card_index < 0 and _controller_region == "board":
 			# Cancel clears hover independently of the stored cursor tile.
 			_controller_set_board_tile(_controller_board_tile)
+		_ensure_controller_focus_endpoint()
 		return true
 	if event.is_action_pressed(InputRouterScript.ACTION_HAND_TOGGLE):
 		if _guided_tutorial_hard_gate_active():
@@ -2874,7 +2974,14 @@ func _controller_can_repeat_dpad(button: int) -> bool:
 	var direction: Vector2 = _controller_dpad.dpad_direction(button)
 	if _controller_region == "hand": return _controller_can_repeat_hand(direction)
 	if _controller_region != "board" or _controller_focus_candidate.is_empty(): return false
-	if _controller_focus_candidate.has("control") and preload("res://scripts/controller_focus_candidates.gd").live_control(_controller_focus_candidate) == null: return false
+	var focus_candidates = preload("res://scripts/controller_focus_candidates.gd")
+	if _controller_focus_candidate.has("control") and focus_candidates.live_control(_controller_focus_candidate) == null:
+		# A Turn Clock reflow replaces controls between repeat ticks. Repair the
+		# same actor before the synthetic press resolves its next neighbor.
+		if _controller_focus_candidate.get("focus_role") != "portrait": return false
+		var replacement: Dictionary = _controller_refreshed_focus_candidate(_controller_focus_candidate)
+		if replacement.is_empty() or replacement.get("actor_key") != _controller_focus_candidate.get("actor_key"): return false
+		_controller_set_focus_candidate(replacement, true)
 	var next: Dictionary = _controller_next_board_candidate(direction, _controller_navigation_candidates())
 	return not next.is_empty() and _controller_board_repeat_region(next) == _controller_board_repeat_region(_controller_focus_candidate)
 
@@ -3020,8 +3127,15 @@ func _controller_cycle_hand(direction: int) -> void:
 
 func _controller_set_hand_index(index: int, cycling: bool = false) -> void:
 	var hand: Array = (_combat_state.get("deck", {}) as Dictionary).get("hand", [])
+	if _controller_region == "hand" and _controller_focus_candidate.has("control"):
+		var previous: Control = preload("res://scripts/controller_focus_candidates.gd").live_control(_controller_focus_candidate)
+		if previous != null and previous.has_focus(): previous.release_focus()
+		_controller_focus_candidate.clear()
 	if hand.is_empty():
 		_controller_hand_index = -1
+		if _controller_region == "hand":
+			_controller_hide_analog_cursor()
+			_controller_clear_board_focus()
 		return
 	var clamped_index: int = clampi(index, 0, hand.size() - 1)
 	if (
@@ -3105,6 +3219,8 @@ func _controller_enter_board(prefer_target: bool, refresh_hand: bool = true, han
 		_controller_set_board_tile(candidate_tile)
 
 func _controller_move_board(direction: Vector2) -> void:
+	if preload("res://scripts/movement_target_keyboard.gd").active(self):
+		_note_combat_focus_input()
 	if preload("res://scripts/controller_focus_candidates.gd").recover_invalid(self): return
 	var candidates: Array[Dictionary] = _controller_navigation_candidates()
 	if candidates.is_empty():
@@ -3121,9 +3237,7 @@ func _controller_move_board(direction: Vector2) -> void:
 	var next_candidate: Dictionary = _controller_next_board_candidate(direction, candidates)
 	if next_candidate.is_empty():
 		if direction.y > 0.0 and _selected_card_index < 0 and _controller_custom_combat_available():
-			_controller_region = "hand"
-			_controller_set_hand_focused(true)
-			_controller_set_hand_index(maxi(0, _controller_hand_index))
+			_controller_return_to_hand_or_board()
 		return
 	_controller_set_focus_candidate(next_candidate, true)
 
@@ -3161,11 +3275,14 @@ func _controller_process_board_cursor(delta: float) -> void:
 		return
 	if not is_finite(_controller_virtual_board_position.x) or not is_finite(_controller_virtual_board_position.y):
 		_controller_virtual_board_position = candidates[0].get("point", get_viewport_rect().size * 0.5)
+	var previous_position: Vector2 = _controller_virtual_board_position
 	if velocity != Vector2.ZERO:
 		_controller_virtual_board_position += velocity * CONTROLLER_BOARD_CURSOR_SPEED * delta
 	var viewport_size: Vector2 = get_viewport_rect().size
 	_controller_virtual_board_position.x = clampf(_controller_virtual_board_position.x, 18.0, maxf(18.0, viewport_size.x - 18.0))
 	_controller_virtual_board_position.y = clampf(_controller_virtual_board_position.y, 18.0, maxf(18.0, viewport_size.y - 18.0))
+	if velocity != Vector2.ZERO and delta > 0.0 and _controller_virtual_board_position != previous_position:
+		_note_combat_focus_input()
 	var nearest: Dictionary = ControllerNavigationScript.nearest_candidate_within_radius(
 		_controller_virtual_board_position,
 		candidates,
@@ -3481,6 +3598,8 @@ func _controller_selects_uncommitted_card() -> bool:
 	)
 
 func _controller_activate_current() -> void:
+	_note_combat_focus_input()
+	var input_revision: int = _combat_focus_input_revision
 	if preload("res://scripts/controller_focus_candidates.gd").recover_invalid(self): return
 	var candidate_kind: String = str(_controller_focus_candidate.get("kind", ""))
 	if candidate_kind in ["control", "relic"]:
@@ -3508,29 +3627,90 @@ func _controller_activate_current() -> void:
 	if _controller_region == "hand":
 		var hand: Array = (_combat_state.get("deck", {}) as Dictionary).get("hand", [])
 		if hand.is_empty():
+			_ensure_controller_focus_endpoint()
 			return
 		if _controller_hand_index < 0 or _controller_hand_index >= hand.size():
 			_controller_hand_index = 0
 		var defer_forecast: bool = _controller_selects_uncommitted_card()
-		await _on_card_pressed(_controller_hand_index, defer_forecast)
-		if _leaving_tree: return
+		await _on_card_pressed(_controller_hand_index, defer_forecast, false)
+		if not _can_resume_controller_focus(input_revision): return
 		if _selected_card_index >= 0:
 			if not defer_forecast or _controller_region == "hand": _controller_enter_board(true)
 			if defer_forecast: _selected_pass_work.schedule_initial_aim(self)
 		else:
-			_controller_set_hand_index(_controller_hand_index)
+			_controller_return_to_hand_or_board()
+		_ensure_controller_focus_endpoint()
 		return
 	if _controller_region == "board" and _controller_board_tile != INVALID_TARGET_TILE:
 		await _on_board_tile_clicked(_controller_board_tile)
-		if _leaving_tree: return
+		# Ready combat can accept navigation while the action's presentation
+		# still owns this continuation. Leave focus with the newer input.
+		if not _can_resume_controller_focus(input_revision): return
 		if _focused_intent_enemy_id >= 0:
 			_controller_set_board_tile(_controller_board_tile)
 		elif _selected_card_index < 0 and not _player_movement_selected and not _surface_aim.active():
-			_controller_region = "hand"
-			_controller_set_hand_focused(true)
-			_controller_set_hand_index(maxi(0, _controller_hand_index))
+			_controller_return_to_hand_or_board()
 		else:
 			_controller_set_board_tile(_controller_board_tile)
+		_ensure_controller_focus_endpoint()
+
+func _newer_combat_input_has_focus(input_revision: int) -> bool:
+	if input_revision < 0 or input_revision == _combat_focus_input_revision: return false
+	# A newer press may have had no focus target, or Umbra may have hidden its tile.
+	if not _controller_is_active(): return true
+	return _controller_focus_endpoint_visible()
+
+func _can_resume_controller_focus(input_revision: int) -> bool:
+	if not is_inside_tree() or _leaving_tree: return false
+	if _active_controller_focus_scope() != null:
+		if _controller_is_active(): _recover_controller_focus(input_revision)
+		return false
+	return not _newer_combat_input_has_focus(input_revision)
+
+func _controller_focus_endpoint_visible() -> bool:
+	var scope: Control = _active_controller_focus_scope()
+	if _focus_is_in_scope(get_viewport().gui_get_focus_owner(), scope): return true
+	if scope != null: return false
+	if _controller_region == "hand" and _controller_hand_focused:
+		var card: Control = _hand_card_control(_controller_hand_index)
+		if card != null and card.is_visible_in_tree(): return true
+	if _targeted_card_aiming_active() and _drag_target_arrow != null and _drag_target_arrow.is_visible_in_tree(): return true
+	if _controller_analog_cursor == null or not _controller_analog_cursor.is_visible_in_tree(): return false
+	var tile: Vector2i = _controller_focus_candidate.get("tile", INVALID_TARGET_TILE)
+	return tile == INVALID_TARGET_TILE or board_view._board_tile_is_visible_to_player(tile)
+
+func _controller_return_to_hand_or_board() -> void:
+	if _run_state.get("mode") != "combat": return
+	if (_combat_state.get("deck", {}).get("hand", []) as Array).is_empty():
+		_controller_focus_board_or_pass()
+		return
+	_controller_region = "hand"
+	_controller_set_hand_focused(true)
+	_controller_set_hand_index(maxi(0, _controller_hand_index))
+
+func _controller_focus_board_or_pass() -> void:
+	if not _controller_is_active() or not _controller_custom_combat_available(): return
+	if not _board_targeting_active() and _combat_engine.player_movement_remaining(_combat_state) <= 0:
+		if not _selected_skill_ids_for_hud().any(_combat_skill_is_activatable):
+			var pass_candidate: Dictionary = _controller_candidate_for_control(_selected_card_forecast_chip())
+			if not pass_candidate.is_empty():
+				_controller_region = "board"
+				_controller_set_hand_focused(false)
+				_controller_set_focus_candidate(pass_candidate, true)
+				return
+	_controller_enter_board(_board_targeting_active())
+
+func _ensure_controller_focus_endpoint() -> void:
+	if not is_inside_tree() or _leaving_tree or not _controller_is_active() or _controller_focus_endpoint_visible(): return
+	if _controller_uses_gui_focus():
+		_recover_controller_focus()
+	elif _controller_custom_combat_available():
+		if _controller_region == "hand":
+			_controller_return_to_hand_or_board()
+		else:
+			_controller_focus_board_or_pass()
+	elif _controller_custom_room_available():
+		_controller_enter_board(false)
 
 func _controller_set_hand_focused(focused: bool, refresh_hand: bool = true, focus_press: bool = false, index_follows: bool = false) -> void:
 	var resolved_focus: bool = focused or not _controller_combat_layout_active()
@@ -3555,7 +3735,7 @@ func _controller_set_hand_focused(focused: bool, refresh_hand: bool = true, focu
 			_refresh_hand_panel()
 	call_deferred("_sync_board_view_rect")
 	call_deferred("_layout_combat_action_dock")
-	call_deferred("_refresh_controller_after_layout", layout_revision)
+	call_deferred("_refresh_controller_after_layout", layout_revision, _combat_focus_input_revision)
 	# The index setter publishes prompts with the final focus and geometry.
 	if not focus_press or not index_follows:
 		_refresh_controller_prompts()
@@ -3625,7 +3805,7 @@ func _board_targeting_active() -> bool:
 		or _surface_aim.active()
 	)
 
-func _refresh_controller_after_layout(expected_revision: int = -1) -> void:
+func _refresh_controller_after_layout(expected_revision: int = -1, input_revision: int = -1) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if expected_revision >= 0 and expected_revision != _controller_layout_revision:
@@ -3639,7 +3819,7 @@ func _refresh_controller_after_layout(expected_revision: int = -1) -> void:
 		# the first controller frame has an arrow endpoint and Accept can confirm it.
 		_controller_enter_board(true)
 	else:
-		_refresh_controller_interface()
+		_refresh_controller_for_focus_input(input_revision)
 	_sync_click_targeting_arrow()
 
 func _refresh_pointer_after_layout(expected_revision: int) -> void:
@@ -3669,14 +3849,21 @@ func _schedule_controller_modal_refresh() -> void:
 	_sync_click_targeting_arrow()
 	if modal_visible:
 		_controller_suspend_custom_navigation()
+		if _run_state.get("mode") == "combat":
+			if _controller_is_active():
+				_recover_controller_focus()
+			else:
+				var focus_owner: Control = get_viewport().gui_get_focus_owner()
+				if focus_owner != null and not _focus_is_in_scope(focus_owner, _active_controller_focus_scope()):
+					focus_owner.release_focus()
 	elif _controller_custom_navigation_available() and _controller_card_targeting_needs_initial_candidate():
 		# Modal close becomes visible to physics immediately. Seed the preferred card
 		# target in this same call so the free controller cursor cannot claim an
 		# arbitrary first candidate before the deferred geometry refresh runs.
 		_controller_enter_board(true)
-	call_deferred("_refresh_controller_modal_after_layout")
+	call_deferred("_refresh_controller_modal_after_layout", _combat_focus_input_revision)
 
-func _refresh_controller_modal_after_layout() -> void:
+func _refresh_controller_modal_after_layout(input_revision: int = -1) -> void:
 	# Scene changes detach the run before queued calls and layout waits drain.
 	# Check every suspension boundary before accessing its tree or controls.
 	if not is_inside_tree() or _leaving_tree or is_queued_for_deletion(): return
@@ -3691,9 +3878,9 @@ func _refresh_controller_modal_after_layout() -> void:
 			if _controller_card_targeting_needs_initial_candidate():
 				_controller_enter_board(true)
 			else:
-				_refresh_controller_interface()
+				_refresh_controller_for_focus_input(input_revision)
 		else:
-			_recover_controller_focus()
+			_recover_controller_focus(input_revision)
 		_restore_controller_loadout_tooltip_for_focus_owner()
 	_sync_click_targeting_arrow()
 
@@ -3732,21 +3919,71 @@ func _controller_focus_scope() -> Control:
 		return _context_choice_overlay
 	return ui_root
 
-func _recover_controller_focus() -> void:
+func _active_controller_focus_scope() -> Control:
+	if not _controller_uses_gui_focus(): return null
+	var scope: Control = _controller_focus_scope()
+	return scope if scope != ui_root and scope != null and scope.is_visible_in_tree() else null
+
+func _focus_is_in_scope(control: Control, scope: Control) -> bool:
+	return _can_restore_gui_focus(control) and (scope == null or scope == control or scope.is_ancestor_of(control))
+
+func _contain_modal_focus_navigation(event: InputEvent) -> bool:
+	if _run_state.get("mode") != "combat": return false
+	if not (event is InputEventKey or event is InputEventAction or event is InputEventJoypadButton): return false
+	var action: StringName = ControllerNavigationScript.gui_action(event)
+	if action == &"": return false
+	var scope: Control = _active_controller_focus_scope()
+	if scope == null or scope == _menu_scrim: return false
+	var current: Control = get_viewport().gui_get_focus_owner()
+	if not _focus_is_in_scope(current, scope):
+		_recover_controller_focus()
+		if _focus_is_in_scope(get_viewport().gui_get_focus_owner(), scope):
+			_note_scoped_navigation(event)
+		get_viewport().set_input_as_handled()
+		return true
+	var target: Control = ControllerNavigationScript.gui_destination(current, action)
+	if target == null or _focus_is_in_scope(target, scope): return false
+	# Follow the native Tab order past background controls. Directional focus
+	# at a scope's edge stays on the current control.
+	if action in [&"ui_focus_next", &"ui_focus_prev"]:
+		var visited: Dictionary = {}
+		while target != null and not visited.has(target):
+			if _focus_is_in_scope(target, scope):
+				if target != current:
+					_note_scoped_navigation(event)
+					target.grab_focus()
+				break
+			visited[target] = true
+			target = ControllerNavigationScript.gui_destination(target, action)
+	get_viewport().set_input_as_handled()
+	return true
+
+func _note_scoped_navigation(event: InputEvent) -> void:
+	_note_combat_focus_input()
+	if event is InputEventJoypadButton:
+		var router: Node = get_node_or_null("/root/InputRouter")
+		if router != null: router.mark_controller_device(event.device, event)
+
+func _recover_controller_focus(input_revision: int = -1) -> void:
+	if not is_inside_tree() or _leaving_tree: return
 	if _visible_control(_menu_scrim): return # Menu input owns its initial focus.
 	var scope: Control = _controller_focus_scope()
 	if scope == null or (scope == _pre_battle_scrim and _pre_battle_panel.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED):
 		return
 	if scope == _large_map_scrim and scope.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED:
 		return
+	if scope == ui_root:
+		if _newer_combat_input_has_focus(input_revision): return
+		if _run_state.get("mode") == "combat" and _combat_skill_card_selection_zone.is_empty() and not _dialogue_active:
+			return
 	var current: Control = get_viewport().gui_get_focus_owner()
-	if (
-		current != null
-		and (current == scope or scope.is_ancestor_of(current))
-		and current.is_visible_in_tree()
-		and current.focus_mode == Control.FOCUS_ALL
-	):
-		return
+	if _focus_is_in_scope(current, scope): return
+	if scope == _skill_status_scrim:
+		var tile: Control = _skill_status_tiles.get(_skill_status_selected_id, null) as Control
+		var preferred: Control = tile if _focus_is_in_scope(tile, scope) else _skill_status_close_button
+		if _focus_is_in_scope(preferred, scope):
+			preferred.grab_focus()
+			return
 	if scope == _upgrade_scrim and _focus_character_loadout_default():
 		return
 	var candidates: Array[Control]
@@ -3800,7 +4037,17 @@ func _controller_collect_focusable_controls(root_control: Control, result: Array
 		if child is Control:
 			_controller_collect_focusable_controls(child as Control, result)
 
-func _refresh_controller_interface() -> void:
+func _refresh_controller_for_focus_input(input_revision: int) -> void:
+	if _active_controller_focus_scope() != null:
+		if _controller_is_active(): _recover_controller_focus(input_revision)
+		return
+	var newer: bool = input_revision >= 0 and input_revision != _combat_focus_input_revision
+	if newer and _focus_is_in_scope(get_viewport().gui_get_focus_owner(), null):
+		return
+	_refresh_controller_interface(not newer)
+	_ensure_controller_focus_endpoint()
+
+func _refresh_controller_interface(sync_virtual_cursor: bool = true) -> void:
 	_refresh_controller_prompts()
 	if not _controller_is_active():
 		_controller_hide_analog_cursor()
@@ -3821,7 +4068,7 @@ func _refresh_controller_interface() -> void:
 				_controller_clear_focus_candidate()
 				_controller_show_free_analog_cursor()
 			else:
-				_controller_set_focus_candidate(refreshed_room_candidate, true)
+				_controller_set_focus_candidate(refreshed_room_candidate, sync_virtual_cursor)
 		else:
 			if not is_finite(_controller_virtual_board_position.x) or not is_finite(_controller_virtual_board_position.y):
 				_controller_virtual_board_position = get_viewport_rect().size * 0.5
@@ -3831,11 +4078,14 @@ func _refresh_controller_interface() -> void:
 		var refreshed_candidate: Dictionary = _controller_refreshed_focus_candidate(_controller_focus_candidate)
 		if refreshed_candidate.is_empty():
 			_controller_clear_focus_candidate()
-			_controller_enter_board(true)
+			if sync_virtual_cursor or not _controller_virtual_board_position.is_finite():
+				_controller_enter_board(true)
+			else:
+				_controller_show_free_analog_cursor()
 		else:
-			_controller_set_focus_candidate(refreshed_candidate, true)
+			_controller_set_focus_candidate(refreshed_candidate, sync_virtual_cursor)
 	elif _controller_region == "board" and _controller_board_tile != INVALID_TARGET_TILE:
-		_controller_set_board_tile(_controller_board_tile)
+		_controller_set_board_tile(_controller_board_tile, sync_virtual_cursor)
 	elif _controller_region == "hand":
 		_controller_set_hand_index(maxi(0, _controller_hand_index))
 
@@ -3874,6 +4124,12 @@ func _sync_board_view_rect() -> void:
 	var resized: bool = not _board_canvas_size.is_equal_approx(viewport_size)
 	_board_canvas_size = viewport_size
 	board_view.size = viewport_size
+	# Keep the dossier's original noncombat framing as the start of the combat slide.
+	var dossier_board: bool = _run_state.get("mode") == RunEngineScript.MODE_PRE_BATTLE
+	var event_visible: bool = is_instance_valid(_event_view) and _event_view.visible
+	if not resized and not dossier_board and not event_visible and not _pre_battle_start_pending \
+		and _board_centering_target.is_finite() and _room_entry.phase == "dark":
+		return
 	var target := Vector2.ZERO
 	if str(_run_state.get("mode", "room")) not in ["combat", "defeat"] and not (board_view.combat_state as Dictionary).is_empty():
 		target = board_view.room_centering_offset()
@@ -3891,6 +4147,9 @@ func _sync_board_view_rect() -> void:
 	_board_centering_tween = create_tween()
 	_board_centering_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_board_centering_tween.tween_property(board_view, "position", target, 0.42)
+	# Retarget at Start as release does. Only the incoming tween waits for the
+	# opening layout and dossier fade before spending its travel on screen.
+	if _pre_battle_start_pending: _board_centering_tween.pause()
 
 func _board_encounter_types() -> Array[String]:
 	var key: String = "%s|%s|%s" % [str(_run_state.get("seed", 0)),
@@ -3978,20 +4237,23 @@ func _notification(what: int) -> void:
 	# after our children have lost their viewports. A valid Object is not enough.
 	if not _window_notifications_allowed():
 		return
-	if what == NOTIFICATION_WM_MOUSE_EXIT:
+	if what == NOTIFICATION_WM_MOUSE_EXIT and get_viewport() is Window:
 		_hand_pointer_position_valid = false
-		_hand_pointer_resolve_queued = false
+		_hand_glide_hover_pending = false
+		_hand_pointer_resolve_queued = _hand_relayout_hover_pending
 		if not _controller_is_active():
-			_on_card_hover_ended(_hovered_card_index)
+			if hand_box == null or hand_box.pointer_press_card == null:
+				_on_card_hover_ended(_hovered_card_index)
 			_clear_pointer_board_preview()
 		var cursor: Node = get_node_or_null("/root/CursorFeedback")
 		if cursor != null: cursor.clear_pointer_position()
-	if (
-		what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]
-		and _drag_card_index >= 0
-		and not _drag_drop_confirmed
-	):
-		_animate_drag_cancel_to_source()
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		# A native mouse capture can end without a release when the window loses focus.
+		if hand_box != null and hand_box.pointer_press_card != null:
+			hand_box.pointer_press_card._reset_pointer_press()
+			_on_hand_motion_finished.call_deferred()
+		if _drag_card_index >= 0 and not _drag_drop_confirmed:
+			_animate_drag_cancel_to_source()
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED]:
 		# Minimizing on native close can deliver suspend while the departing
 		# checkpoint is still in flight. Its save is owned by the quit drain.
@@ -4028,7 +4290,15 @@ func _window_notifications_allowed() -> bool:
 
 func _exit_tree() -> void:
 	_leaving_tree = true
+	var input_router: Node = get_node_or_null("/root/InputRouter")
+	if input_router != null: input_router.clear_controller_activity_filter(_combat_controller_activity)
+	_abandon_hero_playback()
+	_controller_dpad.stop_dpad()
 	PostCombatRewardSequence.cancel_victory(_post_combat_victory_overlay)
+	_room_entry.cancel()
+	if _board_centering_tween != null:
+		_board_centering_tween.kill()
+		_board_centering_tween = null
 	_reset_combat_objective_dock()
 	var encounter: Dictionary = _combat_state
 	if str(_run_state.get("mode", "")) == "pre_battle":
@@ -4829,7 +5099,7 @@ func _open_skill_choice_dialog(title: String, description: String, options: Arra
 		_layout_skill_choice_dialog()
 		call_deferred("_layout_skill_choice_dialog")
 		_show_skill_choice_option_detail(description, first_option_name, first_option_detail)
-		call_deferred("_grab_preferred_gui_focus", first_option_button, _skill_choice_cancel_button)
+		call_deferred("_grab_preferred_gui_focus", first_option_button, _skill_choice_cancel_button, _combat_focus_input_revision)
 		_schedule_controller_modal_refresh()
 
 func _show_skill_choice_option_detail(instruction: String, option_name: String, option_detail: String) -> void:
@@ -4860,7 +5130,7 @@ func _close_skill_choice_dialog() -> void:
 	if was_visible:
 		var return_focus: Control = _skill_choice_return_focus
 		_skill_choice_return_focus = null
-		call_deferred("_grab_preferred_gui_focus", return_focus, _skill_sigil)
+		call_deferred("_grab_preferred_gui_focus", return_focus, _skill_sigil, _combat_focus_input_revision)
 		_schedule_controller_modal_refresh()
 
 func _close_skill_status_popover(restore_focus: bool = true) -> void:
@@ -4872,7 +5142,7 @@ func _close_skill_status_popover(restore_focus: bool = true) -> void:
 	if was_visible and restore_focus:
 		var return_focus: Control = _skill_status_return_focus
 		_skill_status_return_focus = null
-		call_deferred("_grab_preferred_gui_focus", return_focus, _skill_sigil)
+		call_deferred("_grab_preferred_gui_focus", return_focus, _skill_sigil, _combat_focus_input_revision)
 	elif was_visible:
 		_skill_status_return_focus = null
 	if was_visible:
@@ -4891,10 +5161,21 @@ func _can_restore_gui_focus(control: Variant) -> bool:
 		and focus_control.focus_mode != Control.FOCUS_NONE
 	)
 
-func _grab_preferred_gui_focus(preferred: Variant, fallback: Variant = null) -> void:
+func _grab_preferred_gui_focus(preferred: Variant, fallback: Variant = null, input_revision: int = -1) -> void:
 	var target: Control = preferred as Control if _can_restore_gui_focus(preferred) else fallback as Control
-	if _can_restore_gui_focus(target):
+	if _can_restore_gui_focus_after_input(target, input_revision):
 		target.grab_focus()
+	else:
+		_ensure_controller_focus_endpoint()
+
+func _can_restore_gui_focus_after_input(target: Control, input_revision: int) -> bool:
+	if not is_inside_tree() or _leaving_tree: return false
+	var scope: Control = _active_controller_focus_scope()
+	if not _focus_is_in_scope(target, scope): return false
+	if input_revision < 0 or input_revision == _combat_focus_input_revision: return true
+	if scope != null:
+		return not _focus_is_in_scope(get_viewport().gui_get_focus_owner(), scope)
+	return not _newer_combat_input_has_focus(input_revision)
 
 func _build_choice_button_overlay() -> void:
 	_choice_button_overlay = HBoxContainer.new()
@@ -5723,7 +6004,7 @@ func _animate_pre_battle_entry() -> void:
 		return
 	_pre_battle_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	_pre_battle_scrim.modulate = Color(1.0, 1.0, 1.0, 0.0)
-	await get_tree().process_frame
+	await _room_entry.presented_frame(self)
 	if generation != _pre_battle_entry_generation:
 		return
 	if not _pre_battle_scrim.visible or _reduced_motion_enabled():
@@ -5741,11 +6022,12 @@ func _animate_pre_battle_entry() -> void:
 	_pre_battle_entry_tween.finished.connect(_complete_pre_battle_entry.bind(generation))
 
 func _complete_pre_battle_entry(generation: int) -> void:
-	if generation != _pre_battle_entry_generation:
+	if generation != _pre_battle_entry_generation or _pre_battle_start_pending:
 		return
 	_pre_battle_entry_tween = null
 	_pre_battle_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	_focus_pre_battle_entry()
+	_prepare_idle_opening.call_deferred()
 
 func _build_context_choice_overlay() -> void:
 	_build_context_choice_panel()
@@ -6849,6 +7131,7 @@ func _show_drag_overlay() -> void:
 
 func _cancel_drag_play(refresh_ui: bool = true) -> void:
 	_finish_drag_play(false, refresh_ui)
+	_drag_cancel_in_progress = false
 
 func _finish_drag_play(preserve_card_preview: bool, refresh_ui: bool = true) -> void:
 	var dragged_card_index: int = _drag_card_index
@@ -6872,6 +7155,7 @@ func _finish_drag_play(preserve_card_preview: bool, refresh_ui: bool = true) -> 
 	_set_targeting_cursor_suppressed(false)
 	if _drag_overlay != null:
 		_drag_overlay.visible = false
+	_stop_drag_pose_tween()
 	if _drag_card_proxy != null:
 		_release_card_proxy(_drag_card_proxy)
 		_drag_card_proxy = null
@@ -6888,18 +7172,44 @@ func _finish_drag_play(preserve_card_preview: bool, refresh_ui: bool = true) -> 
 	if refresh_ui: _refresh_card_preview_ui()
 
 func _animate_drag_cancel_to_source() -> void:
-	if _drag_cancel_in_progress: return
-	# Revoke input/commit ownership before awaiting the visual snapback.
+	if _drag_cancel_in_progress:
+		return
+	# Revoke input ownership and let snapback take over the current proxy pose.
 	_drag_cancel_in_progress = true
+	_stop_drag_pose_tween()
 	hand_box.apply_layout_immediately()
 	var current_slot: Rect2 = _hand_drag_resting_slot()
 	if current_slot.has_area():
 		_drag_card_cancel_rect = current_slot
 	var target_rect: Rect2 = _drag_card_cancel_rect if _drag_card_cancel_rect.has_area() else _drag_card_source_rect
+	_detach_drag_targeting_pose_for_snapback()
 	if _drag_card_proxy != null and target_rect.size.length() > 0.0:
 		await _animate_card_proxy_to_rect(_drag_card_proxy, target_rect, CARD_SNAPBACK_SECONDS)
 	_cancel_drag_play()
-	_drag_cancel_in_progress = false
+
+func _detach_drag_targeting_pose_for_snapback() -> void:
+	# Board targeting had handed the proxy back to the live hand. Take its
+	# current pose into the return flight and clear targeting on this input.
+	if _drag_card_proxy != null or not _drag_targeting_active or _reduced_motion_enabled():
+		return
+	if hand_box.emphasized_index() != _drag_card_index:
+		return
+	var source: CardWidget = _hand_card_control(_drag_card_index) as CardWidget
+	if source == null or not source.is_visible_in_tree():
+		return
+	var pose: Transform2D = source.get_global_transform()
+	var rect: Rect2 = _rect_from_center(pose * (source.size * 0.5), source.size * pose.get_scale().abs())
+	_drag_card_proxy = _spawn_card_proxy(source.card_id, rect, source)
+	_mount_card_proxy(_drag_card_proxy, _drag_overlay, rect)
+	_drag_card_proxy.rotation = pose.get_rotation()
+	_set_drag_source_slot_visible(false)
+	_drag_targeting_active = false
+	if _selected_card_index == _drag_card_index:
+		_clear_active_card_preview_state()
+	if _drag_target_arrow != null:
+		_drag_target_arrow.clear_targeting()
+	_set_targeting_cursor_suppressed(false)
+	_refresh_card_preview_ui()
 
 func _hand_drag_resting_slot() -> Rect2:
 	if _drag_card_index < 0 or _drag_card_index >= hand_box.get_child_count():
@@ -6967,7 +7277,13 @@ func _enter_drag_targeting() -> void:
 	if not CardDragPlayRules.preview_requires_target(preview):
 		return
 	_drag_targeting_active = true
+	_stop_drag_pose_tween()
 	if _drag_card_proxy != null:
+		if not _reduced_motion_enabled():
+			var resting_scale: float = _card_proxy_scale_for_size(_drag_card_cancel_rect.size).x
+			var slot: Control = hand_box.get_child(_drag_card_index)
+			if resting_scale > 0.0:
+				hand_box.inherit_drag_proxy_scale(slot, _drag_card_proxy.scale.x / resting_scale - 1.0)
 		_release_card_proxy(_drag_card_proxy)
 		_drag_card_proxy = null
 	_set_drag_source_slot_visible(true)
@@ -7001,6 +7317,8 @@ func _drag_hover_target_is_valid(tile: Vector2i) -> bool:
 	return not _shortcut_plan_for_tile(preview, tile).is_empty()
 
 func _update_card_drag(mouse_position: Vector2) -> void:
+	if _drag_cancel_in_progress:
+		return
 	_drag_last_pointer_position = mouse_position
 	var zone: String = _drag_zone_at(mouse_position)
 	var preview: Dictionary = _drag_card_options.get("play", {}) as Dictionary
@@ -7031,7 +7349,7 @@ func _update_drag_proxy_position(mouse_position: Vector2) -> void:
 	if _drag_card_proxy == null or _drag_card_index < 0:
 		return
 	_drag_card_proxy.modulate = Color.WHITE
-	_drag_card_proxy.scale = _drag_card_base_scale
+	_drag_card_proxy.scale = _drag_pose_origin_scale.lerp(_drag_card_base_scale, _drag_pose_progress)
 	var rotation_radians: float = 0.0
 	if _reduced_motion_enabled():
 		rotation_radians = 0.0
@@ -7039,11 +7357,23 @@ func _update_drag_proxy_position(mouse_position: Vector2) -> void:
 		var viewport_width: float = maxf(1.0, get_viewport_rect().size.x)
 		var normalized_x: float = clampf((mouse_position.x / viewport_width - 0.5) * 2.0, -1.0, 1.0)
 		rotation_radians = deg_to_rad(normalized_x * CARD_DRAG_FOLLOW_TILT_DEGREES)
+	rotation_radians = lerp_angle(_drag_pose_origin_rotation, rotation_radians, _drag_pose_progress)
 	_drag_card_proxy.rotation = rotation_radians
-	var proxy_visual_size: Vector2 = CARD_WIDGET_BASE_SIZE * _drag_card_base_scale.abs()
+	var proxy_visual_size: Vector2 = CARD_WIDGET_BASE_SIZE * _drag_card_proxy.scale.abs()
 	var scaled_center_offset: Vector2 = (_drag_card_grab_ratio - Vector2(0.5, 0.5)) * proxy_visual_size
 	var proxy_center: Vector2 = mouse_position - scaled_center_offset.rotated(rotation_radians)
 	_drag_card_proxy.position = proxy_center - CARD_WIDGET_BASE_SIZE * 0.5
+
+func _advance_drag_pose(progress: float) -> void:
+	_drag_pose_progress = progress
+	_update_drag_proxy_position(_drag_last_pointer_position)
+
+
+func _stop_drag_pose_tween() -> void:
+	if _drag_pose_tween != null:
+		_drag_pose_tween.kill()
+		_drag_pose_tween = null
+
 
 func _update_drag_hand_card_visual() -> void:
 	if _drag_card_index < 0:
@@ -7073,7 +7403,8 @@ func _set_drag_hand_targeting_pose() -> void:
 		-1 if _board_targeting_suppresses_hand_lift() else _drag_card_index,
 		false,
 		HandFanContainer.TARGETING_EMPHASIS_SCALE,
-		HandFanContainer.TARGETING_EMPHASIS_EXTRA_LIFT
+		HandFanContainer.TARGETING_EMPHASIS_EXTRA_LIFT,
+		HandFanContainer.DRAG_POSE_SECONDS
 	)
 	if _card_focus_tooltip_stack != null:
 		_card_focus_tooltip_stack.hide_stack()
@@ -7454,6 +7785,7 @@ func _start_card_proxy_arc(
 		1.0,
 		duration
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(delay)
+	_track_hero_tween(tween)
 	return tween
 
 func _animate_card_proxy_arc(
@@ -7468,7 +7800,7 @@ func _animate_card_proxy_arc(
 	var tween: Tween = _start_card_proxy_arc(proxy, target_rect, arc_height, duration, end_rotation, end_modulate, scale_bulge)
 	if tween == null:
 		return
-	await tween.finished
+	await _await_hero_tween(tween)
 	if _node_is_alive(proxy) and proxy.has_meta("active_card_proxy_tween") and proxy.get_meta("active_card_proxy_tween") == tween:
 		proxy.remove_meta("active_card_proxy_tween")
 
@@ -7733,7 +8065,9 @@ func _setup_contextual_combat_tutorial() -> void:
 	_contextual_combat_prompt_host.z_as_relative = false
 	ui_root.add_child(_contextual_combat_prompt_host)
 
-	_contextual_combat_prompt = ContextualCombatPromptScene.new()
+	var prompt := ContextualCombatPromptScene.new()
+	prompt.combat_focus_input_revision = func() -> int: return _combat_focus_input_revision
+	_contextual_combat_prompt = prompt
 	_contextual_combat_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_contextual_combat_prompt.anchor_right = 1.0
 	_contextual_combat_prompt.anchor_bottom = 1.0
@@ -8122,21 +8456,27 @@ func _guided_tutorial_phase_requires_spotlight(phase_id: String) -> bool:
 		ContextualCombatTutorial.PHASE_COMPLETE,
 	]
 
-func _guided_tutorial_set_phase(phase_id: String, refresh_now: bool = true) -> void:
+func _guided_tutorial_set_phase(phase_id: String, refresh_now: bool = true, input_revision: int = -1) -> void:
 	if phase_id != ContextualCombatTutorial.PHASE_CONFIRM_INTENT:
 		_guided_tutorial_clear_intent_evidence()
 	_guided_tutorial_phase_id = phase_id
 	_active_contextual_combat_prompt_id = phase_id
+	if input_revision < 0: input_revision = _combat_focus_input_revision
+	var prompt := _contextual_combat_prompt as ContextualCombatPrompt
+	if prompt != null: prompt.set_focus_request(phase_id, input_revision)
 	if refresh_now:
 		_refresh_contextual_combat_tutorial()
-	call_deferred("_guided_tutorial_prepare_controller_focus")
+	call_deferred("_guided_tutorial_prepare_controller_focus", input_revision)
 
 func _guided_tutorial_requires_continue() -> bool:
 	if not _guided_tutorial_hard_gate_active():
 		return false
 	return bool(ContextualCombatTutorial.phase_definition(_guided_tutorial_phase_id).get("requires_continue", false))
 
-func _guided_tutorial_prepare_controller_focus() -> void:
+func _guided_tutorial_prepare_controller_focus(input_revision: int = -1) -> void:
+	if input_revision >= 0 and input_revision != _combat_focus_input_revision:
+		_ensure_controller_focus_endpoint()
+		return
 	if not _controller_is_active() or not _guided_tutorial_hard_gate_active():
 		return
 	if _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_CHOOSE_PATH and _guided_tutorial_path_uses_map():
@@ -9695,8 +10035,12 @@ func _boot_initial_run(stage_graph: bool) -> Dictionary:
 	return _start_run(stage_graph)
 
 func _load_run_state(next_run_state: Dictionary) -> void:
+	_abandon_hero_playback()
 	_controller_dpad.stop_dpad()
 	_track_reward_checkpoint({})
+	if _pre_battle_start_pending:
+		_close_pre_battle_preview()
+	_room_entry.restore()
 	_umbra_tutorial_checked_turn.clear()
 	if _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_UMBRA:
 		_guided_tutorial_phase_id = ""
@@ -10136,7 +10480,9 @@ func _refresh_ui_navigation(handoff_entries: Variant = null) -> void:
 	if not SectionMapGraph.enabled(_run_state):
 		mini_map.set_run_state(_run_state)
 	performance_phase_started = _record_runtime_performance_phase("refresh_ui_minimap", performance_phase_started)
-	if _large_map_view != null and (not (_refreshing_noncombat_choice or _reward_reveal_pending) or _visible_control(_large_map_scrim)):
+	var refresh_hidden_map: bool = not (_refreshing_noncombat_choice or _reward_reveal_pending or _room_entry.building_modal) \
+		and _run_state.get("mode") != "combat"
+	if _large_map_view != null and (refresh_hidden_map or _visible_control(_large_map_scrim)):
 		_large_map_view.call("set_run_state", _run_state)
 	performance_phase_started = _record_runtime_performance_phase("refresh_ui_large_map", performance_phase_started)
 	_refresh_pile_counts()
@@ -10158,6 +10504,7 @@ func _refresh_ui_choices(reward_jobs: Variant = null, handoff: Dictionary = {}) 
 	performance_phase_started = _record_runtime_performance_phase("refresh_ui_choice_bar_total", performance_phase_started)
 
 func _refresh_ui_stage(handoff: Dictionary = {}) -> void:
+	if _room_entry.building_modal and _run_state.get("mode") == "event": return
 	var performance_phase_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	_refresh_stage_view_with_state({}, handoff)
 	performance_phase_started = _record_runtime_performance_phase("refresh_ui_stage_total", performance_phase_started)
@@ -11004,7 +11351,7 @@ func _toggle_skill_status_popover() -> void:
 	_refresh_skill_status_popover(_selected_skill_ids_for_hud())
 	_layout_skill_status_popover()
 	call_deferred("_layout_skill_status_popover")
-	call_deferred("_grab_skill_status_palette_focus")
+	call_deferred("_grab_skill_status_palette_focus", _combat_focus_input_revision)
 	_schedule_controller_modal_refresh()
 
 func _layout_skill_status_popover() -> void:
@@ -11039,7 +11386,7 @@ func _on_skill_status_page_pressed(direction: int) -> void:
 	var visible_ids: Array[String] = _skill_status_visible_ids()
 	_skill_status_selected_id = visible_ids[0] if not visible_ids.is_empty() else ""
 	_refresh_skill_status_popover(_skill_status_skill_ids)
-	call_deferred("_grab_skill_status_palette_focus")
+	call_deferred("_grab_skill_status_palette_focus", _combat_focus_input_revision)
 
 func _show_skill_status_page_for_skill(skill_id: String) -> void:
 	var index: int = _skill_status_skill_ids.find(skill_id)
@@ -11187,7 +11534,7 @@ func _refresh_skill_status_popover(skill_ids: Array[String], refresh_statuses: b
 	_refresh_skill_status_detail(previous_selected_id)
 	_configure_skill_status_focus_neighbors()
 	if _skill_status_popover.visible:
-		call_deferred("_restore_skill_status_popover_state", restore_skill_id)
+		call_deferred("_restore_skill_status_popover_state", restore_skill_id, _combat_focus_input_revision)
 
 func _configure_skill_status_focus_neighbors() -> void:
 	if _skill_status_close_button == null or _skill_status_grid == null:
@@ -11265,18 +11612,20 @@ func _set_skill_status_focus_neighbor(source: Control, direction: String, target
 		"down":
 			source.focus_neighbor_bottom = target_path
 
-func _restore_skill_status_popover_state(skill_id: String) -> void:
+func _restore_skill_status_popover_state(skill_id: String, input_revision: int) -> void:
 	if _skill_status_popover == null or not _skill_status_popover.visible:
 		return
 	if skill_id.is_empty():
 		return
+	var current: Control = get_viewport().gui_get_focus_owner()
+	if _can_restore_gui_focus(current) and _skill_status_popover.is_ancestor_of(current):
+		return
 	var tile: Control = _skill_status_tiles.get(skill_id, null) as Control
-	if tile != null:
-		tile.grab_focus()
+	_grab_preferred_gui_focus(tile, _skill_status_close_button, input_revision)
 
-func _grab_skill_status_palette_focus() -> void:
+func _grab_skill_status_palette_focus(input_revision: int) -> void:
 	var tile: Control = _skill_status_tiles.get(_skill_status_selected_id, null) as Control
-	_grab_preferred_gui_focus(tile, _skill_status_close_button)
+	_grab_preferred_gui_focus(tile, _skill_status_close_button, input_revision)
 
 func _on_skill_status_tile_pressed(skill_id: String) -> void:
 	_select_skill_status_skill(skill_id)
@@ -12001,6 +12350,12 @@ func _refresh_turn_order_bar(accepted_display_state: Dictionary = {}, prepared_e
 	if _turn_order_bar == null:
 		return
 	_refresh_enemy_intent_toggle()
+	if _hero_playback != null and _hero_playback.ready and not _hero_playback.rail_finished:
+		preload("res://scripts/turn_order_slots.gd").retire_defeated_interactions(self, _turn_order_bar)
+		if _turn_order_card_time_preview().is_empty():
+			_turn_order_all_entries = _project_turn_order_entries(_combat_state)
+			return
+		_finish_hero_rail_for_forecast()
 	if _turn_order_animating:
 		return
 	var mode: String = str(_run_state.get("mode", "room"))
@@ -12532,9 +12887,14 @@ func _add_combat_hud_textures(paths: Dictionary) -> void:
 	for path: String in [PASS_FORECAST_FRAME_TEXTURE_PATH, PASS_FORECAST_HOVER_TEXTURE_PATH, PASS_FORECAST_PRESSED_TEXTURE_PATH]:
 		paths[path] = false
 
+func _hero_rail_actor_interactive(actor_key: String) -> bool:
+	return _hero_playback == null or not _hero_playback.ready or int(_animation_actor_unit(_combat_state, actor_key).get("hp", 0)) > 0
+
 func _on_turn_order_enemy_hovered(tile: Vector2i, actor_key: String, show_light: bool = true) -> void:
 	_move_attack_approach.clear()
 	if tile.x < 0:
+		return
+	if not _hero_rail_actor_interactive(actor_key):
 		return
 	_turn_order_hovered_enemy_key = actor_key
 	_turn_order_hover_shows_light = show_light
@@ -12561,6 +12921,15 @@ func _on_turn_order_enemy_unhovered(tile: Vector2i, actor_key: String) -> void:
 
 # gfix-23: a rail portrait moves the aim like a board hover does, so the
 # selected action's Pass forecast follows it.
+func _finish_hero_rail_for_forecast() -> void:
+	if _hero_playback == null or not _hero_playback.ready or _hero_playback.rail_finished:
+		return
+	_hero_playback.rail_finished = true
+	_finish_turn_order_transition_now()
+	_hero_playback.rail_interrupted.emit()
+	_turn_order_source_signature = "<hero-forecast>"
+	_set_turn_order_bar_entries(_project_turn_order_entries(_combat_state))
+
 func _refresh_turn_order_hover_forecast() -> void:
 	if _pass_preview_hover_can_change() or _player_movement_selected or _surface_aim.active():
 		_refresh_selected_card_forecast()
@@ -12797,7 +13166,7 @@ func _animate_turn_order_shadow_dissolves(dissolve_slots: Array[Dictionary], sup
 				visual.modulate = shadowed
 		if progress >= 1.0:
 			break
-		await _combat_pacing.next_playback_frame()
+		await _hero_presentation_wait(_combat_pacing.next_playback_frame(), true)
 
 func _turn_order_instance_signatures(entries: Array[Dictionary], excluded_indices: Array = []) -> Dictionary:
 	var signatures: Dictionary = {}
@@ -12842,8 +13211,8 @@ func _animate_turn_order_transition(
 	var waited_for_rail: bool = _turn_order_animating or _turn_order_resume_from_rendered
 	_turn_order_resume_from_rendered = false
 	while _turn_order_animating:
-		await get_tree().process_frame
-		if not is_inside_tree():
+		await _hero_presentation_wait(get_tree().process_frame, true)
+		if not is_inside_tree() or supersede != _turn_order_supersede_serial:
 			return
 	if supersede != _turn_order_supersede_serial:
 		return
@@ -12867,7 +13236,7 @@ func _animate_turn_order_transition(
 	if _turn_order_is_activation_style_update(before_order, after_order):
 		_begin_turn_order_motion(after_order)
 		_set_turn_order_bar_entries(after_order)
-		await get_tree().process_frame
+		await _hero_presentation_wait(get_tree().process_frame, true)
 		if supersede != _turn_order_supersede_serial:
 			return
 		var active_child: Control = _turn_order_bar.get_child(0) as Control if _turn_order_bar.get_child_count() > 0 else null
@@ -12878,9 +13247,9 @@ func _animate_turn_order_transition(
 			var activate_tween: Tween = _turn_order_motion_tween()
 			activate_tween.tween_property(active_child, "scale", Vector2.ONE, TURN_ORDER_STYLE_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			activate_tween.tween_property(active_child, "modulate", Color.WHITE, TURN_ORDER_STYLE_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-			await activate_tween.finished
+			await _hero_presentation_wait(activate_tween.finished, true)
 		else:
-			await get_tree().create_timer(TURN_ORDER_STYLE_SECONDS).timeout
+			await _hero_presentation_wait(get_tree().create_timer(TURN_ORDER_STYLE_SECONDS).timeout, true)
 		if supersede != _turn_order_supersede_serial:
 			return
 		_turn_order_motion_tweens.clear()
@@ -12890,7 +13259,9 @@ func _animate_turn_order_transition(
 	var working_order: Array[Dictionary] = _turn_order_array(before_order)
 	_turn_order_panel_locked_width = maxf(_turn_order_panel_width_for_count(working_order.size()), _turn_order_panel_width_for_count(after_order.size()))
 	_set_turn_order_bar_entries(working_order)
-	await get_tree().process_frame
+	if _hero_playback != null and _hero_playback.ready:
+		preload("res://scripts/turn_order_slots.gd").retire_defeated_interactions(self, _turn_order_bar)
+	await _hero_presentation_wait(get_tree().process_frame, true)
 	if supersede != _turn_order_supersede_serial:
 		return
 	var removed_indices: Array = _turn_order_removed_indices(working_order, after_order)
@@ -12906,7 +13277,7 @@ func _animate_turn_order_transition(
 		if has_defeat_dissolve:
 			# Let the board actor own the first death beat. The Turn Clock answers a
 			# moment later with the same Umbra breakup, like a delayed final echo.
-			await get_tree().create_timer(TURN_ORDER_DEFEAT_ECHO_DELAY_SECONDS).timeout
+			await _hero_presentation_wait(get_tree().create_timer(TURN_ORDER_DEFEAT_ECHO_DELAY_SECONDS).timeout, true)
 			if supersede != _turn_order_supersede_serial:
 				return
 		var remove_tween: Tween = null
@@ -12940,14 +13311,14 @@ func _animate_turn_order_transition(
 		# Slides and portrait dissolves run together. A short slide can finish
 		# while we await the dissolve; its finished signal is not replayed.
 		if remove_tween != null and remove_tween.is_running():
-			await remove_tween.finished
+			await _hero_presentation_wait(remove_tween.finished, true)
 		if supersede != _turn_order_supersede_serial:
 			return
 	var previous_positions: Dictionary = _turn_order_child_positions(working_order, removed_indices)
 	var previous_signatures: Dictionary = _turn_order_instance_signatures(working_order, removed_indices)
 	var after_keys: Array[String] = _turn_order_instance_keys(after_order)
 	_set_turn_order_bar_entries(after_order)
-	await _combat_pacing.next_playback_frame()
+	await _hero_presentation_wait(_combat_pacing.next_playback_frame(), true)
 	if supersede != _turn_order_supersede_serial:
 		return
 	var reflow_tween: Tween = null
@@ -12986,9 +13357,9 @@ func _animate_turn_order_transition(
 				"position": final_position
 			})
 	if reflow_tween != null:
-		await reflow_tween.finished
+		await _hero_presentation_wait(reflow_tween.finished, true)
 	else:
-		await get_tree().create_timer(TURN_ORDER_STYLE_SECONDS).timeout
+		await _hero_presentation_wait(get_tree().create_timer(TURN_ORDER_STYLE_SECONDS).timeout, true)
 	if supersede != _turn_order_supersede_serial:
 		return
 	if not inserted_slots.is_empty():
@@ -13007,7 +13378,7 @@ func _animate_turn_order_transition(
 			insert_tween.tween_property(inserted_child, "scale", Vector2.ONE, TURN_ORDER_INSERT_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			insert_tween.tween_property(inserted_child, "modulate:a", 1.0, TURN_ORDER_INSERT_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if insert_tween != null:
-			await insert_tween.finished
+			await _hero_presentation_wait(insert_tween.finished, true)
 		if supersede != _turn_order_supersede_serial:
 			return
 	_turn_order_motion_tweens.clear()
@@ -13054,6 +13425,8 @@ func _animate_turn_order_alongside_defeats(
 	skip_terrain_destruction: bool = false,
 	order_before_state: Dictionary = {}
 ) -> void:
+	if _hero_playback != null and _hero_playback.finishing:
+		return
 	_burst_playback.prepare(before_state, after_state)
 	var warband_break: bool = WarbandView.break_started(before_state, after_state)
 	var final_kill: bool = _is_last_kill_victory(before_state, after_state)
@@ -13076,7 +13449,7 @@ func _animate_turn_order_alongside_defeats(
 	# Board and rail tell the same defeat together. The rail's short echo leaves
 	# the first beat to the actor, then both dissolves finish in parallel.
 	# Reduced motion settles the rail synchronously in the transition helper.
-	if order_changed:
+	if order_changed and (_hero_playback == null or not _hero_playback.finishing and not _hero_playback.rail_finished):
 		_animate_turn_order_transition(before_order, after_order, defeated_actor_keys)
 	await _animate_defeats_and_terrain_destruction(
 		before_state,
@@ -13084,9 +13457,9 @@ func _animate_turn_order_alongside_defeats(
 		base_presentation,
 		skip_terrain_destruction
 	)
-	while order_changed and _turn_order_animating:
+	while order_changed and _turn_order_animating and (_hero_playback == null or not _hero_playback.finishing):
 		if await _combat_departure_interrupts(): return
-		await get_tree().process_frame
+		await _hero_presentation_wait(get_tree().process_frame)
 
 func _is_last_kill_victory(before_state: Dictionary, after_state: Dictionary) -> bool:
 	if _reach_exit_victory_preserves_board(after_state) or WarbandView.break_started(before_state, after_state) or _combat_engine.combat_outcome(after_state) != "victory":
@@ -14111,6 +14484,8 @@ func _commit_quick_wits(skill_id: String, hand_index: int) -> void:
 	var before_hand: Array = ((before_state.get("deck", {}) as Dictionary).get("hand", []) as Array)
 	if hand_index < 0 or hand_index >= before_hand.size():
 		return
+	var input_revision: int = _combat_focus_input_revision
+	_finish_hero_trailing_beats()
 	var card_id: String = str(before_hand[hand_index])
 	var source_rect: Rect2 = _hand_card_global_rect(hand_index)
 	var card_size: Vector2 = source_rect.size if source_rect.size.length() > 0.0 else _hand_card_size(before_hand.size(), false)
@@ -14129,7 +14504,7 @@ func _commit_quick_wits(skill_id: String, hand_index: int) -> void:
 		_mount_card_proxy(discard_proxy, _card_fx_layer, source_rect)
 	if not _stage_combat_skill_state(next_state, skill_id):
 		_release_card_proxy(discard_proxy)
-		_finish_combat_skill_card_motion()
+		_finish_combat_skill_card_motion(input_revision)
 		return
 	_schedule_committed_hand_queries(_combat_state, true)
 	await _animate_card_to_pile_fx(card_id, "discard", card_size, discard_proxy)
@@ -14145,7 +14520,7 @@ func _commit_quick_wits(skill_id: String, hand_index: int) -> void:
 		_take_pending_card_draw_sfx_count(next_state),
 		draw_transition
 	)
-	_finish_combat_skill_card_motion()
+	_finish_combat_skill_card_motion(input_revision)
 
 func _begin_encore_card_selection(skill_id: String) -> void:
 	_combat_skill_card_selection_indices.clear()
@@ -14166,6 +14541,7 @@ func _commit_encore(skill_id: String, discard_index: int) -> void:
 	var discard: Array = ((before_state.get("deck", {}) as Dictionary).get("discard", []) as Array)
 	if discard_index < 0 or discard_index >= discard.size():
 		return
+	var input_revision: int = _combat_focus_input_revision
 	var source_rect: Rect2 = _combat_skill_discard_selection_rect(discard_index)
 	var next_state: Dictionary = _combat_engine.use_encore(before_state, discard_index)
 	if next_state == before_state:
@@ -14174,10 +14550,11 @@ func _commit_encore(skill_id: String, discard_index: int) -> void:
 	if _pile_scrim != null:
 		_pile_scrim.visible = false
 	_active_pile_kind = ""
+	_finish_hero_trailing_beats()
 	_animation_lock = true
 	_refresh_animation_lock_ui()
 	if not _stage_combat_skill_state(next_state, skill_id):
-		_finish_combat_skill_card_motion()
+		_finish_combat_skill_card_motion(input_revision)
 		return
 	_schedule_committed_hand_queries(_combat_state)
 	var draw_transition: Dictionary = _draw_hand_transition_between_states(before_state, next_state)
@@ -14187,7 +14564,7 @@ func _commit_encore(skill_id: String, discard_index: int) -> void:
 		_take_pending_card_draw_sfx_count(next_state),
 		draw_transition
 	)
-	_finish_combat_skill_card_motion()
+	_finish_combat_skill_card_motion(input_revision)
 
 func _combat_skill_discard_selection_rect(discard_index: int) -> Rect2:
 	if _pile_dialog_cards == null:
@@ -14221,6 +14598,7 @@ func _begin_hand_skill_card_selection(skill_id: String, valid_indices: Array[int
 func _on_combat_skill_hand_card_selected(hand_index: int) -> void:
 	if _combat_skill_card_selection_zone != "hand" or not _combat_skill_card_selection_indices.has(hand_index):
 		return
+	_note_combat_focus_input()
 	var skill_id: String = _combat_skill_card_selection_skill_id
 	match SkillTreeLibrary.effect_type(skill_id):
 		"discard_draw":
@@ -14239,7 +14617,7 @@ func _cancel_combat_skill_card_selection() -> void:
 	_refresh_hand_panel()
 	_refresh_choice_bar()
 	_refresh_stage_view()
-	call_deferred("_grab_preferred_gui_focus", _skill_sigil)
+	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, _combat_focus_input_revision)
 
 func _clear_combat_skill_card_selection() -> void:
 	_combat_skill_card_selection_zone = ""
@@ -14248,7 +14626,8 @@ func _clear_combat_skill_card_selection() -> void:
 	if _combat_skill_card_selection_prompt != null:
 		_combat_skill_card_selection_prompt.visible = false
 
-func _commit_combat_skill_state(next_combat_state: Dictionary, skill_id: String, adopt_prepared_queries: bool = false) -> void:
+func _commit_combat_skill_state(next_combat_state: Dictionary, skill_id: String, adopt_prepared_queries: bool = false, input_revision: int = -1) -> void:
+	if input_revision < 0: input_revision = _combat_focus_input_revision
 	if next_combat_state != _combat_state and _player_movement_selected:
 		_cancel_player_movement_selection(false)
 	if not _stage_combat_skill_state(next_combat_state, skill_id):
@@ -14256,24 +14635,25 @@ func _commit_combat_skill_state(next_combat_state: Dictionary, skill_id: String,
 	if adopt_prepared_queries:
 		_adopt_committed_hand_queries()
 	_refresh_ui()
-	call_deferred("_grab_preferred_gui_focus", _skill_sigil)
+	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, input_revision)
 
 func _stage_combat_skill_state(next_combat_state: Dictionary, skill_id: String) -> bool:
 	if next_combat_state == _combat_state:
 		return false
+	_finish_hero_trailing_beats()
 	_combat_state = CommittedBattlefieldRules.accept(_combat_engine, next_combat_state.duplicate(true))
 	_run_state = _run_engine.set_combat_state(_run_state, _combat_state)
 	_mark_combat_preview_state_changed()
 	_persist_committed_boundary("combat_skill_%s" % skill_id)
 	return true
 
-func _finish_combat_skill_card_motion() -> void:
+func _finish_combat_skill_card_motion(input_revision: int) -> void:
 	_adopt_committed_hand_queries()
 	_animation_lock = false
 	_animating_hand_card_index = -1
 	_hand_panel_signature = "<unset>"
 	_refresh_ui()
-	call_deferred("_grab_preferred_gui_focus", _skill_sigil)
+	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, input_revision)
 
 func _pending_card_defiance_spent() -> int:
 	if _animation_lock or not _pending_card_requires_confirmation(): return 0
@@ -14314,6 +14694,8 @@ func _refresh_selected_card_forecast() -> void:
 func _configure_pass_forecast_panel(chip: Button, summary: Dictionary) -> void:
 	preload("res://scripts/pass_forecast_presentation.gd").refresh(self, chip, summary)
 	_selected_pass_work.paid(self, "pass")
+	if not summary.is_empty() and (bool(chip.get_meta("pass_action_preview", false)) or bool(chip.get_meta("pass_pointer_hover", false)) or bool(chip.get_meta("pass_keyboard_focus", false))):
+		_finish_hero_rail_for_forecast()
 
 func _pass_preview_has_known_losses(summary: Dictionary) -> bool:
 	return int(summary.get("hp_loss", 0)) + int(summary.get("block_loss", 0)) + int(summary.get("stoneskin_loss", 0)) + int(summary.get("defiance_spent", 0)) > 0
@@ -16559,6 +16941,8 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 	_finish_draw_hand_transition_for_refresh()
 	_clear_idle_card_fx_layer()
 	var mode: String = str(_run_state.get("mode", "room"))
+	var combat_deck: Dictionary = _combat_state.get("deck", {})
+	var hand_uids: Array = HandInstances.uids(combat_deck) if mode == "combat" else []
 	# This signature intentionally excludes hover/focus/card identity. Those states
 	# rebuild card visuals, but retain the same fan envelope and must never hide
 	# the combat dock for a frame during an ordinary card inspection.
@@ -16624,9 +17008,10 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 		if mode == "combat"
 		else []
 	)
-	var hand_content_signature: String = "%s|hand:%d|defs:%d:%d:%d|skill_select:%s:%s:%d" % [
+	var hand_content_signature: String = "%s|hand:%d:%d|defs:%d:%d:%d|skill_select:%s:%s:%d" % [
 		mode,
 		hash(signature_hand),
+		hash(hand_uids),
 		hash(_combat_state.get("relics", _run_state.get("relics", []))),
 		hash(_combat_state.get("card_mods", {})),
 		hash(_combat_state.get("card_upgrades", {})),
@@ -16665,7 +17050,7 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 	# A play/draw usually changes only one slot. Keep matching plain hand cards
 	# in the live fan; pooled re-entry re-runs every descendant's layout/theme work.
 	# Skill selection owns different wrappers and retains the existing pool path.
-	var retained_entries: Dictionary = _retained_hand_entries(signature_hand, bool(handoff.get("adopt_faces", false))) if mode == "combat" and _combat_skill_card_selection_zone.is_empty() else {}
+	var retained_entries: Dictionary = _retained_hand_entries(signature_hand, hand_uids, bool(handoff.get("adopt_faces", false))) if mode == "combat" and _combat_skill_card_selection_zone.is_empty() else {}
 	# Native ownership belongs to the retained widget, not its former array index.
 	var hovered_widget: CardWidget = _hand_card_control(_hovered_card_index) as CardWidget if _hovered_card_index >= 0 else null
 	if hovered_widget != null:
@@ -16673,6 +17058,8 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 		for retained_index: int in retained_entries:
 			if retained_entries[retained_index]["widget"] == hovered_widget and hovered_widget.card_id == str(signature_hand[retained_index]):
 				_hovered_card_index = retained_index
+				if not _controller_is_active():
+					hand_box.pointer_hover_card = hovered_widget
 				break
 	var retained_slots: Dictionary = {}
 	for entry: Dictionary in retained_entries.values(): retained_slots[entry["slot"]] = true
@@ -16737,6 +17124,7 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 					card_slot.visible = true
 				hand_box.move_child(card_slot, index)
 				_configure_scaled_card_slot_geometry(card_slot, card_size, retain_hand_transform)
+			widget.hand_uid = int(hand_uids[index])
 			# Apply interaction pose after the retained subtree's live geometry is
 			# restored so a selected/previewed card keeps its authored lift and scale.
 			if int(pool_entry.get("definition_signature", -1)) != definition_signature:
@@ -16783,7 +17171,7 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 		if selecting_skill_card:
 			_configure_skill_hand_selection_focus(skill_selection_buttons)
 			if not skill_selection_buttons.is_empty():
-				call_deferred("_focus_skill_hand_selection_card", skill_selection_buttons[0])
+				call_deferred("_focus_skill_hand_selection_card", skill_selection_buttons[0], _combat_focus_input_revision)
 		_consume_hand_ready_wave()
 		_schedule_action_tracker_prewarm(hand)
 	elif mode == "reward":
@@ -16844,7 +17232,7 @@ func _hand_close_slide_origins(previous_hand: Array, played_index: int) -> Dicti
 		origins[index]["tint"] = widget.modulate
 	return {"hand": previous_hand.duplicate(), "played_index": played_index, "origins": origins}
 
-func _begin_hand_close_slide(hand_close: Dictionary) -> void:
+func _begin_hand_close_slide(hand_close: Dictionary, hold: bool = false) -> void:
 	if hand_close.is_empty() or str(_run_state.get("mode", "")) != "combat":
 		return
 	var played_index: int = int(hand_close["played_index"])
@@ -16868,24 +17256,33 @@ func _begin_hand_close_slide(hand_close: Dictionary) -> void:
 		start["tint"] = slot_tint
 		starts[hand_box.get_child(index)] = start
 	_sync_hand_motion()
-	hand_box.begin_close_slide(starts)
+	hand_box.begin_close_slide(starts, hold)
 
-# Neighbours ease into a new spread unless motion is reduced; any slide of the
-# hand re-tests the pointer when it comes to rest.
+# Neighbours ease into a new spread unless motion is reduced.
 func _sync_hand_motion() -> void:
 	hand_box.spread_ease_enabled = not _reduced_motion_enabled()
 	if not hand_box.slide_finished.is_connected(_on_hand_slide_finished):
 		hand_box.slide_finished.connect(_on_hand_slide_finished)
 	if not hand_box.layout_applied.is_connected(_on_hand_layout_applied):
 		hand_box.layout_applied.connect(_on_hand_layout_applied)
+	if not hand_box.motion_finished.is_connected(_on_hand_motion_finished):
+		hand_box.motion_finished.connect(_on_hand_motion_finished)
 
 func _on_hand_slide_finished() -> void:
 	# Cards moved under a resting pointer; let the card now beneath it take hover.
-	if not _controller_is_active() and str(_run_state.get("mode", "")) == "combat":
-		if _hand_pointer_resolve_queued:
-			_resolve_hand_pointer()
-		else:
-			get_viewport().update_mouse_cursor_state()
+	if _hand_pointer_resolve_queued:
+		_resolve_hand_pointer()
+	elif not _controller_is_active() and str(_run_state.get("mode", "")) == "combat":
+		_refresh_hand_gui_hover()
+
+func _on_hand_motion_finished() -> void:
+	if not is_inside_tree() or not is_instance_valid(hand_box):
+		return
+	if _hand_pointer_resolve_queued:
+		_resolve_hand_pointer()
+	elif _hand_glide_hover_pending:
+		_resolve_hand_glide_hover()
+		_refresh_hand_gui_hover()
 
 func _update_existing_hand_interaction_state() -> bool:
 	var performance_phase_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
@@ -17007,8 +17404,11 @@ func _complete_hand_layout_pending(expected_revision: int) -> void:
 	# Moving controls alone does not refresh Godot's cached mouse owner. Re-hit
 	# test the completed layout without moving the physical pointer or activating.
 	# A sliding hand is still moving; its own finish re-tests the pointer.
-	if not _controller_is_active() and not hand_box.is_sliding():
-		get_viewport().update_mouse_cursor_state()
+	if not hand_box.is_sliding():
+		if _hand_relayout_hover_pending:
+			_resolve_hand_pointer()
+		elif not _controller_is_active():
+			_refresh_hand_gui_hover()
 
 func _ensure_hand_card_pool_host() -> void:
 	if _hand_card_pool_host != null:
@@ -17019,8 +17419,8 @@ func _ensure_hand_card_pool_host() -> void:
 	_hand_card_pool_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hand_card_pool_host)
 
-func _retained_hand_entries(next_hand: Array, prefer_prepared_pool: bool = false) -> Dictionary:
-	return preload("res://scripts/retained_hand_refresh.gd").entries(self, next_hand, prefer_prepared_pool)
+func _retained_hand_entries(next_hand: Array, hand_uids: Array, prefer_prepared_pool: bool = false) -> Dictionary:
+	return preload("res://scripts/retained_hand_refresh.gd").entries(self, next_hand, hand_uids, prefer_prepared_pool)
 
 func _release_hand_card_slots_to_pool(retained_slots: Dictionary = {}) -> void:
 	if hand_box == null or hand_box.get_child_count() == 0:
@@ -17200,74 +17600,113 @@ func _on_hand_card_widget_drag_started(widget: CardWidget) -> void:
 	if index >= 0:
 		_on_card_drag_started(index)
 
+func _observe_hand_pointer(event: InputEvent) -> bool:
+	if not event is InputEventMouse:
+		return false
+	var pressed: CardWidget = hand_box.pointer_press_card as CardWidget if hand_box != null else null
+	var moved: bool = not _hand_pointer_position_valid or not event.position.is_equal_approx(_hand_pointer_position)
+	if moved and pressed == null:
+		var previous: int = _hovered_card_index
+		preload("res://scripts/hand_pointer_input.gd").observe(self, event)
+		if _hovered_card_index != previous:
+			_hand_glide_hover_pending = _hovered_card_index >= 0 and hand_box.spread_ease_enabled
+	else:
+		_hand_pointer_position = event.position
+		_hand_pointer_position_valid = true
+		var cursor: Node = get_node_or_null("/root/CursorFeedback")
+		if cursor != null:
+			cursor.observe_pointer_event(event)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if pressed != null:
+			var slot: int = _hand_card_index_for_widget(pressed)
+			var deck: Dictionary = _combat_state.get("deck", {})
+			var hand_uids: Array = deck.get(HandInstances.UIDS, [])
+			var same_instance: bool = slot >= 0 and slot < hand_uids.size() and int(hand_uids[slot]) == pressed.hand_uid
+			pressed.finish_hand_pointer_press(event.position,
+				event.is_canceled() or not same_instance or _animation_lock or _controller_modal_visible())
+		if _hand_pointer_resolve_queued or _hand_glide_hover_pending:
+			_on_hand_motion_finished.call_deferred()
+		# Native GUI still receives button-up to release its own mouse focus.
+		return pressed != null
+	return false
+
 func _on_hand_card_widget_hover_started(widget: CardWidget) -> void:
-	if _controller_is_active() or _hand_pointer_resolve_queued or not _hand_pointer_position_valid: return
-	var index: int = _hand_card_index_for_widget(widget)
-	if index >= 0 and index == _hand_index_under_pointer():
-		# GUI enter can also come from a layout or cursor-state refresh.
-		_on_card_hover_started(index, true, false)
+	# Returning from a seal restores the current card's keywords without
+	# changing the fan's logical hover owner.
+	if _controller_is_active() or _hand_pointer_resolve_queued or _hand_hover_rest_pending:
+		return
+	if not _hand_pointer_hover_allowed() or _hovered_card_index < 0 or not is_instance_valid(widget):
+		return
+	if widget == _hand_card_control(_hovered_card_index) and _hand_index_under_pointer() == _hovered_card_index:
+		_show_card_focus_tooltips(_hovered_card_index)
+
+func _on_hand_card_widget_hover_ended(_widget: CardWidget) -> void:
+	# Native exit can be caused by layout motion. Pointer input owns the lift.
+	pass
 
 func _on_hand_empower_hover_changed(hovered: bool, widget: CardWidget) -> void:
-	if _controller_is_active(): return
-	if hovered:
-		_on_hand_card_widget_hover_started(widget)
-		if _card_focus_tooltip_stack != null: _card_focus_tooltip_stack.hide_stack()
-	else:
-		_on_hand_card_widget_hover_ended(widget)
-
-func _on_hand_card_widget_hover_ended(widget: CardWidget) -> void:
-	if _controller_is_active() or _hand_pointer_resolve_queued: return
-	if _hand_pointer_hover_allowed() and _hand_index_under_pointer() == _hand_card_index_for_widget(widget): return
-	# The corner seal overhangs the card's input rectangle. Let Godot finish
-	# transferring pointer ownership to the child before lowering this card.
-	if widget.has_node("EmpowerSeal"):
-		call_deferred("_finish_hand_card_widget_hover_ended", widget)
+	if _controller_is_active() or _card_focus_tooltip_stack == null:
 		return
-	var index: int = _hand_card_index_for_widget(widget)
-	if index >= 0: _on_card_hover_ended(index)
+	if hovered:
+		_card_focus_tooltip_stack.hide_stack()
+	else:
+		_on_hand_card_widget_hover_started.call_deferred(widget)
 
-func _finish_hand_card_widget_hover_ended(widget: CardWidget) -> void:
-	if _controller_is_active() or _hand_pointer_resolve_queued or not is_instance_valid(widget) or not widget.is_inside_tree(): return
-	var index: int = _hand_card_index_for_widget(widget)
-	if _hand_pointer_hover_allowed() and _hand_index_under_pointer() == index: return
-	if index >= 0: _on_card_hover_ended(index)
-
-# pol-43: after a relayout, Godot's cached control under a resting pointer
-# belongs to the old geometry, and enabling cards hit-tests whatever layout the
-# frame is midway through. Hold enter/exit callbacks until the fan rests, then
-# resolve its geometry even if a movie/synthetic pointer has no native owner.
-# Only when the pointer is over the hand, so board hover and
-# synthetic hovers elsewhere are untouched.
+# A replacement may follow a presentation-only fit that already queued a
+# recheck. Retire pointer hover before rebuilding the hand in either order.
 func _queue_hand_pointer_resolve(retain_hover: bool = false) -> void:
-	if _hand_pointer_resolve_queued or not is_inside_tree() or _controller_is_active() or not _pointer_in_hand_area():
+	if not is_inside_tree() or hand_box == null or _controller_is_active():
+		return
+	# A new hand without a parked pointer must accept its first routed motion.
+	if not _hand_pointer_resolve_queued and not _pointer_in_hand_area():
+		return
+	if not retain_hover:
+		var pressed: Control = hand_box.pointer_press_card
+		var keeps_hover: bool = pressed != null and _hovered_card_index >= 0 and pressed == _hand_card_control(_hovered_card_index)
+		if _hand_pointer_position_valid and _hand_pointer_hover_allowed() and not keeps_hover:
+			_hovered_card_index = -1
+			_set_hand_emphasized_index(-1, false)
+		_hand_relayout_hover_pending = true
+	_hand_glide_hover_pending = false
+	if _hand_pointer_resolve_queued:
 		return
 	_hand_pointer_resolve_queued = true
-	if not retain_hover and _hand_pointer_hover_allowed():
-		_hovered_card_index = -1
-		_set_hand_emphasized_index(-1, false)
+	_schedule_hand_pointer_resolve()
+
+func _schedule_hand_pointer_resolve() -> void:
+	if not _hand_pointer_resolve_queued or not is_inside_tree():
+		return
 	# Headless runs never draw; resolve at the next frame instead.
 	var resolve_signal: Signal = get_tree().process_frame if DisplayServer.get_name() == "headless" else RenderingServer.frame_pre_draw
-	resolve_signal.connect(_resolve_hand_pointer, CONNECT_ONE_SHOT)
+	if not resolve_signal.is_connected(_resolve_hand_pointer):
+		resolve_signal.connect(_resolve_hand_pointer, CONNECT_ONE_SHOT)
 
 func _resolve_hand_pointer() -> void:
 	var _hitch_continuation: RefCounted
 	if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:_resolve_hand_pointer")
 	if not _hand_pointer_resolve_queued:
 		return
-	if not is_inside_tree() or hand_box == null or _controller_is_active() or not _hand_pointer_hover_allowed():
+	if not is_inside_tree() or hand_box == null or _controller_is_active():
 		_hand_pointer_resolve_queued = false
+		_hand_relayout_hover_pending = false
 		return
-	# A hand easing into place re-tests the pointer when it comes to rest.
-	if hand_box.has_method("is_sliding") and bool(hand_box.call("is_sliding")):
+	if hand_box.pointer_press_card != null:
 		return
+	# Unlock, the last container sort and fan motion can arrive in different
+	# orders. The ready wave is a separate card effect after layout readiness.
+	if (
+		_animation_lock or hand_box.is_sliding() or hand_box.is_emphasis_moving()
+		or _hand_layout_pending_revision >= 0
+	):
+		_schedule_hand_pointer_resolve.call_deferred()
+		return
+	var replaced_hand: bool = _hand_relayout_hover_pending
 	_hand_pointer_resolve_queued = false
-	if _hand_index_under_pointer() >= 0 or _pointer_over_hand_card():
-		# Re-test only near cards, so a pointer resting on the board gets no
-		# extra board hover. The re-test's own enter/exit stay held.
-		_hand_pointer_resolve_queued = true
-		get_viewport().update_mouse_cursor_state()
-		_hand_pointer_resolve_queued = false
-	var index: int = _hand_index_under_pointer()
+	_hand_relayout_hover_pending = false
+	if not _hand_pointer_hover_allowed() or not _hand_pointer_position_valid:
+		return
+	var index: int = _hand_index_under_pointer(replaced_hand)
+	_refresh_hand_gui_hover()
 	if index == _hovered_card_index:
 		return
 	if hand_box.emphasized_index() >= 0:
@@ -17279,9 +17718,39 @@ func _resolve_hand_pointer() -> void:
 	else:
 		_on_card_hover_ended(_hovered_card_index)
 
+func _resolve_hand_glide_hover() -> void:
+	if hand_box.is_emphasis_moving() or hand_box.is_sliding() or hand_box.pointer_press_card != null:
+		return
+	_hand_glide_hover_pending = false
+	if _controller_is_active() or not _hand_pointer_hover_allowed() or _controller_modal_visible():
+		return
+	if not _hand_pointer_position_valid or _hovered_card_index < 0:
+		return
+	var index: int = _hand_index_under_pointer()
+	if index == _hovered_card_index:
+		return
+	if index < 0:
+		# The approved vacated strip still keeps its raised card over empty space.
+		if hand_box.card_index_at_point(_hand_pointer_position) != _hovered_card_index:
+			_on_card_hover_ended(_hovered_card_index)
+	else:
+		_on_card_hover_started(index, true, false)
+
+func _refresh_hand_gui_hover() -> void:
+	if _controller_is_active() or not _hand_pointer_hover_allowed() or _controller_modal_visible():
+		return
+	if not _hand_pointer_position_valid or _hand_index_under_pointer() < 0:
+		return
+	var viewport: Viewport = get_viewport()
+	# This refresh uses Godot's cached point. A synthetic viewport can have
+	# a different cache from the routed point used by the hand.
+	if viewport.get_mouse_position().is_equal_approx(_hand_pointer_position):
+		viewport.update_mouse_cursor_state()
+
 func _hand_pointer_hover_allowed() -> bool:
 	return not (
 		_surface_aim.active()
+		or _hand_relayout_hover_pending
 		or _animation_lock
 		or _player_movement_selected
 		or _selected_card_index >= 0
@@ -17296,24 +17765,11 @@ func _pointer_in_hand_area() -> bool:
 	return hand_scroll.get_global_rect().grow(HAND_POINTER_AREA_MARGIN).has_point(_hand_pointer_position)
 
 func _pointer_over_hand_card() -> bool:
-	if not _hand_pointer_position_valid: return false
-	var pointer: Vector2 = _hand_pointer_position
-	for index: int in range(hand_box.get_child_count()):
-		var widget: Control = _hand_card_control(index)
-		if widget != null and widget.is_visible_in_tree() and Rect2(Vector2.ZERO, widget.size).has_point(widget.get_global_transform_with_canvas().affine_inverse() * pointer):
-			return true
-	return false
+	return hand_box != null and _hand_pointer_position_valid and hand_box.card_index_at_point(_hand_pointer_position) >= 0
 
-func _hand_index_under_pointer() -> int:
+func _hand_index_under_pointer(ignore_ready_wave: bool = false) -> int:
 	if hand_box == null or not _hand_pointer_position_valid: return -1
-	var result: int = hand_box.card_index_at_point(_hand_pointer_position)
-	for index: int in range(hand_box.get_child_count()):
-		var widget: Control = _hand_card_control(index)
-		var seal: Control = widget.get_node_or_null("EmpowerSeal") if widget != null else null
-		if seal != null and seal.is_visible_in_tree() and Rect2(Vector2.ZERO, seal.size).has_point(seal.get_global_transform_with_canvas().affine_inverse() * _hand_pointer_position):
-			if result < 0 or (hand_box.get_child(index) as Control).z_index >= (hand_box.get_child(result) as Control).z_index:
-				result = index
-	return result
+	return hand_box.card_index_at_point(_hand_pointer_position, false, ignore_ready_wave)
 
 func _hand_card_slot(widget: Control, card_size: Vector2) -> Control:
 	return _scaled_card_slot(widget, card_size)
@@ -17374,7 +17830,13 @@ func _apply_hand_emphasis(index: int, animated: bool, sync_empower: bool) -> voi
 		index = -1
 	var started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	_sync_hand_motion()
-	hand_box.set_emphasized_index(index, animated and not _reduced_motion_enabled())
+	var pose_seconds: float = -1.0
+	if _drag_drop_confirmed or _drag_cancel_in_progress:
+		pose_seconds = 0.0
+	elif _drag_card_index >= 0 and not _drag_targeting_active:
+		pose_seconds = HandFanContainer.DRAG_POSE_SECONDS
+	hand_box.set_emphasized_index(index, animated and not _reduced_motion_enabled(),
+		HandFanContainer.DEFAULT_EMPHASIS_SCALE, HandFanContainer.DEFAULT_EMPHASIS_EXTRA_LIFT, pose_seconds)
 	_record_runtime_performance_phase("hand_hover_tween_setup", started)
 	if sync_empower:
 		EmpowerUi.sync_widgets(self)
@@ -17456,8 +17918,10 @@ func _configure_skill_hand_selection_focus(buttons: Array[Button]) -> void:
 		_set_skill_status_focus_neighbor(_combat_skill_card_selection_cancel_button, "up", buttons[buttons.size() - 1])
 		_set_skill_status_focus_neighbor(_combat_skill_card_selection_cancel_button, "down", buttons[0])
 
-func _focus_skill_hand_selection_card(button: Button) -> void:
-	if _combat_skill_card_selection_zone != "hand" or not _can_restore_gui_focus(button):
+func _focus_skill_hand_selection_card(button: Button, input_revision: int) -> void:
+	if _combat_skill_card_selection_zone != "hand": return
+	if not _can_restore_gui_focus_after_input(button, input_revision):
+		_ensure_controller_focus_endpoint()
 		return
 	button.grab_focus()
 	_ensure_skill_hand_selection_card_visible(button)
@@ -17579,8 +18043,10 @@ func _card_widget_scale_for_size(card_size: Vector2) -> float:
 		return 1.0
 	return minf(card_size.x / CARD_WIDGET_BASE_SIZE.x, card_size.y / CARD_WIDGET_BASE_SIZE.y)
 
-func _clear_idle_card_fx_layer() -> void:
-	if _animation_lock or _relic_claim_in_progress or _card_fx_layer == null or _card_fx_layer.get_child_count() <= 0:
+func _clear_idle_card_fx_layer(force: bool = false) -> void:
+	if not force and (_animation_lock or _hero_playback != null or _relic_claim_in_progress):
+		return
+	if _card_fx_layer == null or _card_fx_layer.get_child_count() <= 0:
 		return
 	for child: Node in _card_fx_layer.get_children():
 		if child is Control and bool(child.get_meta("scaled_card_proxy", false)):
@@ -17593,23 +18059,29 @@ func _clear_idle_card_fx_layer() -> void:
 	# Keep the existing bounded pool instead of clearing its retained children.
 
 func _finish_draw_hand_transition_for_refresh(force: bool = false) -> void:
-	if not force and _animation_lock and not _draw_hand_transition_proxies.is_empty() and str(_run_state.get("mode", "room")) == "combat":
-		# Once input unlocks, authoritative cards always replace any stale staging.
+	var hero_trailing: bool = _hero_playback != null and _hero_playback.ready and not _hero_playback.finishing
+	if not force and (_animation_lock or hero_trailing) and not _draw_hand_transition_proxies.is_empty() and str(_run_state.get("mode", "room")) == "combat":
+		# The committed hand accepts input while a staged deal still owns its
+		# visible cards. Reveal the authoritative slots on the normal handoff.
 		# Deferred layout and hover refreshes can arrive while the staged hand owns
 		# the visible cards. Retiring a running proxy frees its Tween without emitting
 		# `finished`, stranding the combat coroutine in animation lock. A refresh may
 		# replace the staged hand only after motion settles and live state owns the same
 		# final identities; intermediate card-action states can still include the hidden
 		# played card even after the staged target has removed it.
-		if _draw_hand_transition_cards != _combat_hand_cards(_combat_state):
+		if not hero_trailing and _draw_hand_transition_cards != _combat_hand_cards(_combat_state):
 			return
 		for proxy: Control in _draw_hand_transition_proxies:
 			if not _node_is_alive(proxy) or not proxy.has_meta("active_card_proxy_tween"):
 				continue
 			var active_tween: Variant = proxy.get_meta("active_card_proxy_tween")
 			if active_tween is Tween and (active_tween as Tween).is_valid() and (active_tween as Tween).is_running():
+				if hero_trailing and hand_box != null:
+					hand_box.visible = true
+					hand_box.modulate.a = 0.0
 				return
 	if hand_box != null:
+		hand_box.modulate.a = 1.0
 		hand_box.visible = not _opening_hand_draw_in_progress
 		if not _animation_lock and not _draw_hand_transition_cards.is_empty() and _draw_hand_transition_cards == _combat_hand_cards(_combat_state):
 			var poses: Array[Dictionary]
@@ -17618,6 +18090,8 @@ func _finish_draw_hand_transition_for_refresh(force: bool = false) -> void:
 					break
 				var rect: Rect2 = _card_proxy_visual_rect(proxy)
 				poses.append({"center": rect.get_center(), "size": rect.size, "rotation": proxy.get_global_transform().get_rotation()})
+			if not poses.is_empty():
+				_queue_hand_pointer_resolve()
 			hand_box.receive_draw_handoff(poses)
 	for proxy: Control in _draw_hand_transition_proxies:
 		_release_card_proxy(proxy)
@@ -17868,6 +18342,13 @@ func _refresh_stage_view_with_state(accepted_display_state: Dictionary = {}, han
 	else:
 		exit_labels = _objective_exit_labels_for_board(display_state, selected_escape_door)
 		exit_icons = _objective_exit_icon_ids_for_board(display_state, selected_escape_door)
+	if _hero_playback != null and _hero_playback.ready and not _hero_playback.finishing:
+		_hero_playback.stage = {
+			"state": display_state, "move": move_tiles, "attack": attack_tiles,
+			"label": _board_status_label(preview), "detail": _board_status_detail(preview),
+			"exit_labels": exit_labels, "exit_icons": exit_icons, "presentation": presentation.duplicate(false),
+		}
+		presentation.merge(_hero_playback.board_over(_board_targeting_active()), true)
 	board_view.set_combat_state(
 		display_state,
 		move_tiles,
@@ -21100,7 +21581,7 @@ func _dictionary_array(values: Array) -> Array[Dictionary]:
 			result.append(value as Dictionary)
 	return result
 
-func _on_card_pressed(index: int, defer_forecast: bool = false) -> void:
+func _on_card_pressed(index: int, defer_forecast: bool = false, record_input: bool = true) -> void:
 	# A successfully staged card replaces the hover that would otherwise have
 	# to publish immediately before the selection publishes its own preview.
 	defer_forecast = defer_forecast and bool(_card_play_options_for_index(index).get("printed_playable", false))
@@ -21126,6 +21607,7 @@ func _on_card_pressed(index: int, defer_forecast: bool = false) -> void:
 		return
 	if _drag_card_index >= 0:
 		return
+	if record_input: _note_combat_focus_input()
 	if _player_movement_selected:
 		_cancel_player_movement_selection(false)
 	if _pending_umbra_commit_locked and _selected_card_index >= 0:
@@ -21186,6 +21668,7 @@ func _on_card_drag_started(index: int, pointer_position: Vector2 = Vector2(-1.0,
 	var source_rect: Rect2 = _hand_card_global_rect(index)
 	var drag_pointer: Vector2 = pointer_position if pointer_position.x >= 0.0 and pointer_position.y >= 0.0 else _current_mouse_position()
 	var source_card: Control = _hand_card_control(index)
+	var source_rotation: float = source_card.get_global_transform().get_rotation() if source_card != null else 0.0
 	var grab_ratio := Vector2(0.5, 0.5)
 	if source_card != null:
 		var local_pointer: Vector2 = source_card.get_global_transform_with_canvas().affine_inverse() * drag_pointer
@@ -21214,6 +21697,14 @@ func _on_card_drag_started(index: int, pointer_position: Vector2 = Vector2(-1.0,
 	# A drag may start before the hover-enter tween finishes. Never shrink its
 	# following proxy below the authored resting size it will snap back to.
 	_drag_card_base_scale = _drag_card_base_scale.max(_card_proxy_scale_for_size(_drag_card_cancel_rect.size))
+	_drag_pose_progress = 1.0
+	if not _reduced_motion_enabled():
+		_drag_card_base_scale = _card_proxy_scale_for_size(_drag_card_cancel_rect.size) * HandFanContainer.TARGETING_EMPHASIS_SCALE
+		_drag_pose_origin_scale = _drag_card_proxy.scale
+		_drag_pose_origin_rotation = source_rotation
+		_drag_pose_progress = 0.0
+		_drag_pose_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_drag_pose_tween.tween_method(_advance_drag_pose, 0.0, 1.0, HandFanContainer.DRAG_POSE_SECONDS)
 	_update_drag_proxy_position(_drag_last_pointer_position)
 	_show_drag_overlay()
 	_update_drag_overlay_hover(_drag_zone_at(_drag_last_pointer_position))
@@ -21344,6 +21835,8 @@ func _on_card_hover_started(index: int, pointer_hover: bool = true, play_hover_c
 		_hovered_card_index = index
 		_hand_hover_rest_pending = true
 		_wait_for_hand_hover_rest(index, _hand_hover_rest_generation)
+	if pointer_hover and not _controller_is_active() and hand_box != null:
+		hand_box.pointer_hover_card = _hand_card_control(index)
 	_hand_hover_refresh_pending = true
 	if not _updating_hand_interactions:
 		if pointer_hover and not _controller_is_active():
@@ -21633,6 +22126,8 @@ func _on_board_tile_clicked(tile: Vector2i) -> void:
 		if intent_rect.has_point(_current_mouse_position()): return
 	if _dialogue_active or _animation_lock or _drag_card_index >= 0:
 		return
+	if preload("res://scripts/movement_target_keyboard.gd").active(self):
+		_note_combat_focus_input()
 	if _surface_aim.active():
 		_commit_surface_skill_tile(tile)
 		return
@@ -21901,6 +22396,7 @@ func _open_large_map(from_toolbar: bool = false) -> void:
 	if str(_run_state.get("mode", "")) == "event": return
 	if _large_map_scrim == null or _treasure_presentation_busy():
 		return
+	_finish_hero_trailing_beats()
 	_map_opened_from_toolbar = from_toolbar
 	_controller_clear_hand_hover()
 	_controller_clear_board_focus()
@@ -21920,7 +22416,7 @@ func _open_large_map(from_toolbar: bool = false) -> void:
 	_large_map_scrim.move_to_front()
 	_update_performance_telemetry_context()
 	_refresh_large_map_navigation_hint()
-	call_deferred("_focus_large_map_for_controller")
+	call_deferred("_focus_large_map_for_controller", _combat_focus_input_revision)
 	_schedule_controller_modal_refresh()
 	_nonfight_room_preparation.schedule(self)
 	if _large_map_view != null: preload("res://scripts/run_section_art.gd").prepare_history_for.call_deferred(self, _large_map_view)
@@ -21935,7 +22431,7 @@ func _close_large_map() -> void:
 	_large_map_scrim.visible = false
 	if was_visible and _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_CHOOSE_PATH:
 		_refresh_contextual_combat_tutorial()
-		call_deferred("_guided_tutorial_prepare_controller_focus")
+		call_deferred("_guided_tutorial_prepare_controller_focus", _combat_focus_input_revision)
 	_start_room_map.map_closed(self, was_visible)
 	_update_performance_telemetry_context()
 	if _map_opened_from_toolbar and _section_map_hud_button != null and _section_map_hud_button.is_visible_in_tree():
@@ -21947,7 +22443,10 @@ func _close_large_map() -> void:
 	_map_opened_from_toolbar = false
 	_schedule_controller_modal_refresh()
 
-func _focus_large_map_for_controller() -> void:
+func _focus_large_map_for_controller(input_revision: int = -1) -> void:
+	if input_revision >= 0 and input_revision != _combat_focus_input_revision:
+		_ensure_controller_focus_endpoint()
+		return
 	var router: Node = get_node_or_null("/root/InputRouter")
 	if (
 		_large_map_view != null
@@ -22212,6 +22711,144 @@ func _append_skipped_target_placeholders(start_action_index: int, end_action_ind
 		if _combat_engine.player_action_needs_target(_pending_actions[index]):
 			_pending_selected_targets.append(INVALID_TARGET_TILE)
 
+func _begin_hero_playback(before: Dictionary, after: Dictionary, on_ready: Callable) -> HeroActionPlayback:
+	if (
+		not _combat_engine.combat_outcome(after).is_empty()
+		or (_guided_tutorial_is_active() and _guided_tutorial_phase_id in [
+			ContextualCombatTutorial.PHASE_CHOOSE_MOVE,
+			ContextualCombatTutorial.PHASE_SELECT_FIRST_TARGET, ContextualCombatTutorial.PHASE_FINISH_FIRST_CARD,
+			ContextualCombatTutorial.PHASE_SELECT_KILL_TARGET, ContextualCombatTutorial.PHASE_FINISH_KILL_CARD,
+			ContextualCombatTutorial.PHASE_FINISH_REFUND_CARD,
+		])
+		or preload("res://scripts/warband_view.gd").break_started(before, after)
+		or _combat_engine.player_turn_resources_exhausted(after)
+	):
+		return null
+	_hero_playback = HeroActionPlayback.new()
+	_hero_playback.on_ready = on_ready
+	var earlier_bursts: Array = before.get("death_burst_events", [])
+	var bursts: Array = after.get("death_burst_events", [])
+	for index: int in range(earlier_bursts.size(), bursts.size()):
+		var burst: Dictionary = bursts[index]
+		var texts: Array = _player_action_floating_texts(burst["before"], burst["after"])
+		if after.has("umbra"): texts = _visible_umbra_floating_texts(after, texts)
+		if _hero_feedback_has_number(texts):
+			_hero_playback.last_numeric_burst = index + 1
+	return _hero_playback
+
+func _hero_presentation_wait(source: Signal, rail: bool = false) -> void:
+	if _hero_playback == null:
+		await source
+	else:
+		await _hero_playback.wait_for(source, rail)
+
+func _hero_playback_abandoned() -> bool:
+	return _hero_playback != null and _hero_playback.abandoned
+
+func _hero_step_can_arm() -> bool:
+	return _hero_playback != null and _hero_playback.final_step
+
+func _hero_feedback_has_number(entries: Array) -> bool:
+	return FloatingCombatText.animate_entries(entries, FloatingCombatText.total_duration(entries), _reduced_motion_enabled()).any(HeroActionPlayback.numeric)
+
+func _hero_expect_numbers(entries: Array) -> void:
+	if _hero_playback != null:
+		_hero_playback.expect_numbers(FloatingCombatText.animate_entries(entries, FloatingCombatText.total_duration(entries), _reduced_motion_enabled()))
+
+func _finish_hero_trailing_beats() -> void:
+	if _hero_playback == null:
+		return
+	if not _hero_playback.ready:
+		return
+	var playback: HeroActionPlayback = _hero_playback
+	_burst_playback.settle_committed(_combat_state)
+	_finish_hero_rail_for_forecast()
+	playback.finish()
+	_retire_hero_playback(playback)
+	if hand_box != null: hand_box.finish_close_slide()
+	if board_view != null: board_view.clear_tile_bursts()
+	if _acquisition_bursts != null: _acquisition_bursts.clear()
+
+func _retire_hero_playback(playback: HeroActionPlayback) -> void:
+	if playback == null or playback.abandoned or _hero_playback != playback:
+		return
+	_hero_playback = null
+	_burst_playback.settle_committed(_combat_state)
+	_reset_hero_reward_counts()
+	_refresh_card_play_meter()
+	if is_instance_valid(stats_label): _set_stats_label_text(_displayed_ember_count())
+	if _sfx_router != null:
+		_sfx_router.deck_transition(_combat_state.get("deck", {}))
+		_sfx_router.baseline(_combat_state, false)
+	_finish_draw_hand_transition_for_refresh()
+	_clear_idle_card_fx_layer()
+	_board_presentation.clear()
+	_set_action_banner("")
+	_combat_pacing.end_scope()
+	_turn_order_source_signature = "<hero-completed>"
+	_refresh_turn_order_bar()
+	_refresh_stage_view()
+
+func _abandon_hero_playback() -> void:
+	if _hero_playback == null:
+		return
+	_turn_order_supersede_serial += 1
+	_hero_playback.abandon()
+	_hero_playback = null
+	_reset_hero_reward_counts()
+	_clear_player_popup_timeline()
+	_burst_playback.reset()
+	_resolved_contact_bursts.clear()
+	_tile_burst_adapter_contact.clear()
+	_blink_transits.clear()
+	_chain_contact_before = {}
+	for tween: Tween in _turn_order_motion_tweens:
+		if tween.is_valid(): tween.kill()
+	_turn_order_motion_tweens.clear()
+	_turn_order_animating = false
+	_turn_order_panel_locked_width = -1.0
+	_turn_order_source_signature = "<hero-abandoned>"
+	_board_presentation.clear()
+	_combat_pacing.end_scope()
+	if _leaving_tree:
+		return
+	_animation_lock = false
+	if is_instance_valid(hand_box): hand_box.finish_close_slide()
+	if is_instance_valid(board_view): board_view.clear_tile_bursts()
+	if is_instance_valid(_acquisition_bursts): _acquisition_bursts.clear()
+	_finish_draw_hand_transition_for_refresh(true)
+	_clear_idle_card_fx_layer(true)
+	if is_instance_valid(stats_label):
+		stats_label.scale = Vector2.ONE
+		stats_label.modulate = Color.WHITE
+	if is_instance_valid(_play_meter):
+		_play_meter.scale = Vector2.ONE
+		_play_meter.modulate = Color.WHITE
+		if is_instance_valid(_play_meter_count): _restore_card_play_meter_color()
+		_refresh_card_play_meter()
+
+func _reset_hero_reward_counts() -> void:
+	_ember_count_override = -1
+	_card_play_count_override = -1
+	_card_play_resolution_spend = 0
+	_card_play_budget_override = {}
+
+func _finish_hero_playback_naturally(playback: HeroActionPlayback) -> void:
+	if playback.abandoned:
+		return
+	if not playback.finishing:
+		_board_presentation.clear()
+		_set_action_banner("")
+	while not playback.finishing:
+		var hand_sliding: bool = is_instance_valid(hand_box) and hand_box.is_sliding()
+		var burst_playing: bool = is_instance_valid(board_view) and board_view._burst_players.any(
+			func(player: TileBurstFx) -> bool: return player.has_active()
+		)
+		if not hand_sliding and not burst_playing:
+			break
+		await playback.wait_for(get_tree().process_frame)
+	_retire_hero_playback(playback)
+
 func _commit_player_movement(target_tile: Vector2i) -> void:
 	if (
 		_animation_lock
@@ -22220,6 +22857,8 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 		or not _combat_engine.is_player_turn(_combat_state)
 	):
 		return
+	var input_revision: int = _combat_focus_input_revision
+	_finish_hero_trailing_beats()
 	# The transition observer reads only the previous mode; no run-sized copy
 	# needs to survive the movement animation for that scalar input.
 	var previous_run_state: Dictionary = {"mode": _run_state.get("mode", "room")}
@@ -22244,18 +22883,26 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 	var committed_run_state: Dictionary = _run_state_for_combat_checkpoint(_run_state, committed_combat_state, "player_movement")
 	committed_run_state = _hold_committed_run_state(committed_run_state, "player_movement")
 	_schedule_committed_hand_queries(committed_run_state.get("combat_state", {}) as Dictionary)
+	var outcome: String = _combat_engine.combat_outcome(committed_combat_state)
+	var transition_combat_state: Dictionary = committed_combat_state.duplicate(true)
+	var playback: HeroActionPlayback = _begin_hero_playback(previous_combat_state, committed_combat_state,
+		_adopt_hero_movement.bind(previous_run_state, previous_combat_state, previous_tracker, committed_run_state, committed_combat_state, transition_combat_state, previous_position, committed_position, input_revision))
+	if playback != null:
+		playback.final_step = _enemy_loss_feedback_presentation_between_states(previous_combat_state, committed_combat_state, ElementData.NONE).is_empty()
 	if action.has("_illusion_id"):
 		var movement_path: Array[Vector2i] = _vector2i_array((committed_combat_state.get("last_illusion_movement",{}) as Dictionary).get("path",[]))
 		await _animate_actor_along_path(previous_combat_state,"illusion_%d" % int(action["_illusion_id"]),movement_path,{"path_tiles":movement_path,"path_color":ENEMY_PATH_PREVIEW_COLOR})
 	elif not utility:
 		await _animate_player_action_step(previous_combat_state, committed_combat_state, "", action, target_tile, [], movement_result)
+	if _hero_playback_abandoned(): return
+	if playback != null: playback.final_step = true
 	await _animate_enemy_loss_feedback_between_states(
 		previous_combat_state,
 		committed_combat_state,
 		ElementData.NONE
 	)
-	var outcome: String = _combat_engine.combat_outcome(committed_combat_state)
-	var transition_combat_state: Dictionary = committed_combat_state.duplicate(true)
+	if _hero_playback_abandoned(): return
+	if playback != null: playback.arm()
 	var post_combat_board_state: Dictionary = _combat_engine.post_combat_board_state(committed_combat_state) if outcome == "victory" else {}
 	await _animate_defeats_and_terrain_destruction(previous_combat_state, committed_combat_state)
 	if outcome == "victory":
@@ -22268,8 +22915,19 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 		if str(committed_run_state.get("mode", "room")) == "reward":
 			_combat_pacing.restore_time_scale()
 			if not await _play_post_combat_victory(transition_combat_state, committed_run_state): return
-	_board_presentation.clear()
-	_set_action_banner("")
+	if playback != null and not playback.ready:
+		playback.make_ready()
+	if playback != null:
+		await _finish_hero_playback_naturally(playback)
+	else:
+		_board_presentation.clear()
+		_set_action_banner("")
+		_adopt_hero_movement(previous_run_state, previous_combat_state, previous_tracker, committed_run_state, committed_combat_state, transition_combat_state, previous_position, committed_position, input_revision)
+		if _reward_intro_pending(): await _play_reward_reveal()
+	if playback == null or not playback.finishing:
+		await _maybe_auto_pass_exhausted_player_turn()
+
+func _adopt_hero_movement(previous_run_state: Dictionary, previous_combat_state: Dictionary, previous_tracker: Dictionary, committed_run_state: Dictionary, committed_combat_state: Dictionary, transition_combat_state: Dictionary, previous_position: Vector2i, committed_position: Vector2i, input_revision: int) -> void:
 	_run_state = committed_run_state
 	_sync_combat_state_from_run()
 	_adopt_committed_hand_queries()
@@ -22281,20 +22939,21 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 	_analytics_log_player_moved(previous_combat_state, committed_combat_state)
 	_analytics_log_playable_cards()
 	_analytics_log_combat_transition(previous_run_state, "player_movement", transition_combat_state)
+	if _hero_playback != null: _reset_hero_reward_counts()
 	if committed_position != previous_position and _guided_tutorial_is_active() and _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_CHOOSE_MOVE:
 		# The earlier movement checkpoint predates the lesson, even if the pickup is already claimed.
 		if not _guided_tutorial_uses_legacy_starter():
 			_combat_state[GuidedCombatScenario.STATE_KEY][ContextualCombatTutorial.FLOOR_LOOT_PENDING_KEY] = true
 		_guided_tutorial_complete_milestone(ContextualCombatTutorial.MILESTONE_MOVE)
-		_guided_tutorial_set_phase(_guided_tutorial_after_move_phase(), false)
-	if _reward_intro_pending():
-		await _play_reward_reveal()
-	else:
+		_guided_tutorial_set_phase(_guided_tutorial_after_move_phase(), false, input_revision)
+	if not _reward_intro_pending():
 		_animation_lock = false
+		_combat_pacing.hero_trailing = _hero_playback != null
 		_refresh_ui()
-	await _maybe_auto_pass_exhausted_player_turn()
 
 func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Array, selected_targets: Array[Vector2i]) -> void:
+	var input_revision: int = _combat_focus_input_revision
+	_finish_hero_trailing_beats()
 	_invalidate_hand_hover_rest()
 	preload("res://scripts/run_persistence.gd").mark_resolution_frame()
 	var commit_phase: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
@@ -22349,6 +23008,7 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	_begin_card_play_meter_spend_preview(plays_spent)
 	_refresh_animation_lock_ui()
 	await _begin_locked_hand_render_cache()
+	if _leaving_tree or str(_run_state.get("mode", "")) != "combat": return
 	_empower_charge.remove(hand_index, _combat_state)
 	var committed_combat_state: Dictionary = CommittedBattlefieldRules.player_card(
 		_combat_engine, previous_combat_state, resolved_state, hand_index, actions, selected_targets, {"play_mode": "play"}
@@ -22361,8 +23021,13 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	committed_run_state = _hold_committed_run_state(committed_run_state, "player_card")
 	_pending_card_play_analytics = _analytics_log_card_played.bind(card_id, played_instance_id, previous_combat_state, committed_combat_state, actions, selected_targets)
 	_schedule_committed_hand_queries(committed_run_state.get("combat_state", {}) as Dictionary)
+	var outcome: String = _combat_engine.combat_outcome(committed_combat_state)
+	var transition_combat_state: Dictionary = committed_combat_state.duplicate(true)
+	var playback: HeroActionPlayback = _begin_hero_playback(previous_combat_state, committed_combat_state,
+		_adopt_hero_card.bind(hand_index, card_id, guided_commit_phase, previous_run_state, previous_combat_state, previous_tracker, committed_run_state, transition_combat_state, input_revision))
 	_play_card_play_sfx()
 	var staged_card_proxy: Control = await _animate_card_play_fx(card_id, source_rect, card_size, _hand_card_control(hand_index) as CardWidget)
+	if _hero_playback_abandoned(): return
 	# The center beat confirms the committed card. Its flight to the pile is
 	# bookkeeping that can finish alongside the first visible board consequence.
 	var pile_completion: Dictionary = {"done": false}
@@ -22370,31 +23035,40 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	# Give the large card its first departure frames so it clears the target
 	# before the board consequence begins; the rest of its flight overlaps.
 	if not bool(pile_completion.get("done", false)):
-		await get_tree().create_timer(0.04 if _reduced_motion_enabled() else 0.08).timeout
-	_settled_playback_combat_state = committed_combat_state
-	await _animate_player_card_resolution(previous_combat_state, card_id, actions, selected_targets)
-	_settled_playback_combat_state = {}
-	if await _combat_departure_interrupts(): return
-	while not bool(pile_completion.get("done", false)):
-		await get_tree().process_frame
-		if await _combat_departure_interrupts(): return
-	_consume_pending_card_draw_sfx(committed_combat_state)
+		await _hero_presentation_wait(get_tree().create_timer(0.04 if _reduced_motion_enabled() else 0.08).timeout)
+	if _hero_playback_abandoned(): return
 	# atk-08: a card's own costs (Health, Empower) are paid as it finishes, after
 	# its effects and echoes (which their own beats already showed). Show that
 	# loss on the hero with the existing hero-loss beat.
 	var cost_before_state: Dictionary = IllusionRelicRules.finish_echoes(_combat_engine, pre_commit_combat_state.duplicate(true))
-	if _player_took_loss(cost_before_state, committed_combat_state):
+	var cost_loss: bool = _player_took_loss(cost_before_state, committed_combat_state)
+	var extra_enemy_loss: bool = not _enemy_loss_feedback_presentation_between_states(pre_commit_combat_state, committed_combat_state, GameData.card_element(card_id)).is_empty()
+	if playback != null: playback.final_step = not cost_loss and not extra_enemy_loss
+	_settled_playback_combat_state = committed_combat_state
+	await _animate_player_card_resolution(previous_combat_state, card_id, actions, selected_targets)
+	_settled_playback_combat_state = {}
+	if await _combat_departure_interrupts(): return
+	while not bool(pile_completion.get("done", false)) and (playback == null or not playback.finishing):
+		await _hero_presentation_wait(get_tree().process_frame)
+		if await _combat_departure_interrupts(): return
+	if _hero_playback_abandoned(): return
+	_consume_pending_card_draw_sfx(committed_combat_state)
+	if playback != null: playback.final_step = not extra_enemy_loss
+	if cost_loss:
+		if _hero_step_can_arm(): _hero_playback.arm_for_new_numbers()
 		await _animate_floating_text_presentation(committed_combat_state, _death_hold_presentation(cost_before_state, committed_combat_state, {
 			"floating_texts": _player_loss_floating_texts(cost_before_state, committed_combat_state),
 			"impact_actor_keys": ["player"]
 		}))
+	if _hero_playback_abandoned(): return
+	if playback != null: playback.final_step = true
 	await _animate_enemy_loss_feedback_between_states(
 		pre_commit_combat_state,
 		committed_combat_state,
 		GameData.card_element(card_id)
 	)
-	var outcome: String = _combat_engine.combat_outcome(committed_combat_state)
-	var transition_combat_state: Dictionary = committed_combat_state.duplicate(true)
+	if _hero_playback_abandoned(): return
+	if playback != null: playback.arm()
 	var post_combat_board_state: Dictionary = _combat_engine.post_combat_board_state(committed_combat_state) if outcome == "victory" else {}
 	await _animate_turn_order_alongside_defeats(pre_commit_combat_state, committed_combat_state, {}, false, _turn_order_state_before_card_stagger(previous_combat_state, pre_commit_combat_state))
 	if outcome == "victory":
@@ -22407,9 +23081,28 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 		if str(committed_run_state.get("mode", "room")) == "reward":
 			_combat_pacing.restore_time_scale()
 			if not await _play_post_combat_victory(transition_combat_state, committed_run_state): return
+	if playback != null and not playback.ready:
+		playback.make_ready()
+	if playback != null:
+		if not playback.finishing and hand_box != null: hand_box.resume_close_slide()
+		await _finish_hero_playback_naturally(playback)
+	else:
+		_board_presentation.clear()
+		_set_action_banner("")
+		_adopt_hero_card(hand_index, card_id, guided_commit_phase, previous_run_state, previous_combat_state, previous_tracker, committed_run_state, transition_combat_state, input_revision)
+		if _reward_intro_pending(): await _play_reward_reveal()
+	if playback != null and playback.finishing:
+		return
+	await _maybe_auto_pass_exhausted_player_turn()
+	if _leaving_tree: return
+	# The resolution pipeline performs several animation-lock refreshes before the
+	# authored post-card lesson exists. Re-assert the final phase after all card
+	# proxy/hand cleanup so a stale deferred lock refresh cannot leave it hidden.
+	_refresh_contextual_combat_tutorial()
+	call_deferred("_refresh_contextual_combat_tutorial")
+
+func _adopt_hero_card(hand_index: int, card_id: String, guided_commit_phase: String, previous_run_state: Dictionary, previous_combat_state: Dictionary, previous_tracker: Dictionary, committed_run_state: Dictionary, transition_combat_state: Dictionary, input_revision: int) -> void:
 	var card_finish_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
-	_board_presentation.clear()
-	_set_action_banner("")
 	_run_state = committed_run_state
 	_sync_combat_state_from_run()
 	_adopt_committed_hand_queries()
@@ -22427,7 +23120,7 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 			ContextualCombatTutorial.PHASE_SELECT_FIRST_TARGET, ContextualCombatTutorial.PHASE_FINISH_FIRST_CARD:
 				if card_id == GuidedCombatScenario.PREVIEW_CARD_ID and _combat_engine.cards_remaining_this_turn(_combat_state) == 1:
 					_guided_tutorial_complete_milestone(ContextualCombatTutorial.MILESTONE_FIRST_CARD)
-					_guided_tutorial_set_phase(ContextualCombatTutorial.PHASE_FIRST_PLAY, false)
+					_guided_tutorial_set_phase(ContextualCombatTutorial.PHASE_FIRST_PLAY, false, input_revision)
 			ContextualCombatTutorial.PHASE_SELECT_KILL_TARGET, ContextualCombatTutorial.PHASE_FINISH_KILL_CARD:
 				if (
 					card_id == GuidedCombatScenario.KILL_CARD_ID
@@ -22436,34 +23129,24 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 					and _combat_engine.cards_remaining_this_turn(_combat_state) == 1
 				):
 					_guided_tutorial_complete_milestone(ContextualCombatTutorial.MILESTONE_KILL_CARD)
-					_guided_tutorial_set_phase(ContextualCombatTutorial.PHASE_KILL_REFUND, false)
+					_guided_tutorial_set_phase(ContextualCombatTutorial.PHASE_KILL_REFUND, false, input_revision)
 			ContextualCombatTutorial.PHASE_FINISH_REFUND_CARD:
 				if card_id == GuidedCombatScenario.REFUND_CARD_ID and _combat_engine.cards_remaining_this_turn(_combat_state) == 0:
 					_guided_tutorial_complete_milestone(ContextualCombatTutorial.MILESTONE_REFUND_CARD)
-					_guided_tutorial_set_phase(ContextualCombatTutorial.PHASE_TURN_CLOCK, false)
+					_guided_tutorial_set_phase(ContextualCombatTutorial.PHASE_TURN_CLOCK, false, input_revision)
 	var hand_close: Dictionary = _hand_close_slide_origins((previous_combat_state.get("deck", {}) as Dictionary).get("hand", []) as Array, hand_index)
 	_animating_hand_card_index = -1
-	_card_play_count_override = -1
-	_card_play_resolution_spend = 0
-	_card_play_budget_override = {}
+	_reset_hero_reward_counts()
 	_reset_card_resolution()
 	_hovered_card_index = -1
 	_end_locked_hand_render_cache()
 	_record_runtime_performance_phase("card_finish_cleanup", card_finish_started)
-	if _reward_intro_pending():
-		await _play_reward_reveal()
-	else:
+	if not _reward_intro_pending():
 		_animation_lock = false
-		_combat_pacing.end_scope()
+		_combat_pacing.hero_trailing = _hero_playback != null
+		if _hero_playback == null: _combat_pacing.end_scope()
 		_refresh_ui()
-		_begin_hand_close_slide(hand_close)
-	await _maybe_auto_pass_exhausted_player_turn()
-	if _leaving_tree: return
-	# The resolution pipeline performs several animation-lock refreshes before the
-	# authored post-card lesson exists. Re-assert the final phase after all card
-	# proxy/hand cleanup so a stale deferred lock refresh cannot leave it hidden.
-	_refresh_contextual_combat_tutorial()
-	call_deferred("_refresh_contextual_combat_tutorial")
+		_begin_hand_close_slide(hand_close, _hero_playback != null)
 
 func _card_destination_pile(card_id: String) -> String:
 	if GameData.card_consumes_on_play(card_id):
@@ -22489,9 +23172,9 @@ func _animate_card_play_fx(card_id: String, source_rect: Rect2, size_hint: Vecto
 		0.0,
 		Color.WHITE
 	)
-	if not _node_is_alive(proxy):
+	if _hero_playback_abandoned() or not _node_is_alive(proxy):
 		return null
-	await get_tree().create_timer(CARD_PLAY_HOLD_SECONDS * (0.55 if reduced_motion else 1.0)).timeout
+	await _hero_presentation_wait(get_tree().create_timer(CARD_PLAY_HOLD_SECONDS * (0.55 if reduced_motion else 1.0)).timeout)
 	return proxy if _node_is_alive(proxy) else null
 
 func _animate_card_to_pile_fx_and_complete(card_id: String, pile_kind: String, size_hint: Vector2, staged_proxy, completion: Dictionary) -> void:
@@ -22533,6 +23216,13 @@ func _animate_card_to_pile_fx(card_id: String, pile_kind: String, size_hint: Vec
 		Color(1.0, 0.94, 0.84, 0.08)
 	)
 	_release_card_proxy(proxy)
+
+func _track_hero_tween(tween: Tween) -> void:
+	if _hero_playback != null: _hero_playback.track(tween)
+
+func _await_hero_tween(tween: Tween) -> void:
+	_track_hero_tween(tween)
+	if tween.is_valid(): await _hero_presentation_wait(tween.finished)
 
 func _animate_card_consumed_fx(card_id: String, size_hint: Vector2, staged_proxy = null) -> void:
 	await preload("res://scripts/card_consumption_effect.gd").play(self, card_id, size_hint, staged_proxy)
@@ -22668,7 +23358,7 @@ func _animate_staged_draw_hand_fx(
 			_draw_hand_transition_proxies.append(proxy)
 
 	if completion_tween != null:
-		await completion_tween.finished
+		await _await_hero_tween(completion_tween)
 	if not _card_fx_can_continue_combat():
 		_finish_draw_hand_transition_for_refresh()
 		return
@@ -22747,7 +23437,7 @@ func _animate_draw_cards_fx(
 		draw_proxies.append(proxy)
 		draw_tweens.append(tween)
 	if not draw_tweens.is_empty():
-		await draw_tweens.back().finished
+		await _await_hero_tween(draw_tweens.back())
 	for draw_index: int in range(draw_proxies.size()):
 		var proxy: Control = draw_proxies[draw_index]
 		var tween: Tween = draw_tweens[draw_index]
@@ -22767,7 +23457,15 @@ func _schedule_card_draw_sfx(delay_seconds: float) -> void:
 	if delay_seconds <= 0.0:
 		_play_card_draw_sfx()
 		return
-	get_tree().create_timer(delay_seconds).timeout.connect(_play_card_draw_sfx)
+	var timeout: Signal = get_tree().create_timer(delay_seconds).timeout
+	if _hero_playback == null:
+		timeout.connect(_play_card_draw_sfx)
+	else:
+		_play_hero_card_draw_sfx_after(timeout)
+
+func _play_hero_card_draw_sfx_after(timeout: Signal) -> void:
+	await _hero_presentation_wait(timeout)
+	_play_card_draw_sfx()
 
 func _play_card_draw_sfx() -> void:
 	if not _card_fx_can_continue_combat():
@@ -22795,7 +23493,7 @@ func _play_relic_choices_open_sfx_once(offer_signature: String) -> void:
 	_play_sfx(RELIC_CHOICES_OPEN_SFX_ENTRY)
 
 func _card_fx_can_continue_combat() -> bool:
-	return _node_is_alive(_card_fx_layer) and str(_run_state.get("mode", "room")) == "combat"
+	return not _leaving_tree and not _hero_playback_abandoned() and _node_is_alive(_card_fx_layer) and str(_run_state.get("mode", "room")) == "combat"
 
 static func card_draw_revision(combat_state: Dictionary) -> int:
 	var deck: Dictionary = combat_state.get("deck", {}) as Dictionary
@@ -22822,11 +23520,13 @@ func _take_pending_card_draw_sfx_count(combat_state: Dictionary) -> int:
 	return draw_count
 
 func _consume_pending_card_draw_sfx(combat_state: Dictionary) -> int:
+	if _hero_playback_abandoned(): return 0
 	_ensure_sfx_bank()
-	_sfx_router.deck_transition(combat_state.get("deck", {}))
+	var accepted: Dictionary = _combat_state if _hero_playback != null and _hero_playback.ready else combat_state
+	_sfx_router.deck_transition(accepted.get("deck", {}))
 	if not _card_fx_can_continue_combat():
 		return 0
-	var draw_count: int = _take_pending_card_draw_sfx_count(combat_state)
+	var draw_count: int = _take_pending_card_draw_sfx_count(accepted)
 	_schedule_card_draw_sfx_sequence(draw_count)
 	return draw_count
 
@@ -22909,8 +23609,7 @@ func _animate_death_rewards(before_state: Dictionary, after_state: Dictionary) -
 	var displayed_embers: int = _run_engine.held_embers(_run_state) + int(before_state.get("room_embers", 0))
 	var displayed_card_plays: int = _card_play_count_for_resolution_state(before_state)
 	var gained_embers: int = EmberRewardFeedback.total_amount(rewards)
-	_ember_count_override = displayed_embers
-	_set_stats_label_text(displayed_embers)
+	_set_ember_reward_display_count(displayed_embers)
 	var gained_card_plays: int = 0
 	for reward: Dictionary in rewards:
 		gained_card_plays += maxi(0, int(reward.get("card_plays", 0)))
@@ -22922,8 +23621,8 @@ func _animate_death_rewards(before_state: Dictionary, after_state: Dictionary) -
 		_animate_card_play_reward_and_complete(displayed_card_plays + gained_card_plays, card_play_completion, gained_card_plays)
 	if gained_embers > 0:
 		await _animate_ember_reward(Vector2i.ZERO, gained_embers, displayed_embers, displayed_embers + gained_embers)
-	while not bool(card_play_completion.get("done", false)):
-		await _combat_pacing.next_playback_frame()
+	while not bool(card_play_completion.get("done", false)) and (_hero_playback == null or not _hero_playback.finishing):
+		await _hero_presentation_wait(_combat_pacing.next_playback_frame())
 	_ember_count_override = -1
 
 func _animate_death_rewards_and_complete(before_state: Dictionary, after_state: Dictionary, completion: Dictionary) -> void:
@@ -22937,11 +23636,14 @@ func _animate_card_play_reward(displayed_card_plays: int, gained_card_plays: int
 	var budget: Dictionary = _displayed_card_play_budget()
 	var current_total: int = int(budget.get("total_remaining", 0))
 	var ordinary_gain: int = maxi(0, safe_displayed_card_plays - current_total)
-	budget["ordinary_remaining"] = int(budget.get("ordinary_remaining", 0)) + ordinary_gain
-	budget["total_remaining"] = safe_displayed_card_plays
-	_card_play_budget_override = budget
-	_card_play_count_override = safe_displayed_card_plays
-	_refresh_card_play_meter()
+	# After adoption the reward still pulses and cues, but the authoritative
+	# budget already includes the refund and payment.
+	if _hero_playback == null or not _hero_playback.ready:
+		budget["ordinary_remaining"] = int(budget.get("ordinary_remaining", 0)) + ordinary_gain
+		budget["total_remaining"] = safe_displayed_card_plays
+		_card_play_budget_override = budget
+		_card_play_count_override = safe_displayed_card_plays
+		_refresh_card_play_meter()
 	_play_meter.pivot_offset = _play_meter.size * 0.5
 	_play_meter_count.add_theme_color_override("font_color", Color("ffe27a"))
 	var reduced_motion: bool = _reduced_motion_enabled()
@@ -22953,12 +23655,16 @@ func _animate_card_play_reward(displayed_card_plays: int, gained_card_plays: int
 	if not reduced_motion:
 		tween.tween_property(_play_meter, "scale", Vector2(1.09, 1.09), rise_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_play_meter, "modulate", Color(1.0, 0.84, 0.46, 1.0), rise_seconds)
-	await tween.finished
+	await _await_hero_tween(tween)
+	if _hero_playback_abandoned(): return
 	var settle := create_tween().set_parallel(true)
 	if not reduced_motion:
 		settle.tween_property(_play_meter, "scale", Vector2.ONE, settle_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	settle.tween_property(_play_meter, "modulate", Color.WHITE, settle_seconds)
-	await settle.finished
+	await _await_hero_tween(settle)
+	if not _hero_playback_abandoned(): _restore_card_play_meter_color()
+
+func _restore_card_play_meter_color() -> void:
 	_play_meter_count.add_theme_color_override("font_color", Color("fff4dc"))
 
 func _start_overlapping_draw_cards_fx(
@@ -22988,6 +23694,8 @@ func _animate_draw_cards_fx_and_complete(
 ) -> void:
 	await _animate_draw_cards_fx(draw_entries, source_rect_override, draw_sfx_count, hand_transition)
 	completion["done"] = true
+	if _hero_playback != null and _hero_playback.ready:
+		_finish_draw_hand_transition_for_refresh()
 
 
 func _start_overlapping_card_play_reward(displayed_card_plays: int) -> Dictionary:
@@ -23012,10 +23720,13 @@ func _animate_ember_reward(_source_tile: Vector2i, amount: int, from_count: int,
 		to_count,
 		_reduced_motion_enabled(),
 		Callable(self, "_set_ember_reward_display_count"),
-		_combat_pacing.next_playback_frame
+		_combat_pacing.next_playback_frame,
+		_hero_playback
 	)
 
 func _set_ember_reward_display_count(value: int) -> void:
+	if _hero_playback != null and (_hero_playback.ready or _hero_playback.abandoned):
+		return
 	_ember_count_override = value
 	_set_stats_label_text(value)
 
@@ -23057,11 +23768,14 @@ func _finish_player_popup_timeline(display_state: Dictionary) -> void:
 		return
 	var duration_seconds: float = FloatingCombatText.timeline_duration(_player_popup_timeline_groups)
 	while (
-		_player_popup_timeline_elapsed_seconds() < duration_seconds
-		or not _player_popup_companions_finished()
+		(_hero_playback == null or not _hero_playback.finishing)
+		and (_player_popup_timeline_elapsed_seconds() < duration_seconds or not _player_popup_companions_finished())
 	):
 		_render_board_state(display_state, {})
-		await get_tree().process_frame
+		await _hero_presentation_wait(get_tree().process_frame)
+	_clear_player_popup_timeline()
+
+func _clear_player_popup_timeline() -> void:
 	_player_popup_timeline_active = false
 	_player_popup_timeline_started_usec = 0
 	_player_popup_timeline_groups.clear()
@@ -23076,6 +23790,7 @@ func _animate_floating_text_presentation(
 	companion_completion: Dictionary = {},
 	on_contact: Callable = Callable()
 ) -> void:
+	if _hero_playback_abandoned(): return
 	# Numbers first drawn after contact inside an attack's frame steps keep their
 	# full life: their clock starts at that first drawn frame (atk-10). The rest
 	# of the feedback keeps the attack's clock.
@@ -23095,6 +23810,10 @@ func _animate_floating_text_presentation(
 		and _player_popup_timeline_active
 		and (not base_texts.is_empty() or hold_effect_beat)
 	)
+	_hero_expect_numbers(base_texts)
+	if _hero_playback != null and _hero_playback.arm_on_feedback:
+		_hero_playback.arm_on_feedback = false
+		if _hero_feedback_has_number(base_texts): _hero_playback.arm_for_new_numbers()
 	if use_player_timeline and not base_texts.is_empty():
 		_queue_player_popup_group(base_texts, initial_elapsed_seconds - text_delay_seconds)
 	var duration_seconds: float = (
@@ -23115,14 +23834,14 @@ func _animate_floating_text_presentation(
 	if base_texts.is_empty() and not hold_effect_beat and base_decals.is_empty() and trap_effects.is_empty() and not base_presentation.has("surface_feedback_events") and not base_presentation.has("en01_burst"):
 		_render_board_state(display_state, base_presentation)
 		if on_contact.is_valid(): on_contact.call()
-		await get_tree().create_timer(duration_seconds).timeout
+		await _hero_presentation_wait(get_tree().create_timer(duration_seconds).timeout)
 		return
 	if _combat_pacing.enemies_active:
 		var visible_texts: Array = _visible_umbra_floating_texts(display_state, base_texts) if display_state.has("umbra") else base_texts
 		await _combat_pacing.wait_for_number_contact(_combat_pacing.number_contact_deadline(visible_texts, display_state))
 	var started_usec: int = _combat_pacing.presentation_usec()
 	var state_validated_for_animation: bool = false
-	while true:
+	while _hero_playback == null or not _hero_playback.finishing:
 		var elapsed_seconds: float = maxf(0.0, initial_elapsed_seconds) + float(_combat_pacing.presentation_usec() - started_usec) / 1000000.0
 		var t: float = clampf(elapsed_seconds / maxf(0.001, FloatingCombatText.ANIMATION_DURATION_SECONDS), 0.0, 1.0)
 		var presentation: Dictionary = base_presentation.duplicate(true)
@@ -23155,7 +23874,7 @@ func _animate_floating_text_presentation(
 		)
 		if elapsed_seconds >= duration_seconds and companion_finished:
 			break
-		await get_tree().process_frame
+		await _hero_presentation_wait(get_tree().process_frame)
 
 func _trap_effects_for_elapsed(trap_effects: Array, elapsed_seconds: float, reduced_motion: bool) -> Array[Dictionary]:
 	var animated_traps: Array[Dictionary]
@@ -23318,7 +24037,7 @@ func _play_sampled_animation_frames(frame_count: int, frame_seconds: float, rend
 		if sample_clock.is_valid(): sample_clock.call(0.0)
 		render_frame.call(safe_frame_count)
 		rendered_frames = 1
-		await get_tree().process_frame
+		await _hero_presentation_wait(get_tree().process_frame)
 		_record_runtime_animation_clock(
 			safe_frame_count,
 			rendered_frames,
@@ -23330,8 +24049,9 @@ func _play_sampled_animation_frames(frame_count: int, frame_seconds: float, rend
 	var authored_duration_usec: int = safe_frame_count * frame_duration_usec
 	var last_rendered_frame: int = 0
 	while true:
+		if _hero_playback_abandoned(): return
 		var elapsed_usec: int = _combat_pacing.presentation_usec() - presentation_started_usec
-		var due_frame: int = clampi(1 + int(elapsed_usec / frame_duration_usec), 1, safe_frame_count)
+		var due_frame: int = safe_frame_count if _hero_playback != null and _hero_playback.finishing else clampi(1 + int(elapsed_usec / frame_duration_usec), 1, safe_frame_count)
 		if not number_contact.is_empty() and due_frame >= int(number_contact["frame"]):
 			var held_at: int = _combat_pacing.presentation_usec()
 			if int(number_contact["deadline"]) > held_at:
@@ -23344,9 +24064,9 @@ func _play_sampled_animation_frames(frame_count: int, frame_seconds: float, rend
 			if due_frame > last_rendered_frame:
 				rendered_frames += 1
 				last_rendered_frame = due_frame
-		if elapsed_usec >= authored_duration_usec:
+		if elapsed_usec >= authored_duration_usec or (_hero_playback != null and _hero_playback.finishing):
 			break
-		await get_tree().process_frame
+		await _hero_presentation_wait(get_tree().process_frame)
 	_record_runtime_animation_clock(
 		safe_frame_count,
 		rendered_frames,
@@ -23360,7 +24080,20 @@ func _animate_defeats_and_terrain_destruction(
 	base_presentation: Dictionary = {},
 	skip_terrain_destruction: bool = false
 ) -> void:
+	if _hero_playback != null and _hero_playback.finishing:
+		return
 	await preload("res://scripts/warband_view.gd").animate_break(self, before_state, after_state, base_presentation)
+	if _hero_playback != null and base_presentation.is_empty() and _combat_pacing.overlap_defeats(before_state, after_state, skip_terrain_destruction, true):
+		# Keep the authored shared death frames. The retained overlay makes the
+		# dissolve available to both in-flight playback and interactive refreshes.
+		while _combat_pacing.has_retained_deaths() and not _hero_playback.finishing:
+			_render_board_state(after_state, {}, true)
+			if _combat_pacing.has_retained_deaths():
+				await _hero_presentation_wait(get_tree().process_frame)
+		if _hero_playback_abandoned(): return
+		_render_board_state(after_state, {}, true)
+		await _hero_presentation_wait(get_tree().create_timer(0.04).timeout)
+		return
 	var death_units: Array[Dictionary] = _defeated_player_units_between_states(before_state, after_state)
 	death_units.append_array(_defeated_enemy_units_between_states(before_state, after_state))
 	var terminal_defeat: bool = _start_terminal_defeat_music_if_needed(death_units, after_state)
@@ -23387,6 +24120,8 @@ func _animate_defeats_and_terrain_destruction(
 	frame_seconds = float(burst_clock["frame_seconds"])
 	var state_validated_for_animation: bool = false
 	var render_death_frame: Callable = func(progress: float) -> void:
+		if _hero_playback != null and _hero_playback.finishing:
+			return
 		var animated_units: Array[Dictionary]
 		for unit: Dictionary in death_units:
 			var animated_unit: Dictionary = unit.duplicate(true)
@@ -23419,14 +24154,15 @@ func _animate_defeats_and_terrain_destruction(
 		await _play_timed_animation_frames(frame_count, frame_seconds, func(frame_number: int) -> void:
 			render_death_frame.call(1.0 if frame_count == 1 else float(frame_number - 1) / float(frame_count - 1))
 		)
+	if _hero_playback_abandoned(): return
 	_render_board_state(after_state, {}, state_validated_for_animation)
 	var settle := get_tree().create_timer(0.04)
 	if terminal_defeat:
 		await preload("res://scripts/run_end_preparation.gd").prepare_during_defeat(self, after_state, _encounter_preparation_generation)
-	if settle.time_left > 0.0: await settle.timeout
+	if settle.time_left > 0.0: await _hero_presentation_wait(settle.timeout)
 
 func _play_death_sequence(clock: Dictionary, render: Callable) -> void:
-	await preload("res://scripts/maquette_cutout_runtime/death_sequence.gd").play(self, clock, render)
+	await preload("res://scripts/maquette_cutout_runtime/death_sequence.gd").play(self, clock, render, _hero_playback)
 
 func _death_hold_presentation(
 	before_state: Dictionary,
@@ -23593,7 +24329,8 @@ func _animate_fatigue_damage(display_state: Dictionary, fatigue_events: Array[Di
 		state_validated_for_animation = true
 		if elapsed_seconds >= duration_seconds:
 			break
-		await get_tree().process_frame
+		await _hero_presentation_wait(get_tree().process_frame)
+		if _hero_playback_abandoned(): return
 	_render_board_state(display_state, {}, state_validated_for_animation)
 
 # Fire under the hero burns as their turn begins. An enemy's turn-start burn is
@@ -23644,27 +24381,52 @@ func _animate_turn_start_fire(display_state: Dictionary, burn: Dictionary) -> vo
 
 func _animate_player_card_resolution(animated_state: Dictionary, card_id: String, actions: Array, selected_targets: Array[Vector2i]) -> void:
 	_begin_player_popup_timeline()
-	var playback: Dictionary = CaptionPlacement.player_playback(self, animated_state, actions, selected_targets)
+	var playback: HeroActionPlayback = _hero_playback
+	var may_arm: bool = playback != null and playback.final_step
+	# fel-34: every step resolves up front so the caption is placed once per action.
+	var steps: Dictionary = CaptionPlacement.player_playback(self, animated_state, actions, selected_targets)
+	var echoes: Array = steps["echoes"]
+	var target_index: int = 0
 	for action_index: int in actions.size():
-		var beat: Dictionary = playback["steps"][action_index]
+		var beat: Dictionary = steps["steps"][action_index]
+		if _combat_engine.player_action_needs_target(actions[action_index]): target_index += 1
 		if not beat.has("action"):
 			_set_action_step_resolution_index(action_index + 1)
 			continue
 		_set_action_step_resolution_index(action_index, beat["before"], beat["remaining_targets"])
-		await _animate_player_action_step(beat["before"], beat["state"], card_id, beat["action"], beat["target"], beat["chain_hits"], beat["movement_bump"], playback["context"])
+		if playback != null:
+			playback.final_step = may_arm and echoes.is_empty() and not _hero_has_later_player_step(beat["state"], actions, action_index + 1, selected_targets, target_index)
+		await _animate_player_action_step(beat["before"], beat["state"], card_id, beat["action"], beat["target"], beat["chain_hits"], beat["movement_bump"], steps["context"])
+		if _hero_playback_abandoned(): return
 		if await _combat_departure_interrupts(): return
-		_battlefield_rule_switch.refresh(self, beat["state"])
-	for echo: Dictionary in playback["echoes"]:
+		if playback == null or not playback.ready: _battlefield_rule_switch.refresh(self, beat["state"])
+	for index: int in range(echoes.size()):
+		var echo: Dictionary = echoes[index]
+		if playback != null: playback.final_step = may_arm and index == echoes.size() - 1
 		var choice: Dictionary = echo["choice"]
-		await _animate_player_action_step(echo["before"], echo["state"], card_id, choice["action"], choice["target"], echo["chain_hits"], {}, playback["context"])
+		await _animate_player_action_step(echo["before"], echo["state"], card_id, choice["action"], choice["target"], echo["chain_hits"], {}, steps["context"])
+		if _hero_playback_abandoned(): return
 		if await _combat_departure_interrupts(): return
-	animated_state = playback["state"]
-	_set_action_step_resolution_index(actions.size())
+	animated_state = steps["state"]
+	if playback == null or not playback.ready: _set_action_step_resolution_index(actions.size())
+	if may_arm: playback.arm()
 	await _finish_player_popup_timeline(animated_state)
+	if _hero_playback_abandoned(): return
 	if await _combat_departure_interrupts(): return
 	_render_board_state(animated_state, {})
 	if not _is_last_kill_victory(_combat_state, animated_state) or _committed_run_state_override.get("mode") != "reward":
-		await get_tree().create_timer(0.04).timeout
+		await _hero_presentation_wait(get_tree().create_timer(0.04).timeout)
+
+func _hero_has_later_player_step(state: Dictionary, actions: Array, action_index: int, targets: Array[Vector2i], target_index: int) -> bool:
+	for index: int in range(action_index, actions.size()):
+		var action: Dictionary = actions[index]
+		if _combat_engine.player_action_needs_target(action):
+			var has_target: bool = target_index < targets.size() and targets[target_index].x >= 0
+			target_index += 1
+			if not has_target: continue
+		if _combat_engine.player_action_can_resolve(state, action):
+			return true
+	return false
 
 func _reach_exit_victory_preserves_board(combat_state: Dictionary) -> bool:
 	var objective: Dictionary = combat_state.get("objective", {}) as Dictionary
@@ -23912,6 +24674,8 @@ func _append_contact_burst(specs: Array, effect: Dictionary, before: Dictionary,
 		covered[effect.get("to", TileBurstFx.INVALID)] = true
 
 func _animate_player_ground_result(after_state: Dictionary, before_state: Dictionary, trap_effects: Array[Dictionary], base_presentation: Dictionary, primary_effect: Dictionary = {}, primary_sound_element: String = "", burst_specs: Array = [], split_push_contact: bool = false) -> bool:
+	if _hero_playback != null and _hero_playback.finishing:
+		return false
 	var ground_events: Array[Dictionary] = OutcomeFeedback.prepare(_surface_events_between(before_state, after_state), primary_effect)
 	if trap_effects.is_empty() and ground_events.is_empty():
 		return false
@@ -23924,6 +24688,11 @@ func _animate_player_ground_result(after_state: Dictionary, before_state: Dictio
 	presentation["impact_actor_keys"] = _player_action_impact_actor_keys(before_state, after_state)
 	presentation = _death_hold_presentation(before_state, after_state, presentation)
 	var specs: Array = burst_specs.duplicate()
+	if _hero_step_can_arm() and not _hero_playback.armed:
+		if _hero_feedback_has_number(presentation["floating_texts"]):
+			_hero_playback.arm_for_new_numbers()
+		else:
+			_hero_playback.arm()
 	if primary_effect.is_empty():
 		specs.append_array(TileBurstFx.trap_specs(trap_effects, before_state))
 		specs.append_array(TileBurstFx.event_specs(ground_events, true))
@@ -24064,7 +24833,10 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 	_hero_facing.begin_action(_combat_engine, before_state, action, target_tile)
 	_ensure_sfx_bank()
 	_sfx_router.begin_player_action(before_state, action, _sfx_router.weapon_for_card(card_id, _run_state))
-	if await preload("res://scripts/enemy_mechanics/reflect_view.gd").animate_player(self, before_state, after_state, action, target_tile, card_id): return
+	if _hero_playback != null: _hero_playback.arm_on_feedback = _hero_step_can_arm()
+	var reflected: bool = await preload("res://scripts/enemy_mechanics/reflect_view.gd").animate_player(self, before_state, after_state, action, target_tile, card_id)
+	if _hero_playback != null: _hero_playback.arm_on_feedback = false
+	if reflected: return
 	var action_type: String = str(action.get("type", ""))
 	var split_push_contact: bool = _combat_engine._action_has_forced_movement(action) and _combat_engine._forced_movement_pushes(action)
 	if action_type in ["push", "pull", "force_area"]: _sfx_router.push()
@@ -24106,11 +24878,16 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			movement_presentation["focus_color"] = Color(0.42, 0.84, 0.93, 0.24)
 			movement_presentation["path_tiles"] = move_path
 			await _animate_player_move_path(before_state, after_state, move_path, movement_presentation)
+			if _hero_playback_abandoned(): return
 			if movement_bump.has("blocked_tile"):
 				var collision: Dictionary = await preload("res://scripts/umbra_movement_view.gd").animate(self, before_state, player_after_tile, movement_bump["blocked_tile"], movement_presentation)
+				if _hero_playback_abandoned(): return
 				base_presentation.merge(collision, true)
 			_render_board_state(primary_display_state, _death_hold_presentation(before_state, primary_display_state, base_presentation))
-			await get_tree().create_timer(0.06).timeout
+			if _hero_step_can_arm() and not _hero_feedback_has_number(_player_action_floating_texts(before_state, after_state, split_push_contact)) and secondary_enemy_loss_presentation.is_empty():
+				_hero_playback.arm()
+			await _hero_presentation_wait(get_tree().create_timer(0.06).timeout)
+			if _hero_playback_abandoned(): return
 			movement_ground_feedback_presented = await _animate_player_ground_result(after_state, before_state, triggered_traps, base_presentation)
 		"blink", "illusion_swap":
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -24131,6 +24908,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 					"effect_progress": t
 				}, true)
 			, cue)
+			if _hero_playback_abandoned(): return
 			_render_board_state(primary_display_state, _death_hold_presentation(before_state, primary_display_state, {
 				"focus_actor_keys": ["player"],
 				"focus_actor_color": PLAYER_PREVIEW_FOCUS,
@@ -24140,7 +24918,10 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"effect_progress": 1.0
 			}))
 			_blink_transits.erase(transit)
-			await get_tree().create_timer(0.14).timeout
+			if _hero_step_can_arm() and not _hero_feedback_has_number(_player_action_floating_texts(before_state, after_state, split_push_contact)) and secondary_enemy_loss_presentation.is_empty():
+				_hero_playback.arm()
+			await _hero_presentation_wait(get_tree().create_timer(0.14).timeout)
+			if _hero_playback_abandoned(): return
 			movement_ground_feedback_presented = await _animate_player_ground_result(after_state, before_state, triggered_traps, {
 				"focus_actor_keys": ["player"],
 				"focus_actor_color": PLAYER_PREVIEW_FOCUS,
@@ -24187,7 +24968,8 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			}, 0.0, true)
 		"surface", "consume_surface", "outcrop", "surface_adjacent_enemies", "convert_surface", "discharge", "meteor_marks":
 			_set_action_banner(_player_action_label(card_id, action, before_state))
-			await _animate_surface_change(before_state, after_state, base_presentation)
+			await _animate_surface_change(before_state, after_state, base_presentation, Callable(), false,
+				_hero_step_can_arm() and secondary_enemy_loss_presentation.is_empty())
 		"all_enemies":
 			# Losses follow as the secondary enemy-loss beat for every struck foe.
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -24245,6 +25027,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				effect["tiles"] = []
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			await preload("res://scripts/protagonist_cutout/ranged_action.gd").prepare(self, before_state, effect, base_presentation)
+			if _hero_playback_abandoned(): return
 			var primary_sound: Dictionary = AttackSfxLibrary.entry_for_player_action(_card_def(card_id, before_state), action)
 
 			if _has_electrical_trace(chain_hits):
@@ -24260,6 +25043,9 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				var attack_floating_texts: Array[Dictionary] = _dictionary_array([])
 				if not trap_detonation_follows:
 					attack_floating_texts = _player_action_floating_texts(before_state, after_state, split_push_contact)
+				_hero_expect_numbers(attack_floating_texts)
+				if _hero_step_can_arm() and secondary_enemy_loss_presentation.is_empty() and _hero_feedback_has_number(attack_floating_texts):
+					_hero_playback.arm_for_new_numbers()
 				var attack_impact_actor_keys: Array[String] = _player_action_impact_actor_keys(before_state, after_state)
 				var attack_destroyed_terrain: Array[Dictionary] = _destroyed_terrain_units_between_states(before_state, after_state)
 				var ground_events: Array[Dictionary] = OutcomeFeedback.prepare(_surface_events_between(before_state,after_state),effect)
@@ -24337,6 +25123,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 						burst_started[0] = true
 						burst_contact.call()
 				)
+				if _hero_playback_abandoned(): return
 				var final_feedback_elapsed_seconds: float = _attack_feedback_elapsed_seconds(
 					effect,
 					1.0,
@@ -24377,7 +25164,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			await _animate_surface_change(before_state, after_state, base_presentation, func() -> void:
 				if action_type == "swap": _sfx_router.blink()
-			, split_push_contact)
+			, split_push_contact, _hero_step_can_arm() and secondary_enemy_loss_presentation.is_empty())
 		"self_flag", "cleanse", "convert_block_to_stoneskin", "mantle", "stagger":
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			var maneuver_tile: Vector2i = player_after_tile
@@ -24427,6 +25214,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			var draw_fatigue_events: Array[Dictionary] = _fatigue_damage_events_between_states(before_state, after_state)
 			if not draw_fatigue_events.is_empty():
 				await _animate_fatigue_damage(primary_display_state, draw_fatigue_events)
+				if _hero_playback_abandoned(): return
 			var draw_amount: int = int(((after_state.get("deck", {}) as Dictionary).get("hand", []) as Array).size()) - int(((before_state.get("deck", {}) as Dictionary).get("hand", []) as Array).size())
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			var draw_transition: Dictionary = _draw_hand_transition_between_states(
@@ -24457,17 +25245,20 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"focus_actor_color": PLAYER_PREVIEW_FOCUS,
 				"floating_texts": [FloatingCombatText.resource_entry("card_play", player_after_tile, maxi(1, card_plays_gained), {"offset": -6.0})]
 			}), 0.0, true, card_play_reward_completion)
+	if _hero_playback_abandoned(): return
 	if action_type in ["move", "blink"] and not movement_ground_feedback_presented and _player_took_loss(before_state, after_state):
 		# Surface/trap contact already presents the whole action outcome. Pure
 		# Stationary damage still needs a loss beat.
 		var movement_loss_presentation: Dictionary = base_presentation.duplicate(true)
 		movement_loss_presentation["floating_texts"] = _player_loss_floating_texts(before_state, after_state)
 		movement_loss_presentation["impact_actor_keys"] = ["player"]
+		if _hero_step_can_arm() and secondary_enemy_loss_presentation.is_empty(): _hero_playback.arm_for_new_numbers()
 		await _animate_floating_text_presentation(
 			after_state,
 			_death_hold_presentation(before_state, after_state, movement_loss_presentation)
 		)
 	if not movement_ground_feedback_presented and not secondary_enemy_loss_presentation.is_empty():
+		if _hero_step_can_arm(): _hero_playback.arm_for_new_numbers()
 		await _animate_floating_text_presentation(
 			after_state,
 			_death_hold_presentation(before_state, after_state, secondary_enemy_loss_presentation)
@@ -24479,13 +25270,17 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 	# Defeat silhouettes and turn-clock cleanup already explain the kill. Reward
 	# counters can settle during that same beat without delaying the next action.
 	var death_reward_completion: Dictionary = {"done": false}
-	_animate_death_rewards_and_complete(before_state, after_state, death_reward_completion)
+	if _hero_playback == null or not _hero_playback.finishing:
+		_animate_death_rewards_and_complete(before_state, after_state, death_reward_completion)
+	if _hero_step_can_arm(): _hero_playback.arm()
 	await _animate_turn_order_alongside_defeats(before_state, after_state, {}, terrain_destruction_presented_inline)
 	if await _combat_departure_interrupts(): return
-	while not bool(death_reward_completion.get("done", false)):
-		await get_tree().process_frame
+	while not bool(death_reward_completion.get("done", false)) and (_hero_playback == null or not _hero_playback.finishing):
+		await _hero_presentation_wait(get_tree().process_frame)
 		if await _combat_departure_interrupts(): return
-	await _animate_board_pickup_acquisitions(before_state, after_state)
+	if _hero_playback_abandoned(): return
+	if _hero_playback == null or not _hero_playback.finishing:
+		await _animate_board_pickup_acquisitions(before_state, after_state)
 	_consume_pending_card_draw_sfx(after_state)
 
 func _resolve_enemy_round(end_reason: String = "auto") -> void:
@@ -25689,6 +26484,7 @@ func _resolved_movement_animation_path(from_tile: Vector2i, to_tile: Vector2i, p
 # and Illusion blink past each other between the origin and the Illusion.
 func _animate_player_move_path(before_state: Dictionary, after_state: Dictionary, path: Array[Vector2i], presentation: Dictionary) -> void:
 	for segment: Dictionary in player_move_segments(before_state, path, _illusion_exchange_event(before_state, after_state)):
+		if _hero_playback_abandoned(): return
 		if segment.has("walk"):
 			await _animate_actor_along_path(before_state, "player", _vector2i_array(segment["walk"]), presentation)
 		else:
@@ -26060,10 +26856,7 @@ func _animate_actor_along_path(display_state: Dictionary, actor_key: String, pat
 			presentation["grave_surgeon_motion"] = {actor_key: {"clip": "walk", "direction": segment_to - segment_from,
 				"phase": (distance_before[path_index] + from_point.distance_to(to_point) * t) / source_scale / GraveSurgeonCutout.walk_cycle_distance()}}
 		elif iskaldra_walk:
-			var source_distance: float = from_point.distance_to(to_point) / source_scale
-			var cycles: int = IskaldraCutout.walk_segment_cycles(source_distance)
-			presentation["iskaldra_motion"] = {actor_key: {"clip": "walk", "direction": segment_to - segment_from,
-				"phase": float(cycles) * t, "travel_per_cycle": source_distance / float(cycles)}}
+			presentation["iskaldra_motion"] = {actor_key: IskaldraAction.walk_motion(segment_to - segment_from, t, from_point.distance_to(to_point) / source_scale)}
 		elif wisp_walk:
 			presentation["lightning_wisp_motion"] = {actor_key: {"clip": "walk", "direction": segment_to - segment_from,
 				"phase": (distance_before[path_index] + from_point.distance_to(to_point) * t) / source_scale / LightningWispCutout.walk_cycle_distance()}}
@@ -26470,6 +27263,9 @@ func _apply_guardian_props(display_state: Dictionary, target_presentation: Dicti
 		target_presentation["scene_props"] = props
 
 func _render_board_state(display_state: Dictionary, presentation: Dictionary, state_stable_since_last_submission: bool = false) -> void:
+	var playback: HeroActionPlayback = _hero_playback
+	if _leaving_tree or (playback != null and playback.finishing):
+		return
 	var resolved_state: Dictionary = display_state
 	var adapter_burst: Callable
 	if not _tile_burst_adapter_contact.is_empty() and is_same(presentation.get("effect"), _tile_burst_adapter_contact["step"]):
@@ -26484,7 +27280,13 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 	display_state = _burst_playback.display_state(display_state, presentation)
 	presentation = _burst_playback.hold_pending_deaths(display_state, presentation)
 	_ensure_sfx_bank()
-	board_view.present_sound_snapshot(display_state, presentation)
+	var sound_state: Dictionary = display_state
+	if playback != null and playback.ready:
+		# The old timeline still owns contact/death cues. Its pre-payment
+		# snapshot can no longer move the audio deck cursor backwards.
+		sound_state = display_state.duplicate(false)
+		sound_state["deck"] = _combat_state.get("deck", {})
+	board_view.present_sound_snapshot(sound_state, presentation)
 	var rendered_presentation: Dictionary = presentation.duplicate(false)
 	_apply_guardian_props(display_state, rendered_presentation)
 	var cutout_effect: Dictionary = presentation.get("effect", {})
@@ -26764,19 +27566,30 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 		func(tile: Vector2i) -> bool: return ContactVisibility.tile_is_drawn(display_state, tile, rendered_presentation.get("umbra_visible_tiles")))
 	var chain_burst: Callable = _chain_hop_burst(presentation, resolved_state)
 	rendered_presentation.erase(ChainAttackFeedback.CONTACT_TILES)
+	if playback != null:
+		playback.retain(rendered_presentation)
+	var hud_presentation: Dictionary = rendered_presentation
 	if _hitch_trace_enabled: board_view._begin_stage_submission_detail()
-	board_view.set_combat_state(
-		display_state,
-		[],
-		[],
-		(display_state.get("player", {}) as Dictionary).get("pos", Vector2i(-1, -1)),
-		"",
-		"",
-		_objective_exit_labels_for_board(display_state, selected_escape_door),
-		_objective_exit_icon_ids_for_board(display_state, selected_escape_door),
-		rendered_presentation,
-		state_stable_since_last_submission and not _animation_step_requires_submission_validation
-	)
+	if playback != null and playback.ready and not playback.stage.is_empty():
+		var stage: Dictionary = playback.stage
+		var interactive: Dictionary = (stage["presentation"] as Dictionary).duplicate(false)
+		interactive.merge(playback.board_over(_board_targeting_active()), true)
+		hud_presentation = interactive
+		board_view.set_combat_state(stage["state"], stage["move"], stage["attack"], _combat_state["player"]["pos"],
+			stage["label"], stage["detail"], stage["exit_labels"], stage["exit_icons"], interactive, true)
+	else:
+		board_view.set_combat_state(
+			display_state,
+			[],
+			[],
+			(display_state.get("player", {}) as Dictionary).get("pos", Vector2i(-1, -1)),
+			"",
+			"",
+			_objective_exit_labels_for_board(display_state, selected_escape_door),
+			_objective_exit_icon_ids_for_board(display_state, selected_escape_door),
+			rendered_presentation,
+			state_stable_since_last_submission and not _animation_step_requires_submission_validation
+		)
 	if _hitch_trace_enabled: board_view._end_stage_submission_detail()
 	_animation_step_requires_submission_validation = false
 	if not _blink_transits.is_empty(): _present_blink_transits(rendered_presentation)
@@ -26786,8 +27599,11 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 		board_view.present_sky_strike(_icefall_cutout_strike["cue"], cutout_effect.get("icefall_phase") == "puff", _icefall_cutout_strike["before"], display_state)
 	if not resolved_specs.is_empty():
 		board_view.present_tile_bursts(resolved_specs, display_state, display_state, _reduced_motion_enabled())
-	_refresh_boss_health_overlay(display_state, rendered_presentation)
-	_refresh_combat_objective_hud(display_state, rendered_presentation)
+	var hud_state: Dictionary = _combat_state if playback != null and playback.ready else display_state
+	_refresh_boss_health_overlay(hud_state, hud_presentation)
+	_refresh_combat_objective_hud(hud_state, hud_presentation)
+	if playback != null and not playback.ready:
+		playback.observe(rendered_presentation.get("floating_texts", []), int(rendered_presentation.get("burst_playback_count", 0)))
 
 func _objective_leader_tile(display_state: Dictionary, objective: Dictionary) -> Vector2i:
 	var leader_id: int = int(objective.get("leader_id", -1))
@@ -27825,6 +28641,7 @@ func _animate_enemy_loss_feedback_between_states(
 	var presentation: Dictionary = _enemy_loss_feedback_presentation_between_states(before_state, after_state, element_id)
 	if presentation.is_empty():
 		return
+	if _hero_step_can_arm(): _hero_playback.arm_for_new_numbers()
 	await _animate_floating_text_presentation(
 		after_state,
 		_death_hold_presentation(before_state, after_state, presentation)
@@ -27976,6 +28793,12 @@ func _place_log_overlay_clear_of_choices(mode: String) -> void:
 	_notice_placement.set_choice_lift(lift)
 
 func _refresh_log_overlay_visibility(transient: bool = false) -> void:
+	# Release closes the dossier before refreshing the committed combat log.
+	# While its visual fade is still running, an ordinary combat-log refresh
+	# must not turn that persistent text into a queued modal notice.
+	if not transient and _pre_battle_start_pending and _run_state.get("mode") == "combat":
+		if is_instance_valid(log_overlay): log_overlay.hide()
+		return
 	preload("res://scripts/run_notification_queue.gd").refresh(self, transient)
 
 func _hide_transient_combat_log(message: String) -> void:
@@ -28014,6 +28837,7 @@ func _show_pre_battle_preview() -> bool:
 	_rebuild_pre_battle_overlay()
 	if _pre_battle_scrim == null:
 		return false
+	_room_entry.cover(self)
 	_pre_battle_scrim.visible = true
 	# qa-86: an open board tooltip is its own popup Window; the scrim blocks new
 	# hovers but cannot cover or retire it, so dismiss it with the modal's open.
@@ -28026,11 +28850,11 @@ func _show_pre_battle_preview() -> bool:
 func _focus_pre_battle_entry() -> void:
 	if not _controller_is_active() or not _visible_control(_pre_battle_scrim) or _controller_focus_scope() != _pre_battle_scrim:
 		return
+	if _focus_is_in_scope(get_viewport().gui_get_focus_owner(), _pre_battle_scrim): return
 	var target: Control = _pre_battle_panel.find_child("TrueBearingButton", true, false) as Control
 	if target == null:
 		target = _pre_battle_panel.find_child("PreBattleEquipButton", true, false) as Control
-	if target != null and target.is_visible_in_tree():
-		target.grab_focus()
+	_grab_preferred_gui_focus(target)
 
 func _refresh_pre_battle_preview_if_visible() -> void:
 	if _pre_battle_scrim == null or not _pre_battle_scrim.visible or _pre_battle_start_pending:
@@ -28054,12 +28878,14 @@ func _sync_pre_battle_preview_after_refresh() -> void:
 			_refresh_pre_battle_preview_if_visible()
 		else:
 			_show_pre_battle_preview()
-		_opening_query_preparation.schedule(self)
+		_prepare_idle_opening.call_deferred()
 	elif _pre_battle_scrim != null and _pre_battle_scrim.visible:
 		_close_pre_battle_preview()
 
 func _close_pre_battle_preview(retire_during_opening: bool = false) -> void:
 	_cancel_pre_battle_entry()
+	if _pre_battle_panel != null:
+		_pre_battle_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
 	if _pinned_tooltip_panel != null and str(_pinned_tooltip_panel.get_meta("inspection_kind", "")) in ["enemy", "equipment", "card"]:
 		_close_pinned_tooltip()
 	if _pre_battle_scrim != null:
@@ -28068,6 +28894,10 @@ func _close_pre_battle_preview(retire_during_opening: bool = false) -> void:
 	if retire_during_opening:
 		preload("res://scripts/opening_view_retirement.gd").retire(self)
 	else:
+		_room_entry.restore()
+		# A state replacement can close Start's cover before the reveal.
+		if _pre_battle_start_pending and _board_centering_tween != null and _board_centering_tween.is_valid():
+			_board_centering_tween.play()
 		preload("res://scripts/run_card_pool_lifetime.gd").close_pre_battle(self)
 	_pre_battle_destination = INVALID_TARGET_TILE
 	_pre_battle_door_tile = INVALID_TARGET_TILE
@@ -28075,7 +28905,29 @@ func _close_pre_battle_preview(retire_during_opening: bool = false) -> void:
 	_pre_battle_start_pending = false
 	_schedule_controller_modal_refresh()
 
+func _prepare_idle_opening() -> void:
+	if _pre_battle_scrim == null or not _pre_battle_scrim.visible: return
+	var revision: int = _prepared_pre_battle_view_revision
+	var generation: int = _encounter_preparation_generation
+	# Keep the live board and rail in their dossier layout until Start.
+	# Asset preparation can run independently of that centering state.
+	if _pre_battle_scrim.get_meta("opening_warm_revision", -1) == revision: return
+	await _room_entry.presented_frame(self)
+	if not _can_prepare_idle_opening(generation, revision): return
+	if _pre_battle_scrim.get_meta("opening_warm_revision", -1) == revision: return
+	_pre_battle_scrim.set_meta("opening_warm_revision", revision)
+	_opening_query_preparation.schedule(self)
+	board_view.prepare_unit_shadows_for_state(_pre_battle_preview_run_state["combat_state"])
+
+func _can_prepare_idle_opening(generation: int, revision: int) -> bool:
+	return _room_entry_current(generation) and revision == _prepared_pre_battle_view_revision \
+		and _pre_battle_scrim.visible and _pre_battle_panel.focus_behavior_recursive != Control.FOCUS_BEHAVIOR_DISABLED \
+		and not _pre_battle_start_pending and _run_state.get("mode") == RunEngineScript.MODE_PRE_BATTLE \
+		and not _pre_battle_preview_run_state.get("combat_state", {}).is_empty()
+
 func _on_pre_battle_equip_pressed() -> void:
+	if _pre_battle_start_pending:
+		return
 	if (
 		_guided_tutorial_hard_gate_active()
 		and _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_COMPLETE
@@ -28103,13 +28955,16 @@ func _on_pre_battle_start_pressed() -> void:
 		_close_pre_battle_preview()
 		return
 	var phase_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
-	var previous_run_state: Dictionary = _run_state.duplicate(true)
+	var previous_run_state: Dictionary = _run_state
 	_pre_battle_start_pending = true
-	var preview_combat_state: Dictionary = _pre_battle_preview_run_state.get("combat_state", {}) as Dictionary
-	if not preview_combat_state.is_empty():
-		board_view.prepare_unit_shadows_for_state(preview_combat_state)
-	phase_started = _record_runtime_performance_phase("pre_battle_start_shadows", phase_started)
-	_close_pre_battle_preview(true)
+	_cancel_pre_battle_entry()
+	if _pre_battle_panel != null:
+		_pre_battle_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+		_pre_battle_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	if _pinned_tooltip_panel != null:
+		_close_pinned_tooltip()
+	# Start still commits before any suspension, including a quit during the
+	# panel fade. Renderer preparation follows once the panel is off screen.
 	_run_state = _run_engine.begin_pre_battle_combat(_run_state, _prepared_pre_battle_factory)
 	phase_started = _record_runtime_performance_phase("pre_battle_start_engine", phase_started)
 	_sync_progression_from_run()
@@ -28121,11 +28976,16 @@ func _on_pre_battle_start_pressed() -> void:
 	phase_started = _record_runtime_performance_phase("pre_battle_start_analytics", phase_started)
 	_persist_committed_boundary("pre_battle_start")
 	_record_runtime_performance_phase("pre_battle_start_checkpoint", phase_started)
-	_pre_battle_start_pending = false
+	_animation_lock = true
+	if _pre_battle_scrim != null:
+		_room_entry.fade_preview(self)
+	_queue_board_view_rect_sync()
 	await _present_opening_hand_after_combat_entry()
 
 func _present_opening_hand_after_combat_entry() -> void:
 	if str(_run_state.get("mode", "room")) != "combat" or _combat_state.is_empty():
+		if _pre_battle_start_pending: _close_pre_battle_preview()
+		_room_entry.restore()
 		_animation_lock = false
 		_refresh_ui()
 		return
@@ -28141,14 +29001,34 @@ func _present_opening_hand_after_combat_entry() -> void:
 	# consumer from playing the deal sounds behind the pre-battle overlay.
 	_animation_lock = true
 	_opening_hand_draw_in_progress = not draw_entries.is_empty()
-	_prepare_combat_objective_intro()
-	preload("res://scripts/dragon_arrival.gd").prepare(self)
-	_refresh_ui()
+	var generation: int = _encounter_preparation_generation
+	var from_preview: bool = _pre_battle_start_pending
+	if from_preview:
+		await _submit_opening_behind_preview(generation)
+		if not _room_entry_current(generation): return
+	else:
+		_room_entry.release_opacity()
+		_prepare_combat_objective_intro()
+		preload("res://scripts/dragon_arrival.gd").prepare(self)
+		_refresh_ui()
+		_room_entry.cover(self)
 	_encounter_cpu_asset_holds.clear()
 	if hand_box != null and not draw_entries.is_empty():
 		hand_box.visible = false
 	_combat_hud_layout.prepare_opening(self, opening_transition, draw_entries)
-	await _await_opening_hand_draw_layout()
+	await _await_opening_hand_draw_layout(not from_preview)
+	if not _room_entry_current(generation): return
+	if _combat_objective_dock_wait_frames >= 0:
+		await _combat_objective_dock_wait_finished
+	if not _room_entry_current(generation): return
+	if from_preview:
+		if _room_entry.phase == "preview_out":
+			var completed: bool = await _room_entry.fade_finished
+			if not completed: return
+		if not _room_entry_current(generation): return
+		_close_pre_battle_preview(true)
+	await _reveal_room_entry(generation, from_preview)
+	if not _room_entry_current(generation): return
 	if _card_fx_can_continue_combat(): await preload("res://scripts/dragon_arrival.gd").play(self)
 	else: preload("res://scripts/dragon_arrival.gd").finish(self)
 	if _card_fx_can_continue_combat(): preload("res://scripts/event_scene_feedback.gd").combat_start(self)
@@ -28161,6 +29041,7 @@ func _present_opening_hand_after_combat_entry() -> void:
 		_animation_lock = false
 		_queue_hand_ready_wave("combat_start")
 		_refresh_ui()
+		_ensure_controller_focus_endpoint()
 		return
 	if _card_fx_can_continue_combat():
 		await _animate_draw_cards_fx(draw_entries, Rect2(), draw_sfx_count, opening_transition)
@@ -28170,8 +29051,32 @@ func _present_opening_hand_after_combat_entry() -> void:
 	if str(_run_state.get("mode", "room")) == "combat":
 		_queue_hand_ready_wave("combat_start")
 	_refresh_ui()
+	_ensure_controller_focus_endpoint()
 
-func _await_opening_hand_draw_layout() -> void:
+func _submit_opening_behind_preview(generation: int) -> void:
+	# Reconcile the actual committed snapshot while the dossier still covers
+	# it. Reserve the input frame for commitment, then start the hand's
+	# deferred layout early and keep its work apart from the Pass forecast.
+	for job: Callable in [_begin_opening_submission, _refresh_ui_hand, _refresh_ui_navigation,
+			_refresh_ui_choices, _finish_opening_submission]:
+		await _room_entry.presented_frame(self)
+		if not _room_entry_current(generation): return
+		_room_entry.release_opacity()
+		job.call()
+		_room_entry.cover(self)
+
+func _begin_opening_submission() -> void:
+	_begin_ui_refresh(false)
+	_prepare_combat_objective_intro()
+	preload("res://scripts/dragon_arrival.gd").prepare(self)
+	_refresh_ui_header()
+
+func _finish_opening_submission() -> void:
+	_refresh_ui_finish()
+	_refresh_ui_stage()
+	_end_ui_refresh(false)
+
+func _await_opening_hand_draw_layout(settle_frame: bool = true) -> void:
 	var wait_frames: int = 0
 	while (
 		_card_fx_can_continue_combat()
@@ -28180,7 +29085,7 @@ func _await_opening_hand_draw_layout() -> void:
 	):
 		await get_tree().process_frame
 		wait_frames += 1
-	if _card_fx_can_continue_combat():
+	if settle_frame and _card_fx_can_continue_combat():
 		# Cross one final scene-frame boundary after the authored hand layout settles.
 		# This keeps the uncovered combat room visible before the first launch and
 		# remains deterministic for the headless regression path.
@@ -28222,10 +29127,15 @@ func _on_map_view_room_selected(coord: Vector2i, door_tile: Vector2i = INVALID_T
 		await _play_door_opening_animation(selected_door_tile)
 	elif map_travel_started:
 		await get_tree().create_timer(_map_travel_animation_seconds()).timeout
+	if not _room_entry_current(preparation_generation): return
+	await _dip_room_entry(preparation_generation)
+	if not _room_entry_current(preparation_generation): return
 	var encounter_ready: bool = await preload("res://scripts/maquette_cutout_runtime/preparation.gd").finish_for(self, committed_run_state, preparation_generation)
 	if not is_instance_valid(self) or _encounter_preparation_generation != preparation_generation: return
 	prewarm.stop(self)
-	if not encounter_ready: return
+	if not encounter_ready:
+		_room_entry.restore()
+		return
 	_run_state = committed_run_state
 	_sync_progression_from_run()
 	_sync_combat_state_from_run()
@@ -28240,11 +29150,7 @@ func _on_map_view_room_selected(coord: Vector2i, door_tile: Vector2i = INVALID_T
 	_board_presentation.clear()
 	_reset_card_resolution()
 	_hovered_board_tile = Vector2i(-1, -1)
-	if str(_run_state.get("mode", "room")) == "combat":
-		await _present_opening_hand_after_combat_entry()
-	else:
-		_animation_lock = false
-		_refresh_ui()
+	await _present_moved_room(preparation_generation)
 
 func _begin_map_travel_animation(from_coord: Vector2i, to_coord: Vector2i) -> bool:
 	if _reduced_motion_enabled():
@@ -28262,9 +29168,7 @@ func _map_travel_animation_seconds() -> float:
 	return 0.0
 
 func _play_door_opening_animation(door_tile: Vector2i) -> void:
-	var cue_seconds: float = _play_sfx(RunSfxLibrary.entry(RunSfxLibrary.DOOR_OPEN_ID))
-	var default_seconds: float = float(DOOR_OPENING_FRAMES) * DOOR_OPENING_FRAME_SECONDS + DOOR_OPENING_SETTLE_SECONDS
-	var opening_seconds: float = maxf(default_seconds, cue_seconds)
+	_play_sfx(RunSfxLibrary.entry(RunSfxLibrary.DOOR_OPEN_ID))
 	if _reduced_motion_enabled():
 		_board_presentation = {
 			"door_opening": {
@@ -28275,14 +29179,11 @@ func _play_door_opening_animation(door_tile: Vector2i) -> void:
 		}
 		_refresh_stage_view()
 		await get_tree().process_frame
-		await get_tree().create_timer(opening_seconds).timeout
+		await get_tree().create_timer(float(DOOR_OPENING_FRAMES) * DOOR_OPENING_FRAME_SECONDS + DOOR_OPENING_SETTLE_SECONDS).timeout
 		return
-	var frame_count: int = maxi(1, DOOR_OPENING_FRAMES)
-	var settle_seconds: float = minf(DOOR_OPENING_SETTLE_SECONDS, opening_seconds)
-	var frame_seconds: float = maxf(0.0, opening_seconds - settle_seconds) / float(frame_count)
-	await _play_timed_animation_frames(frame_count, frame_seconds, func(frame_number: int) -> void:
+	await _play_timed_animation_frames(DOOR_OPENING_FRAMES, DOOR_OPENING_FRAME_SECONDS, func(frame_number: int) -> void:
 		var frame: int = frame_number - 1
-		var progress: float = 1.0 if frame_count <= 1 else float(frame) / float(frame_count - 1)
+		var progress: float = float(frame) / float(DOOR_OPENING_FRAMES - 1)
 		_board_presentation = {
 			"door_opening": {
 				"tile": door_tile,
@@ -28292,7 +29193,7 @@ func _play_door_opening_animation(door_tile: Vector2i) -> void:
 		}
 		_refresh_stage_view()
 	)
-	await get_tree().create_timer(settle_seconds).timeout
+	await get_tree().create_timer(DOOR_OPENING_SETTLE_SECONDS).timeout
 
 func _continue_pending_escape_after_reward() -> bool:
 	if _escape_transition_in_progress or str(_run_state.get("mode", "room")) != RunEngineScript.MODE_ESCAPE:
@@ -28320,6 +29221,9 @@ func _continue_pending_escape_after_reward() -> bool:
 		await _play_door_opening_animation(selected_door)
 	elif map_travel_started:
 		await get_tree().create_timer(_map_travel_animation_seconds()).timeout
+	if not _room_entry_current(preparation_generation): return false
+	await _dip_room_entry(preparation_generation)
+	if not _room_entry_current(preparation_generation): return false
 	if not await preload("res://scripts/maquette_cutout_runtime/preparation.gd").finish_for(self, committed_run_state, preparation_generation): return false
 	_run_state = committed_run_state
 	_sync_progression_from_run()
@@ -28331,12 +29235,59 @@ func _continue_pending_escape_after_reward() -> bool:
 	_reset_card_resolution()
 	_hovered_board_tile = INVALID_TARGET_TILE
 	_escape_transition_in_progress = false
-	if str(_run_state.get("mode", "room")) == "combat":
+	await _present_moved_room(preparation_generation)
+	return _room_entry_current(preparation_generation)
+
+func _room_entry_current(generation: int) -> bool:
+	return is_inside_tree() and not _leaving_tree and _encounter_preparation_generation == generation
+
+func _dip_room_entry(generation: int) -> void:
+	if board_view.has_method("dismiss_tooltip_popups"): board_view.dismiss_tooltip_popups()
+	_room_entry.fade_out(self)
+	if _room_entry.phase == "room_out":
+		var completed: bool = await _room_entry.fade_finished
+		if not completed: return
+	if _room_entry_current(generation):
+		await _room_entry.presented_frame(self)
+
+func _reveal_room_entry(generation: int, from_preview: bool = false) -> void:
+	# Start has already submitted the opening layout behind the dossier.
+	if not from_preview:
+		await _room_entry.presented_frame(self)
+	if not _room_entry_current(generation): return
+	_room_entry.reveal(self)
+	if _room_entry.phase == "room_in":
+		var completed: bool = await _room_entry.fade_finished
+		if not completed: return
+	if not _room_entry_current(generation): return
+	_room_entry.restore()
+	await _room_entry.presented_frame(self)
+
+func _present_moved_room(generation: int) -> void:
+	var mode: String = str(_run_state.get("mode", "room"))
+	if mode == "combat":
 		await _present_opening_hand_after_combat_entry()
-	else:
+		return
+	if mode == "event":
+		# Submit the destination before its modal builds. Its centering can
+		# start at event entry as on release, while the room is still covered.
+		_refresh_ui_stage()
+		await _room_entry.presented_frame(self)
+		if not _room_entry_current(generation): return
+	if mode in [RunEngineScript.MODE_PRE_BATTLE, "event"]:
 		_animation_lock = false
+		_room_entry.building_modal = true
 		_refresh_ui()
-	return true
+		_room_entry.building_modal = false
+		if mode == "event": _sync_board_view_rect()
+		return
+	_refresh_ui()
+	_room_entry.cover(self)
+	await _reveal_room_entry(generation)
+	if not _room_entry_current(generation): return
+	_animation_lock = false
+	if mode == "room": _refresh_stage_view()
+	_queue_section_map_presentation()
 
 func _on_reward_card_pressed(card_id: String, source_control: Control = null) -> void:
 	if _animation_lock or _loadout_acquisition_in_progress:
@@ -28355,6 +29306,7 @@ func _on_reward_card_pressed(card_id: String, source_control: Control = null) ->
 	if _node_is_alive(source_control):
 		source_control.modulate = Color(1.0, 1.0, 1.0, 0.18)
 	await _animate_magic_reward_acquisition_flair(card_id, source_rect, accent)
+	if _leaving_tree or is_queued_for_deletion(): return
 	var player_hp_before: int = int(_run_state.get("player_hp", 0))
 	var rules_started: int = _choice_phase_start()
 	_run_state = _run_engine.claim_card_reward(_run_state, card_id)
@@ -28372,9 +29324,13 @@ func _on_reward_card_pressed(card_id: String, source_control: Control = null) ->
 	# top-left corner, and a ray from there flashed across the top bar.
 	if source_rect.has_area():
 		await _animate_loadout_acquisition_ray(source_rect.get_center(), accent)
-	await _continue_pending_escape_after_reward()
+	if _leaving_tree or is_queued_for_deletion(): return
+	var pending_escape: bool = _run_state.get("mode") == RunEngineScript.MODE_ESCAPE
+	var continued: bool = await _continue_pending_escape_after_reward()
+	if _leaving_tree or is_queued_for_deletion(): return
 	_animation_lock = false
 	_loadout_acquisition_in_progress = false
+	if pending_escape and not continued: return
 	_refresh_choice_result_ui()
 
 func _on_skip_reward_pressed() -> void:
@@ -28869,6 +29825,7 @@ func _animate_board_pickup_acquisitions(before_state: Dictionary, after_state: D
 	var picked_loot: Array = _movement_picked_loot_between(before_state, after_state)
 	var hand_destination_indices: Dictionary = _pickup_hand_destination_indices(picked_loot, before_state, after_state)
 	for loot: Dictionary in picked_loot:
+		if _hero_playback != null and _hero_playback.finishing: return
 		if str(loot.get("kind", "")) not in ["equipment", "item"] or str(loot.get("resolution", "")) == "missed":
 			continue
 		_sfx_router.pickup(str(loot.get("kind", "")))
@@ -28913,7 +29870,7 @@ func _animate_pickup_acquisition_flair(loot: Dictionary, tile: Vector2i, post_pi
 		icon.rotation = 0.0
 		icon.modulate = Color.WHITE
 		var receipt: Label = _spawn_pickup_destination_receipt(ray_destination, accent)
-		await get_tree().create_timer(0.45).timeout
+		await _hero_presentation_wait(get_tree().create_timer(0.45).timeout)
 		_queue_free_node_now(receipt)
 		_queue_free_node_now(icon)
 		_queue_free_node_now(banner)
@@ -28931,8 +29888,10 @@ func _animate_pickup_acquisition_flair(loot: Dictionary, tile: Vector2i, post_pi
 	tween.tween_property(icon, "scale", Vector2.ONE * 0.94, 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(icon, "rotation", 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(icon, "position", icon.position + Vector2(0.0, -18.0), 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	await tween.finished
-	await _animate_loadout_acquisition_ray(icon.get_global_rect().get_center(), accent, ray_destination, icon)
+	_track_hero_tween(banner_tween)
+	await _await_hero_tween(tween)
+	if _hero_playback == null or not _hero_playback.finishing:
+		await _animate_loadout_acquisition_ray(icon.get_global_rect().get_center(), accent, ray_destination, icon)
 	_queue_free_node_now(icon)
 	_queue_free_node_now(banner)
 
@@ -29029,7 +29988,9 @@ func _pickup_hand_destination_indices(picked_loot: Array, before_state: Dictiona
 func _animate_loadout_acquisition_ray(source_global: Vector2, accent: Color, destination: Dictionary = {}, pickup_icon: Control = null) -> void:
 	if _card_fx_layer == null or loadout_button == null:
 		return
-	await get_tree().process_frame
+	await _hero_presentation_wait(get_tree().process_frame)
+	if _hero_playback != null and _hero_playback.finishing:
+		return
 	if not _node_is_alive(_card_fx_layer) or not _node_is_alive(loadout_button):
 		return
 	var target_global: Vector2 = destination.get("target_global", loadout_button.get_global_rect().get_center()) as Vector2
@@ -29046,6 +30007,7 @@ func _animate_loadout_acquisition_ray(source_global: Vector2, accent: Color, des
 		var icon_tween: Tween = create_tween().set_parallel(true)
 		icon_tween.tween_property(pickup_icon, "position", local_target - pickup_icon.size * 0.5, LOADOUT_ACQUISITION_RAY_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		icon_tween.tween_property(pickup_icon, "scale", Vector2.ONE * 0.42, LOADOUT_ACQUISITION_RAY_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_track_hero_tween(icon_tween)
 		if not _reduced_motion_enabled():
 			const CELL_PX: int = 2
 			const TRAIL_LENGTH_PX: float = 56.0
@@ -29103,6 +30065,7 @@ func _animate_loadout_acquisition_ray(source_global: Vector2, accent: Color, des
 			trail_tween.tween_method(update_trail, 1.0, 1.0, LOADOUT_ACQUISITION_RAY_SECONDS)
 			trail_tween.tween_method(update_trail, 1.0, 0.0, RETRACT_SECONDS)
 			trail_tween.finished.connect(_queue_free_node_now.bind(trail))
+			_track_hero_tween(trail_tween)
 	elif pickup_icon == null:
 		# Learned magic rewards use this delivery without a flying pickup icon.
 		reward_beam = RelicAcquisitionBeam.new()
@@ -29119,14 +30082,16 @@ func _animate_loadout_acquisition_ray(source_global: Vector2, accent: Color, des
 		var beam_tween: Tween = create_tween().set_parallel(true)
 		beam_tween.tween_property(reward_beam, "progress", 1.0, LOADOUT_ACQUISITION_RAY_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		beam_tween.tween_property(reward_beam, "modulate:a", 0.0, 0.16).set_delay(LOADOUT_ACQUISITION_RAY_SECONDS * 0.72)
+		_track_hero_tween(beam_tween)
 	for mote_index: int in range(LOADOUT_ACQUISITION_MOTES):
 		_spawn_loadout_acquisition_mote(local_start, local_target, accent, mote_index)
-	await get_tree().create_timer(LOADOUT_ACQUISITION_RAY_SECONDS + 0.04).timeout
+	await _hero_presentation_wait(get_tree().create_timer(LOADOUT_ACQUISITION_RAY_SECONDS + 0.04).timeout)
 	_queue_free_node_now(reward_beam)
+	if _hero_playback != null and _hero_playback.finishing: return
 	await _animate_acquisition_destination_arrival(arrival_control, accent)
 	# Hand pickups have no button pulse. Keep their icon until the tail retracts.
 	if trail_tween != null and trail_tween.is_running():
-		await trail_tween.finished
+		await _hero_presentation_wait(trail_tween.finished)
 
 func _spawn_loadout_acquisition_mote(local_start: Vector2, local_target: Vector2, accent: Color, mote_index: int) -> void:
 	if _card_fx_layer == null:
@@ -29153,6 +30118,7 @@ func _spawn_loadout_acquisition_mote(local_start: Vector2, local_target: Vector2
 	tween.tween_property(mote, "modulate:a", 1.0, 0.05).set_delay(delay)
 	tween.tween_property(mote, "modulate:a", 0.0, 0.12).set_delay(delay + LOADOUT_ACQUISITION_RAY_SECONDS * 0.66)
 	tween.finished.connect(_queue_free_node_now.bind(mote))
+	_track_hero_tween(tween)
 
 func _animate_acquisition_destination_arrival(control: Control, accent: Color) -> void:
 	if not _node_is_alive(control):
@@ -29163,7 +30129,7 @@ func _animate_acquisition_destination_arrival(control: Control, accent: Color) -
 	tween.set_loops(2)
 	tween.tween_property(control, "scale", Vector2(1.16, 1.16), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(control, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await tween.finished
+	await _await_hero_tween(tween)
 	if not _node_is_alive(control):
 		return
 	control.scale = Vector2.ONE
@@ -29340,18 +30306,21 @@ func _on_controller_pass() -> void:
 		# A rejected shortcut still returns the controller to the board.
 		_controller_region = "board"
 		_controller_set_hand_focused(false)
-	await _on_pass_turn_pressed()
+	var input_revision: int = _combat_focus_input_revision
+	await _on_pass_turn_pressed(false)
 	if _leaving_tree: return
 	# Focus walks the newly submitted board. Keep it off the handoff frame.
 	var combat_revision: int = _combat_preview_revision
 	await RenderingServer.frame_post_draw
 	if combat_revision != _combat_preview_revision or _animation_lock or not _controller_is_active():
 		return
+	if not _can_resume_controller_focus(input_revision): return
 	var _hitch_span: RefCounted
 	if _hitch_trace_enabled: _hitch_span = _hitch_sink().hitch_phase("post_draw:run_scene:controller_pass_focus")
 	_refresh_controller_interface()
+	_ensure_controller_focus_endpoint()
 
-func _on_pass_turn_pressed() -> void:
+func _on_pass_turn_pressed(record_input: bool = true) -> void:
 	if _animation_lock or _pending_umbra_commit_locked or str(_run_state.get("mode", "room")) != "combat":
 		return
 	if not _combat_engine.is_player_turn(_combat_state):
@@ -29360,6 +30329,9 @@ func _on_pass_turn_pressed() -> void:
 		_flush_hand_hover_before_action()
 		_guided_tutorial_reject("Pass when the guide reaches the end of your turn.")
 		return
+	if record_input: _note_combat_focus_input()
+	var input_revision: int = _combat_focus_input_revision
+	_finish_hero_trailing_beats()
 	if _player_movement_selected:
 		_cancel_player_movement_selection(false)
 	if _selected_card_index >= 0:
@@ -29370,7 +30342,7 @@ func _on_pass_turn_pressed() -> void:
 		_guided_tutorial_pass_pending = false
 		# Save & Quit can interrupt a committed pass; keep its credit so Continue never asks again.
 		_guided_tutorial_complete_milestone(ContextualCombatTutorial.MILESTONE_PASS)
-		if not _leaving_tree: _guided_tutorial_set_phase(ContextualCombatTutorial.PHASE_CORE_COMPLETE)
+		if not _leaving_tree: _guided_tutorial_set_phase(ContextualCombatTutorial.PHASE_CORE_COMPLETE, true, input_revision)
 
 func _maybe_auto_pass_exhausted_player_turn() -> bool:
 	if (
@@ -29395,6 +30367,7 @@ func _open_menu_overlay() -> void:
 	if _menu_scrim == null:
 		return
 	if not _menu_scrim.visible:
+		_finish_hero_trailing_beats()
 		if is_instance_valid(_menu_focus): _menu_focus.remember_focus()
 		_play_sfx(RunSfxLibrary.entry(RunSfxLibrary.MENU_OPEN_ID))
 	_cancel_drag_play()
@@ -29480,13 +30453,14 @@ func _reduced_motion_enabled() -> bool:
 
 func _open_grimoire_overlay() -> void:
 	if is_instance_valid(_magic_purge_overlay) or _grimoire_scrim == null: return
+	_finish_hero_trailing_beats()
 	_cancel_drag_play()
 	_close_pile_view()
 	_close_card_upgrade_overlay()
 	_close_large_map()
 	_close_menu_overlay()
 	_grimoire_scrim.set_catalog(_run_state)
-	_grimoire_scrim.open(get_viewport().gui_get_focus_owner())
+	_grimoire_scrim.open(get_viewport().gui_get_focus_owner(), _grab_preferred_gui_focus.bind(null, _combat_focus_input_revision))
 	_update_performance_telemetry_context()
 	_refresh_grimoire_badge()
 	log_label.text = _log_text()
@@ -30356,7 +31330,7 @@ func _open_pile_view(pile_kind: String) -> void:
 	_configure_discard_selection_focus(selection_buttons)
 	_record_runtime_performance_phase("pile_finish", performance_phase_started)
 	if first_selection_button != null:
-		first_selection_button.call_deferred("grab_focus")
+		call_deferred("_grab_preferred_gui_focus", first_selection_button, null, _combat_focus_input_revision)
 
 func _pile_dialog_size_for_count(card_count: int) -> Vector2:
 	if card_count <= 0:
@@ -30414,6 +31388,7 @@ func _open_character_overlay(mode: String = "equipment") -> void:
 	_character_row_preparation_revision += 1
 	if _upgrade_scrim == null or _pending_umbra_commit_locked:
 		return
+	_finish_hero_trailing_beats()
 	_cancel_drag_play()
 	_reset_card_resolution()
 	_close_pile_view()
@@ -30434,7 +31409,7 @@ func _open_character_overlay(mode: String = "equipment") -> void:
 		_update_performance_telemetry_context()
 		_sync_pre_battle_overlay_layering()
 		if is_instance_valid(_skill_tree_view):
-			_skill_tree_view.call_deferred("grab_tree_focus")
+			call_deferred("_focus_character_skill_tree_after_input", _combat_focus_input_revision)
 		_schedule_controller_modal_refresh()
 		_play_character_menu_arrival(_upgrade_dialog, 0.14)
 		_schedule_equipment_factory_preparation()
@@ -31139,7 +32114,7 @@ func _build_skill_tree_overlay_body() -> Control:
 		_skill_tree_view.reparent(column, false)
 	else:
 		column.add_child(_skill_tree_view)
-	_skill_tree_view.call_deferred("grab_tree_focus")
+	call_deferred("_focus_character_skill_tree_after_input", _combat_focus_input_revision)
 	var skills_tab := _upgrade_dialog.find_child("CharacterSkillsTab", true, false) as Button
 
 	var command_row := HBoxContainer.new()
@@ -31287,7 +32262,17 @@ func _open_skill_reset_confirmation() -> void:
 	buttons.add_child(confirm_button)
 	cancel_button.focus_neighbor_right = cancel_button.get_path_to(confirm_button)
 	confirm_button.focus_neighbor_left = confirm_button.get_path_to(cancel_button)
-	cancel_button.call_deferred("grab_focus")
+	call_deferred("_grab_preferred_gui_focus", cancel_button, null, _combat_focus_input_revision)
+
+func _focus_character_skill_tree_after_input(input_revision: int) -> void:
+	if not is_inside_tree() or _leaving_tree: return
+	if _active_controller_focus_scope() != _upgrade_scrim or not is_instance_valid(_skill_tree_view):
+		_ensure_controller_focus_endpoint()
+		return
+	if input_revision != _combat_focus_input_revision and _focus_is_in_scope(get_viewport().gui_get_focus_owner(), _upgrade_scrim):
+		return
+	_skill_tree_view.grab_tree_focus()
+	_ensure_controller_focus_endpoint()
 
 func _close_skill_reset_confirmation() -> void:
 	if _skill_reset_confirmation_scrim == null:
@@ -31295,7 +32280,7 @@ func _close_skill_reset_confirmation() -> void:
 	_queue_free_node_now(_skill_reset_confirmation_scrim)
 	_skill_reset_confirmation_scrim = null
 	if is_instance_valid(_skill_tree_view):
-		_skill_tree_view.call_deferred("grab_tree_focus")
+		call_deferred("_focus_character_skill_tree_after_input", _combat_focus_input_revision)
 
 func _confirm_skill_reset() -> void:
 	if not _skill_reset_can_apply():
@@ -34667,6 +35652,8 @@ func _analytics_log_enemy_phase_events(phase_result: Dictionary) -> void:
 	_analytics_store.write_events(events)
 
 func _sync_combat_state_from_run() -> void:
+	if _hero_playback != null and (str(_run_state.get("mode", "")) != "combat" or _run_state.get("combat_state", {}).get("room_coord") != _combat_state.get("room_coord")):
+		_abandon_hero_playback()
 	if str(_run_state.get("mode", "")) not in ["pre_battle", "combat", "reward"]: _combat_texture_scope = null
 	_invalidate_hand_hover_rest()
 	var entering_combat: bool = _combat_state.is_empty()
@@ -35050,7 +36037,7 @@ func _cancel_surface_skill_selection() -> void:
 		_combat_skill_card_selection_prompt.visible = false
 	_surface_preview_cache_key = ""
 	_refresh_ui()
-	call_deferred("_grab_preferred_gui_focus", _skill_sigil)
+	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, _combat_focus_input_revision)
 
 func _commit_surface_skill_tile(tile: Vector2i) -> void:
 	var result: Dictionary = _surface_aim.pick(_combat_engine, _combat_state, tile)
@@ -35060,7 +36047,9 @@ func _commit_surface_skill_tile(tile: Vector2i) -> void:
 	if bool(result.get("selecting", false)):
 		_refresh_surface_skill_selection()
 		return
+	var input_revision: int = _combat_focus_input_revision
 	var skill_id: String = str(result.get("skill_id", ""))
+	_finish_hero_trailing_beats()
 	var next: Dictionary = result.get("state", {}) as Dictionary
 	var before: Dictionary = _combat_state.duplicate(true)
 	_surface_aim.cancel()
@@ -35076,7 +36065,7 @@ func _commit_surface_skill_tile(tile: Vector2i) -> void:
 	_resolved_contact_bursts.begin(before)
 	await _animate_surface_change(before, next)
 	_animation_lock = false
-	_commit_combat_skill_state(next, skill_id, true)
+	_commit_combat_skill_state(next, skill_id, true, input_revision)
 
 # ---------------------------------------------------------------- Card keywords
 # Empower is an optional extra cost chosen before the card's first board decision
@@ -35556,7 +36545,7 @@ func _friendly_damage_preview_chips(state: Dictionary, losses: Dictionary, movem
 				chips.append({"tile": tile, "actor_key": key, "label": "%s: −%d %s" % [name, int(loss[defense + "_loss"]), label], "kind": "danger"})
 	return chips
 
-func _animate_surface_change(before: Dictionary, after: Dictionary, base: Dictionary = {}, first_frame: Callable = Callable(), split_push_contact: bool = false) -> void:
+func _animate_surface_change(before: Dictionary, after: Dictionary, base: Dictionary = {}, first_frame: Callable = Callable(), split_push_contact: bool = false, hero_final_feedback: bool = false) -> void:
 	var events: Array[Dictionary] = _surface_events_between(before, after)
 	if events.is_empty(): events = _dictionary_array(base.get("surface_feedback_events", []))
 	var throws: Array[Dictionary] = preload("res://scripts/displacement_throw.gd").paths(before, after)
@@ -35580,6 +36569,9 @@ func _animate_surface_change(before: Dictionary, after: Dictionary, base: Dictio
 	events = OutcomeFeedback.prepare(events)
 	_play_outcome_sounds(events)
 	var texts: Array[Dictionary] = _player_action_floating_texts(before, after, split_push_contact)
+	if hero_final_feedback and _hero_feedback_has_number(texts):
+		_hero_expect_numbers(texts)
+		_hero_playback.arm_for_new_numbers()
 	var frames: int = 1 if _reduced_motion_enabled() else 18
 	var burst_started: Array[bool] = [false]
 	await _play_timed_animation_frames(frames, 0.1 if _reduced_motion_enabled() else 0.02, func(frame: int) -> void:
@@ -35827,9 +36819,13 @@ func _refresh_event_view() -> void:
 		var started: int = _choice_phase_start()
 		if _large_map_scrim != null and _large_map_scrim.visible: _close_large_map()
 		_ensure_event_view()
-		_event_view.present(_run_state, _reduced_motion_enabled(), _play_sfx)
+		_event_view.present(_run_state, _reduced_motion_enabled(), _play_sfx, _room_entry.building_modal)
+		# The result refresh has submitted the destination. Give the scrim its
+		# live board sample before Continue starts the existing close animation.
+		if _event_view.page == "result" and _room_entry.phase == "dark": _room_entry.restore()
 		_record_runtime_performance_phase("choice_event_overlay", started)
 	elif _event_view != null and _event_view.visible:
+		if _room_entry.phase == "dark": _room_entry.restore()
 		_event_view.dismiss()
 
 func _on_event_view_closed() -> void:
@@ -35838,6 +36834,8 @@ func _on_event_view_closed() -> void:
 	# no combat reveal to transfer focus to the newly exposed reward controls.
 	if str(_run_state.get("mode", "")) == "reward" and _controller_is_active():
 		_schedule_controller_modal_refresh()
+	else:
+		_ensure_controller_focus_endpoint()
 
 func _open_magic_purge(source: String) -> void:
 	if preload("res://scripts/magic_deck_list.gd").entries(_run_state.get("attuned_magic_cards", []) as Array).is_empty(): return

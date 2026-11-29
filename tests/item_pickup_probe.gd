@@ -9,6 +9,8 @@ const ProgressionStore = preload("res://scripts/progression_store.gd")
 const SettingsStore = preload("res://scripts/settings_store.gd")
 const ItemSuite = preload("res://tests/suites/item_pickup_suite.gd")
 const CardWidget = preload("res://scripts/card_widget.gd")
+const PICKUP_TIMEOUT_MS: int = 12000
+const DPAD_REPEAT_TIMEOUT_MS: int = 1500
 
 var _viewport: SubViewport
 var _scene: Node
@@ -57,6 +59,11 @@ func _initialize() -> void:
 	for prompt_id: String in tutorial.prompt_ids():
 		progression = tutorial.resolve_progression(progression, prompt_id)
 	_scene.set("_progression", progression)
+	if OS.get_cmdline_user_args().has("--controller-hand-only"):
+		await _capture_controller_pickup()
+		await _capture_controller_pickup(true)
+		await _finish_probe()
+		return
 	await _load_fixture()
 	_assert_multi_pickup_hand_destinations()
 	await _assert_pile_interactions()
@@ -112,12 +119,7 @@ func _initialize() -> void:
 			break
 	_require(found_banner, "Live movement uses Item Found acquisition flair")
 	_require(found_hand_trail, "An immediately playable pickup flies to its future hand slot")
-	var completion_deadline: int = Time.get_ticks_msec() + 8000
-	while Time.get_ticks_msec() < completion_deadline:
-		if not bool(_scene.get("_animation_lock")):
-			break
-		await process_frame
-	_require(not bool(_scene.get("_animation_lock")), "Collection animation completes")
+	await _wait_pickup_playback()
 	var state: Dictionary = _scene.get("_combat_state")
 	_require((state["deck"]["hand"] as Array).has("crimson_draught"), "Live collection makes the item immediately playable")
 	await _save("06_collected_item_in_hand.png")
@@ -280,11 +282,7 @@ func _collect_and_capture_trail(expected_kind: String, filename: String) -> void
 			await _assert_item_arrival(trail, expected_kind, deadline)
 			break
 	_require(found_trail, "Pickup animation exposes a trail to the %s destination" % expected_kind)
-	var completion_deadline: int = Time.get_ticks_msec() + 8000
-	while Time.get_ticks_msec() < completion_deadline and bool(_scene.get("_animation_lock")):
-		await process_frame
-	_require(not bool(_scene.get("_animation_lock")), "The %s pickup animation completes" % expected_kind)
-	await _settle()
+	await _wait_pickup_playback()
 
 func _trail_is_visible(trail: Node2D) -> bool:
 	return trail != null and trail.is_visible_in_tree() and float(trail.get_meta("acquisition_progress", 0.0)) >= 0.55 and trail.modulate.a > 0.5
@@ -357,10 +355,12 @@ func _capture_pickup_edge_cases() -> void:
 		_scene.call("_on_board_tile_clicked", Vector2i(2, 3))
 		var receipt_found: bool = false
 		var deadline: int = Time.get_ticks_msec() + 8000
-		while Time.get_ticks_msec() < deadline and bool(_scene.get("_animation_lock")):
+		while Time.get_ticks_msec() < deadline:
 			await process_frame
 			_require(_scene.find_child("LoadoutAcquisitionBeam", true, false) == null, "Reduced motion does not create a traveling beam")
 			_require(_scene.find_child("LoadoutAcquisitionTrail", true, false) == null, "Reduced motion does not create a pickup trail")
+			if receipt_found and not _pickup_playback_active():
+				break
 			var receipt: Label = _scene.find_child("PickupDestinationReceipt", true, false) as Label
 			if receipt == null or receipt_found:
 				continue
@@ -375,7 +375,7 @@ func _capture_pickup_edge_cases() -> void:
 			await _save("20_reduced_motion_%s.png" % case_name)
 			_require(is_instance_valid(icon) and icon.get_global_rect().is_equal_approx(initial_rect), "Reduced-motion pickup cue remains stationary")
 		_require(receipt_found, "Reduced-motion pickup supplies destination feedback")
-		await _wait_pickup_unlock()
+		await _wait_pickup_playback()
 		_require((_scene.get("_combat_state") as Dictionary)["loot"][0].get("destination") == destination, "Reduced motion preserves the actual collection destination")
 	var settings: Dictionary = _scene.get("_settings")
 	settings["reduced_motion"] = false
@@ -393,17 +393,8 @@ func _capture_pickup_edge_cases() -> void:
 	await _capture_active_trail("hand", "22_blink_pickup.png", 1, 2)
 	_require((_scene.get("_combat_state") as Dictionary)["deck"]["hand"] == ["quick_stab", "crimson_draught"], "Movement-card pickup settles into the actual remaining hand")
 	# Controller activation and focus recovery use the same live collection path.
-	await _load_fixture()
-	_router.call("set_forced_state_for_test", InputRouter.MODALITY_CONTROLLER, InputRouter.FAMILY_STEAM_DECK)
-	_scene.call("_controller_set_hand_focused", false)
-	_scene.set("_controller_region", "board")
-	_scene.call("_controller_set_board_tile", Vector2i(1, 3))
-	await _scene.call("_controller_activate_current")
-	_scene.call("_controller_set_board_tile", Vector2i(2, 3))
-	_scene.call("_controller_activate_current")
-	await _capture_active_trail("hand", "23_controller_pickup.png", 3, 4)
-	_require(str(_scene.get("_controller_region")) == "hand" and bool(_scene.get("_controller_hand_focused")), "Controller focus returns to the usable hand after pickup")
-	await _save("24_controller_focus_recovered.png")
+	await _capture_controller_pickup()
+	await _capture_controller_pickup(true)
 	_router.call("set_forced_state_for_test", InputRouter.MODALITY_POINTER, InputRouter.FAMILY_XBOX)
 	await _settle()
 	_require(not (_scene.get("_controller_analog_cursor") as Control).visible, "Pointer handoff still clears the controller cursor after pickup")
@@ -425,10 +416,37 @@ func _capture_pickup_edge_cases() -> void:
 	var result: Dictionary = _scene.get("_combat_state")
 	_require(result.get("collected_equipment", []).has("ward_kite") and result["equipped_items"].has("crimson_draught"), "Enemy forced movement grants both pictured pickups")
 
-func _capture_active_trail(kind: String, filename: String, hand_index: int = -1, hand_total: int = -1) -> void:
+func _capture_controller_pickup(navigate_during_retract: bool = false) -> void:
+	var settings: Dictionary = _scene.get("_settings")
+	settings["reduced_motion"] = false
+	_scene.set("_settings", settings)
+	await _load_fixture()
+	_router.call("set_forced_state_for_test", InputRouter.MODALITY_CONTROLLER, InputRouter.FAMILY_STEAM_DECK)
+	_scene.call("_controller_set_hand_focused", false)
+	_scene.set("_controller_region", "board")
+	_scene.call("_controller_set_board_tile", Vector2i(1, 3))
+	_press_controller(JOY_BUTTON_A, true)
+	_press_controller(JOY_BUTTON_A, false)
+	_scene.call("_controller_set_board_tile", Vector2i(2, 3))
+	_press_controller(JOY_BUTTON_A, true)
+	_press_controller(JOY_BUTTON_A, false)
+	if navigate_during_retract:
+		await _capture_active_trail("hand", "23c_controller_moving_pickup.png", 3, 4, true)
+		return
+	await _capture_active_trail("hand", "23_controller_pickup.png", 3, 4)
+	_require(str(_scene.get("_controller_region")) == "hand" and bool(_scene.get("_controller_hand_focused")), "Controller focus returns to the usable hand after pickup")
+	await _save("24_controller_focus_recovered.png")
+
+func _press_controller(button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	_viewport.push_input(event, true)
+
+func _capture_active_trail(kind: String, filename: String, hand_index: int = -1, hand_total: int = -1, navigate_during_retract: bool = false) -> void:
 	var found: bool = false
-	var deadline: int = Time.get_ticks_msec() + 12000
-	while Time.get_ticks_msec() < deadline and bool(_scene.get("_animation_lock")):
+	var deadline: int = Time.get_ticks_msec() + PICKUP_TIMEOUT_MS
+	while Time.get_ticks_msec() < deadline:
 		await process_frame
 		var trail: Node2D = _scene.find_child("LoadoutAcquisitionTrail", true, false) as Node2D
 		if not _trail_is_visible(trail) or str(trail.get_meta("acquisition_destination", "")) != kind:
@@ -440,17 +458,67 @@ func _capture_active_trail(kind: String, filename: String, hand_index: int = -1,
 		if filename == "23_controller_pickup.png":
 			_require(icon != null and Rect2(Vector2.ZERO, Vector2(_logical_size())).encloses(icon.get_global_rect()), "Controller pickup icon arrives fully onscreen")
 			await _save("23b_controller_arrival.png", false)
+		if navigate_during_retract:
+			await _assert_controller_retract_navigation(trail, deadline)
 		break
 	_require(found, "Production action visibly transfers its pickup to %s (%s)" % [kind, filename])
-	await _wait_pickup_unlock()
+	await _wait_pickup_playback()
+	# The card can still be resolving after its pickup icon leaves. Finish this
+	# fixture's hero scope before asserting the committed hand or loading again.
+	while _scene.get("_hero_playback") != null and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_require(_scene.get("_hero_playback") == null, "The pickup action settles before the next fixture")
 
-func _wait_pickup_unlock() -> void:
-	var deadline: int = Time.get_ticks_msec() + 12000
-	while Time.get_ticks_msec() < deadline and bool(_scene.get("_animation_lock")):
+func _assert_controller_retract_navigation(trail: Node2D, deadline: int) -> void:
+	while is_instance_valid(trail) and float(trail.get_meta("remaining_length", 1.0)) >= 1.0 and Time.get_ticks_msec() < deadline:
+		await process_frame
+	if not is_instance_valid(trail) or float(trail.get_meta("remaining_length", 1.0)) >= 1.0:
+		_require(false, "Controller input is delivered during trail retract")
+		return
+	var original_tile: Vector2i = _scene.get("_controller_board_tile")
+	_press_controller(JOY_BUTTON_DPAD_RIGHT, true)
+	var moved_tile: Vector2i = _scene.get("_controller_board_tile")
+	var moved: bool = moved_tile.x >= 0 and moved_tile != original_tile
+	_require(moved, "D-pad moves to another board tile during trail retract")
+	var repeat: RefCounted = _scene.get("_controller_dpad")
+	var hold_started: bool = repeat.dpad_active()
+	_require(hold_started, "D-pad begins repeating during trail retract")
+	await _wait_pickup_playback()
+	var cursor: Control = _scene.get("_controller_analog_cursor")
+	var retained_focus: bool = (
+		_scene.get("_controller_board_tile") == moved_tile
+		and _scene.get("_controller_region") == "board"
+		and not bool(_scene.get("_controller_hand_focused"))
+		and cursor.visible
+	)
+	_require(retained_focus, "Finishing the pickup keeps the moved board cursor visible and the hand unfocused")
+	var hold_retained: bool = repeat.dpad_active()
+	_require(hold_retained, "Finishing the pickup preserves the held D-pad")
+	var repeat_deadline: int = Time.get_ticks_msec() + DPAD_REPEAT_TIMEOUT_MS
+	while _scene.get("_controller_board_tile") == moved_tile and repeat.dpad_active() and Time.get_ticks_msec() < repeat_deadline:
+		await process_frame
+	var stepped: bool = _scene.get("_controller_board_tile") != moved_tile and _scene.get("_controller_region") == "board" and cursor.visible
+	_require(stepped, "The held D-pad moves the board cursor again after the trail finishes")
+	_press_controller(JOY_BUTTON_DPAD_RIGHT, false)
+	print("ITEM PICKUP CONTROLLER RETRACT: ", "PASS" if moved and retained_focus and hold_started and hold_retained and stepped else "FAIL")
+
+func _pickup_playback_active() -> bool:
+	return (
+		_pickup_icon("hand") != null or _pickup_icon("equipment") != null
+		or _scene.find_child("LoadoutAcquisitionTrail", true, false) != null
+		or _scene.find_child("PickupDestinationReceipt", true, false) != null
+	)
+
+func _wait_pickup_playback() -> void:
+	var deadline: int = Time.get_ticks_msec() + PICKUP_TIMEOUT_MS
+	while Time.get_ticks_msec() < deadline and _pickup_playback_active():
+		await process_frame
+	await _settle()
+	_require(not _pickup_playback_active(), "Pickup playback finishes and clears its transient cues")
+	var unlock_deadline: int = Time.get_ticks_msec() + PICKUP_TIMEOUT_MS
+	while Time.get_ticks_msec() < unlock_deadline and bool(_scene.get("_animation_lock")):
 		await process_frame
 	_require(not bool(_scene.get("_animation_lock")), "Pickup completes and returns control")
-	await _settle()
-	_require(_scene.find_child("ItemAcquisitionIcon", true, false) == null and _scene.find_child("EquipmentAcquisitionIcon", true, false) == null and _scene.find_child("PickupDestinationReceipt", true, false) == null, "Transient pickup cues are cleaned up")
 
 func _card_sheet() -> void:
 	var background := ColorRect.new()

@@ -1,0 +1,72 @@
+{
+  "K": 3,
+  "anatomy": "quadruped",
+  "id": "iskaldra",
+  "job_id": "id-iskaldra-creature_front",
+  "kind": "creature",
+  "kit_kind": "adoption",
+  "kit_version": "1a06fd408ab4941e4c7f113d49735267f6023425e72816bb8ec72b18ab685afa",
+  "peers": [
+    "burrow_grub_front",
+    "ember_tick_front"
+  ],
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/iskaldra-nofang.png",
+          "sha256": "186d30e00a0e2b813c02f5a644e25817033811b87b631e5432deae3039bfce9b"
+        },
+        "raw": {
+          "path": "raw_inputs/iskaldra-staggered-feet.png",
+          "sha256": "14b630857bba4a34d220c5643e3df7f1109523bd0ee701c52a269083e4d0c009"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "0ad8d531f415718c727aecc6228ec4ff1e90154454add3728a51d57a50a22925",
+      "parameters": {
+        "box": [
+          290,
+          566,
+          476,
+          712
+        ],
+        "resample": "LANCZOS"
+      }
+    },
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drr11_edit.png",
+          "sha256": "e55ddab880ac9dca71c36a9f7b10ff77f2e7e68dd5a505c9146847a3dab321d2"
+        },
+        "mask": {
+          "path": "raw_inputs/drr11_mask.png",
+          "sha256": "be8b668d833bcc6b0eeb9f750456ef5238f8c63d4681cee86fc65b8e4a7473f0"
+        },
+        "raw": {
+          "previous_output_pixel_sha256": "0ad8d531f415718c727aecc6228ec4ff1e90154454add3728a51d57a50a22925"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "554d054ee7958b0da4e223ea2c4a1923443ddccd1416cdba61ec1ea73e5c902a",
+      "parameters": {
+        "box": [
+          340,
+          857,
+          1037,
+          1134
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "receipt_path": "source.md",
+  "receipt_sha256": "bff716e4a5bc263d487467f8a59408f1f230193d5dd316f933179e4387479edb",
+  "reference_note": "Active canon for the review sheet only. Owner supplied both finished paintings. No prompt or generation references were used for this adoption.",
+  "refs": [],
+  "size_class": "large",
+  "target_h": 238,
+  "view": "creature_front"
+}

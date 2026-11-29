@@ -1531,9 +1531,9 @@
       ],
       "r": 1.78,
       "r_derivation": {
-        "path": "data/enemies.json",
-        "key": "iskaldra.art_scale",
-        "expression": "art_scale (default 1.0)"
+        "path": "scripts/actor_presentation.gd",
+        "key": "PROFILES.iskaldra.art_scale",
+        "expression": "presentation profile art_scale"
       },
       "rig_script": "scripts/iskaldra_cutout/rig.gd",
       "rest_paths": {
@@ -1548,17 +1548,181 @@
       "facings": {
         "front": {
           "measurement_path": "assets/units/iskaldra_cutout/front/rest.png",
-          "orphan_share": 0.5065273412057882,
+          "orphan_share": 0.16211071963714413,
           "t": 1.5,
           "grid": 0.84,
           "mode": "clean"
         },
         "rear": {
           "measurement_path": "assets/units/iskaldra_cutout/rear/rest.png",
-          "orphan_share": 0.44727272727272727,
-          "t": 1.5,
-          "grid": 0.84,
+          "orphan_share": 0.14424242424242426,
+          "t": 1.4712121212121212,
+          "grid": 0.83,
           "mode": "clean"
+        }
+      },
+      "source_partitions": {
+        "assets/units/iskaldra_cutout/front/wing_near.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_wing_near_mask.png",
+            "sha256": "74107809b6f0edcbfae4de4a64ce0950492c00f8bfa07a93e8bfaf8ba6233681"
+          },
+          "source_offset": [
+            129,
+            89
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_wing_near_outside.png",
+            "sha256": "bcc4b7b95a0427c50033ba0f5933198605b037164759dfa62b62d72231d2056b",
+            "offset": [
+              129,
+              89
+            ]
+          }
+        },
+        "assets/units/iskaldra_cutout/front/talon_near.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_talon_near_mask.png",
+            "sha256": "39b54273269a21d7ef77d3c034e721f91bd5b5c0c4d12454654808db96272fb0"
+          },
+          "source_offset": [
+            76,
+            204
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_talon_near_outside.png",
+            "sha256": "39ff81ad257456b86e35cea358a354d7690d384201e7b816390a471bbc1fbfe5",
+            "offset": [
+              76,
+              204
+            ]
+          }
+        },
+        "assets/units/iskaldra_cutout/front/foot_near.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_foot_near_mask.png",
+            "sha256": "997d6c80284578e9af247eb43c332daf4517a21473d26b90907faaeaca740fd2"
+          },
+          "source_offset": [
+            163,
+            203
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_foot_near_outside.png",
+            "sha256": "0ee7ec38efde0122f089ed0d6290b1c6ab175f2b584725bce76e0917a3afe6db",
+            "offset": [
+              163,
+              203
+            ]
+          }
+        },
+        "assets/units/iskaldra_cutout/front/leg_near.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_leg_near_mask.png",
+            "sha256": "bb9b8f52cdd9a8a3fab6361d254a667bdb00b4989d095406758f826b1f9ddeb9"
+          },
+          "source_offset": [
+            150,
+            151
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_leg_near_outside.png",
+            "sha256": "f3a6d6efcf5561c1e18b4cccde1514fd195034224a370a91a933514423903b85",
+            "offset": [
+              150,
+              151
+            ]
+          }
+        },
+        "assets/units/iskaldra_cutout/front/torso.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_torso_mask.png",
+            "sha256": "ca8f3e01ea75b292734203152f8dd49dec506d1bf0ecde84dc3d3649576a3504"
+          },
+          "source_offset": [
+            34,
+            109
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_front_torso_outside.png",
+            "sha256": "240caa1fc3d45f7ea50648934b8ee409c915f4468a9acb7ec482e9f1c699fabb",
+            "offset": [
+              34,
+              109
+            ]
+          }
+        },
+        "assets/units/iskaldra_cutout/rear/leg_far.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_leg_far_mask.png",
+            "sha256": "9a5de3553dbf202f44bc7dae10ec40e01081eb3d40b093086726ce4354781b91"
+          },
+          "source_offset": [
+            106,
+            131
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_leg_far_outside.png",
+            "sha256": "e3fbb07c3e2a163552e2e0d0576e959bed54363e84bec5dc1a13503eb61d653c",
+            "offset": [
+              106,
+              131
+            ]
+          }
+        },
+        "assets/units/iskaldra_cutout/rear/foot_near.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_foot_near_mask.png",
+            "sha256": "fbc3a13f16310336caf277dbaf21c51f192c0bbb46928c9d8ca76835fe8f5f62"
+          },
+          "source_offset": [
+            45,
+            182
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_foot_near_outside.png",
+            "sha256": "0bfa7fbbe7e4faf98696d9e2c88d8b4c69d809419014130f609a2eccac81e954",
+            "offset": [
+              45,
+              182
+            ]
+          }
+        },
+        "assets/units/iskaldra_cutout/rear/leg_near.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_leg_near_mask.png",
+            "sha256": "b2b92f30468bdd6bb88f2f6966c32ad768679e0480d15ea38994be9efcfa2df6"
+          },
+          "source_offset": [
+            50,
+            135
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_leg_near_outside.png",
+            "sha256": "2f5fded03206f6c12385a60c2baf7e6ff29e97a091722d59d9fd8d405883c263",
+            "offset": [
+              50,
+              135
+            ]
+          }
+        },
+        "assets/units/iskaldra_cutout/rear/torso.png": {
+          "mask": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_torso_mask.png",
+            "sha256": "fe3f83286eb742ed1d3ff6c9f294a248cd6dd05abd756de506233ac07566cfb7"
+          },
+          "source_offset": [
+            45,
+            76
+          ],
+          "outside": {
+            "path": "experiments/cutouts/iskaldra/v03/source/drr11_seam_rear_torso_outside.png",
+            "sha256": "c6e3572e639499f2f827c65226a9e3a1652320598a0d16ad765e21a7bc0edfd1",
+            "offset": [
+              45,
+              76
+            ]
+          }
         }
       }
     },

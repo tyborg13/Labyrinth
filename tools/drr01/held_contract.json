@@ -1,0 +1,11 @@
+{
+  "min_images": 5,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "vyraketh.png"},
+    {"pattern": "zekarion.png"},
+    {"pattern": "tharokh.png"},
+    {"pattern": "noctyrax.png"},
+    {"pattern": "vaeloryx.png"}
+  ]
+}

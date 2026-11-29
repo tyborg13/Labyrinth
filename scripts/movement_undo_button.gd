@@ -139,6 +139,8 @@ func request_undo() -> void:
 		if rules.last_walk_committed:
 			await _show_blocked_notice()
 		return
+	if _host.has_method("_finish_hero_trailing_beats"):
+		_host.call("_finish_hero_trailing_beats")
 	_host.set("_animation_lock", true)
 	_host.call("_cancel_player_movement_selection", false)
 	_host.call("_reset_card_resolution")

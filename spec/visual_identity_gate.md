@@ -95,6 +95,18 @@ measured metrics, so it cannot change silently. `python3 tests/test_art_identity
 used by `data/enemies.json` (art path or cutout rests) or a standing prop has no entry, an entry's hash does not
 match, or a metric leaves its band without a recorded exception.
 
+Director-supplied paintings use a `kit` registry entry with `kit_kind: adoption`
+under `spec/art_identity/adoptions/<actor>/<facing>/`. The source receipt
+describes the supplied inputs. The gate replays the required raw files and
+processing recipe, verifies the review sheet and processed sidecar digests,
+and binds the registered density source, assembly parts and native rest.
+The usual metric bands, exception records and PASS judgement apply.
+
+A kit-derived catalog still or turn-order portrait binds to the actor's front
+rest kit through `derived_from`. Its source path, source pixel digest, job,
+kit path and kit version must match the front entry. The gate reproduces
+the exact still copy or the 128×128 portrait crop at the recorded focus.
+
 ## 7b. Maquettes (baseline for anatomy image generation cannot infer)
 
 Owner decision 2026-10-13. For wings, rear views of complex creatures and rigs that need part masks, the structure is
@@ -256,7 +268,15 @@ registration; jobs without it retain the existing x=128/y=246 placement.
 ```
 
 `composite_region` preserves the original script's RGB conversion, resizes a differently sized edit to the approved
-raw's size with LANCZOS, then pastes the half-open box. `tone_region` preserves the original ordered region config:
+raw's size with LANCZOS, then pastes the half-open box. An optional `inputs.mask` uses the same file-byte SHA-256
+binding and path restrictions as `edit`. With a mask, the edit and binary grayscale mask must match the raw canvas
+size. White pixels inside the box take the edit's RGBA and every other pixel retains the approved RGBA. The mask
+must be nonempty and lie entirely inside the box. `parameters.preserve_processing_frame: true` on a masked step
+keeps the ordinary BOX sampling grid, two trims, fit and canvas placement derived from the raw immediately before
+the first such step. The final raw must retain those dimensions and fit the preserved frame. `process` and `check`
+derive that frame by replaying the bound inputs. Existing unmasked recipes use their original placement behavior.
+
+`tone_region` preserves the original ordered region config:
 `name`, `box`, optional eight-way `seed`, `min_lum`/`max_lum`, `min_chroma`, optional `max_chroma` and `max_value`,
 optional `hue_deg` (lo > hi wraps across zero), `exclude_green` (default true), and `lab_scale`.
 `max_chroma` caps `(max(R,G,B) - min(R,G,B)) / 255`, the same measure as `min_chroma`; `max_value` caps

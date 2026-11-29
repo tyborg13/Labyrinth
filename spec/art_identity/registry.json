@@ -227,29 +227,36 @@
       "source_pixel_sha256": "24aa41439fff265698c24b2dec14aed1e4093c7a2db803ddeeead1902c5d1eff"
     },
     {
-      "anatomy": "",
-      "art_scale": 1.78,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "iskaldra",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.36664956179534697,
-        "feature_px": 5.380018199037994,
-        "height": 233,
-        "height_drawn": 414.74,
-        "orphan_share": 0.5367145243961148,
-        "regions": 1101,
-        "run_length": 1.1607744383032998,
-        "symmetry": 0.6764721359785297,
-        "thin_abs": 0.018168695870465656,
-        "thin_rel": 0.0895883017446969,
-        "value": 0.47162928095551016,
-        "width": 229
+      "derived_from": {
+        "operation": "copy",
+        "path": "assets/units/iskaldra_cutout/front/rest.png",
+        "pixel_sha256": "41ec862d64efeb4c7d00b04df576f494787b8eebf8c50f3b5612f3f1309889e4"
       },
+      "entry_kind": "kit",
+      "id": "iskaldra",
+      "job_id": "id-iskaldra-creature_front",
+      "kit_path": "spec/art_identity/adoptions/iskaldra/front/kit.json",
+      "kit_version": "1a06fd408ab4941e4c7f113d49735267f6023425e72816bb8ec72b18ab685afa",
       "path": "assets/art/enemies/iskaldra.png",
-      "pixel_sha256": "f4b62948cbbba0da25912cad937a945bdf1642f79f71beb768498aac2bb01b79",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "41ec862d64efeb4c7d00b04df576f494787b8eebf8c50f3b5612f3f1309889e4"
+    },
+    {
+      "derived_from": {
+        "focus": [
+          76,
+          92
+        ],
+        "operation": "portrait_crop",
+        "path": "assets/units/iskaldra_cutout/front/rest.png",
+        "pixel_sha256": "41ec862d64efeb4c7d00b04df576f494787b8eebf8c50f3b5612f3f1309889e4"
+      },
+      "entry_kind": "kit",
+      "id": "iskaldra",
+      "job_id": "id-iskaldra-creature_front",
+      "kit_path": "spec/art_identity/adoptions/iskaldra/front/kit.json",
+      "kit_version": "1a06fd408ab4941e4c7f113d49735267f6023425e72816bb8ec72b18ab685afa",
+      "path": "assets/art/portraits/iskaldra.png",
+      "pixel_sha256": "45e4ecce14e88f4e81440b263ee5678b7bc6f63e726714fa9b68fb6321c8e038"
     },
     {
       "anatomy": "",
@@ -1815,54 +1822,155 @@
       "size_class": "medium"
     },
     {
-      "anatomy": "",
+      "anatomy": "quadruped",
       "art_scale": 1.78,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "iskaldra",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.3748778662965123,
-        "feature_px": 5.3485345901581764,
-        "height": 233,
-        "height_drawn": 414.74,
-        "orphan_share": 0.25639282983603773,
-        "regions": 1114,
-        "run_length": 1.4139510795952515,
-        "symmetry": 0.6764721359785297,
-        "thin_abs": 0.018168695870465656,
-        "thin_rel": 0.0895883017446969,
-        "value": 0.4624297055008774,
-        "width": 229
+      "assembly": {
+        "density_parts_pixel_sha256": "b87a8000bcb7b6b3656c0a615f3f70de1a391f9e80a22cb5e1c80095a0410f60",
+        "native_rest_pixel_sha256": "41ec862d64efeb4c7d00b04df576f494787b8eebf8c50f3b5612f3f1309889e4",
+        "registered_source_pixel_sha256": "2e8b0a94f9b51702b7c67b090f2c92b9aca2ec17c513f790d910741986458c5a"
       },
+      "boss": true,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "metric": "edge_light_share",
+          "reason": "Preserve the bright edge pixels of the approved antler paint; native rest re-judged 2026-11-28 after the drr-11 tail repaint.",
+          "value": 0.07068860450944546
+        },
+        {
+          "metric": "height_drawn",
+          "reason": "Director confirmed the native fight height at the approved 1.78 boss scale (re-judged 2026-11-28 after the tail repaint). The large-creature band ends at 255 game pixels.",
+          "value": 393.38
+        }
+      ],
+      "facing": "front",
+      "id": "iskaldra",
+      "job_id": "id-iskaldra-creature_front",
+      "judge": {
+        "date": "2026-11-28",
+        "note": "director judged the native fight frames and rests 2026-11-28 (drr-11 tail repaint: rear tail curls under him between the hind feet, front tail tucked in front of the near paws; every clip inside the 4 tiles)",
+        "verdict": "PASS"
+      },
+      "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/iskaldra/front/kit.json",
+      "kit_sha256": "95bd353696aa7e953760adcc0f6ae7d35ef6508549d6b8f4a6a776b274ebaffc",
+      "kit_version": "1a06fd408ab4941e4c7f113d49735267f6023425e72816bb8ec72b18ab685afa",
+      "landmarks": {
+        "lateral_axis": {
+          "far": [
+            30,
+            200
+          ],
+          "near": [
+            100,
+            226
+          ]
+        }
+      },
+      "metrics": {
+        "art_scale": 1.78,
+        "chroma": 0.05786048757169412,
+        "edge_light_share": 0.07068860450944546,
+        "feature_px": 5.768793265600691,
+        "height": 221,
+        "height_drawn": 393.38,
+        "lateral_axis": 20.37643521383639,
+        "orphan_share": 0.045073502612076294,
+        "regions": 742,
+        "run_length": 2.68752720940357,
+        "symmetry": 0.4917139397029766,
+        "thin_abs": 0.006844044871016086,
+        "thin_rel": 0.10116227270886491,
+        "value": 0.29086928835114817,
+        "width": 217
+      },
+      "owner_approval": "inbox iskaldra-front + iskaldra-front-noblock 11-23, dragon-fangs 11-27 (front); dragon-paintings-3 take a 11-24 (rear); tail repaint (drr-11) pending the owner's inbox verdict",
       "path": "assets/units/iskaldra_cutout/front/rest.png",
-      "pixel_sha256": "b6810cd25678d8896f36b56e5e1cd55064371ee5663f2da49e85ce5942265a2d",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "41ec862d64efeb4c7d00b04df576f494787b8eebf8c50f3b5612f3f1309889e4",
+      "post_steps": [],
+      "processed_record_sha256": "26818011d6ecd4c4c69406cf9997b124a21e0cb76451d9d206a79aadcd51a373",
+      "raw_pixel_sha256": "554d054ee7958b0da4e223ea2c4a1923443ddccd1416cdba61ec1ea73e5c902a",
+      "receipt_path": "spec/art_identity/adoptions/iskaldra/front/source.md",
+      "receipt_sha256": "bff716e4a5bc263d487467f8a59408f1f230193d5dd316f933179e4387479edb",
+      "ref_pixel_sha256": {},
+      "sheet_path": "spec/art_identity/adoptions/iskaldra/front/review.png",
+      "sheet_sha256": "cf5eaff947a82c6febf9d7a1e22a513b7617060a6e0d9b1b7383e0c5dfb5d2bc",
+      "size_class": "large",
+      "source_path": "spec/art_identity/adoptions/iskaldra/front/processed.png",
+      "source_pixel_sha256": "d9dd8a7ce824ce172c1bf7b77fa11ef1dbd5ca8f7c3e3f91649e54c6a1205bb6"
     },
     {
-      "anatomy": "",
+      "anatomy": "quadruped",
       "art_scale": 1.78,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "iskaldra",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.46131094927897515,
-        "feature_px": 5.1966939988634735,
-        "height": 230,
-        "height_drawn": 409.40000000000003,
-        "orphan_share": 0.19544664031620554,
-        "regions": 1066,
-        "run_length": 1.4914044152184125,
-        "symmetry": 0.7087525598789066,
-        "thin_abs": 0.017715714881200495,
-        "thin_rel": 0.08465332777546197,
-        "value": 0.4516248331957487,
-        "width": 214
+      "assembly": {
+        "density_parts_pixel_sha256": "b87a8000bcb7b6b3656c0a615f3f70de1a391f9e80a22cb5e1c80095a0410f60",
+        "native_rest_pixel_sha256": "0bf19d3c5dc7681d0311d2957d3080a84ef8164b7d8228f58e8af80a12300c58",
+        "registered_source_pixel_sha256": "ca1201dbd5348401e70e37c235baf185dc80f377ca9e05b782f4f59272b53a03"
       },
+      "boss": true,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "metric": "height_drawn",
+          "reason": "Director confirmed the native fight height at the approved 1.78 boss scale (re-judged 2026-11-28 after the tail repaint). The large-creature band ends at 255 game pixels.",
+          "value": 389.82
+        }
+      ],
+      "facing": "rear",
+      "id": "iskaldra",
+      "job_id": "id-iskaldra-creature_rear",
+      "judge": {
+        "date": "2026-11-28",
+        "note": "director judged the native fight frames and rests 2026-11-28 (drr-11 tail repaint: rear tail curls under him between the hind feet, front tail tucked in front of the near paws; every clip inside the 4 tiles)",
+        "verdict": "PASS"
+      },
+      "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/iskaldra/rear/kit.json",
+      "kit_sha256": "015dce832a89c608a527fe829421c3337308f415f67d4f931f4c92f1213a3e8c",
+      "kit_version": "bbb1be486ca0bc2eac0b06991cd194364fcbe027939882275f35dcfde827aeb5",
+      "landmarks": {
+        "lateral_axis": {
+          "far": [
+            206.458,
+            177.0
+          ],
+          "near": [
+            171.0,
+            173.167
+          ]
+        }
+      },
+      "metrics": {
+        "art_scale": 1.78,
+        "chroma": 0.06279171808583574,
+        "edge_light_share": 0.057180851063829786,
+        "feature_px": 5.900968443520823,
+        "height": 219,
+        "height_drawn": 389.82,
+        "lateral_axis": -173.83029975166764,
+        "orphan_share": 0.04498834498834499,
+        "regions": 616,
+        "run_length": 2.638051900135285,
+        "symmetry": 0.51145391713278,
+        "thin_abs": 0.008951048951048923,
+        "thin_rel": 0.10662004662004665,
+        "value": 0.285139451711687,
+        "width": 190
+      },
+      "owner_approval": "inbox iskaldra-front + iskaldra-front-noblock 11-23, dragon-fangs 11-27 (front); dragon-paintings-3 take a 11-24 (rear); tail repaint (drr-11) pending the owner's inbox verdict",
       "path": "assets/units/iskaldra_cutout/rear/rest.png",
-      "pixel_sha256": "0dbea4cc5ffbeee133cf815c8cbadd035a55c043fc2773976cbfd73f748902d2",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "0bf19d3c5dc7681d0311d2957d3080a84ef8164b7d8228f58e8af80a12300c58",
+      "post_steps": [],
+      "processed_record_sha256": "ad153e497e9a8ed4f54fa7ea1e8ad2e47226ac77ace5f9e1a633cb20ae0430a2",
+      "receipt_path": "spec/art_identity/adoptions/iskaldra/rear/source.md",
+      "receipt_sha256": "58496f3cbd8628643a76e9cac93864d7a71e4be98d00cb3a5a02673cfba68199",
+      "ref_pixel_sha256": {},
+      "sheet_path": "spec/art_identity/adoptions/iskaldra/rear/review.png",
+      "sheet_sha256": "96286f8eb32c9e00ee253e835230ae8bf10c9644b312515517efd9bef165826b",
+      "size_class": "large",
+      "source_path": "spec/art_identity/adoptions/iskaldra/rear/processed.png",
+      "source_pixel_sha256": "5e7b799665eb68caabe31c06abaf2ed2213b7ae8cfa54174c267101461d17692",
+      "raw_pixel_sha256": "c3cca2b7239b508f5f964e844abe49ad5b8a274c27ca20bd95a7ae13cd4beea7"
     },
     {
       "anatomy": "",
@@ -3161,7 +3269,7 @@
       "exceptions": [
         {
           "metric": "height_drawn",
-          "reason": "Low ground mound by design. The standing-prop band is 120–180.",
+          "reason": "Low ground mound by design. The standing-prop band is 120\u2013180.",
           "value": 43.0
         },
         {
