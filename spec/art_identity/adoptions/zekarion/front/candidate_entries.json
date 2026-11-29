@@ -1,0 +1,117 @@
+[
+  {
+    "anatomy": "quadruped",
+    "art_scale": 2.96,
+    "assembly": {
+      "density_parts_pixel_sha256": "3c0e6394aae24b5bd7b58bf373f2b2fa02e3693ea53054d4de1c4c0e3db841ec",
+      "native_rest_pixel_sha256": "2216706bd1c2d3f45e892730798c3bc50a67e5be8d2cc1c89a09d40df33e930c",
+      "registered_source_pixel_sha256": "084c44fd4d1f7fca305a834591cf6cf6305870f7b9dff2c1e81e48617d0ef3d3"
+    },
+    "boss": true,
+    "entry_kind": "kit",
+    "exceptions": [
+      {
+        "metric": "height_drawn",
+        "reason": "The 226\u2013255 band is for single-tile units. Zekarion occupies 2\u00d72 and the brief supplies a separate fight-size reference.",
+        "value": 297.59999999999997
+      },
+      {
+        "metric": "height_drawn",
+        "reason": "The 2026-11-28 zekarion-in-game direction sets the scale from the four-tile planted contact fit.",
+        "value": 458.8
+      },
+      {
+        "approval": "dragon-paintings-3",
+        "metric": "thin_rel",
+        "reason": "The owner approved the tattered wings and tail in the new painting and granted the exception on 2026-11-28.",
+        "value": 0.12284482758620685
+      },
+      {
+        "metric": "edge_light_share",
+        "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
+        "value": 0.2914798206278027
+      }
+    ],
+    "facing": "front",
+    "id": "zekarion",
+    "job_id": "id-zekarion-creature_front",
+    "judge": {
+      "date": "2026-11-28",
+      "note": "director judged the native fight frames (standing, walk, claw) 2026-11-28 at scale 2.96: tattered wings and storm silhouette read as the largest dragon, planted paws and resting tail inside the four tiles; the soft ground-contact capsule feathers up to 15 px past the inset (shadow only, accepted)",
+      "verdict": "PASS"
+    },
+    "kind": "creature",
+    "kit_path": "spec/art_identity/adoptions/zekarion/front/kit.json",
+    "kit_sha256": "4b4d3a9127620531ca2eb6c9dcc23b7958c5b82cf7253749f732e0a673e551bb",
+    "kit_version": "8b391770b1282242c42016833f08c56b39737f5e5ea53ea291d10054972b13e1",
+    "landmarks": {
+      "lateral_axis": {
+        "far": [
+          61.142857142857146,
+          234.0
+        ],
+        "near": [
+          94.88461538461539,
+          243.96153846153845
+        ]
+      }
+    },
+    "metrics": {
+      "art_scale": 2.96,
+      "chroma": 0.03733503618561089,
+      "edge_light_share": 0.2914798206278027,
+      "feature_px": 4.90839155857677,
+      "height": 155,
+      "height_drawn": 458.8,
+      "lateral_axis": 16.448117726535,
+      "orphan_share": 0.10584291187739464,
+      "regions": 520,
+      "run_length": 2.343872778297474,
+      "symmetry": 0.544732104054138,
+      "thin_abs": 0.025862068965517238,
+      "thin_rel": 0.12284482758620685,
+      "value": 0.26290385552049683,
+      "width": 155
+    },
+    "owner_approval": "Owner approved the new painting and fang edit, then granted the tattered wings and tail exception during native judgement.",
+    "owner_verdicts": [
+      {
+        "approved_at": "2026-11-24",
+        "id": "dragon-paintings-3",
+        "note": "Zekarion and Vyraketh painted the new way"
+      },
+      {
+        "approved_at": "2026-11-27T14:02",
+        "id": "dragon-fangs",
+        "note": "Snaggletooth painted out"
+      }
+    ],
+    "path": "assets/units/zekarion_cutout/front/rest.png",
+    "pixel_sha256": "2216706bd1c2d3f45e892730798c3bc50a67e5be8d2cc1c89a09d40df33e930c",
+    "portrait": {
+      "focus": [
+        78,
+        157
+      ],
+      "path": "assets/art/portraits/zekarion.png",
+      "pixel_sha256": "f9894a056b97c07397e31ca072f9de0e59a3321a042bddc84673f9c217227632",
+      "resize": {
+        "filter": "nearest",
+        "size": 128
+      },
+      "source_pixel_sha256": "2216706bd1c2d3f45e892730798c3bc50a67e5be8d2cc1c89a09d40df33e930c",
+      "window": 66
+    },
+    "post_steps": [],
+    "processed_record_sha256": "c700b96bca810315cc021e3bf3bd9c86fac1c559d78bc2814aa8e46bbaa4fa86",
+    "raw_pixel_sha256": "ddc1c3c63cbdac7e1c62925ca0dcdc820945f442a0f0a2be04b5b68c8fffa830",
+    "receipt_path": "spec/art_identity/adoptions/zekarion/front/source.md",
+    "receipt_sha256": "b6b6c9e5a6e13679b9b68aff9e72956c886404b7209752f65a406332261496e1",
+    "ref_pixel_sha256": {},
+    "sheet_path": "spec/art_identity/adoptions/zekarion/front/review.png",
+    "sheet_sha256": "148d1e2d0dfafb578146b52e42304d5a09b342e8bcda27806c1fa9ba78da0435",
+    "size_class": "large",
+    "source_path": "spec/art_identity/adoptions/zekarion/front/processed.png",
+    "source_pixel_sha256": "6d9ac4b1828dda6cedbd0d7225043cb2c7167a7a237d18c90d9b4732b4e889a1"
+  }
+]

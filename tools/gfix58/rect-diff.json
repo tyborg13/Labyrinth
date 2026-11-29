@@ -1,0 +1,39 @@
+{
+  "fixture_states": 171,
+  "chip_rects": 572,
+  "dragon": [
+    {
+      "fixture": "dragon_crowded expanded=false",
+      "key": "enemy_1",
+      "before": [
+        818.999755859375,
+        443.03997802734375,
+        70.0,
+        32.0
+      ],
+      "after": [
+        818.999755859375,
+        443.03997802734375,
+        70.0,
+        32.0
+      ]
+    },
+    {
+      "fixture": "dragon_crowded expanded=true",
+      "key": "enemy_1",
+      "before": [
+        818.999755859375,
+        443.03997802734375,
+        70.0,
+        32.0
+      ],
+      "after": [
+        818.999755859375,
+        443.03997802734375,
+        70.0,
+        32.0
+      ]
+    }
+  ],
+  "changes": []
+}

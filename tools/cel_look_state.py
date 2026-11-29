@@ -35,7 +35,9 @@ def input_stamp(project, entries, config):
     add('inventory', json.dumps(entries, sort_keys=True).encode())
     add('config', json.dumps(config, sort_keys=True).encode())
     add('libraries', json.dumps(library_versions(), sort_keys=True).encode())
-    for name in sorted({e[key] for e in entries for key in ('path', 'rest')}):
+    sources = {e.get('source', e['path']) for e in entries}
+    rests = {e['rest'] for e in entries}
+    for name in sorted(sources | rests):
         add(name, (project / name).read_bytes())
     for name in TOOL_INPUTS:
         add(name, (PROJECT / name).read_bytes())

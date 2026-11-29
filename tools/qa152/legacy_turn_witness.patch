@@ -1,0 +1,23 @@
+--- a/scripts/opening_query_preparation.gd
++++ b/scripts/opening_query_preparation.gd
+@@ -79,6 +79,7 @@
+ 		if not _active(scene, generation): return
+ 		var started: int = Time.get_ticks_usec() if scene._runtime_performance_instrumentation_enabled else 0
+ 		scene._combat_engine.advance_revealed_enemy_actions_preview(cursor)
++		_qa152_record_turn_witness(scene, generation, cursor)
+ 		scene._record_runtime_performance_phase("opening_forecast_slice", started)
+ 	var result: Dictionary = scene._combat_engine.revealed_enemy_actions_preview_result(cursor)
+ 	scene._committed_hand_query_forecast = {"source": source, "result": result}
+@@ -112,3 +113,12 @@
+ 		scene._cancel_committed_hand_queries()
+ 	_input.clear()
+ 	_definitions.clear()
++
++
++# QA-152 control witness. Store only an ID and the active generation.
++func _qa152_record_turn_witness(scene: Node, generation: int, cursor: Dictionary) -> void:
++	var turn: RefCounted = cursor.get("enemy_turn", {}).get("turn")
++	scene.set_meta(&"qa152_legacy_forecast_witness", {
++		"generation": generation,
++		"turn_id": turn.get_instance_id() if turn != null else 0,
++	})

@@ -45,6 +45,8 @@ func _exercise_source(scene_path: String) -> void:
 	router.call("set_forced_state_for_test", "pointer", "xbox")
 	var engine := Run.new()
 	var room: Dictionary = engine.create_new_run(123, profile)
+	# fim-01's section-map intro (owner approved 2026-11-28) takes the first key press on a section's first map; this proof covers the plain map.
+	room[Run.MAP_INTRO_SECTIONS_KEY] = preload("res://scripts/typed_arrays.gd").integers([0])
 	var coord := Vector2i(-999, -999)
 	for candidate: Vector2i in engine.available_moves(room):
 		if str(engine.room_metadata(room, candidate).get("type", "")) == "combat":

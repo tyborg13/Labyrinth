@@ -8,10 +8,14 @@ const Memo = preload("res://scripts/combat_preview_memo.gd")
 const Threats = preload("res://scripts/threat_tiles.gd")
 var _badges := Memo.new()
 var _compasses := Memo.new()
+var _forecast_cursor: Dictionary = {}
 
 func clear() -> void:
 	_badges = Memo.new()
 	_compasses = Memo.new()
+
+func cancel_forecast() -> void:
+	_forecast_cursor = {}
 
 func rest_badges(host: Node, preview: Dictionary, focus: String, committed_override: Variant = null, skill_surface_events: Array = []) -> Dictionary:
 	var engine: RefCounted = host._combat_engine
@@ -186,15 +190,18 @@ func prepare_forecast(host: Node, state: Dictionary, generation: int) -> void:
 	var source: Dictionary = preload("res://scripts/pass_forecast_action_source.gd").rest_source(host, state)
 	if not host._combat_engine.is_player_turn(source): return
 	var scheduled: Dictionary = preload("res://scripts/pass_forecast_red_tiles.gd").schedule(host._combat_engine, source)
-	var cursor: Dictionary = host._combat_engine.begin_revealed_enemy_actions_preview(scheduled, true)
+	# The owner releases the enemy turn on cancellation, even if teardown
+	# interrupts the coroutine before its next frame.
+	_forecast_cursor = host._combat_engine.begin_revealed_enemy_actions_preview(scheduled, true)
 	host._record_runtime_performance_phase("committed_forecast_prepare", started)
-	while not bool(cursor.get("complete", false)):
+	while not bool(_forecast_cursor.get("complete", false)):
 		await host.get_tree().process_frame
 		if not is_instance_valid(host) or not host._committed_hand_query_active(generation): return
 		started = Time.get_ticks_usec() if host._runtime_performance_instrumentation_enabled else 0
-		host._combat_engine.advance_revealed_enemy_actions_preview(cursor)
+		host._combat_engine.advance_revealed_enemy_actions_preview(_forecast_cursor)
 		host._record_runtime_performance_phase("committed_forecast_slice", started)
-	var phase_result: Dictionary = host._combat_engine.revealed_enemy_actions_preview_result(cursor)
+	var phase_result: Dictionary = host._combat_engine.revealed_enemy_actions_preview_result(_forecast_cursor)
+	cancel_forecast()
 	host._committed_hand_query_forecast = {"source": source, "result": phase_result}
 	if host._runtime_performance_instrumentation_enabled:
 		host._committed_hand_query_diagnostics["prepared_forecasts"] = int(host._committed_hand_query_diagnostics.get("prepared_forecasts", 0)) + 1

@@ -8,12 +8,16 @@ const UNIT_WEIGHT: float = 1.0
 const PROP_WEIGHT: float = 0.5
 const SOLE_BAND_FRACTION: float = 0.06
 const SOLE_CLEARANCE: float = 4.0
+const FOOT_PART_PREFIXES := ["claw", "foot", "talon"]
 const REST_CACHE_META: StringName = &"intent_chip_rest_silhouettes"
 # Cold-path counters for focused cache proof; no timers or frame sampling.
 static var sole_clip_count: int = 0
 static var rest_silhouette_build_count: int = 0
+static var _dragon_rest_feet: Dictionary = {}
 const Assets = preload("res://scripts/asset_loader.gd")
 const Actor = preload("res://scripts/actor_presentation.gd")
+const Dragons = preload("res://scripts/dragon_presentation.gd")
+const RigData = preload("res://scripts/protagonist_cutout/rig_data.gd")
 const Facing = preload("res://scripts/enemy_cutout_facing.gd")
 const StaticFacing = preload("res://scripts/static_enemy_facing.gd")
 const SurfaceRules = preload("res://scripts/board_surface_rules.gd")
@@ -51,6 +55,7 @@ static func _polygon_area(polygon: PackedVector2Array) -> float:
 	return absf(twice) * 0.5
 
 ## The bottom 6% of the cached rest silhouette marks contact with the floor.
+## Where a dragon has separate foot parts, only those parts can mark contact.
 ## Its tight clipped bounds plus 4px are a hard obstacle for this owner only;
 ## coverage and the preferred-side policy continue to ignore the owner.
 static func owner_sole_obstacle(silhouettes: Array, owner_key: String) -> Rect2:
@@ -60,9 +65,10 @@ static func owner_sole_obstacle(silhouettes: Array, owner_key: String) -> Rect2:
 		return shape["sole_obstacle"] if shape.has("sole_obstacle") else _build_sole_obstacle(shape)
 	return Rect2()
 
-static func _build_sole_obstacle(shape: Dictionary) -> Rect2:
+static func _build_sole_obstacle(shape: Dictionary, band_height: float = 0.0) -> Rect2:
 	var bounds: Rect2 = shape["rect"]
-	var band := Rect2(bounds.position.x, bounds.end.y - bounds.size.y * SOLE_BAND_FRACTION, bounds.size.x, bounds.size.y * SOLE_BAND_FRACTION)
+	if band_height == 0.0: band_height = bounds.size.y * SOLE_BAND_FRACTION
+	var band := Rect2(bounds.position.x, bounds.end.y - band_height, bounds.size.x, band_height)
 	if not band.has_area(): return Rect2()
 	var polygons: Array = shape.get("polygons", [])
 	if polygons.is_empty(): return band.grow(SOLE_CLEARANCE)
@@ -86,6 +92,46 @@ static func _build_sole_obstacle(shape: Dictionary) -> Rect2:
 					has_point = true
 				else: sole = sole.expand(point)
 	return sole.grow(SOLE_CLEARANCE) if sole.has_area() else Rect2()
+
+static func _dragon_foot_shape(board: Control, unit_type: String, view: String) -> Dictionary:
+	var base: String = "res://assets/units/%s_cutout" % unit_type
+	var path: String = base.path_join(view + ".json")
+	if _dragon_rest_feet.has(path): return _dragon_rest_feet[path]
+	var rig: RigData.Data = RigData.load_source(path)
+	var polygons: Array[PackedVector2Array]
+	for part: Dictionary in rig.layout.get("parts", []):
+		var limb: String = str(part["name"]).get_slice("_", 0)
+		if limb not in FOOT_PART_PREFIXES: continue
+		var file: String = part["file"]
+		if not file.begins_with("res://"): file = base.path_join(file)
+		var texture: Texture2D = Assets.load_texture_source_first(file)
+		var offset := Vector2(part["offset"][0], part["offset"][1])
+		var sources: Array[PackedVector2Array] = Assets.build_alpha_polygons(texture,
+			board.UNIT_SHADOW_ALPHA_THRESHOLD, board.UNIT_SHADOW_SIMPLIFY_EPSILON, board.UNIT_SHADOW_MIN_ALPHA_POLYGON_AREA)
+		for source: PackedVector2Array in sources:
+			var polygon := PackedVector2Array()
+			for point: Vector2 in source: polygon.append(point + offset)
+			polygons.append(polygon)
+	var shape: Dictionary = {"rect": board.call("_polygon_bounds", polygons), "polygons": polygons}
+	_dragon_rest_feet[path] = shape
+	return shape
+
+static func _dragon_sole_obstacle(feet: Dictionary, draw: Rect2, texture_size: Vector2, mirrored: bool, body_height: float) -> Rect2:
+	var scale: Vector2 = draw.size / texture_size
+	var bounds: Rect2 = feet["rect"]
+	var projected := Rect2(draw.position + bounds.position * scale, bounds.size * scale)
+	if mirrored: projected.position.x = draw.end.x - bounds.end.x * scale.x
+	var polygons: Array[PackedVector2Array]
+	for source: PackedVector2Array in feet["polygons"]:
+		var polygon := PackedVector2Array()
+		for point: Vector2 in source:
+			var pixel: Vector2 = point
+			if mirrored: pixel.x = texture_size.x - pixel.x
+			polygon.append(draw.position + pixel * scale)
+		polygons.append(polygon)
+	# Keep the original silhouette-relative band height, seated on the actual
+	# feet. A lower tail or wing tip cannot pull the band away from the feet.
+	return _build_sole_obstacle({"rect": projected, "polygons": polygons}, body_height * scale.y * SOLE_BAND_FRACTION)
 
 static func rest_silhouettes(board: Control, units: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary]
@@ -154,6 +200,7 @@ static func unit_rest_silhouette(board: Control, unit: Dictionary) -> Dictionary
 	var directional_still: bool = StaticFacing.handles(type)
 	if directional_still: direction = (board.get("presentation") as Dictionary).get("static_enemy_facings", {}).get(str(unit.get("key", "")), {})
 	var rear: bool = str(direction.get("facing", "front")) == "rear"
+	var view: String = "rear" if rear else "front"
 	var mirrored: bool = bool(direction.get("mirrored", false))
 	if directional_still:
 		# This selects only cached directional stills, never idle/action frames.
@@ -167,7 +214,6 @@ static func unit_rest_silhouette(board: Control, unit: Dictionary) -> Dictionary
 		# another image inside this geometry-only coverage query.
 		if is_instance_valid(renderer) and type != "player":
 			var rigs: Dictionary = renderer.get("rigs")
-			var view: String = "rear" if rear else "front"
 			if rigs.has(view):
 				var rig: Node = rigs[view]
 				var source: String = str((rig.get("layout") as Dictionary).get("rest_source", ""))
@@ -177,11 +223,13 @@ static func unit_rest_silhouette(board: Control, unit: Dictionary) -> Dictionary
 			if rear_texture != null: texture = rear_texture
 	var center: Vector2 = board.call("_unit_center", unit)
 	var draw: Rect2 = board.call("_unit_draw_rect_for_texture", unit, center, texture)
-	if Actor.has_profile(type): draw.position = center - Actor.floor_anchor(type, "rear" if rear else "front", mirrored) * draw.size / Actor.SOURCE_SIZE
+	if Actor.has_profile(type): draw.position = center - Actor.floor_anchor(type, view, mirrored) * draw.size / Actor.SOURCE_SIZE
 	var hero: bool = type == "player" and board.call("_unit_uses_cutout", unit)
+	var dragon: bool = type in Dragons.TYPES
+	var sole_draw: Rect2 = board.call("_unit_draw_rect_for_center", unit, center) if dragon and is_instance_valid(renderer) else draw
 	var data: Dictionary
 	if hero:
-		data = HeroRest.data_for("rear" if rear else "front")
+		data = HeroRest.data_for(view)
 	else:
 		data = board.call("_unit_shadow_data_for_texture", texture)
 	var bounds: Rect2 = data.get("bounds", Rect2())
@@ -191,7 +239,7 @@ static func unit_rest_silhouette(board: Control, unit: Dictionary) -> Dictionary
 	# projection and its sole together. Facing, registration, position, scale
 	# and role are the complete projection inputs; idle phase is absent.
 	var key: String = str(unit.get("key", ""))
-	var inputs: Array = [texture.get_size(), draw, bounds, mirrored, hero, str(unit.get("role", ""))]
+	var inputs: Array = [texture.get_size(), draw, bounds, mirrored, hero, str(unit.get("role", "")), sole_draw, type, view]
 	var rest_cache: Dictionary = board.get_meta(REST_CACHE_META, {})
 	var cached: Dictionary = rest_cache.get(key, {})
 	if cached.get("inputs", []) == inputs and is_same(cached.get("source"), data): return cached["shape"]
@@ -211,7 +259,12 @@ static func unit_rest_silhouette(board: Control, unit: Dictionary) -> Dictionary
 		else: polygons.append(polygon)
 	var shape: Dictionary = {"key": key, "rect": opaque, "polygons": polygons, "holes": holes, "weight": HERO_WEIGHT if str(unit.get("role", "")) == "player" else UNIT_WEIGHT}
 	# Only enemies own intent chips; hero/NPC coverage needs no sole clipping.
-	if str(unit.get("role", "")) == "enemy": shape["sole_obstacle"] = _build_sole_obstacle(shape)
+	if str(unit.get("role", "")) == "enemy":
+		var feet: Dictionary = _dragon_foot_shape(board, type, view) if dragon else {}
+		if not feet.is_empty() and (feet["rect"] as Rect2).has_area():
+			shape["sole_obstacle"] = _dragon_sole_obstacle(feet, sole_draw, texture.get_size(), mirrored, bounds.size.y)
+		else:
+			shape["sole_obstacle"] = _build_sole_obstacle(shape)
 	rest_cache[key] = {"source": data, "inputs": inputs, "shape": shape}
 	board.set_meta(REST_CACHE_META, rest_cache)
 	return shape

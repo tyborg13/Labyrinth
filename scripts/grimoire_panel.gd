@@ -8,6 +8,7 @@ signal closed
 const ActionIcons = preload("res://scripts/action_icon_library.gd")
 const AssetLoader = preload("res://scripts/asset_loader.gd")
 const CardWidget = preload("res://scripts/card_widget.gd")
+const CelLook = preload("res://scripts/cel_look.gd")
 const GameData = preload("res://scripts/game_data.gd")
 const CreaturePage = preload("res://scripts/grimoire_creature_page.gd")
 const GrimoireLibrary = preload("res://scripts/grimoire_library.gd")
@@ -1403,7 +1404,16 @@ static func entry_icon(entry: Dictionary, action_icon: Callable) -> Texture2D:
 	if not enemy_id.is_empty():
 		var enemy: Dictionary = GameData.enemy_def(enemy_id)
 		var enemy_art_path: String = str(enemy.get("art_path", ""))
-		var enemy_texture: Texture2D = AssetLoader.load_texture(enemy_art_path)
+		var grimoire_path: String = enemy_art_path + ".grimoire"
+		var enemy_texture: Texture2D
+		if not CelLook.variant_candidate_path(grimoire_path).is_empty():
+			enemy_texture = AssetLoader.load_texture(grimoire_path)
+			if enemy_texture != null:
+				enemy_texture.set_meta("asset_source_path", enemy_art_path)
+			else:
+				enemy_texture = AssetLoader.load_original_texture(enemy_art_path)
+		else:
+			enemy_texture = AssetLoader.load_texture(enemy_art_path)
 		if enemy_texture != null:
 			return enemy_texture
 	var icon_key: String = str(entry.get("icon", ""))

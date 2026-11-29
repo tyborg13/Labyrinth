@@ -8,6 +8,22 @@ const MaquettePresentation = preload("res://scripts/maquette_cutout_runtime/pres
 const SOURCE_SIZE: float = 255.0
 ## Director-authored body contact, in the same rest canvas as PROFILES.
 const GROUND_CONTACT: Dictionary = {
+	"noctyrax": {
+		"front": {"from": Vector2(59.944444, 230.222222), "to": Vector2(154.975000, 228.000000), "half_width": 21.758019, "alpha": 0.62},
+	},
+	"tharokh": {
+		"front": {"from": Vector2(49.958333, 230.041667), "to": Vector2(166.590909, 221.204545), "half_width": 27.016462, "alpha": 0.62},
+		"rear": {"from": Vector2(186.221311, 169.336066), "to": Vector2(67.322222, 214.033333), "half_width": 22.694817, "alpha": 0.62},
+	},
+	"vyraketh": {
+		"front": {"from": Vector2(57.000000, 220.000000), "to": Vector2(172.562500, 220.687500), "half_width": 22.058600, "alpha": 0.62},
+	},
+	"vaeloryx": {
+		"front": {"from": Vector2(74.214286, 223.357143), "to": Vector2(158.633333, 224.300000), "half_width": 28.553651, "alpha": 0.62},
+	},
+	"zekarion": {
+		"front": {"from": Vector2(61.142857, 234.000000), "to": Vector2(171.500000, 234.500000), "half_width": 22.124612, "alpha": 0.62},
+	},
 	"iskaldra": {
 		"front": {"from": Vector2(178.836842, 220.489474), "to": Vector2(35.518868, 201.122642), "half_width": 24.161150, "alpha": 0.62},
 		"rear": {"from": Vector2(64.029412, 200.617647), "to": Vector2(203.318182, 176.393939), "half_width": 32.827875, "alpha": 0.62},
@@ -50,12 +66,12 @@ const PROFILES: Dictionary = {
 	"chainbound_gaoler": {"front": Vector2(140.00000000, 236.50000000), "rear": Vector2(105.25000000, 238.50000000), "height": Vector2(206.50000000, 207.50000000)},
 	"grave_surgeon": {"front": Vector2(163.5, 207.0), "rear": Vector2(166.5, 200.0), "height": Vector2(180.0000, 173.0000)},
 	"frostglass_lancer": {"front": Vector2(117.50000000, 239.00000000), "rear": Vector2(122.50000000, 237.50000000), "height": Vector2(218.00000000, 217.50000000)},
-	"tharokh": {"front": Vector2(111.25, 200.0), "rear": Vector2(138.75, 188.75), "height": Vector2(193.0000, 178.7500)},
-	"vyraketh": {"front": Vector2(124.75, 177.75), "rear": Vector2(102.0, 168.0), "height": Vector2(166.7500, 137.0000)},
-	"vaeloryx": {"front": Vector2(127.5, 227.0), "rear": Vector2(127.5, 227.0), "height": Vector2(207.0000, 206.0000)},
+	"tharokh": {"front": Vector2(111.850047, 219.731668), "rear": Vector2(133.954401, 192.001113), "height": Vector2(144.731668, 117.001113)},
+	"vyraketh": {"front": Vector2(107.023681, 220.218653), "rear": Vector2(102.0, 168.0), "height": Vector2(169.218653, 137.0000)},
+	"vaeloryx": {"front": Vector2(119.953947, 225.011766), "rear": Vector2(127.5, 227.0), "height": Vector2(106.011766, 206.0000)},
 	"iskaldra": {"front": Vector2(111.415795, 204.532954), "rear": Vector2(144.282995, 184.814361), "height": Vector2(182.532954, 168.814361), "art_scale": 1.78},
-	"noctyrax": {"front": Vector2(111.25, 188.5), "rear": Vector2(160.0, 190.0), "height": Vector2(182.5000, 187.0000)},
-	"zekarion": {"front": Vector2(116.0, 185.5), "rear": Vector2(152.75, 178.0), "height": Vector2(176.5000, 170.0000)},
+	"noctyrax": {"front": Vector2(109.073945, 224.749977), "rear": Vector2(160.0, 190.0), "height": Vector2(139.749977, 187.0000)},
+	"zekarion": {"front": Vector2(114.318472, 233.320302), "rear": Vector2(152.75, 178.0), "height": Vector2(142.16226, 170.0000), "art_scale": 2.96},
 	"veilbound_acolyte": {"front": Vector2(140.0, 229.0), "rear": Vector2(134.5, 230.0), "height": Vector2(210.0000, 211.0000)},
 	"lightning_wisp": {"front": Vector2(131.00000000, 270.71935182), "rear": Vector2(124.00000000, 279.71935182), "height": Vector2(192.71935182, 197.71935182)},
 }
@@ -92,11 +108,11 @@ const ACTION_BOUNDS: Dictionary = {
 	"chainbound_gaoler": Rect2(-233.0000, -244.5000, 466.0000, 275.5000),
 	"grave_surgeon": Rect2(-135.5000, -182.0000, 271.0000, 210.0000),
 	"frostglass_lancer": Rect2(-267.0, -255.0, 534.0, 279.0),
-	"tharokh": Rect2(-140.7500, -197.0000, 281.5000, 254.2500),
+	"tharokh": Rect2(-134, -183, 268, 248),
 	"vyraketh": Rect2(-143.0000, -169.7500, 286.0000, 246.7500),
 	"vaeloryx": Rect2(-128.5000, -217.0000, 257.0000, 234.0000),
 	"iskaldra": Rect2(-146.0, -186.0, 292.0, 257.0),
-	"noctyrax": Rect2(-155.0000, -192.0000, 310.0000, 262.5000),
+	"noctyrax": Rect2(-156, -192, 312, 263),
 	"zekarion": Rect2(-141.7500, -183.5000, 283.5000, 249.0000),
 	"veilbound_acolyte": Rect2(-101.5000, -213.0000, 203.0000, 235.0000),
 	"lightning_wisp": Rect2(-76.0000, -210.0000, 152.0000, 210.0000),

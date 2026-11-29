@@ -1,0 +1,460 @@
+{
+  "fore_near": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "upper_fore_near",
+      "lower_fore_near",
+      "claw_fore_near"
+    ],
+    "bands": [
+      {
+        "center": [
+          113,
+          194
+        ],
+        "axis": [
+          -2,
+          34
+        ],
+        "width": 11
+      },
+      {
+        "center": [
+          126,
+          209
+        ],
+        "axis": [
+          -2,
+          34
+        ],
+        "width": 15
+      },
+      {
+        "center": [
+          111,
+          221
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 8
+      }
+    ]
+  },
+  "socket_fore_near": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "upper_fore_near",
+      "lower_fore_near",
+      "claw_fore_near"
+    ],
+    "bands": [
+      {
+        "center": [
+          113,
+          194
+        ],
+        "axis": [
+          -2,
+          34
+        ],
+        "width": 11
+      },
+      {
+        "center": [
+          126,
+          209
+        ],
+        "axis": [
+          -2,
+          34
+        ],
+        "width": 15
+      },
+      {
+        "center": [
+          111,
+          221
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 8
+      }
+    ]
+  },
+  "fore_far": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "upper_fore_far",
+      "lower_fore_far",
+      "claw_fore_far"
+    ],
+    "bands": [
+      {
+        "center": [
+          90,
+          198
+        ],
+        "axis": [
+          -13,
+          17
+        ],
+        "width": 11
+      },
+      {
+        "center": [
+          83,
+          206
+        ],
+        "axis": [
+          -13,
+          17
+        ],
+        "width": 15
+      },
+      {
+        "center": [
+          77,
+          208
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 8
+      }
+    ]
+  },
+  "socket_fore_far": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "upper_fore_far",
+      "lower_fore_far",
+      "claw_fore_far"
+    ],
+    "bands": [
+      {
+        "center": [
+          90,
+          198
+        ],
+        "axis": [
+          -13,
+          17
+        ],
+        "width": 11
+      },
+      {
+        "center": [
+          83,
+          206
+        ],
+        "axis": [
+          -13,
+          17
+        ],
+        "width": 15
+      },
+      {
+        "center": [
+          77,
+          208
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 8
+      }
+    ]
+  },
+  "hind_near": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "upper_hind_near",
+      "lower_hind_near",
+      "claw_hind_near"
+    ],
+    "bands": [
+      {
+        "center": [
+          148,
+          188
+        ],
+        "axis": [
+          13,
+          25
+        ],
+        "width": 11
+      },
+      {
+        "center": [
+          155,
+          201
+        ],
+        "axis": [
+          13,
+          25
+        ],
+        "width": 15
+      },
+      {
+        "center": [
+          161,
+          206
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 8
+      }
+    ]
+  },
+  "socket_hind_near": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "upper_hind_near",
+      "lower_hind_near",
+      "claw_hind_near"
+    ],
+    "bands": [
+      {
+        "center": [
+          148,
+          188
+        ],
+        "axis": [
+          13,
+          25
+        ],
+        "width": 11
+      },
+      {
+        "center": [
+          155,
+          201
+        ],
+        "axis": [
+          13,
+          25
+        ],
+        "width": 15
+      },
+      {
+        "center": [
+          161,
+          206
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 8
+      }
+    ]
+  },
+  "hind_far": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "upper_hind_far",
+      "lower_hind_far",
+      "claw_hind_far"
+    ],
+    "bands": [
+      {
+        "center": [
+          142,
+          193
+        ],
+        "axis": [
+          1,
+          11
+        ],
+        "width": 11
+      },
+      {
+        "center": [
+          142,
+          198
+        ],
+        "axis": [
+          1,
+          11
+        ],
+        "width": 15
+      },
+      {
+        "center": [
+          143,
+          197
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 22
+      }
+    ]
+  },
+  "socket_hind_far": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "upper_hind_far",
+      "lower_hind_far",
+      "claw_hind_far"
+    ],
+    "bands": [
+      {
+        "center": [
+          142,
+          193
+        ],
+        "axis": [
+          1,
+          11
+        ],
+        "width": 11
+      },
+      {
+        "center": [
+          142,
+          198
+        ],
+        "axis": [
+          1,
+          11
+        ],
+        "width": 15
+      },
+      {
+        "center": [
+          143,
+          197
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 22
+      }
+    ]
+  },
+  "neck": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "neck",
+      "head"
+    ],
+    "bands": [
+      {
+        "center": [
+          101,
+          192
+        ],
+        "axis": [
+          -1,
+          0.2
+        ],
+        "width": 18
+      },
+      {
+        "center": [
+          70,
+          198
+        ],
+        "axis": [
+          -1,
+          0.2
+        ],
+        "width": 12
+      }
+    ]
+  },
+  "tail": {
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "body",
+      "tail",
+      "tail_mid",
+      "tail_tip"
+    ],
+    "bands": [
+      {
+        "center": [
+          156,
+          189
+        ],
+        "axis": [
+          1,
+          0.5
+        ],
+        "width": 10
+      },
+      {
+        "center": [
+          174,
+          201
+        ],
+        "axis": [
+          1,
+          0.45
+        ],
+        "width": 20
+      },
+      {
+        "center": [
+          193,
+          200
+        ],
+        "axis": [
+          1,
+          -0.1
+        ],
+        "width": 10
+      }
+    ]
+  }
+}

@@ -71,3 +71,29 @@ The 2,251 recorded samples encode to 26 clips and an 85.7333s review reel agains
 The committed branch still requires separate exact-HEAD peer signoff and a verified pre-action boss fixture before user handoff.
 
 The remaining implementation choice is a cached neutral shadow, rather than a shadow animated from every limb pose. Native proof targets macOS Metal at 1920×1080 and 100% UI scale. Windows execution and device-specific performance measurements are not claimed; new typed-array assignments use the portable typed-helper/temporary pattern.
+
+## 2026-11-28 front adoption (drr-07)
+
+The editable `experiments/cutouts/zekarion/v03` case forks the 2026-09-27
+`feedback_v02` baseline. The front source is the owner-approved slate dragon
+and the fang edit at raw rectangle `[170,725,305,860]`. The art identity kit
+replays both protected inputs. At six raw pixels per art pixel, the registered
+front is 155 px high. The shared 1.92 art scale, 18 px catalog offset, 2×2
+footprint and rear registration carry over. The front floor point is the
+mean of the four painted soles, `(114.397493, 233.16226)`.
+
+All 22 joint IDs and the maw and strike landmarks remain available. The front
+keeps two rigid wing membranes, a rigid skull, mandible and paws, and a rigid
+tip at the end of a three-joint tail. Paint-bearing blends follow the neck,
+legs and tail. Concealed overlap borrows opaque pixels from the same painting.
+The authored idle bob, walk and support transforms use the front body-height
+ratio. The live walk uses the inherited distance clock with complete front
+cycles per tile. The authored action boundaries are in the editable case.
+Live intent delivery follows the current encounter data.
+
+The catalog and static front share the baked rest. The turn-order portrait
+uses a 66 px crop centred on `(78,157)`, expanded to 128 px by nearest
+neighbour. The board, pre-battle and Grimoire inherit the new art through
+their existing paths. Body FX stays held for the paired rear adoption.
+The [drr-07 result](../tools/drr07/result.md) records native adoption steps,
+staged proof, and remaining design and inspection items.

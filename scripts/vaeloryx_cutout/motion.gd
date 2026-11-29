@@ -2,6 +2,8 @@ extends RefCounted
 
 ## Vaeloryx's serpentine hover and wing-driven wind gestures. Positions retain
 ## the 255px source registration; world travel belongs to the resolved path.
+const Grounded = preload("front_motion.gd")
+
 const IDLE_SECONDS: float = 2.0
 const WALK_SECONDS: float = 0.70
 const IDLE_BOB: float = 2.4
@@ -10,7 +12,7 @@ const CONTACT: float = 0.42
 # Per-channel joint-budget clamps; absent fields retain the director's values.
 const ROAR_CLAMPS: Dictionary = {"gather_scale": 0.66, "up_px": 3.2, "wing_near": 0.94}
 
-static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: String, reduced_motion: bool = false, roar_clamps: Dictionary = ROAR_CLAMPS) -> Dictionary:
+static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: String, reduced_motion: bool = false, roar_clamps: Dictionary = ROAR_CLAMPS, walk_travel: Vector2 = Vector2.ZERO) -> Dictionary:
 	var pose: Dictionary = {}
 	for name: String in layout["joints"]:
 		var parent: Variant = layout["joints"][name].get("parent")
@@ -19,6 +21,8 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 			local_point -= _point(layout, str(parent))
 		pose[name] = {"position": local_point, "rotation": 0.0, "scale": Vector2.ONE, "skew": 0.0}
 	var t: float = clampf(phase, 0.0, 1.0)
+	if is_grounded(layout):
+		return Grounded.sample(clip, t, layout, pose, reduced_motion, roar_clamps, walk_travel)
 	var rear: bool = facing == "rear"
 	var forward: Vector2 = Vector2(1.0, -0.5) if rear else Vector2(-1.0, 0.5)
 	var side: float = -1.0 if rear else 1.0
@@ -132,7 +136,15 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 			pose["arm_near"]["rotation"] = -side * 0.12 * settle
 	return pose
 
-static func walk_cycle_info(_layout: Dictionary, facing: String) -> Dictionary:
+static func is_grounded(layout: Dictionary) -> bool:
+	return layout.get("contact_model", "") == "planted"
+
+static func walk_foot_state(phase: float, foot: String, layout: Dictionary, _facing: String) -> Dictionary:
+	return Grounded.foot_state(phase, foot, layout)
+
+static func walk_cycle_info(layout: Dictionary, facing: String) -> Dictionary:
+	if is_grounded(layout):
+		return Grounded.travel_info(layout)
 	var travel: Vector2 = Vector2(96, -48) if facing == "rear" else Vector2(-96, 48)
 	return {"direction": travel.normalized(), "travel_per_cycle": travel, "contact_model": "hover", "hover_lift_px": 4.0}
 

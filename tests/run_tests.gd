@@ -5515,7 +5515,8 @@ func _test_emaciated_man_does_not_unlock_card_upgrade_dialogue() -> void:
 		"coord": Vector2i.ZERO,
 		"npcs": [{"id": "emaciated_man"}]
 	}
-	var progression: Dictionary = ProgressionStore.mark_rested_at_fire(ProgressionStore.default_data())
+	# fim-01 (owner approved first-run-voice-2 2026-11-29): a returning player has already heard the first meeting.
+	var progression: Dictionary = ProgressionStore.mark_rested_at_fire(ProgressionStore.mark_emaciated_first_meeting_seen(ProgressionStore.default_data()))
 	var dialogue: Dictionary = dialogue_engine.build_room_dialogue(room, {}, progression)
 	var lines: Array = dialogue.get("lines", [])
 	_assert(lines.size() == 3, "Resting at a fire should no longer unlock a card-upgrade dialogue branch")
@@ -5549,7 +5550,7 @@ func _test_emaciated_man_does_not_unlock_card_upgrade_dialogue() -> void:
 	_assert(str((warning_lines[2] as Dictionary).get("text", "")) == "After all this time, I can but provide this small measure of safety. The rest is up to you...", "The Umbra warning should preserve its closing line")
 	var seen_progression: Dictionary = ProgressionStore.mark_umbra_warning_seen(next_run_progression)
 	_assert(not ProgressionStore.umbra_warning_is_due(seen_progression, next_run_index + 1), "The Umbra warning should never repeat after it has been seen")
-	var post_warning_dialogue: Dictionary = dialogue_engine.build_room_dialogue(room, {"run_index": next_run_index + 1}, seen_progression)
+	var post_warning_dialogue: Dictionary = dialogue_engine.build_room_dialogue(room, {"run_index": next_run_index + 1}, ProgressionStore.mark_emaciated_first_meeting_seen(seen_progression))
 	_assert(str(((post_warning_dialogue.get("lines", []) as Array)[0] as Dictionary).get("text", "")) == "Hehehe. You're back... so soon.", "Later runs should return to the Emaciated Man's default dialogue")
 	for merchant_id: String in ["scavenger"]:
 		var merchant_dialogue: Dictionary = dialogue_engine.build_room_dialogue({
@@ -8989,17 +8990,19 @@ func _test_run_scene_auto_triggers_starting_npc_dialogue() -> void:
 	var dialogue_footer: HBoxContainer = instance.get("_dialogue_footer")
 	_assert(dialogue_active, "Starting in the waypoint should auto-trigger the friendly NPC dialogue")
 	_assert(speaker_label != null and speaker_label.text == "Emaciated Man", "The start-room dialogue should identify the Emaciated Man as the speaker")
-	_assert(text_label != null and text_label.text == "Hehehe. You're back... so soon.", "The opening NPC line should match the scripted default dialogue")
+	# fim-01 (owner approved first-run-voice-2 2026-11-29): a new profile hears the five-line first meeting.
+	_assert(text_label != null and text_label.text == "Hehehe. Awake, are you? Another one fell in.", "The opening NPC line should match the scripted first meeting")
 	_assert(dialogue_dialog != null and dialogue_dialog.custom_minimum_size.x <= 1500.0, "The opening NPC dialogue should stay narrower than the full viewport") # dlg-01 v5 band: 1500 wide (owner-approved 2026-11-16)
 	_assert(dialogue_dialog != null and dialogue_dialog.custom_minimum_size.y <= 220.0, "The opening NPC dialogue should use a compact spoken-line panel") # dlg-01 v5 line band: 220 tall
 	_assert(dialogue_footer != null and dialogue_footer.custom_minimum_size.y <= 40.0, "The opening NPC dialogue should not reserve choice-button height for a hint-only footer")
 	instance.call("_complete_current_dialogue_line")
 	instance.call("_advance_dialogue")
 	_assert(int(instance.get("_dialogue_line_index")) == 1, "Advancing after the first line should move to the second line")
-	_assert(text_label != null and text_label.text == "His creations got the best of you again.", "The second NPC line should preserve its trailing period")
-	instance.call("_complete_current_dialogue_line")
-	instance.call("_advance_dialogue")
-	_assert(text_label != null and text_label.text == "Maybe this time's the one. Then again... probably not.", "The final NPC line should preserve its trailing period")
+	_assert(text_label != null and text_label.text == "Everything down here is [i]his[/i] making. Even the walls, I'd wager.", "The second NPC line should render his with italic BBCode and keep its trailing period")
+	for _line_index: int in range(3):
+		instance.call("_complete_current_dialogue_line")
+		instance.call("_advance_dialogue")
+	_assert(text_label != null and text_label.text == "Well, go on, then.", "The final NPC line should preserve its trailing period")
 	instance.call("_complete_current_dialogue_line")
 	instance.call("_advance_dialogue")
 	_assert(not bool(instance.get("_dialogue_active")) and not bool(instance.call("_has_current_dialogue_options")), "Completing the opening speech should close its narrative without appending service options")

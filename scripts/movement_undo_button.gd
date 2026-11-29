@@ -75,20 +75,22 @@ func configure(host: Control) -> void:
 	refresh_key()
 	refresh()
 
-func _can_interact() -> bool:
+func _can_offer_undo() -> bool:
 	return (
 		is_instance_valid(_host)
 		and str(_host.get("_run_state").get("mode", "")) == "combat"
 		and not _host.get("_animation_lock")
 		and not _host.get("_pending_umbra_commit_locked")
 		and not _host.get("_drag_cancel_in_progress")
-		and not _host.call("_controller_modal_visible")
 		and not _host.call("_guided_tutorial_hard_gate_active")
 		and int(_host.get("_drag_card_index")) < 0
 		and str(_host.get("_combat_skill_card_selection_zone")).is_empty()
 		and not _host.get("_surface_aim").active()
 		and _host.get("_combat_engine").is_player_turn(_host.get("_combat_state"))
 	)
+
+func _can_interact() -> bool:
+	return _can_offer_undo() and not _host.call("_controller_modal_visible")
 
 func undo_available() -> bool:
 	return _can_interact() and rules.available(_host.get("_combat_state"))
@@ -98,9 +100,11 @@ var _ui33_refreshes: int
 func refresh() -> void:
 	_ui33_refreshes += 1
 	if not is_instance_valid(_host): return
+	# The modal intercepts input while the dock keeps its state under the dimmer.
+	if _host.call("_controller_modal_visible"): return
 	if not _host.get("_animation_lock"): rules.observe(_host.get("_combat_state"))
 	var meter: Control = _host.get("_movement_meter")
-	visible = undo_available() and is_instance_valid(meter) and meter.visible
+	visible = _can_offer_undo() and rules.available(_host.get("_combat_state")) and is_instance_valid(meter) and meter.visible
 
 func place_next_to(meter: Control) -> void:
 	custom_minimum_size = Vector2(meter.size.x, UNDO_BUTTON_HEIGHT)
@@ -134,13 +138,15 @@ func clear_history() -> void:
 func request_undo() -> void:
 	if not _can_interact(): return
 	var before: Dictionary = _host.get("_combat_state")
+	# Settling trailing playback can refresh the dock against the current state.
+	# Finish that before undo changes which snapshot the history expects.
+	if rules.available(before) and _host.has_method("_finish_hero_trailing_beats"):
+		_host.call("_finish_hero_trailing_beats")
 	var result: Dictionary = rules.undo(before)
 	if result.is_empty():
 		if rules.last_walk_committed:
 			await _show_blocked_notice()
 		return
-	if _host.has_method("_finish_hero_trailing_beats"):
-		_host.call("_finish_hero_trailing_beats")
 	_host.set("_animation_lock", true)
 	_host.call("_cancel_player_movement_selection", false)
 	_host.call("_reset_card_resolution")

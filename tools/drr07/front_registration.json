@@ -1,0 +1,47 @@
+{
+  "director_front_board_scale": "Use the approved six-to-one art-pixel registration and retain the shared 1.92 art scale. The sheet's 2x viewing zoom is reported separately from the live board projection.",
+  "director_front_walk_clock": "Keep the inherited travel clock with complete front cycles per tile. The editable front uses the brief's 0.96 s cycle.",
+  "director_maw_fx_routing": "Keep the release routes. Re-register the existing Tempest Breath and Storm Claw sockets on the new maw and striking claw. Body FX remains held until the new back ships.",
+  "director_portrait_derivative_registration": "Record the resized crop outside the gate with its input digest and crop geometry.",
+  "joints": {
+    "root": [113, 225], "torso": [119, 189],
+    "neck": [85, 190], "head": [80, 166], "jaw": [74, 171],
+    "wing_far": [79, 145], "wing_near": [106, 181],
+    "upper_far": [76, 195], "lower_far": [76, 208], "claw_far": [66, 226],
+    "upper_near": [105, 192], "lower_near": [111, 208], "claw_near": [100, 233],
+    "thigh_far": [131, 194], "shin_far": [139, 204], "foot_far": [132, 215],
+    "thigh_near": [145, 193], "shin_near": [157, 206], "foot_near": [162, 223],
+    "tail_base": [147, 187], "tail_mid": [192, 205], "tail_tip": [175, 230]
+  },
+  "landmarks": {"maw": [53, 175], "strike": [99, 242]},
+  "ownership": [
+    ["jaw", [[50,178],[56,173],[64,171],[73,170],[76,171],[75,175],[65,178],[50,181]]],
+    ["head", [[46,177],[56,154],[67,143],[92,132],[105,133],[104,143],[87,155],[91,159],[84,166],[78,172],[75,175],[65,178],[52,182]]],
+    ["claw_far", [[48,253],[51,224],[64,223],[70,221],[74,224],[77,233],[70,239]]],
+    ["claw_near", [[80,250],[81,234],[94,231],[99,228],[105,228],[112,234],[112,250]]],
+    ["foot_far", [[123,214],[137,214],[140,219],[138,224],[121,223]]],
+    ["foot_near", [[148,225],[155,222],[163,221],[169,222],[171,234],[147,234]]],
+    ["wing_near", [[95,184],[109,167],[118,149],[124,136],[145,103],[167,100],[200,105],[213,137],[211,179],[174,184],[162,174],[149,172],[132,173],[119,177],[110,183],[106,186]]],
+    ["neck", [[72,158],[92,151],[98,152],[109,165],[108,173],[102,177],[97,183],[97,190],[94,197],[90,203],[80,205],[72,196],[69,187],[70,179],[78,173]]],
+    ["wing_far", [[59,88],[138,87],[139,129],[124,145],[113,167],[105,175],[99,172],[94,155],[84,150],[69,145],[61,129]]],
+    ["foreleg_far", [[71,197],[80,200],[86,200],[80,215],[75,219],[78,228],[66,231],[59,222],[64,214],[69,204]]],
+    ["foreleg_near", [[96,190],[107,187],[118,194],[124,204],[122,213],[121,216],[118,222],[113,229],[113,235],[99,237],[94,232],[98,222],[103,212],[105,204],[99,203]]],
+    ["hindleg_far", [[122,198],[133,194],[142,200],[142,208],[137,213],[136,218],[126,218],[127,213],[132,210],[131,205]]],
+    ["hindleg_near", [[136,186],[151,184],[155,191],[156,198],[161,199],[164,206],[168,212],[172,225],[151,228],[152,220],[152,211],[145,207],[140,201]]],
+    ["tail_tip", [[172,229],[185,230],[185,250],[154,250],[155,239]]],
+    ["tail", [[143,182],[149,178],[165,180],[187,187],[211,199],[212,225],[194,233],[181,232],[172,229],[177,221],[171,201],[153,197],[151,195]]],
+    ["torso", [[67,161],[119,169],[147,172],[174,177],[171,203],[148,209],[118,215],[93,214],[69,213],[59,203],[64,181]]]
+  ],
+  "hidden": {
+    "cap_head": ["head", [75, 157, 91, 174], ["head", "neck"]],
+    "cap_jaw": ["head", [63, 165, 76, 175], ["head", "jaw"]],
+    "cap_wing_far": ["torso", [73, 139, 91, 153], ["wing_far", "head"]],
+    "cap_wing_near": ["torso", [98, 170, 115, 188], ["wing_near", "neck", "torso"]],
+    "cap_upper_far": ["torso", [68, 193, 82, 208], ["torso", "neck", "foreleg_far"]],
+    "cap_upper_near": ["torso", [97, 191, 114, 208], ["torso", "foreleg_near"]],
+    "cap_hind_far": ["torso", [121, 193, 138, 207], ["torso", "hindleg_far"]],
+    "cap_hind_near": ["torso", [137, 184, 155, 201], ["torso", "hindleg_near"]],
+    "cap_tail_base": ["torso", [143, 180, 167, 199], ["torso", "tail", "hindleg_near"]],
+    "cap_tail_tip": ["tail_tip", [170, 228, 184, 236], ["tail", "tail_tip"]]
+  }
+}

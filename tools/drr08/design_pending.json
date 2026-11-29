@@ -1,0 +1,6 @@
+{
+  "TODO_DESIGN_guard_live_routing": {
+    "status": "owner decision required",
+    "reason": "The depth-4 encounter resolves Eye of the Storm as retreat, area attack and adjacent follow-up. There is no block effect to trigger the 0.48 s guard. The authored guard is available for the existing block presentation and the board witness submits it without changing encounter rules."
+  }
+}

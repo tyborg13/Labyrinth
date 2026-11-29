@@ -13,7 +13,10 @@ func _initialize() -> void:
 	expect(not Store.emaciated_awakening_is_due(profile) and not Store.emaciated_services_unlocked(profile), "New profiles have no premature dragon service")
 	var entrance: Dictionary = engine.create_new_run(7241, profile)
 	expect(engine.can_speak_to_emaciated_man(entrance) and not engine.can_use_emaciated_services(entrance), "Speak is available before awakening")
-	var narrative: Dictionary = dialogue.build_room_dialogue(room, entrance, profile)
+	var first_meeting: Dictionary = dialogue.build_room_dialogue(room, entrance, profile)
+	expect(str(first_meeting.get("id", "")) == "emaciated_first_meeting" and not _has_service(first_meeting), "A new profile meets the Emaciated Man first, with no offers")
+	# fim-01 (owner approved first-run-voice-2 2026-11-29): the ordinary lines follow once the first meeting is seen.
+	var narrative: Dictionary = dialogue.build_room_dialogue(room, entrance, Store.mark_emaciated_first_meeting_seen(profile))
 	expect(narrative["lines"].size() == 3 and not _has_service(narrative), "Ordinary Speak is narrative only")
 	profile = Store.add_moltshard_for_award(profile, "first-dragon:first_boss_moltshard")
 	profile["moltshards"] = 0

@@ -1,5 +1,5 @@
 {
- "doc": "Dragon body fx (dfx-02). Director data from the dfx01 mockup (spec/peer_benchmark/art/dfx01/mock3_reference.py), owner approved 2026-11-27 ('sick'). Tune here, not in code. Units: art px = the dragon's own art pixel (its board pixel-density grid, 2 screen px at 1080); times in seconds; rates per second; hue/sat/val in 0..1 (HSV of the SOURCE texture texel). Ranges are tuned to the rigs currently in the game (director, 2026-11-27, from the dfx-02 key overlays): Zekarion keys its painted gold lightning (horn tips included) and its arcs/halo are gold to match; Iskaldra keys only its brightest crystal highlights. The approved ranges for the redesigned paintings stay in spec/peer_benchmark/art/dfx01/glow_values.json; restore them when those rigs land. dfx-03 native review (director, 2026-11-27): Tharokh grit and Vaeloryx gusts read as one or two specks in four frames, so grit is denser, longer-lived and falls further, and falls only from the lower body (no specks mid-body) in the ochre of the body's own highlights, never paler than the stone; gusts are more frequent and longer, arch 8 art px so they read as curling wind rather than straight lines, and travel far enough to leave the pale body onto the dark floor. Owner dragon-fx-six (2026-11-27, both tweaks approved): Vaeloryx gusts 10/s, 16 art px long, travelling 36-52 art px (were 7/s, 12, 28-40) so they read at fight size; Zekarion glow floor 0.4 (was 0.2) so a faint glow stays between bursts.\nEntries under held_until_new_painting are approved but inert: move each into dragons when that dragon's new painting is adopted.",
+ "doc": "Dragon body fx (dfx-02). Director data from the dfx01 mockup (spec/peer_benchmark/art/dfx01/mock3_reference.py), owner approved 2026-11-27 ('sick'). Tune here, not in code. Units: art px = the dragon's own art pixel (its board pixel-density grid, 2 screen px at 1080); times in seconds; rates per second; hue/sat/val in 0..1 (HSV of the SOURCE texture texel). Ranges are tuned to the rigs currently in the game (director, 2026-11-27, from the dfx-02 key overlays): Zekarion keys its painted gold lightning (horn tips included) and its arcs/halo are gold to match; Iskaldra keys only its brightest crystal highlights. The approved ranges for the redesigned paintings stay in spec/peer_benchmark/art/dfx01/glow_values.json; restore them when those rigs land. dfx-03 native review (director, 2026-11-27): Tharokh grit and Vaeloryx gusts read as one or two specks in four frames, so grit is denser, longer-lived and falls further, and falls only from the lower body (no specks mid-body) in the ochre of the body's own highlights, never paler than the stone; gusts are more frequent and longer, arch 8 art px so they read as curling wind rather than straight lines, and travel far enough to leave the pale body onto the dark floor. Owner dragon-fx-six (2026-11-27, both tweaks approved): Vaeloryx gusts 10/s, 16 art px long, travelling 36-52 art px (were 7/s, 12, 28-40) so they read at fight size; Zekarion glow floor 0.4 (was 0.2) so a faint glow stays between bursts.\nEntries under held_until_new_painting are approved but inert: move each into dragons when that dragon's new painting is adopted. drr-14 (director, 2026-11-29): Vyraketh, Zekarion, Noctyrax and Vaeloryx moved in with their new fronts (drr-12). Their glow keys are the dfx-03 r2 showcase key_override values (tools/dfx03/showcase/fronts.json) that the owner approved on the new paintings as dragon-fx-six, so Zekarion now keys its eyes and horn tips; every other value is unchanged.",
  "dither_clock_hz": 30,
  "reduced_motion": {"glow_level": "mid", "particles": false},
  "dragons": {
@@ -13,9 +13,15 @@
      "ramp": ["#d8f4ff", "#9fe6ff"], "ramp_steps": "halves", "big_share": 0.0, "big_until": 0.0, "tail_until": 0.0, "fade_from": 0.7,
      "source": {"key": "by_count", "upper_edge": "by_count", "upper_edge_cut": 0.5}}
    ]
-  }
- },
- "held_until_new_painting": {
+  },
+  "tharokh": {
+   "glow": {"show": false, "hue": [0.03, 0.13], "sat_min": 0.35, "val_min": 0.55},
+   "systems": [
+    {"type": "mote", "name": "grit", "rate": 22, "life": [0.7, 1.1], "rise": [-26, -16], "rise_ease": 0.5, "drift": 2, "sway": 0, "sway_period": 1.0,
+     "ramp": ["#c9a56f", "#9e7f53", "#765f40", "#4f4030"], "ramp_steps": "quarters", "big_share": 0.6, "big_until": 0.8, "tail_until": 0.5, "fade_from": 0.8,
+     "source": {"lower_edge": 1.0, "lower_edge_band": [0.55, 1.0]}}
+   ]
+  },
   "vyraketh": {
    "glow": {"hue": [0.04, 0.13], "sat_min": 0.75, "val_min": 0.85, "color": "#ffd27a", "halo_color": "#ff7a2a", "halo": 0.55, "halo_radius": 1,
             "mode": "sine", "amp": 0.85, "floor": 0.25, "period": 2.4},
@@ -32,7 +38,7 @@
    ]
   },
   "zekarion": {
-   "glow": {"hue": [0.06, 0.18], "sat_min": 0.30, "val_min": 0.72, "color": "#ffffff", "halo_color": "#ffd77a", "halo": 0.6, "halo_radius": 1,
+   "glow": {"hue": [0.47, 0.58], "sat_min": 0.35, "val_min": 0.6, "color": "#ffffff", "halo_color": "#ffd77a", "halo": 0.6, "halo_radius": 1,
             "mode": "arc_flash", "amp": 0.9, "floor": 0.4},
    "systems": [
     {"type": "arc", "name": "coursing_arcs", "rate": 2.6, "life": 0.24, "rejitter": 0.08, "steps": [9, 18], "step_len": [2, 2, 3], "turn": 0.8,
@@ -40,16 +46,8 @@
      "min_part_interior": 12}
    ]
   },
-  "tharokh": {
-   "glow": {"show": false, "hue": [0.03, 0.13], "sat_min": 0.35, "val_min": 0.55},
-   "systems": [
-    {"type": "mote", "name": "grit", "rate": 22, "life": [0.7, 1.1], "rise": [-26, -16], "rise_ease": 0.5, "drift": 2, "sway": 0, "sway_period": 1.0,
-     "ramp": ["#c9a56f", "#9e7f53", "#765f40", "#4f4030"], "ramp_steps": "quarters", "big_share": 0.6, "big_until": 0.8, "tail_until": 0.5, "fade_from": 0.8,
-     "source": {"lower_edge": 1.0, "lower_edge_band": [0.55, 1.0]}}
-   ]
-  },
   "noctyrax": {
-   "glow": {"hue": [0.70, 0.84], "sat_min": 0.35, "val_min": 0.22, "color": "#b98cff", "halo_color": "#6a3cc8", "halo": 0.4, "halo_radius": 1,
+   "glow": {"hue": [0.7, 0.8], "sat_min": 0.5, "val_min": 0.55, "color": "#b98cff", "halo_color": "#6a3cc8", "halo": 0.4, "halo_radius": 1,
             "mode": "sine", "amp": 0.7, "floor": 0.25, "period": 3.6},
    "systems": [
     {"type": "mote", "name": "umbral_wisps", "rate": 8, "life": [1.4, 2.2], "rise": [4, 8], "rise_ease": 0.8, "drift": 8, "sway": 1.6, "sway_period": 1.8,
@@ -63,5 +61,6 @@
      "head": "#f2fbf7", "body": "#c4ebde", "tail": "#86c7b6", "body_cells": 3, "min_part_interior": 12, "source": {"inside": 1.0}}
    ]
   }
- }
+ },
+ "held_until_new_painting": {}
 }

@@ -1,0 +1,45 @@
+{
+  "K": 4,
+  "anatomy": "quadruped",
+  "id": "noctyrax",
+  "job_id": "id-noctyrax-creature_front",
+  "kind": "creature",
+  "kit_kind": "adoption",
+  "kit_version": "b18e84964d09117003e966151a04f2c8708d5186dc52fbd03727513a4cb65085",
+  "peers": [
+    "burrow_grub_front",
+    "ember_tick_front"
+  ],
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/noctyrax_front_nofang.png",
+          "sha256": "f7ed7120874bfc689a7b2ab12fe2a9cd0e8132f6b18f51dff5793f95abc07049"
+        },
+        "raw": {
+          "path": "raw_inputs/noctyrax_front.png",
+          "sha256": "8e2e798753c7e82902451cd4f9703d6aef0b3f1eaabdb8c70fe85096e08a701c"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "bd829b247ea6efefd1e4089d4ce93d902a129c1461d4c735343e606e914d6da3",
+      "parameters": {
+        "box": [
+          180,
+          578,
+          396,
+          716
+        ],
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "receipt_path": "source.md",
+  "receipt_sha256": "bc8deed5cc639cef275b2207dfb8f2c32c5b8c9b344f71e39e272f1cbe79139a",
+  "reference_note": "Active canon for the sheet only. Owner supplied both protected raw paintings.",
+  "refs": [],
+  "size_class": "large",
+  "target_h": 160,
+  "view": "creature_front"
+}

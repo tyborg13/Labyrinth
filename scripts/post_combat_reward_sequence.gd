@@ -143,7 +143,7 @@ static func _victory_step(overlay: Control, completion: Signal) -> Signal:
 	return Signal(overlay, VICTORY_STEP_FINISHED)
 
 
-static func play_victory(overlay: Control, reduced_motion: bool) -> bool:
+static func play_victory(overlay: Control, reduced_motion: bool, before_hide: Callable = Callable()) -> bool:
 	var label: Label = victory_label(overlay)
 	if overlay == null or label == null or not overlay.is_inside_tree():
 		return true
@@ -152,6 +152,7 @@ static func play_victory(overlay: Control, reduced_motion: bool) -> bool:
 	label.pivot_offset = label.size * 0.5
 	if reduced_motion:
 		if not await _victory_step(overlay, overlay.get_tree().create_timer(victory_hold_seconds(true)).timeout): return false
+		if before_hide.is_valid(): before_hide.call()
 		hide_victory(overlay)
 		return true
 
@@ -174,6 +175,7 @@ static func play_victory(overlay: Control, reduced_motion: bool) -> bool:
 	fade.tween_property(label, "modulate:a", 0.0, VICTORY_FADE_SECONDS)
 	fade.tween_property(label, "scale", Vector2(1.08, 0.94), VICTORY_FADE_SECONDS)
 	if not await _victory_step(overlay, fade.finished): return false
+	if before_hide.is_valid(): before_hide.call()
 	hide_victory(overlay)
 	return true
 

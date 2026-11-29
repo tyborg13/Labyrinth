@@ -151,4 +151,5 @@ static func _verify_rigid_idle(renderer: Node, expect: Callable) -> void:
 				var fixed: bool = name == "root" or name.begins_with("tail") or name.begins_with("fore_") or name.begins_with("hind_") or name.begins_with("bend_") or name.begins_with("claw_")
 				var expected_offset: Vector2 = Vector2.ZERO if fixed else chest_offset
 				expect.call((actual.origin - neutral.origin).distance_to(expected_offset) < 0.0001, "Idle keeps legs planted while the complete upper body bobs together: " + facing + "/" + name)
-		expect.call(is_equal_approx(lowest, -1.35), "Idle retains the accepted 1.35 source-pixel bob in " + facing)
+		var height_ratio: float = float(layout.get("front_height_ratio", 1.0)) if facing == "front" else 1.0
+		expect.call(is_equal_approx(lowest, -1.35 * height_ratio), "Idle scales the accepted 1.35 source-pixel bob to the registered body in " + facing)

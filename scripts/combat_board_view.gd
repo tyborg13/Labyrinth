@@ -326,6 +326,12 @@ const UNIT_ART_HUD_CLEARANCE: float = 4.0
 const HUD_STACK_GAP: float = 0.0
 const ENEMY_HUD_VIEWPORT_MARGIN: float = 6.0
 const ENEMY_HUD_ACTOR_CLEARANCE: float = 4.0
+# Preferred rear title shoulders from before the front refit, in source pixels.
+# Noctyrax's shipped title used the cached alpha bounds at that revision.
+const DRAGON_REAR_INTENT_SHOULDERS := {
+	"tharokh": {"anchor": Vector2(104.5, 229.75), "bounds": Rect2(29, 75, 199, 171)},
+	"noctyrax": {"anchor": Vector2(110.25, 230.5), "bounds": Rect2(7, 6, 243, 244)},
+}
 const ENEMY_HUD_SIDE_GAP: float = 4.0
 const ENEMY_HUD_REPOSITION_OVERLAP_AREA: float = 1.0
 const ENEMY_HUD_SIDE_SWITCH_SCORE_MARGIN: float = 120000.0
@@ -752,6 +758,7 @@ var _trap_idle_frames: Dictionary = {}
 var _trap_activation_frames: Dictionary = {}
 var _door_icon_textures: Dictionary = {}
 var _keyword_icon_textures: Dictionary = {}
+static var _reported_missing_keyword_textures: Dictionary = {}
 var _health_bar_frame_textures: Dictionary = {}
 var health_ghost_tracker: RefCounted = HealthGhostTracker.new()
 var status_pop_tracker: RefCounted = StatusPopTracker.new()
@@ -1219,8 +1226,9 @@ func _cutout_floor_registrations(units_override: Variant = null) -> Dictionary:
 			continue
 		var renderer: Node = unit_cutout_renderer(unit)
 		if is_instance_valid(renderer):
-			registrations[str(unit.get("key", ""))] = ActorPresentation.floor_anchor(unit_type,
+			var anchor: Vector2 = ActorPresentation.floor_anchor(unit_type,
 				str(renderer.get("facing")), bool(renderer.get("mirrored")))
+			registrations[str(unit.get("key", ""))] = [anchor, renderer.get("board_scale")] if unit_type == "tharokh" else anchor
 	return registrations
 
 func source_pixel_scale_for_type(unit_type: String) -> float:
@@ -3885,8 +3893,9 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 			if not previous_units_by_key.has(actor_key_var) or current_units_by_key.get(actor_key_var) != previous_units_by_key.get(actor_key_var):
 				moving_actor_keys[str(actor_key_var)] = true
 	var group_ui_changed: bool = _status_plate_layout.Groups.screen_reservations(self) != _hud_health_rects_source_snapshot.get("group_reserved_ui", [])
-	var light_expose_changed: bool = presentation_changes.has("enemy_threat_previews") and _light_expose_previews(previous_path_presentation) != _light_expose_previews(presentation)
-	var hud_layout_inputs_changed: bool = state_changed or layout_changed or visual_framing_changed or _hud_layout_entries_cache.is_empty() or group_ui_changed or light_expose_changed
+	var hud_threat_rows_changed: bool = presentation_changes.has("enemy_threat_previews") and _hud_threat_row_inputs(previous_path_presentation) != _hud_threat_row_inputs(presentation)
+	var previous_lob_rows: Dictionary = _hud_health_rects_source_snapshot.get("lob_row_inputs", {})
+	var hud_layout_inputs_changed: bool = state_changed or layout_changed or visual_framing_changed or _hud_layout_entries_cache.is_empty() or group_ui_changed or hud_threat_rows_changed
 	for hud_key: String in [
 		"expanded_enemy_actor_keys", "expand_enemy_intents", "show_all_enemy_intents",
 		"unit_draw_tiles", "unit_world_positions", "preview_units", "death_animation_units",
@@ -3899,7 +3908,7 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 	if hud_layout_inputs_changed:
 		var structural_hud_change: bool = (
 			group_ui_changed
-			or light_expose_changed
+			or hud_threat_rows_changed
 			or state_changed
 			or layout_changed
 			or visual_framing_changed
@@ -4040,7 +4049,8 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 				_submission_reuses_effect_plan = false
 				break
 	_batching_submission_redraws = true
-	if group_ui_changed: _queue_render_layer_redraw(_hud_render_layer)
+	var lob_rows_changed: bool = previous_lob_rows != _hud_health_rects_source_snapshot.get("lob_row_inputs", {})
+	if group_ui_changed or hud_threat_rows_changed or lob_rows_changed: _queue_render_layer_redraw(_hud_render_layer)
 	_update_cursor_shape()
 	if layout_changed or visual_framing_changed or floor_changed or moss_changed or static_presentation_changed or _dynamic_render_layer == null:
 		_sync_static_render_cache()
@@ -10780,19 +10790,32 @@ func _rebuild_hud_health_rects_cache() -> bool:
 		_hud_layout_cache_by_signature.erase(stale_signature)
 	return true
 
-static func _light_expose_previews(shown: Dictionary) -> Dictionary:
+static func _hud_threat_row_inputs(shown: Dictionary) -> Dictionary:
 	var previews: Dictionary = {}
 	for threat: Dictionary in shown.get("enemy_threat_previews", []):
-		var amount: int = int(threat.get("light_start_expose", 0))
-		if amount > 0:
-			previews[str(threat.get("enemy_key", ""))] = amount
+		var light_expose: int = maxi(0, int(threat.get("light_start_expose", 0)))
+		var reflect_damage: int = maxi(0, int(threat.get("reflect_return_damage", 0)))
+		if light_expose > 0 or reflect_damage > 0:
+			previews[str(threat.get("enemy_key", ""))] = [light_expose, reflect_damage]
 	return previews
+
+func _hud_lob_row_inputs(hud_units: Array[Dictionary]) -> Dictionary:
+	var rows_by_actor: Dictionary = {}
+	for unit: Dictionary in hud_units:
+		if unit.get("role") != "enemy" or bool(unit.get("death_animation", false)): continue
+		var intent: Dictionary = unit.get("intent", {})
+		if not (intent.get("actions", []) as Array).any(LobView.Rules.is_lob) or not _enemy_intent_expanded(unit): continue
+		# Use the resolved tokens so cross diagrams, landing damage and tooltip
+		# text are compared exactly as the expanded row presents them.
+		rows_by_actor[_enemy_hud_actor_key(unit)] = LobView.rows(self, unit, intent)
+	return rows_by_actor
 
 func _hud_layout_source(hud_units: Array[Dictionary]) -> Dictionary:
 	# Framing and safe-rect changes can move the board without changing its
 	# Control size. Resolve first: layout can also update the default zoom/pan.
 	_ensure_board_layout_cache()
 	_status_plate_layout.fixed_order_rects = IntentBadges.fixed_order_rects(self, hud_units)
+	var threats_at_rest: Dictionary = presentation.get("threats_at_rest", {})
 	return {
 		"visible_units": hud_units,
 		# Destination echoes have no HUD. Their registrations must not invalidate
@@ -10819,10 +10842,12 @@ func _hud_layout_source(hud_units: Array[Dictionary]) -> Dictionary:
 		"status_preview": presentation.get("surface_status_preview", {}),
 		"hud_forecast": presentation.get(HudForecast.KEY, {}),
 		"defense_preview": _hud_defense_layout_inputs(hud_units),
-		"light_expose_previews": _light_expose_previews(presentation),
+		"threat_row_inputs": _hud_threat_row_inputs(presentation),
+		"lob_row_inputs": _hud_lob_row_inputs(hud_units),
 		"vision_activations": presentation.get("umbra_vision_activations", 0),
 		"vision_conditional": presentation.get("umbra_vision_conditional", false),
-		"order_badges": (presentation.get("threats_at_rest", {}) as Dictionary).get("badges", []),
+		"order_badges": threats_at_rest.get("badges", []),
+		"enemy_stagger_limits": threats_at_rest.get("enemy_stagger_limits", {}),
 		"boss_health_frame": presentation.get("boss_health_frame_global_rect", Rect2())
 	}
 
@@ -11889,7 +11914,18 @@ func _enemy_intent_contour_layout(unit: Dictionary, center: Vector2, rows: Array
 	if _has_burst_trait_rows(rows):
 		var rail: Rect2 = presentation.get("burst_intent_obstacle_global_rect", Rect2())
 		if rail.has_area(): external_obstacles.append(get_global_transform_with_canvas().affine_inverse() * rail)
-	var line_rects: Array[Rect2] = _enemy_intent_contour_line_rects(actor_rect, rows, intent_name, font, "right")
+	var shoulder: Rect2 = actor_rect
+	if _enemy_hud_rear_renderer(unit) != null:
+		# The rear silhouette supplies clearance for the board. The title and
+		# its rows keep their established preferred position at this board scale.
+		var legacy: Dictionary = DRAGON_REAR_INTENT_SHOULDERS[unit["type"]]
+		var texture: Texture2D = _unit_rear_textures.get(unit["type"])
+		var draw_size: Vector2 = _unit_draw_rect_for_texture(unit, center, texture).size * _tharokh_board_scale(unit)
+		var origin: Vector2 = center - (legacy["anchor"] as Vector2) * draw_size / ActorPresentation.SOURCE_SIZE
+		var scale_px: Vector2 = draw_size / ActorPresentation.SOURCE_SIZE
+		var bounds: Rect2 = legacy["bounds"]
+		shoulder = Rect2(origin + bounds.position * scale_px, bounds.size * scale_px).grow(ENEMY_HUD_ACTOR_CLEARANCE)
+	var line_rects: Array[Rect2] = _enemy_intent_contour_line_rects(shoulder, rows, intent_name, font, "right")
 	var bounds: Rect2 = _rects_bounds(line_rects)
 	var viewport_bounds: Rect2 = _enemy_hud_viewport_bounds()
 	var x_offset: float = (
@@ -12152,18 +12188,36 @@ func _enemy_hud_viewport_bounds() -> Rect2:
 			bottom = minf(bottom, local.position.y - 8.0)
 	return Rect2(Vector2(ENEMY_HUD_VIEWPORT_MARGIN, top), Vector2(maxf(1.0, size.x - ENEMY_HUD_VIEWPORT_MARGIN * 2.0), maxf(1.0, bottom - top)))
 
+func _enemy_hud_rear_renderer(unit: Dictionary) -> Node:
+	if not DRAGON_REAR_INTENT_SHOULDERS.has(unit.get("type", "")):
+		return null
+	var renderer: Node = unit_cutout_renderer(unit)
+	return renderer if is_instance_valid(renderer) and renderer.get("facing") == "rear" else null
+
 func _enemy_hud_actor_clear_rect(unit: Dictionary, center: Vector2) -> Rect2:
-	# HUD placement must not depend on whichever idle-animation frame happens to
-	# be current. Besides making nameplates subtly wander, that forced the first
-	# hover over an actor to synchronously read back and scan an arbitrary atlas
-	# frame that background shadow preparation had not reached yet. The authored
-	# base texture is stable for the unit type and is prepared as an urgent asset.
+	# A stable rest texture keeps clearance independent of animation phase.
+	var rear: Node = _enemy_hud_rear_renderer(unit)
+	if rear != null:
+		var unit_type: String = unit["type"]
+		var texture: Texture2D = _unit_rear_textures.get(unit_type)
+		if texture != null:
+			var draw_rect: Rect2 = _unit_draw_rect_for_texture(unit, center, texture)
+			draw_rect.size *= _tharokh_board_scale(unit)
+			var mirrored: bool = rear.get("mirrored")
+			var anchor: Vector2 = ActorPresentation.floor_anchor(unit_type, "rear", mirrored)
+			draw_rect.position = center - anchor * draw_rect.size / ActorPresentation.SOURCE_SIZE
+			return _enemy_hud_texture_clear_rect(texture, draw_rect, mirrored)
 	var texture: Texture2D = _unit_hud_anchor_texture(unit)
-	var draw_rect: Rect2 = _unit_draw_rect_for_texture(unit, center, texture)
-	if texture != null:
-		var visible_rect: Rect2 = _texture_used_draw_rect(texture, draw_rect)
-		if visible_rect.size.x > 0.0 and visible_rect.size.y > 0.0:
-			draw_rect = visible_rect
+	if unit.get("type") == "tharokh":
+		return _enemy_hud_texture_clear_rect(texture, _unit_draw_rect_for_center(unit, center))
+	return _enemy_hud_texture_clear_rect(texture, _unit_draw_rect_for_texture(unit, center, texture))
+
+func _enemy_hud_texture_clear_rect(texture: Texture2D, draw_rect: Rect2, mirrored: bool = false) -> Rect2:
+	var visible_rect: Rect2 = _texture_used_draw_rect(texture, draw_rect)
+	if visible_rect.has_area():
+		if mirrored:
+			visible_rect.position.x = draw_rect.position.x + (draw_rect.end.x - visible_rect.end.x)
+		return visible_rect.grow(ENEMY_HUD_ACTOR_CLEARANCE)
 	return draw_rect.grow(ENEMY_HUD_ACTOR_CLEARANCE)
 
 func _unit_hud_anchor_texture(unit: Dictionary) -> Texture2D:
@@ -12423,6 +12477,9 @@ func _draw_keyword_icon(icon_key: String, rect: Rect2, tooltip: String = "", tin
 			draw_texture_rect(texture, Rect2(rect.position + INTENT_CONTOUR_SHADOW_OFFSET, rect.size), false, Color(0.015, 0.01, 0.015, 0.72))
 		draw_texture_rect(texture, rect, false, tint)
 	else:
+		if not _reported_missing_keyword_textures.has(icon_key):
+			_reported_missing_keyword_textures[icon_key] = true
+			push_error("Missing icon texture: %s" % icon_key)
 		if embossed:
 			draw_rect(Rect2(rect.position + INTENT_CONTOUR_SHADOW_OFFSET, rect.size), Color(0.015, 0.01, 0.015, 0.72), true)
 		draw_rect(rect, Color(0.0, 0.0, 0.0, 0.22), true)
@@ -16062,11 +16119,13 @@ func _ensure_unit_assets_for_type(unit_type: String) -> void:
 		return
 	if unit_type == "noctyrax":
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(NoctyraxCutout.REST_PATH)
+		_unit_rear_textures[unit_type] = AssetLoader.load_texture_source_first("res://assets/units/noctyrax_cutout/rear/rest.png")
 		_queue_unit_shadow_source_data(unit_type)
 		_unit_assets_loaded[unit_type] = true
 		return
 	if unit_type == "tharokh":
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(TharokhCutout.REST_PATH)
+		_unit_rear_textures[unit_type] = AssetLoader.load_texture_source_first("res://assets/units/tharokh_cutout/rear/rest.png")
 		_queue_unit_shadow_source_data(unit_type)
 		return
 	if unit_type == "vaeloryx":
@@ -16692,7 +16751,8 @@ func _unit_draw_rect_for_center(unit: Dictionary, center: Vector2) -> Rect2:
 	var mirrored: bool = bool(renderer.get("mirrored")) if registered else false
 	var actor_key: String = str(unit.get("key", ""))
 	var frame_size: Vector2 = _unit_frame_rect(center).size
-	var art_scale: float = _unit_art_scale(unit)
+	var board_scale: float = float(renderer.get("board_scale")) if registered and unit_type == "tharokh" else 1.0
+	var art_scale: float = _unit_art_scale(unit) * board_scale
 	var art_offset: Vector2 = _unit_art_offset(unit)
 	var cached: Array = _unit_draw_rect_cache.get(actor_key, [])
 	# Cache only the unpadded placement, never animated pixels, death squash or
@@ -16703,11 +16763,16 @@ func _unit_draw_rect_for_center(unit: Dictionary, center: Vector2) -> Rect2:
 		return cached[10]
 	var rect: Rect2 = _unit_draw_rect_for_texture(unit, center, texture)
 	if registered:
+		rect.size *= board_scale
 		var source_anchor: Vector2 = ActorPresentation.floor_anchor(unit_type, facing, mirrored)
 		rect.position = center - source_anchor * rect.size / 255.0
 	if not actor_key.is_empty():
 		_unit_draw_rect_cache[actor_key] = [unit, center, texture, registered, facing, mirrored, frame_size, unit_type, art_scale, art_offset, rect]
 	return rect
+
+func _tharokh_board_scale(unit: Dictionary) -> float:
+	var renderer: Node = _tharokh_renderer_for_unit(unit)
+	return float(renderer.get("board_scale")) if is_instance_valid(renderer) else 1.0
 
 func _unit_texture_draw_rect(unit: Dictionary, center: Vector2, body_scale: float = 1.0, align_pixels: bool = true) -> Rect2:
 	# Root-travel rigs submit their texture at the segment origin while keeping
@@ -17315,7 +17380,12 @@ func _draw_unit_shadow(unit: Dictionary, multiplier: PixelContactShadow = null) 
 		if detailed_sections:
 			_record_render_section_time("unit_shadow_fallback", phase_started_usec)
 		return
-	var draw_rect: Rect2 = _unit_draw_rect_for_texture(unit, _unit_center(unit), texture)
+	var center: Vector2 = _unit_center(unit)
+	var draw_rect: Rect2 = _unit_draw_rect_for_texture(unit, center, texture)
+	var body_scale: float = _tharokh_board_scale(unit)
+	if body_scale != 1.0:
+		draw_rect.position = center + (draw_rect.position - center) * body_scale
+		draw_rect.size *= body_scale
 	var unit_type: String = str(unit.get("type", ""))
 	var shadow_geometry: Array = _unit_shadow_draw_geometry(texture, draw_rect, unit_type)
 	if detailed_sections:
@@ -17360,7 +17430,8 @@ func _draw_unit_ground_contact(unit: Dictionary, alpha_scale: float, multiplier:
 	var facing: String = str(renderer.get("facing")) if is_instance_valid(renderer) else "front"
 	var mirrored: bool = bool(renderer.get("mirrored")) if is_instance_valid(renderer) else false
 	var center: Vector2 = _unit_center(unit)
-	var rect: Rect2 = _unit_draw_rect_for_center(unit, center)
+	var body_scale: float = _tharokh_board_scale(unit)
+	var rect: Rect2 = _unit_draw_rect_for_texture(unit, center, _unit_hud_anchor_texture(unit)) if unit_type == "tharokh" else _unit_draw_rect_for_center(unit, center)
 	var mesh: ArrayMesh = _unit_ground_contact.mesh_for(unit_type, facing, rect.size)
 	if mesh == null: return
 	# The rig fades its whole body for burrow and erupt; the contact fades with it.
@@ -17369,7 +17440,8 @@ func _draw_unit_ground_contact(unit: Dictionary, alpha_scale: float, multiplier:
 	var body_alpha: float = (rig.bones["root"] as CanvasItem).modulate.a if rig != null and rig.bones.has("root") else 1.0
 	if body_alpha <= 0.001: return
 	_keep_unit_shadow_mesh(mesh, multiplier)
-	canvas.draw_mesh(mesh, null, _unit_ground_contact.root_transform(center, mirrored), Color(1, 1, 1, alpha_scale * body_alpha))
+	var transform: Transform2D = _unit_ground_contact.root_transform(center, mirrored).scaled_local(Vector2.ONE * body_scale)
+	canvas.draw_mesh(mesh, null, transform, Color(1, 1, 1, alpha_scale * body_alpha))
 
 func _unit_shadow_detailed_instrumentation_enabled() -> bool:
 	return (

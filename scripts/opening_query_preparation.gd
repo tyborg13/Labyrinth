@@ -6,12 +6,16 @@ const Wind = preload("res://scripts/enemy_mechanics/wind.gd")
 var _input: Dictionary = {}
 var _definitions: Array = []
 var _engine_facing: Variant = null
+var _forecast_cursor: Dictionary = {}
 var adoptions: int = 0
 
 func cancel(scene: Node) -> void:
 	if not _input.is_empty(): scene._cancel_committed_hand_queries()
 	_input.clear()
 	_definitions.clear()
+
+func cancel_forecast() -> void:
+	_forecast_cursor = {}
 
 # The dossier already owns the exact future fight. Prepare pure queries on its
 # existing frames, including the deterministic analytics identity that entry
@@ -73,14 +77,17 @@ func _prepare_forecast(scene: Node, state: Dictionary, generation: int) -> void:
 		scene._committed_hand_query_forecast = {"skipped": true}
 		return
 	var scheduled: Dictionary = preload("res://scripts/pass_forecast_red_tiles.gd").schedule(scene._combat_engine, source)
-	var cursor: Dictionary = scene._combat_engine.begin_revealed_enemy_actions_preview(scheduled, true)
-	while not bool(cursor.get("complete", false)):
+	# A sliced enemy turn retains the combat engine. Keep the cursor on the
+	# preparation owner so cancellation releases it before the scene detaches.
+	_forecast_cursor = scene._combat_engine.begin_revealed_enemy_actions_preview(scheduled, true)
+	while not bool(_forecast_cursor.get("complete", false)):
 		await scene.get_tree().process_frame
 		if not _active(scene, generation): return
 		var started: int = Time.get_ticks_usec() if scene._runtime_performance_instrumentation_enabled else 0
-		scene._combat_engine.advance_revealed_enemy_actions_preview(cursor)
+		scene._combat_engine.advance_revealed_enemy_actions_preview(_forecast_cursor)
 		scene._record_runtime_performance_phase("opening_forecast_slice", started)
-	var result: Dictionary = scene._combat_engine.revealed_enemy_actions_preview_result(cursor)
+	var result: Dictionary = scene._combat_engine.revealed_enemy_actions_preview_result(_forecast_cursor)
+	cancel_forecast()
 	scene._committed_hand_query_forecast = {"source": source, "result": result}
 	if scene._runtime_performance_instrumentation_enabled:
 		scene._committed_hand_query_diagnostics["prepared_forecasts"] = int(scene._committed_hand_query_diagnostics.get("prepared_forecasts", 0)) + 1

@@ -1,0 +1,111 @@
+[
+  {
+    "id": "vaeloryx",
+    "job_id": "id-vaeloryx-creature_front",
+    "kit_path": "spec/art_identity/adoptions/vaeloryx/front/kit.json",
+    "kit_version": "4016a7b63d7f843c79739990a51ab1a087211d39a63dabcece1466316477e324",
+    "entry_kind": "kit",
+    "path": "assets/units/vaeloryx_cutout/front/rest.png",
+    "pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
+    "facing": "front",
+    "anatomy": "quadruped",
+    "kind": "creature",
+    "size_class": "large",
+    "art_scale": 1.82,
+    "boss": true,
+    "exceptions": [
+      {
+        "metric": "edge_light_share",
+        "value": 0.25922818791946306,
+        "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
+        "approval": "vaeloryx-front-2"
+      }
+    ],
+    "judge": {
+      "date": "2026-11-28",
+      "note": "director judged the native fight frames (standing, walk, dive) 2026-11-28: long low gale body reads on the pale floor, spotted teal hide distinct from the other five",
+      "verdict": "PASS"
+    },
+    "owner_approval": "drr-08 brief and six-front showcase records",
+    "kit_sha256": "fdff0fb0e5c6936687d35124bd03ed28fdc42889f3dbe32522245aa3051ffeba",
+    "receipt_path": "spec/art_identity/adoptions/vaeloryx/front/source.md",
+    "receipt_sha256": "de0bbe2f20b37fe65258c213fa94c929d116d8acf0fed9504f14f5e7afa38e4a",
+    "processed_record_sha256": "85a09f44743968579fc85107f542e742d25ab53d272c92103923191275263d0a",
+    "ref_pixel_sha256": {},
+    "raw_sha256": "7e7a2eb88b16ba16d10185b0f39dfb0f1d0bc33debe9c18a2ede0fef8ef5ca02",
+    "post_steps": [],
+    "source_path": "spec/art_identity/adoptions/vaeloryx/front/processed.png",
+    "source_pixel_sha256": "66e3ecd1ae21750d3be951de7987cf14363b56e70f4b371104de2915da1d3a89",
+    "sheet_path": "spec/art_identity/adoptions/vaeloryx/front/review.png",
+    "sheet_sha256": "e4b642b0f3c0328431fca951d37c4c7765092d0c780a2908dc02d7d03aa9dd1d",
+    "assembly": {
+      "registered_source_pixel_sha256": "1e109482f37a1ceb25c271ddcadb1088b2f3ca58827c69dc99d8606abceca529",
+      "density_parts_pixel_sha256": "73711b35ddde054f6bae291913b0681115b5c2c31177e6d9bd265d48673b7824",
+      "native_rest_pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061"
+    },
+    "landmarks": {
+      "lateral_axis": {
+        "far": [
+          74.21428571428571,
+          223.35714285714286
+        ],
+        "near": [
+          106.1923076923077,
+          244.26923076923077
+        ]
+      }
+    },
+    "metrics": {
+      "height": 127,
+      "width": 178,
+      "height_drawn": 231.14000000000001,
+      "symmetry": 0.4069130468328061,
+      "thin_abs": 0.026174142480211104,
+      "thin_rel": 0.08939313984168862,
+      "feature_px": 4.738418157473133,
+      "regions": 422,
+      "chroma": 0.0699620259713384,
+      "value": 0.3012305443633918,
+      "edge_light_share": 0.25922818791946306,
+      "orphan_share": 0.13984168865435356,
+      "run_length": 2.193287037037037,
+      "lateral_axis": 33.1827553589721,
+      "art_scale": 1.82
+    },
+    "owner_verdicts": [
+      {
+        "approved_at": "2026-11-24T18:37",
+        "id": "vaeloryx-front-2",
+        "note": "Take b looks good"
+      }
+    ],
+    "portrait": {
+      "focus": [
+        73,
+        191
+      ],
+      "path": "assets/art/portraits/vaeloryx.png",
+      "pixel_sha256": "62b39e6d3bbd169a6193213ce6bb6cb5b6ead77e99b2c3143c0bf33d548f7455",
+      "resize": {
+        "filter": "nearest",
+        "size": 128
+      },
+      "source_pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
+      "window": 87
+    }
+  },
+  {
+    "id": "vaeloryx",
+    "job_id": "id-vaeloryx-creature_front",
+    "kit_path": "spec/art_identity/adoptions/vaeloryx/front/kit.json",
+    "kit_version": "4016a7b63d7f843c79739990a51ab1a087211d39a63dabcece1466316477e324",
+    "entry_kind": "kit",
+    "path": "assets/art/enemies/vaeloryx.png",
+    "pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
+    "derived_from": {
+      "operation": "copy",
+      "path": "assets/units/vaeloryx_cutout/front/rest.png",
+      "pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061"
+    }
+  }
+]

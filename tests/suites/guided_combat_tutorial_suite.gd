@@ -11,6 +11,7 @@ const RunScene = preload("res://scripts/run_scene.gd")
 const ReplayRunSceneHarness = preload("res://tests/fixtures/guided_tutorial_run_scene_harness.gd")
 const SectionMapPanel = preload("res://scripts/section_map_panel.gd")
 const SectionMapGraph = preload("res://scripts/section_map_graph.gd")
+const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const PATH_TEST_SEED: int = 22017
 const PATH_TEST_PANEL_SIZE: Vector2 = Vector2(1400, 800)
 const PATH_TEST_FIELD_SIZE: Vector2 = Vector2(1344, 500)
@@ -102,6 +103,8 @@ class BoardPresentationStub:
 class PathBoardStub:
 	extends Control
 	const TILE_SIZE: Vector2 = Vector2(60, 30)
+	# The run scene releases the board's plate aim when it leaves the tree.
+	var plate_visibility = preload("res://scripts/board_plate_visibility.gd").new()
 	func _tile_polygon(tile: Vector2i) -> PackedVector2Array:
 		var rect := Rect2(Vector2(tile) * TILE_SIZE, TILE_SIZE)
 		return PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0), rect.end, rect.position + Vector2(0, rect.size.y)])
@@ -927,6 +930,8 @@ static func _test_path_map_targets_and_surface_switching(expect: Callable) -> vo
 	if scene == null: return
 	scene.set("use_real_tutorial_refresh", true)
 	var state: Dictionary = RunEngine.new().create_new_run(PATH_TEST_SEED, ProgressionStore.default_data())
+	# A real first run opens this section's map (and plays its intro) at the first waypoint, before the path lesson.
+	state[RunEngine.MAP_INTRO_SECTIONS_KEY] = TypedArrays.integers([SectionMapGraph.active_section(state)])
 	var destinations: Array[Vector2i] = RunEngine.new().available_moves(state)
 	expect.call(not destinations.is_empty(), "Path fixture should have generated destinations")
 	if destinations.is_empty():

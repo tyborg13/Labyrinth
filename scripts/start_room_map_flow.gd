@@ -7,6 +7,10 @@ const Glyph = preload("res://scripts/input_glyph.gd")
 const Typography = preload("res://scripts/ui_typography.gd")
 const Palette = preload("res://scripts/ui_palette.gd")
 const Transition = preload("res://scripts/section_transition.gd")
+const Intro = preload("res://scripts/section_map_intro.gd")
+const Run = preload("res://scripts/run_engine.gd")
+const TypedArrays = preload("res://scripts/typed_arrays.gd")
+const Tutorial = preload("res://scripts/contextual_combat_tutorial.gd")
 
 # Later section thresholds currently have no NPC/narration. The owner supplies
 # any opening script here; an empty script preserves their existing map handoff.
@@ -32,8 +36,11 @@ var _hint: PanelContainer
 var _hint_row: HBoxContainer
 var _label: Label
 var _glyph: Control
+var _intro: Node
 
 func reset() -> void:
+	if is_instance_valid(_intro): _intro.cancel()
+	_intro = null
 	_opening_dialogue = false
 	_pending_visit = ""
 	_presented_visits.clear()
@@ -77,7 +84,42 @@ func present_transition_map(host: Node) -> void:
 	var state: Dictionary = host.get("_run_state")
 	host.set("_section_map_presented_key", "%s:%s" % [str(state.get("current_room")), str(state.get("mode"))])
 	map_presented(host)
-	host.call("_open_large_map")
+	host.call("_open_large_map", false, true)
+
+func begin_intro(host: Control, after_transition: bool) -> void:
+	var state: Dictionary = host.get("_run_state")
+	if not Graph.enabled(state) or not state.has(Run.MAP_INTRO_SECTIONS_KEY): return
+	var section_index: int = Graph.active_section(state)
+	var seen: Array[int] = TypedArrays.integers(state[Run.MAP_INTRO_SECTIONS_KEY])
+	if seen.has(section_index): return
+	var panel: Control = host.get("_large_map_view")
+	var info: Dictionary = Graph.section(state, section_index)
+	if panel == null or info.is_empty(): return
+	# Opening consumes the introduction even if the run is saved before it ends.
+	seen.append(section_index)
+	state[Run.MAP_INTRO_SECTIONS_KEY] = seen
+	_intro = Intro.new()
+	_intro.name = "SectionMapIntro"
+	panel.add_child(_intro)
+	_intro.begin(host, panel, info, after_transition, _finish_intro.bind(host))
+
+func refresh_open_map(host: Node) -> void:
+	if str(host.get("_guided_tutorial_phase_id")) == Tutorial.PHASE_CHOOSE_PATH:
+		host.call("_refresh_contextual_combat_tutorial")
+	refresh_hint(host)
+	var panel: Control = host.get("_large_map_view")
+	if panel != null and panel.call("intro_input_locked"):
+		var navigation_hint: Control = host.get("_large_map_navigation_hint")
+		if navigation_hint != null: navigation_hint.hide()
+		return
+	host.call("_refresh_large_map_navigation_hint")
+	host.call_deferred("_focus_large_map_for_controller", int(host.get("_combat_focus_input_revision")))
+
+func _finish_intro(payload: Dictionary, host: Node) -> void:
+	var context: Dictionary = host.call("_analytics_context_from_states", host.get("_run_state"), host.get("_combat_state"))
+	host.get("_analytics_store").write_event("section_map_intro", context, payload)
+	refresh_open_map(host)
+	host.call("_schedule_controller_modal_refresh")
 
 # A claimed dragon milestone is already durable in the cleared boss room.
 # Resume uses the same destination check without consuming/reissuing rewards.

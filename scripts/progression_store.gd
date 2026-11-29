@@ -37,6 +37,7 @@ const PENDING_DESCENT_ID_KEY: String = "pending_descent_run_id"
 const RUN_RESULT_LEDGER_LIMIT: int = 32
 const UMBRA_WARNING_AVAILABLE_RUN_KEY: String = "umbra_warning_available_run"
 const UMBRA_WARNING_SEEN_KEY: String = "umbra_warning_seen"
+const EMACIATED_FIRST_MEETING_SEEN_KEY: String = "emaciated_first_meeting_seen"
 const EMACIATED_AWAKENING_SEEN_KEY: String = "emaciated_awakening_seen"
 const HEIRLOOM_KEY: String = "heirloom_equipment"
 const MOLTSHARD_AWARD_IDS_KEY: String = "moltshard_award_ids"
@@ -140,6 +141,7 @@ static func default_data() -> Dictionary:
 		UMBRA_WARNING_AVAILABLE_RUN_KEY: 0,
 		UMBRA_WARNING_SEEN_KEY: false,
 		EMACIATED_AWAKENING_SEEN_KEY: false,
+		EMACIATED_FIRST_MEETING_SEEN_KEY: false,
 		"run_counter": 0,
 		ContextualCombatTutorial.PROGRESSION_KEY: ContextualCombatTutorial.default_state(),
 		"recovery_marker": {},
@@ -211,6 +213,7 @@ static func _normalized_data(data: Dictionary) -> Dictionary:
 	# Retired history is disposable and never participates in profile recovery.
 	data.erase("recent_events")
 	data["run_counter"] = maxi(0, int(data.get("run_counter", 0)))
+	data[EMACIATED_FIRST_MEETING_SEEN_KEY] = bool(data.get(EMACIATED_FIRST_MEETING_SEEN_KEY, int(data["run_counter"]) > 0))
 	if data.has(HEIRLOOM_KEY):
 		var item: String = str(data[HEIRLOOM_KEY])
 		if GameData.equipment_def(item).is_empty(): data.erase(HEIRLOOM_KEY)
@@ -1867,6 +1870,13 @@ static func mark_emaciated_awakening_seen(data: Dictionary) -> Dictionary:
 	var next: Dictionary = _normalized_data(data.duplicate(true))
 	if not emaciated_awakening_is_due(next): return next
 	next[EMACIATED_AWAKENING_SEEN_KEY] = true
+	next["progression_revision"] = int(next.get("progression_revision", 0)) + 1
+	return next
+
+static func mark_emaciated_first_meeting_seen(data: Dictionary) -> Dictionary:
+	var next: Dictionary = normalized_data(data)
+	if bool(next[EMACIATED_FIRST_MEETING_SEEN_KEY]): return next
+	next[EMACIATED_FIRST_MEETING_SEEN_KEY] = true
 	next["progression_revision"] = int(next.get("progression_revision", 0)) + 1
 	return next
 

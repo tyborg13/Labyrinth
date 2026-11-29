@@ -36,9 +36,9 @@ integer frame-size rounding can differ slightly from that ideal ratio.
 | lightning_wisp / rear | 0.680000 | 1.5000 | 1.50 | regrid | 0.680 → 0.680 | 0.680 → 0.680 | 48.22% / 1.359 | 62.82% / 1.214 | 27.83% / 1.678 | 0.826 → 1.141 |
 | noctyrax / front | 1.860000 | 1.5000 | 0.81 | clean | 1.860 → 1.860 | 1.860 → 1.860 | 26.67% / 1.484 | 32.46% / 1.464 | 16.27% / 1.733 | 2.724 → 3.223 |
 | noctyrax / rear | 1.860000 | 1.5000 | 0.81 | clean | 1.860 → 1.860 | 1.860 → 1.860 | 24.81% / 1.507 | 29.87% / 1.448 | 13.94% / 1.719 | 2.693 → 3.198 |
-| tharokh / front | 1.780000 | 1.5000 | 0.84 | clean | 1.780 → 1.780 | 1.780 → 1.780 | 29.52% / 1.395 | 32.33% / 1.391 | 14.30% / 1.682 | 2.477 → 2.994 |
-| tharokh / rear | 1.780000 | 1.5000 | 0.84 | clean | 1.780 → 1.780 | 1.780 → 1.780 | 27.53% / 1.429 | 28.39% / 1.420 | 10.11% / 1.729 | 2.527 → 3.077 |
-| vaeloryx / front | 1.820000 | 1.5000 | 0.82 | clean | 1.820 → 1.820 | 1.820 → 1.820 | 39.54% / 1.312 | 47.90% / 1.238 | 26.74% / 1.478 | 2.253 → 2.690 |
+| tharokh / front | 2.350000 | 1.2874 | 0.55 | clean | 2.350 → 2.350 | 2.350 → 2.350 | 10.75% / 2.595 | 11.64% / 2.649 | 3.65% / 3.085 | 6.225 → 7.250 |
+| tharokh / rear | 2.702500 | 1.4002 | 0.52 | clean | 2.702 → 2.702 | 2.702 → 2.702 | 13.00% / 2.501 | 18.44% / 2.165 | 7.97% / 2.593 | 5.852 → 7.007 |
+| vaeloryx / front | 1.820000 | 1.5000 | 0.82 | clean | 1.820 → 1.820 | 1.820 → 1.820 | 24.26% / 1.882 | 28.15% / 1.684 | 16.72% / 1.917 | 3.064 → 3.489 |
 | vaeloryx / rear | 1.820000 | 1.5000 | 0.82 | clean | 1.820 → 1.820 | 1.820 → 1.820 | 44.74% / 1.273 | 51.55% / 1.209 | 28.78% / 1.446 | 2.200 → 2.631 |
 | veilbound_acolyte / front | 1.000000 | 1.0005 | 1.00 | clean | 1.000 → 1.000 | 1.000 → 1.000 | 5.01% / 2.359 | 8.59% / 2.566 | 5.61% / 2.632 | 2.566 → 2.632 |
 | veilbound_acolyte / rear | 1.000000 | 1.0000 | 1.00 | clean | 1.000 → 1.000 | 1.000 → 1.000 | 2.03% / 3.480 | 5.73% / 2.997 | 2.87% / 3.102 | 2.997 → 3.102 |
@@ -688,31 +688,42 @@ A † marks changed decoded pixels or dimensions relative to untouched source pa
 - `assets/units/tharokh_cutout/rear/hind_far.png` †
 - `assets/units/tharokh_cutout/rear/hind_near.png` †
 - `assets/units/tharokh_cutout/rear/neck.png` †
+- `assets/units/tharokh_cutout/rear/neck_under_head.png` †
 - `assets/units/tharokh_cutout/rear/tail.png` †
+- `assets/units/tharokh_cutout/rear/tail_tip.png` †
 - `assets/units/tharokh_cutout/rear/torso.png` †
 - `assets/units/tharokh_cutout/rear/wing_far.png` †
 - `assets/units/tharokh_cutout/rear/wing_near.png` †
+- `assets/units/tharokh_cutout/rear/wing_under_fore_far.png` †
+- `assets/units/tharokh_cutout/rear/wing_under_fore_near.png` †
 
 ### vaeloryx
 
-- `assets/units/vaeloryx_cutout/front/arm_cap_far.png` †
-- `assets/units/vaeloryx_cutout/front/arm_cap_near.png` †
-- `assets/units/vaeloryx_cutout/front/arm_far.png` †
-- `assets/units/vaeloryx_cutout/front/arm_near.png` †
-- `assets/units/vaeloryx_cutout/front/back_underwing.png` †
-- `assets/units/vaeloryx_cutout/front/claw_far.png` †
-- `assets/units/vaeloryx_cutout/front/claw_hind.png` †
-- `assets/units/vaeloryx_cutout/front/claw_near.png` †
-- `assets/units/vaeloryx_cutout/front/head.png` †
-- `assets/units/vaeloryx_cutout/front/hind_cap.png` †
-- `assets/units/vaeloryx_cutout/front/hind_limb.png` †
+- `assets/units/vaeloryx_cutout/front/claw_fore_far.png` †
+- `assets/units/vaeloryx_cutout/front/claw_fore_near.png` †
+- `assets/units/vaeloryx_cutout/front/claw_hind_far.png` †
+- `assets/units/vaeloryx_cutout/front/claw_hind_near.png` †
+- `assets/units/vaeloryx_cutout/front/fore_far.png` †
+- `assets/units/vaeloryx_cutout/front/fore_near.png` †
+- `assets/units/vaeloryx_cutout/front/head.png` (pixels unchanged)
+- `assets/units/vaeloryx_cutout/front/hind_far.png` (pixels unchanged)
+- `assets/units/vaeloryx_cutout/front/hind_near.png` †
 - `assets/units/vaeloryx_cutout/front/neck.png` †
+- `assets/units/vaeloryx_cutout/front/socket_fore_far.png` †
+- `assets/units/vaeloryx_cutout/front/socket_fore_near.png` †
+- `assets/units/vaeloryx_cutout/front/socket_head.png` †
+- `assets/units/vaeloryx_cutout/front/socket_hind_far.png` †
+- `assets/units/vaeloryx_cutout/front/socket_hind_near.png` (pixels unchanged)
+- `assets/units/vaeloryx_cutout/front/socket_neck.png` †
+- `assets/units/vaeloryx_cutout/front/socket_tail.png` †
+- `assets/units/vaeloryx_cutout/front/socket_tail_tip.png` †
+- `assets/units/vaeloryx_cutout/front/socket_wing_far.png` †
+- `assets/units/vaeloryx_cutout/front/socket_wing_near.png` †
 - `assets/units/vaeloryx_cutout/front/tail.png` †
+- `assets/units/vaeloryx_cutout/front/tail_tip.png` †
 - `assets/units/vaeloryx_cutout/front/torso.png` †
 - `assets/units/vaeloryx_cutout/front/wing_far.png` †
 - `assets/units/vaeloryx_cutout/front/wing_near.png` †
-- `assets/units/vaeloryx_cutout/front/wing_socket_far.png` †
-- `assets/units/vaeloryx_cutout/front/wing_socket_near.png` †
 - `assets/units/vaeloryx_cutout/rear/arm_cap_far.png` †
 - `assets/units/vaeloryx_cutout/rear/arm_cap_near.png` †
 - `assets/units/vaeloryx_cutout/rear/arm_far.png` †

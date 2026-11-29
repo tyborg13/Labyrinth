@@ -1817,13 +1817,15 @@
         "assets/units/noctyrax_cutout/front/fore_far.png",
         "assets/units/noctyrax_cutout/front/fore_near.png",
         "assets/units/noctyrax_cutout/front/head.png",
-        "assets/units/noctyrax_cutout/front/hidden_fore_near.png",
+        "assets/units/noctyrax_cutout/front/hidden_neck.png",
+        "assets/units/noctyrax_cutout/front/hidden_torso.png",
+        "assets/units/noctyrax_cutout/front/hidden_wing_far.png",
         "assets/units/noctyrax_cutout/front/hidden_wing_near.png",
-        "assets/units/noctyrax_cutout/front/hidden_wing_near_base.png",
         "assets/units/noctyrax_cutout/front/hind_far.png",
         "assets/units/noctyrax_cutout/front/hind_near.png",
         "assets/units/noctyrax_cutout/front/neck.png",
         "assets/units/noctyrax_cutout/front/tail.png",
+        "assets/units/noctyrax_cutout/front/tail_blade.png",
         "assets/units/noctyrax_cutout/front/torso.png",
         "assets/units/noctyrax_cutout/front/wing_far.png",
         "assets/units/noctyrax_cutout/front/wing_near.png",
@@ -1864,9 +1866,9 @@
       "facings": {
         "front": {
           "measurement_path": "assets/units/noctyrax_cutout/front/rest.png",
-          "orphan_share": 0.26667739599259677,
-          "t": 1.5,
-          "grid": 0.81,
+          "orphan_share": 0.14341938496431192,
+          "t": 1.4670969248215595,
+          "grid": 0.79,
           "mode": "clean"
         },
         "rear": {
@@ -1898,6 +1900,7 @@
         "assets/units/tharokh_cutout/front/hind_near.png",
         "assets/units/tharokh_cutout/front/neck.png",
         "assets/units/tharokh_cutout/front/tail.png",
+        "assets/units/tharokh_cutout/front/tail_tip.png",
         "assets/units/tharokh_cutout/front/torso.png",
         "assets/units/tharokh_cutout/front/wing_far.png",
         "assets/units/tharokh_cutout/front/wing_near.png",
@@ -1915,16 +1918,21 @@
         "assets/units/tharokh_cutout/rear/hind_far.png",
         "assets/units/tharokh_cutout/rear/hind_near.png",
         "assets/units/tharokh_cutout/rear/neck.png",
+        "assets/units/tharokh_cutout/rear/neck_under_head.png",
         "assets/units/tharokh_cutout/rear/tail.png",
+        "assets/units/tharokh_cutout/rear/tail_tip.png",
         "assets/units/tharokh_cutout/rear/torso.png",
         "assets/units/tharokh_cutout/rear/wing_far.png",
-        "assets/units/tharokh_cutout/rear/wing_near.png"
+        "assets/units/tharokh_cutout/rear/wing_near.png",
+        "assets/units/tharokh_cutout/rear/wing_under_fore_far.png",
+        "assets/units/tharokh_cutout/rear/wing_under_fore_near.png"
       ],
-      "r": 1.78,
+      "r": 2.35,
       "r_derivation": {
         "path": "data/enemies.json",
         "key": "tharokh.art_scale",
-        "expression": "art_scale (default 1.0)"
+        "expression": "art_scale (default 1.0)",
+        "rear_expression": "art_scale times REAR_BOARD_SCALE in scripts/tharokh_cutout/renderer.gd"
       },
       "rig_script": "scripts/tharokh_cutout/rig.gd",
       "rest_paths": {
@@ -1939,16 +1947,16 @@
       "facings": {
         "front": {
           "measurement_path": "assets/units/tharokh_cutout/front/rest.png",
-          "orphan_share": 0.29522228562535663,
-          "t": 1.5,
-          "grid": 0.84,
+          "orphan_share": 0.10747708634828751,
+          "t": 1.2873854317414375,
+          "grid": 0.55,
           "mode": "clean"
         },
         "rear": {
           "measurement_path": "assets/units/tharokh_cutout/rear/rest.png",
-          "orphan_share": 0.27534796876768136,
-          "t": 1.5,
-          "grid": 0.84,
+          "orphan_share": 0.13003572748552422,
+          "t": 1.400178637427621,
+          "grid": 0.52,
           "mode": "clean"
         }
       }
@@ -1958,24 +1966,31 @@
       "kind": "rig",
       "dir": "assets/units/vaeloryx_cutout",
       "paths": [
-        "assets/units/vaeloryx_cutout/front/arm_cap_far.png",
-        "assets/units/vaeloryx_cutout/front/arm_cap_near.png",
-        "assets/units/vaeloryx_cutout/front/arm_far.png",
-        "assets/units/vaeloryx_cutout/front/arm_near.png",
-        "assets/units/vaeloryx_cutout/front/back_underwing.png",
-        "assets/units/vaeloryx_cutout/front/claw_far.png",
-        "assets/units/vaeloryx_cutout/front/claw_hind.png",
-        "assets/units/vaeloryx_cutout/front/claw_near.png",
+        "assets/units/vaeloryx_cutout/front/claw_fore_far.png",
+        "assets/units/vaeloryx_cutout/front/claw_fore_near.png",
+        "assets/units/vaeloryx_cutout/front/claw_hind_far.png",
+        "assets/units/vaeloryx_cutout/front/claw_hind_near.png",
+        "assets/units/vaeloryx_cutout/front/fore_far.png",
+        "assets/units/vaeloryx_cutout/front/fore_near.png",
         "assets/units/vaeloryx_cutout/front/head.png",
-        "assets/units/vaeloryx_cutout/front/hind_cap.png",
-        "assets/units/vaeloryx_cutout/front/hind_limb.png",
+        "assets/units/vaeloryx_cutout/front/hind_far.png",
+        "assets/units/vaeloryx_cutout/front/hind_near.png",
         "assets/units/vaeloryx_cutout/front/neck.png",
+        "assets/units/vaeloryx_cutout/front/socket_fore_far.png",
+        "assets/units/vaeloryx_cutout/front/socket_fore_near.png",
+        "assets/units/vaeloryx_cutout/front/socket_head.png",
+        "assets/units/vaeloryx_cutout/front/socket_hind_far.png",
+        "assets/units/vaeloryx_cutout/front/socket_hind_near.png",
+        "assets/units/vaeloryx_cutout/front/socket_neck.png",
+        "assets/units/vaeloryx_cutout/front/socket_tail.png",
+        "assets/units/vaeloryx_cutout/front/socket_tail_tip.png",
+        "assets/units/vaeloryx_cutout/front/socket_wing_far.png",
+        "assets/units/vaeloryx_cutout/front/socket_wing_near.png",
         "assets/units/vaeloryx_cutout/front/tail.png",
+        "assets/units/vaeloryx_cutout/front/tail_tip.png",
         "assets/units/vaeloryx_cutout/front/torso.png",
         "assets/units/vaeloryx_cutout/front/wing_far.png",
         "assets/units/vaeloryx_cutout/front/wing_near.png",
-        "assets/units/vaeloryx_cutout/front/wing_socket_far.png",
-        "assets/units/vaeloryx_cutout/front/wing_socket_near.png",
         "assets/units/vaeloryx_cutout/rear/arm_cap_far.png",
         "assets/units/vaeloryx_cutout/rear/arm_cap_near.png",
         "assets/units/vaeloryx_cutout/rear/arm_far.png",
@@ -2013,7 +2028,7 @@
       "facings": {
         "front": {
           "measurement_path": "assets/units/vaeloryx_cutout/front/rest.png",
-          "orphan_share": 0.395406337432494,
+          "orphan_share": 0.24263852242744063,
           "t": 1.5,
           "grid": 0.82,
           "mode": "clean"
@@ -2024,6 +2039,18 @@
           "t": 1.5,
           "grid": 0.82,
           "mode": "clean"
+        }
+      },
+      "source_partitions": {
+        "assets/units/vaeloryx_cutout/front/head.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/vaeloryx_front_head_partition.png",
+            "sha256": "6d6bb1f517b2dc1e63d54889276573c2864d25d46a7c306618953775640faec7"
+          },
+          "source_offset": [
+            39,
+            168
+          ]
         }
       }
     },
@@ -2096,10 +2123,6 @@
       "kind": "rig",
       "dir": "assets/units/vyraketh_cutout",
       "paths": [
-        "assets/units/vyraketh_cutout/front/cap_fore_far.png",
-        "assets/units/vyraketh_cutout/front/cap_fore_near.png",
-        "assets/units/vyraketh_cutout/front/cap_hind_far.png",
-        "assets/units/vyraketh_cutout/front/cap_hind_near.png",
         "assets/units/vyraketh_cutout/front/claw_fore_far.png",
         "assets/units/vyraketh_cutout/front/claw_fore_near.png",
         "assets/units/vyraketh_cutout/front/claw_hind_far.png",
@@ -2116,7 +2139,12 @@
         "assets/units/vyraketh_cutout/front/socket_fore_near.png",
         "assets/units/vyraketh_cutout/front/socket_hind_far.png",
         "assets/units/vyraketh_cutout/front/socket_hind_near.png",
+        "assets/units/vyraketh_cutout/front/socket_neck.png",
+        "assets/units/vyraketh_cutout/front/socket_tail.png",
+        "assets/units/vyraketh_cutout/front/socket_wing_far.png",
+        "assets/units/vyraketh_cutout/front/socket_wing_near.png",
         "assets/units/vyraketh_cutout/front/tail.png",
+        "assets/units/vyraketh_cutout/front/tail_spade.png",
         "assets/units/vyraketh_cutout/front/torso.png",
         "assets/units/vyraketh_cutout/front/wing_far.png",
         "assets/units/vyraketh_cutout/front/wing_near.png",
@@ -2164,9 +2192,9 @@
       "facings": {
         "front": {
           "measurement_path": "assets/units/vyraketh_cutout/front/rest.png",
-          "orphan_share": 0.38266060096780735,
-          "t": 1.5,
-          "grid": 0.85,
+          "orphan_share": 0.10198945918997199,
+          "t": 1.2599472959498599,
+          "grid": 0.72,
           "mode": "clean"
         },
         "rear": {
@@ -2184,8 +2212,11 @@
       "dir": "assets/units/zekarion_cutout",
       "paths": [
         "assets/units/zekarion_cutout/front/cap_head.png",
+        "assets/units/zekarion_cutout/front/cap_hind_far.png",
+        "assets/units/zekarion_cutout/front/cap_hind_near.png",
         "assets/units/zekarion_cutout/front/cap_jaw.png",
         "assets/units/zekarion_cutout/front/cap_tail_base.png",
+        "assets/units/zekarion_cutout/front/cap_tail_tip.png",
         "assets/units/zekarion_cutout/front/cap_upper_far.png",
         "assets/units/zekarion_cutout/front/cap_upper_near.png",
         "assets/units/zekarion_cutout/front/cap_wing_far.png",
@@ -2202,6 +2233,7 @@
         "assets/units/zekarion_cutout/front/jaw.png",
         "assets/units/zekarion_cutout/front/neck.png",
         "assets/units/zekarion_cutout/front/tail.png",
+        "assets/units/zekarion_cutout/front/tail_tip.png",
         "assets/units/zekarion_cutout/front/torso.png",
         "assets/units/zekarion_cutout/front/wing_far.png",
         "assets/units/zekarion_cutout/front/wing_near.png",
@@ -2246,7 +2278,7 @@
       "facings": {
         "front": {
           "measurement_path": "assets/units/zekarion_cutout/front/rest.png",
-          "orphan_share": 0.42077469508108833,
+          "orphan_share": 0.23994252873563218,
           "t": 1.5,
           "grid": 0.78,
           "mode": "clean"

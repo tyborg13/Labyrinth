@@ -4,6 +4,82 @@ Current travel cadence, floor registration and room fitting are specified in [Ac
 
 Generated proof paths cited below are retained in the [external roster evidence archive](enemy_cutout_roster_integration.md#evidence-archive-and-compact-history). Editable source cases remain in this repository.
 
+## Board size feedback, 2026-11-28
+
+The base scale is 2.35 in `data/enemies.json`. The rear and mirrored rear
+draw at 1.15 times that scale about the rear floor anchor. The factor switches
+on the frame the painting switches and never blends: a blend swelled the front
+before the turn (owner, tharokh-back-board-2). The board uses the current projection for the body, HUD, strike
+landmarks, shadows, occlusion and death. The tile footprint still drives
+combat targeting.
+
+Walk pacing uses the approved 1.78 reference scale. The rig fits full gait
+cycles to the captured tile travel at the current facing scale and advances
+those cycles by normalized tile progress. See the [size proof](../tools/drr13/result_2.md).
+
+## Rear painting adoption, 2026-11-28
+
+The editable v04 case uses `layouts/rear_v04.json` for the approved
+Tharokh rear. The art-identity gate keys the single director-cleaned raw
+and matches the approved front palette. One nearest-neighbor registration
+matches the front's 171 source-pixel painted height. The production rear
+uses the same 1.78 scale and 2×2 footprint. Its floor anchor is the measured
+mean of the four contacts at `(133.954401, 192.001113)`. The rear ground
+capsule joins the most distant pair of contacts, covers the widest
+perpendicular contact distance plus eight source pixels, and uses alpha
+0.62. The existing neutral texture shadow and the rear capsule both draw.
+
+All 20 joint IDs and the four sole IDs are retained. The spires and amber
+crack follow the rigid torso. Four leg meshes, two neck meshes and the
+curved tail mesh connect the rigid horns, wings, claws and mace. Concealed
+socket paint comes from the registered rear's own covered texels. The
+front striking limb and walk support windows map to the opposite projected
+side on the rear. The strike's translation uses the painted fore chain's
+measured reach. The walk uses the same finite-cycle fit as the front on the
+existing combat clock. The rear's tail socket follows the rump during
+actions and the rigid mace keeps its floor registration. The idle bob
+keeps every support transform fixed. Authored clip durations and combat
+result boundaries carry forward.
+
+The rear breath source is registered at the far side of the turned head
+and follows the head joint through the shared spell source path. Rear
+selection, mirroring, reduced-motion rest and the frozen death dissolve
+use the same board integration. Grit is active on both views through the
+shared body-effect layer and its lower-edge sources.
+
+The [drr-13 report](../tools/drr13/result.md) records the staged assembly,
+geometry proof, native bake and fight commands, and art-gate exceptions.
+
+## Front painting adoption, 2026-11-27
+
+The v04 case forks `feedback_seams_v03` and registers the approved front with
+the approved fang edit. The gate keys and BOX-reduces the protected composite.
+One whole-painting nearest-neighbor registration applies the fight-size sheet's
+six raw pixels per native art pixel. The front alpha bounds measure 199×171
+source pixels. The approved sheet measures 172 art pixels high, giving a
+0.994186 height ratio at the shared 1.78 draw scale.
+
+Production keeps the 20 joint IDs. The front support origin is the mean of
+the four registered soles at `(104.5, 229.75)`. The torso owns the back spires,
+the head owns both horns and the jaw, and `tail_tip` holds the rigid mace at
+its floor registration. Six blend meshes cover the four legs, neck and tail.
+The front muzzle landmark is read by the existing dragon spell source path.
+The upright bob and crawl dimensions scale by `171/241` from the front
+silhouette. The 1.12-second editable crawl keeps the four staggered support
+windows and returns every claw to its bind point at a full cycle. Live board
+movement fits complete cycles to each resolved tile on the existing movement
+clock. The rear keeps the existing sampler and painted registration.
+
+Current Stonewake resolves as an area attack and selects `claw`. The `brace`
+clip remains in the editable case and is still selected for `raise_terrain`
+presentation. The September entry below records the earlier resolver behavior.
+
+The staged rest supplies the board, catalog and portrait. The portrait uses
+the 128-pixel turn-order builder and a 72-pixel source crop at `(58, 180)` to
+preserve the approved head framing in the existing rail band. The native
+rest, cache refresh, proof commands and remaining approval bindings are
+documented in the [implementation report](../tools/drr02/result.md).
+
 ## Dragon feedback revision, 2026-09-27
 
 The current motion case is `experiments/cutouts/tharokh/feedback_breath_v02`,

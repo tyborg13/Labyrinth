@@ -1,0 +1,302 @@
+{
+  "fore_near": {
+    "name": "fore_near",
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "torso",
+      "upper_fore_near",
+      "lower_fore_near",
+      "claw_fore_near"
+    ],
+    "bands": [
+      {
+        "center": [
+          174,
+          138
+        ],
+        "axis": [
+          10,
+          23
+        ],
+        "width": 22
+      },
+      {
+        "center": [
+          186,
+          156
+        ],
+        "axis": [
+          10,
+          23
+        ],
+        "width": 44
+      },
+      {
+        "center": [
+          184,
+          161
+        ],
+        "axis": [
+          10,
+          23
+        ],
+        "width": 32
+      }
+    ]
+  },
+  "fore_far": {
+    "name": "fore_far",
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "torso",
+      "upper_fore_far",
+      "lower_fore_far",
+      "claw_fore_far"
+    ],
+    "bands": [
+      {
+        "center": [
+          146,
+          136
+        ],
+        "axis": [
+          7,
+          33
+        ],
+        "width": 22
+      },
+      {
+        "center": [
+          155,
+          159
+        ],
+        "axis": [
+          7,
+          33
+        ],
+        "width": 44
+      },
+      {
+        "center": [
+          153,
+          169
+        ],
+        "axis": [
+          7,
+          33
+        ],
+        "width": 32
+      }
+    ]
+  },
+  "hind_near": {
+    "name": "hind_near",
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "torso",
+      "upper_hind_near",
+      "lower_hind_near",
+      "claw_hind_near"
+    ],
+    "bands": [
+      {
+        "center": [
+          117,
+          161
+        ],
+        "axis": [
+          8,
+          35
+        ],
+        "width": 22
+      },
+      {
+        "center": [
+          131,
+          178
+        ],
+        "axis": [
+          8,
+          35
+        ],
+        "width": 24
+      },
+      {
+        "center": [
+          125,
+          196
+        ],
+        "axis": [
+          8,
+          35
+        ],
+        "width": 18
+      }
+    ]
+  },
+  "hind_far": {
+    "name": "hind_far",
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "torso",
+      "upper_hind_far",
+      "lower_hind_far",
+      "claw_hind_far"
+    ],
+    "bands": [
+      {
+        "center": [
+          70,
+          166
+        ],
+        "axis": [
+          -9,
+          32
+        ],
+        "width": 22
+      },
+      {
+        "center": [
+          68,
+          182
+        ],
+        "axis": [
+          -9,
+          32
+        ],
+        "width": 24
+      },
+      {
+        "center": [
+          61,
+          198
+        ],
+        "axis": [
+          -9,
+          32
+        ],
+        "width": 18
+      }
+    ]
+  },
+  "neck": {
+    "name": "neck",
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "torso",
+      "neck",
+      "head"
+    ],
+    "bands": [
+      {
+        "center": [
+          149,
+          118
+        ],
+        "axis": [
+          13,
+          -6
+        ],
+        "width": 23
+      },
+      {
+        "center": [
+          162,
+          112
+        ],
+        "axis": [
+          13,
+          -6
+        ],
+        "width": 24
+      }
+    ]
+  },
+  "neck_under_head": {
+    "name": "neck",
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "torso",
+      "neck",
+      "head"
+    ],
+    "bands": [
+      {
+        "center": [
+          149,
+          118
+        ],
+        "axis": [
+          13,
+          -6
+        ],
+        "width": 23
+      },
+      {
+        "center": [
+          162,
+          112
+        ],
+        "axis": [
+          13,
+          -6
+        ],
+        "width": 24
+      }
+    ]
+  },
+  "tail": {
+    "name": "tail",
+    "grid": [
+      2,
+      2
+    ],
+    "bones": [
+      "torso",
+      "tail_base",
+      "tail_tip"
+    ],
+    "bands": [
+      {
+        "center": [
+          91,
+          170
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 26
+      },
+      {
+        "center": [
+          73,
+          225
+        ],
+        "axis": [
+          -1,
+          0
+        ],
+        "width": 18
+      }
+    ]
+  }
+}

@@ -944,7 +944,7 @@
     "reward_embers": 80,
     "accent": "#9faa62",
     "art_path": "res://assets/art/enemies/tharokh.png",
-    "art_scale": 1.78,
+    "art_scale": 2.35,
     "art_offset_y": 14,
     "idle_sheet_columns": 4,
     "idle_sheet_rows": 4,

@@ -242,6 +242,7 @@ const PHASES: Dictionary = {
 # replace the broad version-1 copy while retaining its ids as test aliases.
 const AUTHORED_PHASES: Dictionary = {
 	PHASE_SELECT_PLAYER: {
+		"voice": "Your legs do still work, I hope?",
 		"id": PHASE_SELECT_PLAYER, "lesson": 1, "lesson_total": 11,
 		"icon": "move", "kicker": "MOVEMENT", "title": "Move the Wanderer",
 		"pointer_text": "Click the glowing tile to choose a move.",
@@ -249,6 +250,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Select", "attention_pulse": true,
 	},
 	PHASE_CHOOSE_MOVE: {
+		"voice": "Your legs do still work, I hope?",
 		"id": PHASE_CHOOSE_MOVE, "lesson": 1, "lesson_total": 11,
 		"icon": "move", "kicker": "MOVEMENT", "title": "Take This Step",
 		"pointer_text": "You begin each turn with 2 Movement. Use 1 to step onto the gear.",
@@ -256,6 +258,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Move", "attention_pulse": true,
 	},
 	PHASE_FLOOR_LOOT: {
+		"voice": "Someone left that behind. They won't be needing it.",
 		"id": PHASE_FLOOR_LOOT, "lesson": 2, "lesson_total": 11,
 		"icon": "", "kicker": "GEAR", "title": "Loot on the Floor",
 		"pointer_text": "Gear and items appear on tiles. Step onto them before combat ends, or they crumble.",
@@ -264,6 +267,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"requires_continue": true, "continue_text": "Continue",
 	},
 	PHASE_INSPECT_ENEMY: {
+		"voice": "Stupid thing shows you exactly what it means to do.",
 		"id": PHASE_INSPECT_ENEMY, "lesson": 3, "lesson_total": 11,
 		"icon": "", "kicker": "ENEMY INTENT", "title": "Read the Crawler",
 		"pointer_text": "Move the pointer over the glowing crawler to reveal its next action.",
@@ -271,6 +275,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_move", "action_label": "Inspect", "attention_pulse": true,
 	},
 	PHASE_CONFIRM_INTENT: {
+		"voice": "Stupid thing shows you exactly what it means to do.",
 		"id": PHASE_CONFIRM_INTENT, "lesson": 3, "lesson_total": 11,
 		"icon": "", "kicker": "ENEMY INTENT", "title": "Skitter Strike",
 		"pointer_text": "This crawler will move up to 2 tiles, then hit you for 5.",
@@ -279,14 +284,16 @@ const AUTHORED_PHASES: Dictionary = {
 		"requires_continue": true, "continue_text": "Continue",
 	},
 	PHASE_CARD_PLAYS: {
+		"voice": "Two cards a turn. Don't look at me, I didn't make the rules.",
 		"id": PHASE_CARD_PLAYS, "lesson": 4, "lesson_total": 11,
-		"icon": "card_play", "kicker": "Card Plays", "title": "Two Plays Each Turn",
+		"icon": "card_play", "kicker": "CARD PLAYS", "title": "Two Plays Each Turn",
 		"pointer_text": "You normally get 2 Card Plays each turn. The counter tracks what remains.",
 		"controller_text": "You normally get 2 Card Plays each turn. The counter tracks what remains.",
 		"controller_action": "controller_accept", "action_label": "Continue",
 		"requires_continue": true, "continue_text": "Continue",
 	},
 	PHASE_SELECT_CARD_FOR_CANCEL: {
+		"voice": "Picking a card up costs you nothing, you know.",
 		"id": PHASE_SELECT_CARD_FOR_CANCEL, "lesson": 4, "lesson_total": 11,
 		"icon": "card_play", "kicker": "CARD PREVIEW", "title": "Select Pale Spark",
 		"pointer_text": "Click the glowing Pale Spark. Nothing is spent while you preview it.",
@@ -294,6 +301,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Preview", "attention_pulse": true,
 	},
 	PHASE_CANCEL_CARD: {
+		"voice": "Picking a card up costs you nothing, you know.",
 		"id": PHASE_CANCEL_CARD, "lesson": 4, "lesson_total": 11,
 		"icon": "", "kicker": "CARD PREVIEW", "title": "Change Your Mind",
 		"pointer_text": "Right-click, or use Cancel, to return Pale Spark safely.",
@@ -301,6 +309,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_cancel", "action_label": "Cancel", "attention_pulse": true,
 	},
 	PHASE_SELECT_FIRST_CARD: {
+		"voice": "Let's see what that spark of yours can do.",
 		"id": PHASE_SELECT_FIRST_CARD, "lesson": 5, "lesson_total": 11,
 		"icon": "card_play", "kicker": "FIRST PLAY", "title": "Play Pale Spark",
 		"pointer_text": "Click Pale Spark again. This time, you will commit the attack.",
@@ -308,6 +317,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Play", "attention_pulse": true,
 	},
 	PHASE_SELECT_FIRST_TARGET: {
+		"voice": "Let's see what that spark of yours can do.",
 		"id": PHASE_SELECT_FIRST_TARGET, "lesson": 5, "lesson_total": 11,
 		"icon": "", "kicker": "TARGETING", "title": "Aim at the Crawler",
 		"pointer_text": "Click the glowing crawler. Pale Spark will deal 3 damage.",
@@ -315,6 +325,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Target", "attention_pulse": true,
 	},
 	PHASE_FINISH_FIRST_CARD: {
+		"voice": "Let's see what that spark of yours can do.",
 		"id": PHASE_FINISH_FIRST_CARD, "lesson": 5, "lesson_total": 11,
 		"icon": "card_play", "kicker": "COMMIT", "title": "Release Pale Spark",
 		"pointer_text": "Confirm the glowing action to commit the card.",
@@ -322,14 +333,16 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Resolve", "attention_pulse": true,
 	},
 	PHASE_FIRST_PLAY: {
+		"voice": "Hehe. It didn't like that.",
 		"id": PHASE_FIRST_PLAY, "lesson": 5, "lesson_total": 11,
-		"icon": "card_play", "kicker": "Card Plays", "title": "One Play Remains",
+		"icon": "card_play", "kicker": "CARD PLAYS", "title": "One Play Remains",
 		"pointer_text": "Pale Spark spent 1 Card Play. The counter has fallen from 2 to 1.",
 		"controller_text": "Pale Spark spent 1 Card Play. The counter has fallen from 2 to 1.",
 		"controller_action": "controller_accept", "action_label": "Continue",
 		"requires_continue": true, "continue_text": "Continue",
 	},
 	PHASE_SELECT_KILL_CARD: {
+		"voice": "That one's nearly dead. A good stab should do it.",
 		"id": PHASE_SELECT_KILL_CARD, "lesson": 6, "lesson_total": 11,
 		"icon": "card_play", "kicker": "SECOND PLAY", "title": "Finish with Quick Stab",
 		"pointer_text": "Click the glowing Quick Stab. Your move put the crawler in reach.",
@@ -337,6 +350,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Play", "attention_pulse": true,
 	},
 	PHASE_SELECT_KILL_TARGET: {
+		"voice": "That one's nearly dead. A good stab should do it.",
 		"id": PHASE_SELECT_KILL_TARGET, "lesson": 6, "lesson_total": 11,
 		"icon": "", "kicker": "LETHAL", "title": "Strike the Wounded Crawler",
 		"pointer_text": "Click the glowing crawler.",
@@ -344,6 +358,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Target", "attention_pulse": true,
 	},
 	PHASE_FINISH_KILL_CARD: {
+		"voice": "That one's nearly dead. A good stab should do it.",
 		"id": PHASE_FINISH_KILL_CARD, "lesson": 6, "lesson_total": 11,
 		"icon": "card_play", "kicker": "LETHAL", "title": "Commit Quick Stab",
 		"pointer_text": "Confirm the glowing action to defeat the crawler.",
@@ -351,6 +366,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Resolve", "attention_pulse": true,
 	},
 	PHASE_KILL_REFUND: {
+		"voice": "Oh, look at that, killing it bought you another Card Play.",
 		"id": PHASE_KILL_REFUND, "lesson": 6, "lesson_total": 11,
 		"icon": "card_play", "kicker": "KILL REFUND", "title": "A Play Returns",
 		"pointer_text": "Defeating an enemy refunds 1 Card Play. You still have 1 to spend.",
@@ -359,6 +375,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"requires_continue": true, "continue_text": "Use the Refund",
 	},
 	PHASE_SELECT_REFUND_CARD: {
+		"voice": "There's still the other one. I'd get my guard up.",
 		"id": PHASE_SELECT_REFUND_CARD, "lesson": 7, "lesson_total": 11,
 		"icon": "card_play", "kicker": "REFUNDED PLAY", "title": "Play Brace",
 		"pointer_text": "Click the glowing Brace to spend the refunded Card Play and gain 6 Block.",
@@ -366,6 +383,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Play", "attention_pulse": true,
 	},
 	PHASE_FINISH_REFUND_CARD: {
+		"voice": "There's still the other one. I'd get my guard up.",
 		"id": PHASE_FINISH_REFUND_CARD, "lesson": 7, "lesson_total": 11,
 		"icon": "card_play", "kicker": "REFUNDED PLAY", "title": "Raise Your Guard",
 		"pointer_text": "Confirm the glowing action to gain 6 Block.",
@@ -373,6 +391,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Resolve", "attention_pulse": true,
 	},
 	PHASE_TURN_CLOCK: {
+		"voice": "Spend too much Time and they'll get two turns to your one.",
 		"id": PHASE_TURN_CLOCK, "lesson": 8, "lesson_total": 11,
 		"icon": "time", "kicker": "TURN CLOCK", "title": "Read the Turn Clock",
 		"pointer_text": "Card Time places your next turn. An unused Card Play still takes 5, so faster cards bring you back sooner.",
@@ -381,6 +400,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"requires_continue": true, "continue_text": "Continue",
 	},
 	PHASE_PASS_TURN: {
+		"voice": "Let them have their turn, if you've nothing left to do.",
 		"id": PHASE_PASS_TURN, "lesson": 8, "lesson_total": 11,
 		"icon": "", "kicker": "END TURN", "title": "Let the Enemy Act",
 		"pointer_text": "Your actions are spent. Pass so the crawler attacks into your Block.",
@@ -388,6 +408,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_pass", "action_label": "Pass", "attention_pulse": true,
 	},
 	PHASE_CORE_COMPLETE: {
+		"voice": "It didn't even scratch you. Pity.",
 		"id": PHASE_CORE_COMPLETE, "lesson": 9, "lesson_total": 11,
 		"icon": "", "kicker": "BLOCK", "title": "Block Absorbed the Hit",
 		"pointer_text": "The crawler's 4-damage attack used 4 Block, so you lost no Health. Defeat it on your own.",
@@ -396,6 +417,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"requires_continue": true, "continue_text": "Finish the Fight",
 	},
 	PHASE_CHOOSE_REWARD: {
+		"voice": "I'd take whichever one bites hardest, myself.",
 		"id": PHASE_CHOOSE_REWARD, "lesson": 10, "lesson_total": 11,
 		"icon": "", "kicker": "COMBAT REWARD", "title": "Shape Your Deck",
 		"pointer_text": "Choose one card, or Skip & Recover to heal instead.",
@@ -403,6 +425,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Choose",
 	},
 	PHASE_CHOOSE_PATH: {
+		"voice": "Pick a door. I'd tell you which one's safe, but none of them are.",
 		"id": PHASE_CHOOSE_PATH, "lesson": 11, "lesson_total": 11,
 		"icon": "move", "kicker": "CHOOSE A PATH", "title": "Enter the Next Chamber",
 		"pointer_text": "Select a glowing doorway. The map previews where each route leads.",
@@ -412,6 +435,7 @@ const AUTHORED_PHASES: Dictionary = {
 		"controller_action": "controller_accept", "action_label": "Travel",
 	},
 	PHASE_COMPLETE: {
+		"voice": "Hehehe. You might last a while, this one.",
 		"id": PHASE_COMPLETE, "lesson": 11, "lesson_total": 11,
 		"icon": "move", "kicker": "GUIDE COMPLETE", "title": "Tutorial Complete",
 		"pointer_text": "You know the basic combat controls. From here, you're on your own.",

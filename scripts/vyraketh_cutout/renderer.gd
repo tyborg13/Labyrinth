@@ -28,6 +28,7 @@ var reduced_motion: bool = false
 var active: bool = true
 var _idle_seconds: float = 0.0
 var _pose_signature: Array = []
+var _front_walk_travel: float = 0.0
 
 func _ready() -> void:
 	viewport = SubViewport.new()
@@ -97,10 +98,13 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 	var previous_clip: String = clip
 	clip = str(motion.get("clip", "idle"))
 	phase = float(motion.get("phase", 0.0))
+	_front_walk_travel = 0.0
 	if clip == "roar":
 		clip = "roar"
 		phase = clampf(phase, 0.0, 1.0)
 	elif clip == "walk":
+		if facing == "front":
+			phase = _front_walk_phase(phase, delta)
 		phase = fposmod(phase, 1.0)
 	elif clip == "attack":
 		if phase >= 1.0:
@@ -117,6 +121,24 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 		_idle_seconds = 0.0
 	_apply_pose()
 
+func _front_walk_phase(legacy_phase: float, delta: Vector2i) -> float:
+	# RunScene's existing clock expresses travel in legacy source-distance
+	# cycles. Use the board's projected tile length to fit complete new-front
+	# cycles to each tile while the combat clock and rear sampler retain theirs.
+	var board: Node = get_parent()
+	if delta == Vector2i.ZERO or not is_instance_valid(board) or not board.has_method("source_pixel_scale_for_type"):
+		return legacy_phase
+	var start: Vector2 = board.call("_tile_center", Vector2i.ZERO)
+	var finish: Vector2 = board.call("_tile_center", delta.sign())
+	var scale: float = board.call("source_pixel_scale_for_type", "vyraketh")
+	var tile_distance: float = start.distance_to(finish) / maxf(scale, 0.001)
+	if tile_distance <= 0.0 or not rigs.has("front"):
+		return legacy_phase
+	var cycle: Dictionary = Motion.walk_cycle_info(rigs["front"].get("layout"), "front")
+	var cycles_per_tile: int = maxi(1, ceili(tile_distance / (cycle["travel_per_cycle"] as Vector2).length()))
+	_front_walk_travel = tile_distance / cycles_per_tile
+	return legacy_phase * walk_cycle_distance() / _front_walk_travel
+
 func _process(delta: float) -> void:
 	if not active or not is_instance_valid(viewport):
 		return
@@ -131,7 +153,7 @@ func _apply_pose() -> void:
 		return
 	var shown_clip: String = "death" if clip == "death" else "rest" if reduced_motion and clip != "roar" else clip
 	var shown_phase: float = 1.0 if clip == "death" and reduced_motion else 0.0 if reduced_motion and clip != "roar" else _idle_seconds / IDLE_CYCLE_SECONDS if clip == "idle" else phase
-	var signature: Array = [facing, mirrored, shown_clip, shown_phase, reduced_motion]
+	var signature: Array = [facing, mirrored, shown_clip, shown_phase, reduced_motion, _front_walk_travel]
 	if signature == _pose_signature:
 		return
 	_pose_signature = signature
@@ -143,6 +165,9 @@ func _apply_pose() -> void:
 			rig.scale = Vector2(-1, 1) if mirrored else Vector2.ONE
 			if shown_clip == "roar":
 				rig.call("_apply_sampled_pose", Motion.sample_pose("roar", shown_phase, rig.get("layout"), facing, reduced_motion), true)
+			elif shown_clip == "walk" and facing == "front" and _front_walk_travel > 0.0:
+				rig.call("_apply_sampled_pose", Motion.sample_pose("walk", shown_phase, rig.get("layout"), facing,
+					reduced_motion, Motion.ROAR_CLAMPS, _front_walk_travel), true)
 			else:
 				ReactionPlayback.apply_pose(rig, shown_clip, shown_phase, reduced_motion)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -154,5 +179,5 @@ func snapshot() -> Dictionary:
 	return {"art": "vyraketh_cutout_v01", "facing": facing, "mirrored": mirrored,
 		"clip": "death" if clip == "death" else "rest" if reduced_motion and clip != "roar" else clip,
 		"phase": 1.0 if clip == "death" and reduced_motion else 0.0 if reduced_motion and clip != "roar" else _idle_seconds / IDLE_CYCLE_SECONDS if clip == "idle" else phase,
-		"active": active, "rig_count": rigs.size(),
+		"active": active, "travel_per_cycle": _front_walk_travel, "rig_count": rigs.size(),
 		"texture_id": texture().get_instance_id() if texture() != null else 0}

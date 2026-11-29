@@ -32,6 +32,7 @@ const DRAGON_RETRY_RUN_ID: String = "run_fixture_dragon_retry"
 const REWARD_VIEWPORT := Vector2i(1920, 1080)
 const REWARD_REFERENCE_FIT := Vector2(1920.0, 738.0)
 const REWARD_LAYOUT_FRAMES: int = 4
+const MAP_INTRO_SAVE_SEED: int = 81
 
 class DepartureHost extends TerminalCrash.Host:
 	func _ready() -> void: pass
@@ -97,12 +98,17 @@ func _initialize() -> void:
 	ProgressionStore.set_run_storage_path(ProgressionStore.DEFAULT_RUN_STORAGE_PATH)
 	ProgressionStore.clear_saved_run()
 	ProgressionStore.save_data(ProgressionStore.default_data())
+	if OS.get_cmdline_user_args().has("--map-intro-only"):
+		await _test_map_intro_save()
+		_finish(user_namespace)
+		return
 	_run_scene = RunScene.new()
 	_run_scene.set("_progression", ProgressionStore.default_data())
 	_test_transactional_corrupt_recovery()
 	_test_transactional_replacement_failure_recovery()
 	_test_profile_transactional_recovery()
 	_test_legacy_save_repair()
+	await _test_map_intro_save()
 	var base_run: Dictionary = _normal_combat_run()
 	if base_run.is_empty():
 		_failures.append("Could not build deterministic normal combat run")
@@ -127,6 +133,9 @@ func _initialize() -> void:
 	if not base_run.is_empty(): await _test_reward_continue_board_fit(base_run)
 	_run_scene.free()
 	ProgressionStore.clear_saved_run()
+	_finish(user_namespace)
+
+func _finish(user_namespace: String) -> void:
 	print("SAVE NAMESPACE: %s" % user_namespace)
 	print("SAVE PATH: %s" % ProjectSettings.globalize_path(ProgressionStore.DEFAULT_RUN_STORAGE_PATH))
 	print("DEEP-COMPARE MATRIX: %s" % ", ".join(_matrix_rows))
@@ -138,6 +147,35 @@ func _initialize() -> void:
 		push_error(failure)
 	print("TEST RESULT: FAIL — %d committed save/resume failure(s)" % _failures.size())
 	quit(1)
+
+func _test_map_intro_save() -> void:
+	var failures_before: int = _failures.size()
+	var profile: Dictionary = ProgressionStore.default_data()
+	var state: Dictionary = _run_engine.create_new_run(MAP_INTRO_SAVE_SEED, profile)
+	var key: String = RunEngine.MAP_INTRO_SECTIONS_KEY
+	_assert(state.has(key) and state[key].get_typed_builtin() == TYPE_INT and state[key].is_empty(), "Fresh run has a typed, empty map intro history")
+	state[key].append(0)
+	var host: Control = load("res://scenes/run_scene.tscn").instantiate()
+	host.request_staged_initial_ui()
+	host.set("_run_state", state)
+	host.set("_progression", profile)
+	root.add_child(host)
+	await process_frame
+	_assert(await host._save_for_quit(), "Save & Quit persists the introduced section")
+	host.free()
+	var resumed: Dictionary = _run_engine.repair_loaded_run_state(ProgressionStore.load_saved_run())
+	_assert(resumed[key] == [0] and resumed[key].get_typed_builtin() == TYPE_INT, "Continue retains the typed intro history")
+	ProgressionStore.clear_saved_run()
+	var legacy: Dictionary = _run_engine.create_new_run(MAP_INTRO_SAVE_SEED, profile)
+	legacy.erase(key)
+	_assert(ProgressionStore.save_run_state(legacy), "An old run without the intro field can be saved")
+	var raw_save: Dictionary = ProgressionStore.load_saved_run()
+	_assert(not raw_save.is_empty() and not raw_save.has(key), "The old save fixture is loaded directly from disk without the intro key")
+	var old_save: Dictionary = _run_engine.repair_loaded_run_state(raw_save)
+	var history: Array = old_save.get(key, [])
+	_assert(history == [0] and history.get_typed_builtin() == TYPE_INT, "Continue treats the old save's active section as introduced. Got %s, typed builtin %d." % [str(history), history.get_typed_builtin()])
+	if _failures.size() == failures_before: _matrix_rows.append("map_intro/fresh_save_quit_resume_legacy")
+	ProgressionStore.clear_saved_run()
 
 func _test_checkpoint_snapshot_ownership(base_run: Dictionary) -> void:
 	var source: Dictionary = base_run.duplicate(true)

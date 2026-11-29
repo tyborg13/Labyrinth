@@ -4,6 +4,28 @@ Current travel cadence, floor registration and room fitting are specified in [Ac
 
 Generated proof paths cited below are retained in the [external roster evidence archive](enemy_cutout_roster_integration.md#evidence-archive-and-compact-history). Editable source cases remain in this repository.
 
+## Front adoption staging, 2026-11-28
+
+The drr-06 stage installs the director’s approved fang-edited front. The
+editable case `experiments/cutouts/vyraketh/v04` forks the promoted
+`feedback_seams_v03` attachment case. The front retains 21 joints. The head
+landmark `(46, 164)` drives the existing source resolver. The front floor
+anchor uses the four claw soles on the existing 2×2 footprint. The front
+rest also supplies the catalog still and the portrait source at `(72, 141)`.
+The earlier rear stays in use until its own adoption, and body FX remains held.
+
+The registered silhouette is 195 source pixels tall. Its approved-sheet
+density ratio is 0.994898. At the depth-4 board fit it projects to 180.531
+screen pixels against 392 on the approved sheet. Both views share the
+catalog `art_scale`; the front-only size requirement remains open.
+The v04 front scales the existing idle bob and authored walk by 195/234.
+The editable walk is 0.90 s. The production distance clock retains its
+previous cadence and the front fits complete planted cycles to each tile.
+
+The [drr-06 report](../tools/drr06/result.md) records the open crown/neck
+join, proof results, art-gate exceptions and native commands. This front
+ships with the approved rear and body FX.
+
 ## Dragon feedback revision, 2026-09-27
 
 The current motion case is `experiments/cutouts/vyraketh/feedback_breath_v02`,

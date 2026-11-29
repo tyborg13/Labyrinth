@@ -8,7 +8,7 @@ const FIELDS: Array = [
 	Data.LEGACY_STARTER_CARDS_KEY,
 	"player", "relics", "active_rites", "skill_ids", "card_upgrades", "card_mods",
 	"equipped_equipment", "equipment_grafts", "turn_flags", "card_play_modifiers",
-	"current_actor", "room_element", "surfaces", "grid", "umbra", "illusions",
+	"current_actor", "room_element", "surfaces", "grid", "umbra", "illusions", "guardian_braziers",
 	"surface_rule_overrides", "relic_element_knots", "relic_time_reserve"
 ]
 const STATUS_FIELDS: Array = ["block", "stoneskin", "expose", "freeze", "shock", "immobilize", "chilled", "petrify"]

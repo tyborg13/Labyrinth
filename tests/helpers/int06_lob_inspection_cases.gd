@@ -59,7 +59,7 @@ static func _check_panel(engine: RefCounted, state: Dictionary, aimed: Dictionar
 		expect.call(effect != null and effect.text == expected_display, "Known %s shows the board's exact %d-cross centre/arm copy" % [id, count])
 		var rows: Array = board.call("_intent_rows_for_unit", enemy, enemy["intent"])
 		if id == "lob_slag":
-			expect.call(rows[0].slice(0, count).all(func(token: Dictionary) -> bool: return token["kind"] == "aoe_pattern") and rows[0].slice(count).map(func(token: Dictionary) -> String: return token["icon"]) == ["marked", "aoe", "surface_fire"] and Icons.token_value_text(rows[0][count + 1]) == str(center), "On-board Lob uses ordered tokens and resolved centre damage")
+			expect.call(rows[0].slice(0, count).all(func(token: Dictionary) -> bool: return token["kind"] == "aoe_pattern") and rows[0].slice(count).map(func(token: Dictionary) -> String: return token["icon"]) == ["marked", "ranged", "surface_fire"] and Icons.token_value_text(rows[0][count + 1]) == str(center), "On-board Lob uses ordered tokens and resolved centre damage")
 		else:
 			expect.call(Icons.plain_text_for_rows(rows) == expected, "Lob landing retains the resolved centre, arm and cross count")
 	expect.call(state == before, "Known-move formatting preserves the combat state, declared intent and RNG")

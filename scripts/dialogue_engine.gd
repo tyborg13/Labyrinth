@@ -92,6 +92,19 @@ func _emaciated_man_dialogue(npc: Dictionary, room: Dictionary, run_state: Dicti
 				}
 			]
 		}
+	if not bool(progression.get(ProgressionStore.EMACIATED_FIRST_MEETING_SEEN_KEY, false)):
+		return {
+			"id": "emaciated_first_meeting", "npc_id": npc_id, "speaker": speaker,
+			"accent": str(npc_def.get("accent", npc.get("accent", "#b8aa90"))),
+			"marks_emaciated_first_meeting_seen": true,
+			"lines": [
+				{"speaker": speaker, "text": "Hehehe. Awake, are you? Another one fell in."},
+				{"speaker": speaker, "text": "Everything down here is his making. Even the walls, I'd wager.", "bbcode": "Everything down here is [i]his[/i] making. Even the walls, I'd wager."},
+				{"speaker": speaker, "text": "If you want out, every road ends at one of his dragons. I've watched plenty try.", "bbcode": "If you want out, every road ends at one of [i]his[/i] dragons. I've watched plenty try."},
+				{"speaker": speaker, "text": "When you fall, you'll wake up here again. I'm not going anywhere."},
+				{"speaker": speaker, "text": "Well, go on, then."}
+			]
+		}
 	var lines: Array = [
 		{
 			"speaker": speaker,

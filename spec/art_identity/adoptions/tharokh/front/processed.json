@@ -1,0 +1,59 @@
+{
+  "K": 4,
+  "drawn_size": [
+    244,
+    210
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.8984375,
+  "metrics": {
+    "chroma": 0.06582810094745972,
+    "edge_light_share": 0.0038880248833592537,
+    "feature_px": 6.241894744386515,
+    "height": 210,
+    "height_drawn": 210.0,
+    "orphan_share": 0.097276139754243,
+    "regions": 800,
+    "run_length": 2.887890299268044,
+    "symmetry": 0.6418991911047875,
+    "thin_abs": 0.0036253970290994753,
+    "thin_rel": 0.02399820334306524,
+    "value": 0.2374710565236072,
+    "width": 244
+  },
+  "pixel_sha256": "f3c988e903542a29c982df1eb04f5dc45472e38663a356833b965a6774009b17",
+  "placement": [
+    6,
+    36
+  ],
+  "raw_pixel_sha256": "e5a611b327c4fb22380f757808667fc5e205735828121691df0fae38f9f749dc",
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/tharokh-nofang.png",
+          "sha256": "c8e3d8158c2e66bf60977ddc122205ae6c9a1454282489233ef5798a157d06e5"
+        },
+        "raw": {
+          "path": "raw_inputs/tharokh.png",
+          "sha256": "2fd5293b2f0ae598e26a40fc9fd0c45b0819d7cdb71f674aa8d77b83d23af38e"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "e5a611b327c4fb22380f757808667fc5e205735828121691df0fae38f9f749dc",
+      "parameters": {
+        "box": [
+          36,
+          850,
+          256,
+          990
+        ],
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

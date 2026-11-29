@@ -1,0 +1,45 @@
+{
+  "K": 4,
+  "anatomy": "quadruped",
+  "id": "zekarion",
+  "job_id": "id-zekarion-creature_front",
+  "kind": "creature",
+  "kit_kind": "adoption",
+  "kit_version": "8b391770b1282242c42016833f08c56b39737f5e5ea53ea291d10054972b13e1",
+  "peers": [
+    "burrow_grub_front",
+    "ember_tick_front"
+  ],
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/zekarion-nofang.png",
+          "sha256": "323db0ce978553ee64311a8ccf7ab2ac516894bf36ce0d3211b67db52d259cdc"
+        },
+        "raw": {
+          "path": "raw_inputs/zekarion-front.png",
+          "sha256": "40941fe60f3657031105e923ba5630f2f9934936d74193eb4bde3d5e5d0aebfa"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "ddc1c3c63cbdac7e1c62925ca0dcdc820945f442a0f0a2be04b5b68c8fffa830",
+      "parameters": {
+        "box": [
+          170,
+          725,
+          305,
+          860
+        ],
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "receipt_path": "source.md",
+  "receipt_sha256": "b6b6c9e5a6e13679b9b68aff9e72956c886404b7209752f65a406332261496e1",
+  "reference_note": "Active canon for the sheet only. Owner supplied both protected raw paintings.",
+  "refs": [],
+  "size_class": "large",
+  "target_h": 160,
+  "view": "creature_front"
+}

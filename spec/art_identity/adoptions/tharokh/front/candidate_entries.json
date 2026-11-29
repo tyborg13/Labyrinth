@@ -1,0 +1,138 @@
+[
+  {
+    "id": "tharokh",
+    "job_id": "id-tharokh-creature_front",
+    "kit_path": "spec/art_identity/adoptions/tharokh/front/kit.json",
+    "kit_version": "64ec31c8fbe2e2948f2507b0ef5b4c085a9af747de7fc8f7786441b713110767",
+    "entry_kind": "kit",
+    "path": "assets/units/tharokh_cutout/front/rest.png",
+    "pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c",
+    "facing": "front",
+    "anatomy": "quadruped",
+    "kind": "creature",
+    "size_class": "large",
+    "art_scale": 2.35,
+    "boss": true,
+    "exceptions": [
+      {
+        "metric": "height_drawn",
+        "value": 401.85,
+        "reason": "The 2026-11-28 size decision draws Tharokh at base scale 2.35. The approved paint exceeds the large-creature height band at that scale.",
+        "approval": "tharokh-back-board"
+      },
+      {
+        "metric": "edge_light_share",
+        "value": 0.07230046948356808,
+        "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
+        "approval": "dragon-fangs"
+      }
+    ],
+    "judge": {
+      "date": "2026-11-28",
+      "note": "director judged the native fight frames (standing, walk, claw) 2026-11-28: grey-brown stone hide reads against the vault floor, all four paws inside the inset diamond",
+      "verdict": "PASS"
+    },
+    "owner_approval": "drr-02 brief and approved 2026-11-27 nofang fight-size sheet",
+    "kit_sha256": "ae349fa1cf2216012c2f8ee864d18eeffe1510c13ec8479c8b0de246eef699db",
+    "receipt_path": "spec/art_identity/adoptions/tharokh/front/source.md",
+    "receipt_sha256": "7e2416e80ee58192bf6a387d52f8f618b22018291be8b4250df1b96c6d153519",
+    "processed_record_sha256": "5d2b30984607e52fee6d50003ad1b10f2634ecdd1e97ff93a78ea4f26e2d32f5",
+    "ref_pixel_sha256": {},
+    "raw_pixel_sha256": "e5a611b327c4fb22380f757808667fc5e205735828121691df0fae38f9f749dc",
+    "post_steps": [],
+    "source_path": "spec/art_identity/adoptions/tharokh/front/processed.png",
+    "source_pixel_sha256": "f3c988e903542a29c982df1eb04f5dc45472e38663a356833b965a6774009b17",
+    "sheet_path": "spec/art_identity/adoptions/tharokh/front/review.png",
+    "sheet_sha256": "512b58a6c6cb158c5fa26fcf032c6616879774500aa43063b6e91518e35810f3",
+    "assembly": {
+      "registered_source_pixel_sha256": "bda957d0f2eea00bcd7d7431d9249276b2ed5d5650335ee821463d9e43e9dc80",
+      "density_parts_pixel_sha256": "80bc997fcdda1d48f36e8212d7a4b704ba842733edb5da109b1723f71cb9b8b9",
+      "native_rest_pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c"
+    },
+    "landmarks": {
+      "lateral_axis": {
+        "far": [
+          52,
+          231
+        ],
+        "near": [
+          114,
+          245
+        ]
+      }
+    },
+    "metrics": {
+      "height": 171,
+      "width": 199,
+      "height_drawn": 401.85,
+      "symmetry": 0.6419430246840208,
+      "thin_abs": 0.006657018813314042,
+      "thin_rel": 0.027930535455861105,
+      "feature_px": 5.686835113113809,
+      "regions": 641,
+      "chroma": 0.06588764980184066,
+      "value": 0.23783301211656876,
+      "edge_light_share": 0.07230046948356808,
+      "orphan_share": 0.026579835986493005,
+      "run_length": 3.1187001654881903,
+      "lateral_axis": 12.724355685422369,
+      "art_scale": 2.35
+    },
+    "owner_verdicts": [
+      {
+        "approved_at": "2026-11-27T14:02",
+        "id": "dragon-fangs",
+        "note": "the five no-fang paintings are now the approved fronts. dragon-paintings-2 (2026-11-24 16:35) set the direction."
+      }
+    ],
+    "portrait": {
+      "focus": [
+        58,
+        180
+      ],
+      "path": "assets/art/portraits/tharokh.png",
+      "pixel_sha256": "527f35bc10de91ba3ba9dbb3e8d2e32c5b7a812e51fabd77412133e9db4ec64e",
+      "resize": {
+        "filter": "nearest",
+        "size": 128
+      },
+      "source_pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c",
+      "window": 72
+    }
+  },
+  {
+    "id": "tharokh",
+    "job_id": "id-tharokh-creature_front",
+    "kit_path": "spec/art_identity/adoptions/tharokh/front/kit.json",
+    "kit_version": "64ec31c8fbe2e2948f2507b0ef5b4c085a9af747de7fc8f7786441b713110767",
+    "entry_kind": "kit",
+    "path": "assets/art/enemies/tharokh.png",
+    "derived_from": {
+      "operation": "copy",
+      "path": "assets/units/tharokh_cutout/front/rest.png",
+      "pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c"
+    },
+    "pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c"
+  },
+  {
+    "id": "tharokh",
+    "job_id": "id-tharokh-creature_front",
+    "kit_path": "spec/art_identity/adoptions/tharokh/front/kit.json",
+    "kit_version": "64ec31c8fbe2e2948f2507b0ef5b4c085a9af747de7fc8f7786441b713110767",
+    "entry_kind": "kit",
+    "path": "assets/art/portraits/tharokh.png",
+    "derived_from": {
+      "operation": "portrait_crop_nearest",
+      "path": "assets/units/tharokh_cutout/front/rest.png",
+      "pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c",
+      "focus": [
+        58,
+        180
+      ],
+      "source_window": 72,
+      "output_size": 128,
+      "gate_status": "recorded_outside_gate_input_digest_and_crop"
+    },
+    "pixel_sha256": "527f35bc10de91ba3ba9dbb3e8d2e32c5b7a812e51fabd77412133e9db4ec64e"
+  }
+]

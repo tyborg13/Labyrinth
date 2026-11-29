@@ -5,12 +5,16 @@ signal completed(phase_id: String)
 signal skipped(phase_id: String)
 
 const ActionIcons = preload("res://scripts/action_icon_library.gd")
+const GameData = preload("res://scripts/game_data.gd")
 const InputPromptScript = preload("res://scripts/input_prompt.gd")
 const InputRouterScript = preload("res://scripts/input_router.gd")
+const PortraitPaint = preload("res://scripts/dialogue_portrait_paint.gd")
 const UiSkin = preload("res://scripts/ui_skin.gd")
 const UiTypography = preload("res://scripts/ui_typography.gd")
 
 const CALLOUT_MIN_SIZE: Vector2 = Vector2(430.0, 194.0)
+const LESSON_ICON_SIZE := Vector2(44.0, 44.0)
+const VOICE_FRAME_SIZE := Vector2(60.0, 60.0)
 const CALLOUT_MARGIN: float = 24.0
 const CALLOUT_TARGET_GAP: float = 22.0
 const REWARD_CALLOUT_GAP: float = 12.0
@@ -54,7 +58,11 @@ var _completion_requested: bool = false
 
 var _callout: PanelContainer
 var _icon_frame: PanelContainer
+var _icon_center: CenterContainer
 var _icon: TextureRect
+var _portrait_clip: Control
+var _portrait: TextureRect
+var _portrait_center_x: float
 var _progress_row: HBoxContainer
 var _progress_label: Label
 var _progress_segments: Array = []
@@ -107,11 +115,7 @@ func configure(
 	_reduced_motion = reduced_motion
 	_spotlight_rects = _normalized_rects(spotlight_rects)
 	_avoid_rects = _normalized_rects(avoid_rects)
-	var icon_key: String = str(_definition.get("icon", ""))
-	_icon_frame.visible = not icon_key.is_empty()
-	_icon.texture = ActionIcons.icon_texture(icon_key) if not icon_key.is_empty() else null
-	_kicker.text = str(_definition.get("kicker", "GUIDED RUN"))
-	_title.text = str(_definition.get("title", "Your Next Action"))
+	_refresh_heading()
 	_progress_row.visible = _definition.has("lesson")
 	_progress_label.text = "GUIDED RUN • %d/%d" % [
 		int(_definition.get("lesson", 1)),
@@ -488,22 +492,34 @@ func _build() -> void:
 		_progress_segments.append(segment)
 
 	var heading := HBoxContainer.new()
+	heading.name = "GuidedActionHeading"
 	heading.add_theme_constant_override("separation", 10)
 	column.add_child(heading)
 	_icon_frame = PanelContainer.new()
-	_icon_frame.custom_minimum_size = Vector2(44.0, 44.0)
+	_icon_frame.custom_minimum_size = LESSON_ICON_SIZE
 	_icon_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_icon_frame.add_theme_stylebox_override("panel", _icon_style())
 	heading.add_child(_icon_frame)
-	var icon_center := CenterContainer.new()
-	_icon_frame.add_child(icon_center)
+	_icon_center = CenterContainer.new()
+	_icon_frame.add_child(_icon_center)
 	_icon = TextureRect.new()
 	_icon.custom_minimum_size = Vector2(32.0, 32.0)
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_center.add_child(_icon)
+	_icon_center.add_child(_icon)
+	_portrait_clip = Control.new()
+	_portrait_clip.hide()
+	_portrait_clip.clip_contents = true
+	_portrait_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_clip.resized.connect(_fit_voice_portrait)
+	_icon_frame.add_child(_portrait_clip)
+	_portrait = TextureRect.new()
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_clip.add_child(_portrait)
 
 	var heading_copy := VBoxContainer.new()
 	heading_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -583,6 +599,36 @@ func _icon_style() -> StyleBoxFlat:
 	style.set_corner_radius_all(7)
 	return style
 
+func _refresh_heading() -> void:
+	var voice: String = str(_definition.get("voice", ""))
+	var voiced: bool = not voice.is_empty()
+	var icon_key: String = str(_definition.get("icon", ""))
+	_icon_frame.visible = voiced or not icon_key.is_empty()
+	_icon_frame.custom_minimum_size = VOICE_FRAME_SIZE if voiced else LESSON_ICON_SIZE
+	_icon_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if voiced else Control.SIZE_FILL
+	_icon_center.visible = not voiced
+	_icon.texture = ActionIcons.icon_texture(icon_key) if not voiced and not icon_key.is_empty() else null
+	_portrait_clip.visible = voiced
+	if voiced and _portrait.texture == null:
+		var npc: Dictionary = GameData.npc_def("emaciated_man")
+		var source: Texture2D = PortraitPaint.source_texture(str(npc.get("art_path", "")))
+		_portrait.texture = PortraitPaint.portrait(npc, source).get("bust")
+		_portrait_center_x = float(npc["portrait_bust"]["center_x"]) * int(npc["portrait_scale"])
+		_fit_voice_portrait()
+	_kicker.text = str(_definition.get("kicker", "GUIDED RUN"))
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if voiced else TextServer.AUTOWRAP_OFF
+	_title.text = voice if voiced else str(_definition.get("title", "Your Next Action"))
+
+func _fit_voice_portrait() -> void:
+	if _portrait.texture == null:
+		return
+	var frame: Vector2 = _portrait_clip.size
+	var bust: Vector2 = _portrait.texture.get_size()
+	var half_width: float = minf(_portrait_center_x, bust.x - _portrait_center_x)
+	var cover: float = maxf(frame.x / (2.0 * half_width), frame.y / bust.y)
+	_portrait.size = bust * cover
+	_portrait.position = Vector2(frame.x * 0.5 - _portrait_center_x * cover, 0.0)
+
 func _connect_input_router() -> void:
 	var router: Node = get_node_or_null("/root/InputRouter")
 	if router == null:
@@ -651,8 +697,14 @@ func _layout_callout() -> void:
 			_reward_banner_rect.position.y - global_position.y - REWARD_CALLOUT_GAP - desired_size.y
 		)
 		var below := Vector2(above.x, _reward_skip_rect.end.y - global_position.y + REWARD_CALLOUT_GAP)
-		var fits_above: bool = safe.encloses(Rect2(above, desired_size))
-		_set_callout_rect(Rect2(above if fits_above else below, desired_size))
+		var reward_spot: Vector2 = above
+		if not safe.encloses(Rect2(above, desired_size)):
+			reward_spot = below
+		if not safe.encloses(Rect2(reward_spot, desired_size)):
+			# Neither gap fits the voiced card: stand at the left edge beside the reward row, never off screen.
+			var row_middle: float = (_reward_banner_rect.position.y + _reward_skip_rect.end.y) * 0.5 - global_position.y
+			reward_spot = Vector2(safe.position.x, clampf(row_middle - desired_size.y * 0.5, safe.position.y, safe.end.y - desired_size.y))
+		_set_callout_rect(Rect2(reward_spot, desired_size))
 		return
 	var focus_bounds: Rect2 = _global_rect_union(_spotlight_rects)
 	if focus_bounds.has_area():

@@ -1,0 +1,59 @@
+{
+  "K": 4,
+  "drawn_size": [
+    199,
+    197
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.8984375,
+  "metrics": {
+    "chroma": 0.047294277512493835,
+    "edge_light_share": 0.010424422933730455,
+    "feature_px": 5.8743208339295565,
+    "height": 197,
+    "height_drawn": 197.0,
+    "orphan_share": 0.1348369372562921,
+    "regions": 654,
+    "run_length": 2.771460149821933,
+    "symmetry": 0.597316624185783,
+    "thin_abs": 0.00496277915632759,
+    "thin_rel": 0.04417759659695142,
+    "value": 0.163061840641964,
+    "width": 199
+  },
+  "pixel_sha256": "bf222524b263e42236fa3aca6ab1ba6bf73c93c675594783913ae8600330f9aa",
+  "placement": [
+    29,
+    49
+  ],
+  "raw_pixel_sha256": "bd829b247ea6efefd1e4089d4ce93d902a129c1461d4c735343e606e914d6da3",
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/noctyrax_front_nofang.png",
+          "sha256": "f7ed7120874bfc689a7b2ab12fe2a9cd0e8132f6b18f51dff5793f95abc07049"
+        },
+        "raw": {
+          "path": "raw_inputs/noctyrax_front.png",
+          "sha256": "8e2e798753c7e82902451cd4f9703d6aef0b3f1eaabdb8c70fe85096e08a701c"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "bd829b247ea6efefd1e4089d4ce93d902a129c1461d4c735343e606e914d6da3",
+      "parameters": {
+        "box": [
+          180,
+          578,
+          396,
+          716
+        ],
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

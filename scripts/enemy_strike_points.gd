@@ -42,8 +42,10 @@ const REGISTRY: Dictionary = {
 	"crawler": {"kind":"rake", "bone":"claw_near", "landmark":"contacts.claw_near", "inner_bone":"fore_near", "window":Vector2(0.378,0.66)},
 	"noctyrax": {"kind":"rake", "bone":"claw_fore_near", "point":[Vector2(107,205),Vector2(228,208)], "inner_bone":"lower_fore_near", "window":Vector2(0.336,0.66)},
 	"zekarion": {"kind":"rake", "bone":"claw_near", "landmark":"strike", "inner_bone":"lower_near", "window":Vector2(0.3696,0.66)},
-	"tharokh": {"kind":"rake", "bone":"claw_fore_near", "landmark":"sole_fore_near", "inner_bone":"lower_fore_near", "window":Vector2(0.3696,0.66)},
-	"vaeloryx": {"area_strike_intents":["razor_dive"], "kind":"rake", "bone":"claw_near", "point":[Vector2(120,191),Vector2(188,170)], "inner_bone":"arm_near", "window":Vector2(0.34,0.66)},
+	"tharokh": {"kind":"rake", "bone":"claw_fore_near", "landmark":"sole_fore_near", "inner_bone":"lower_fore_near", "window":Vector2(0.3696,0.66),
+		"rear": {"bone":"claw_fore_far", "landmark":"sole_fore_far", "inner_bone":"lower_fore_far"}},
+	"vaeloryx": {"area_strike_intents":["razor_dive"], "kind":"rake", "bone":"claw_near", "point":[Vector2(120,191),Vector2(188,170)], "inner_bone":"arm_near", "window":Vector2(0.34,0.66),
+		"front": {"bone":"claw_fore_near", "landmark":"rake", "inner_bone":"lower_fore_near"}},
 	"iskaldra": {"kind":"rake", "bone":"talon_near", "point":[Vector2(116,207),Vector2(66,205)], "inner_bone":"arm_near", "window":Vector2(0.30,0.60)},
 	"lightning_wisp": {"kind":"arc", "window":Vector2(0.33,0.56)},
 	"acolyte": {"kind":"arc", "window":Vector2(0.33,0.56)},
@@ -91,10 +93,18 @@ static func direction(effect: Dictionary, actor: Dictionary, player_tile: Vector
 		return Dragon.direction(effect, actor, player_tile)
 	return effect.get("action_direction", (effect.get("to", player_tile) as Vector2i) - (effect.get("from", actor.get("pos", Vector2i.ZERO)) as Vector2i))
 
+static func _view_settings(settings_value: Dictionary, view: String) -> Dictionary:
+	if not settings_value.has(view):
+		return settings_value
+	var result: Dictionary = settings_value.duplicate()
+	result.merge(settings_value[view], true)
+	return result
+
 ## Read the submitted pose, never reapply a clip or infer its contact clock.
 ## Maquette held-item paint has an independent snapped/followed transform.
 static func live_sample(renderer: Node, settings_value: Dictionary, progress: float) -> Dictionary:
 	var view: String = renderer.facing
+	settings_value = _view_settings(settings_value, view)
 	if not renderer.rigs.has(view): return {}
 	var rig: Node2D = renderer.rigs[view]
 	var layout: Dictionary = rig.layout
@@ -140,6 +150,7 @@ static func samples(renderer: Node, actor: Dictionary, effect: Dictionary, delta
 	var enemy_type: String = str(actor["type"])
 	var orientation: Dictionary = Facing.direction_for_delta(delta)
 	var view: String = orientation["facing"]
+	settings_value = _view_settings(settings_value, view)
 	if not renderer.rigs.has(view): return result
 	var layout: Dictionary = renderer.rigs[view].layout
 	var model: Script = Guardian if Guardian.handles(enemy_type) else MODELS[enemy_type]

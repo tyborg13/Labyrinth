@@ -1,6 +1,7 @@
 extends "res://scripts/dragon_body_fx/renderer.gd"
 
 const ReactionPlayback = preload("res://scripts/cutout_reaction_playback.gd")
+const ActorPresentation = preload("res://scripts/actor_presentation.gd")
 
 ## One persistent canvas per Zekarion, shared by all retained board layers.
 const Rig = preload("res://scripts/zekarion_cutout/rig.gd")
@@ -10,7 +11,8 @@ const REST_PATH: String = "res://assets/units/zekarion_cutout/front/rest.png"
 const SOURCE_SIZE := Vector2(255, 255)
 const SOURCE_OFFSET := Vector2(128, 128)
 const CANVAS_SIZE := Vector2i(512, 512)
-# Zekarion uses the existing 1.92 body scale and four-support dragon stride.
+# Preserve the board distance of the walk clock authored at scale 1.92.
+const WALK_TIMING_ART_SCALE: float = 1.92
 const WALK_CYCLE_SECONDS: float = 0.76
 const WALK_FRAME_SECONDS: float = 1.0 / 60.0
 const IDLE_CYCLE_SECONDS: float = 1.8
@@ -28,6 +30,7 @@ var reduced_motion: bool = false
 var active: bool = true
 var _idle_seconds: float = 0.0
 var _pose_signature: Array = []
+var _front_walk_travel: float = 0.0
 
 func _ready() -> void:
 	viewport = SubViewport.new()
@@ -50,10 +53,19 @@ func _ready() -> void:
 	_mount_body_fx("zekarion")
 
 static func walk_cycle_distance() -> float:
+	return _authored_walk_cycle_distance() * WALK_TIMING_ART_SCALE / ActorPresentation.art_scale("zekarion", WALK_TIMING_ART_SCALE)
+
+static func _authored_walk_cycle_distance() -> float:
 	return (Motion.walk_cycle_info({}, "front")["travel_per_cycle"] as Vector2).length()
 
 static func walk_segment_frames(source_distance: float) -> int:
 	return maxi(1, roundi(source_distance / walk_cycle_distance() * WALK_CYCLE_SECONDS / WALK_FRAME_SECONDS))
+
+static func walk_motion(delta: Vector2i, old_phase: float, tile_progress: float, source_travel: Vector2) -> Dictionary:
+	# The legacy rear's planted stride is still measured in its own source pixels.
+	var phase: float = old_phase * walk_cycle_distance() / _authored_walk_cycle_distance()
+	return {"clip": "walk", "direction": delta, "phase": phase,
+		"tile_progress": tile_progress, "source_travel": source_travel}
 
 static func direction_for_delta(delta: Vector2i) -> Dictionary:
 	return EnemyFacing.direction_for_delta(delta)
@@ -104,10 +116,13 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 	var previous_clip: String = clip
 	clip = str(motion.get("clip", "idle"))
 	phase = float(motion.get("phase", 0.0))
+	_front_walk_travel = 0.0
 	if clip == "roar":
 		clip = "roar"
 		phase = clampf(phase, 0.0, 1.0)
 	elif clip == "walk":
+		if facing == "front":
+			phase = _front_walk_phase(phase, delta, motion)
 		phase = fposmod(phase, 1.0)
 	elif clip == "attack":
 		if phase >= 1.0:
@@ -120,6 +135,32 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 	if clip == "idle" and previous_clip != "idle":
 		_idle_seconds = 0.0
 	_apply_pose()
+
+func _front_walk_phase(legacy_phase: float, delta: Vector2i, motion: Dictionary) -> float:
+	if not rigs.has("front"):
+		return legacy_phase
+	if motion.has("tile_progress"):
+		var source_travel: Vector2 = motion["source_travel"]
+		var cycles: int = _fit_walk_travel(source_travel.length())
+		return float(motion["tile_progress"]) * cycles
+	# Legacy previews submit a distance phase without a resolved tile segment.
+	var board: Node = get_parent()
+	if delta == Vector2i.ZERO or not is_instance_valid(board) or not board.has_method("source_pixel_scale_for_type"):
+		return legacy_phase
+	var start: Vector2 = board.call("_tile_center", Vector2i.ZERO)
+	var finish: Vector2 = board.call("_tile_center", delta.sign())
+	var scale: float = board.call("source_pixel_scale_for_type", "zekarion")
+	var tile_distance: float = start.distance_to(finish) / maxf(scale, 0.001)
+	if tile_distance <= 0.0:
+		return legacy_phase
+	_fit_walk_travel(tile_distance)
+	return legacy_phase * _authored_walk_cycle_distance() / _front_walk_travel
+
+func _fit_walk_travel(tile_distance: float) -> int:
+	var cycle: Dictionary = Motion.walk_cycle_info(rigs["front"].get("layout"), "front")
+	var cycles_per_tile: int = maxi(1, ceili(tile_distance / (cycle["travel_per_cycle"] as Vector2).length()))
+	_front_walk_travel = tile_distance / cycles_per_tile
+	return cycles_per_tile
 
 func _process(delta: float) -> void:
 	if not active or not is_instance_valid(viewport):
@@ -135,7 +176,7 @@ func _apply_pose() -> void:
 		return
 	var shown_clip: String = "death" if clip == "death" else "rest" if reduced_motion and clip != "roar" else action if clip == "attack" else clip
 	var shown_phase: float = 1.0 if clip == "death" and reduced_motion else 0.0 if reduced_motion and clip != "roar" else _idle_seconds / IDLE_CYCLE_SECONDS if clip == "idle" else phase
-	var signature: Array = [facing, mirrored, shown_clip, shown_phase, reduced_motion]
+	var signature: Array = [facing, mirrored, shown_clip, shown_phase, reduced_motion, _front_walk_travel]
 	if signature == _pose_signature:
 		return
 	_pose_signature = signature
@@ -147,6 +188,9 @@ func _apply_pose() -> void:
 			rig.scale = Vector2(-1, 1) if mirrored else Vector2.ONE
 			if shown_clip == "roar":
 				rig.call("_apply_sampled_pose", Motion.sample_pose("roar", shown_phase, rig.get("layout"), facing, reduced_motion), true)
+			elif shown_clip == "walk" and facing == "front" and _front_walk_travel > 0.0:
+				rig.call("_apply_sampled_pose", Motion.sample_pose("walk", shown_phase, rig.get("layout"), facing,
+					reduced_motion, Motion.ROAR_CLAMPS, _front_walk_travel), true)
 			else:
 				ReactionPlayback.apply_pose(rig, shown_clip, shown_phase, reduced_motion)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -158,7 +202,7 @@ func snapshot() -> Dictionary:
 	return {"art": "zekarion_cutout_v01", "facing": facing, "mirrored": mirrored,
 		"clip": "death" if clip == "death" else "rest" if reduced_motion and clip != "roar" else clip, "action": action,
 		"phase": 1.0 if clip == "death" and reduced_motion else 0.0 if reduced_motion and clip != "roar" else _idle_seconds / IDLE_CYCLE_SECONDS if clip == "idle" else phase,
-		"active": active, "rig_count": rigs.size(),
+		"active": active, "travel_per_cycle": _front_walk_travel, "rig_count": rigs.size(),
 		"texture_id": texture().get_instance_id() if texture() != null else 0}
 
 func socket_source_point(socket_name: String) -> Vector2:

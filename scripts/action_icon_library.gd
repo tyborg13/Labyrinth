@@ -1314,7 +1314,7 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 			var damage: Array = [int(action["center_damage"]), int(action["arm_damage"])]
 			var detail: String = ("Deal %d damage on each central tile and %d damage on each adjacent tile." if int(action.get("lob_cross_count", 1)) > 1 else "Deal %d damage on the central tile and %d damage on each adjacent tile.") % damage
 			tokens = _lob_pattern_tokens(action, true)
-			tokens.append_array([token_for("marked"), token_for("aoe", damage[0], "neutral", detail), surface_token(str(action["surface"]))])
+			tokens.append_array([token_for("marked"), token_for("ranged", damage[0], "neutral", detail), surface_token(str(action["surface"]))])
 			return tokens
 		"lob_land":
 			tokens = _lob_pattern_tokens(action, false)
@@ -1482,7 +1482,8 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 				tokens.append(text_token("→", "neutral", convert_detail))
 			tokens.append(surface_token(to_kind, convert_detail))
 			if int(action.get("damage", 0)) > 0 or int(options.get("final_damage", 0)) > 0:
-				_append_damage_token(tokens, "aoe", action, options)
+				var delivery: String = CardArea.attack_type(action)
+				_append_damage_token(tokens, "ranged" if delivery.is_empty() else delivery, action, options)
 			var range_tip: Dictionary = PanelText.copy("unchanged_choose_a_tile_within_this_range") if source_optional else PanelText.copy("range_ice", {"ground": label(surface_icon_key(from_kind))})
 			tokens.append(_token_for_action_field(action, "range", "range", int(action.get("range", 0)), "neutral", range_tip))
 			_append_keyword_tokens(tokens, action)
@@ -1503,7 +1504,7 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 			var meteor_surface: String = str(action.get("surface", ""))
 			var marks_copy: Dictionary = PanelText.copy("meteorfall", {"n": int(options.get("final_damage", action.get("damage", 0)))})
 			tokens.append(token_for("cinder_marks", null, "neutral", marks_copy))
-			_append_damage_token(tokens, "aoe", action, options)
+			_append_damage_token(tokens, "ranged", action, options)
 			# Keep the printed damage chip. Its damage belongs to Cinder Marks.
 			var mark_damage: Dictionary = tokens.back()
 			mark_damage.merge(marks_copy)

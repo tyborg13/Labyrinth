@@ -1371,6 +1371,10 @@ var _pass_preview_source_completes_card: bool = false
 var _pass_preview_source_movement_left: int = -1
 var _pass_preview_warm_generation: int = 0
 var _pass_preview_warm_active: bool = false
+var _pass_preview_warm_cursor: Dictionary = {}
+var _pass_preview_warm_draw_callback: Callable
+var _pass_preview_warm_waiting: bool = false
+signal _pass_preview_warm_frame
 var _enemy_round_preparation_frame: int = -1
 var _enemy_round_handoff := preload("res://scripts/enemy_round_handoff.gd").new()
 var _pass_preview_warm_key: String = ""
@@ -1691,6 +1695,9 @@ var _relic_choice_host: CenterContainer
 var _relic_choice_bar: HBoxContainer
 var _graftwright_view: GraftwrightView
 var _scavenger_shop_view: ScavengerShopView
+var _equip_prompt_queue := preload("res://scripts/equip_prompt_queue.gd").new()
+var _equip_prompt: ColorRect
+var _equip_prompt_dim: Node
 var _post_combat_victory_overlay: Control
 var _reward_intro_suppressed: bool = false
 var _reward_reveal_pending: bool = false
@@ -2257,6 +2264,11 @@ func play_stats_run_clock() -> Array:
 	]
 
 func _physics_process(delta: float) -> void:
+	if _equip_prompt_queue.has_pending() and not is_instance_valid(_equip_prompt):
+		_equip_prompt_queue.try_open(self)
+		if not _equip_prompt_queue.has_pending() and not is_instance_valid(_equip_prompt):
+			# The queue emptied without a prompt; the lesson it held back may show now.
+			_refresh_contextual_combat_tutorial()
 	_advance_controller_dpad(delta)
 	_run_play_clock.sample_scene_play_time(self)
 	if not _controller_is_active():
@@ -2299,6 +2311,9 @@ func _physics_process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _contain_modal_focus_navigation(event): return
 	_observe_combat_focus_input(event)
+	if is_instance_valid(_equip_prompt):
+		_equip_prompt.handle_input(event)
+		return
 	if event is InputEventJoypadButton and (not event.pressed or not _controller_custom_navigation_available()):
 		_controller_dpad.observe_dpad(event, get_viewport(), Callable(), false)
 	_combat_pacing.observe_hurry_input(event)
@@ -3060,6 +3075,7 @@ func _controller_uses_gui_focus() -> bool:
 	)
 
 func _controller_modal_visible() -> bool:
+	if is_instance_valid(_equip_prompt): return true
 	if _opening_boon_flow.active(): return true
 	if is_instance_valid(_magic_purge_overlay): return true
 	if _event_view != null and _event_view.visible: return true
@@ -3861,6 +3877,7 @@ func _schedule_controller_modal_refresh() -> void:
 		# target in this same call so the free controller cursor cannot claim an
 		# arbitrary first candidate before the deferred geometry refresh runs.
 		_controller_enter_board(true)
+	if not modal_visible: _refresh_movement_undo()
 	call_deferred("_refresh_controller_modal_after_layout", _combat_focus_input_revision)
 
 func _refresh_controller_modal_after_layout(input_revision: int = -1) -> void:
@@ -3885,6 +3902,7 @@ func _refresh_controller_modal_after_layout(input_revision: int = -1) -> void:
 	_sync_click_targeting_arrow()
 
 func _controller_focus_scope() -> Control:
+	if is_instance_valid(_equip_prompt): return _equip_prompt
 	if _visible_control(_run_end_recap): return _run_end_recap
 	if _visible_control(_skill_reset_confirmation_scrim): return _skill_reset_confirmation_scrim
 	if _opening_boon_flow.active(): return _opening_boon_flow.overlay
@@ -4306,7 +4324,7 @@ func _exit_tree() -> void:
 	# Succumbing, a defeat and a victory end the run: no Continue follows.
 	if _run_abandoned or str(_run_state.get("mode", "")) in ["defeat", "victory", "embrace", "demo_clear"]: preload("res://scripts/run_section_art.gd").release_finished_run(self, _run_state)
 	else: preload("res://scripts/run_section_art.gd").release_after_run(self, encounter)
-	_pass_preview_warm_generation += 1
+	_cancel_pass_preview_cache_warm()
 	_selected_pass_work.cancel()
 	_pass_preview_prewarm.cancel()
 	_combat_pacing.end_scope()
@@ -6097,6 +6115,8 @@ func _layout_context_choice_overlay() -> void:
 	_layout_relic_choice_overlay()
 
 func _build_relic_choice_overlay(stage_root: Control) -> void:
+	_equip_prompt_dim = preload("res://scripts/equip_prompt_dim_handoff.gd").new()
+	add_child(_equip_prompt_dim)
 	_relic_choice_overlay = Control.new()
 	_relic_choice_overlay.name = "RelicChoiceOverlay"
 	_relic_choice_overlay.visible = false
@@ -6238,7 +6258,7 @@ func _build_scavenger_shop_overlay(stage: Control) -> void:
 	_scavenger_shop_view.item_unhovered.connect(_on_merchant_row_mouse_exited)
 
 func _layout_relic_choice_overlay() -> void:
-	if _relic_choice_overlay == null:
+	if _relic_choice_overlay == null or (_equip_prompt_dim != null and _equip_prompt_dim.holds_selection()):
 		return
 	var stage_size: Vector2 = stage_root.size if stage_root != null else get_viewport_rect().size
 	var mode: String = str(_run_state.get("mode", "room"))
@@ -6985,6 +7005,7 @@ func _close_dialogue() -> void:
 	_start_room_map.dialogue_closed(self)
 	_molt_exchange_feedback.reset()
 	_maybe_mark_emaciated_awakening_seen()
+	_maybe_mark_emaciated_first_meeting_seen()
 	var should_restore_choices := _dialogue_active and _dialogue_suppresses_choices
 	_maybe_mark_fire_rest_dialogue_seen()
 	_maybe_mark_umbra_warning_seen()
@@ -7017,6 +7038,17 @@ func _maybe_mark_emaciated_awakening_seen() -> void:
 	_progression = candidate
 	_run_state["progression"] = candidate.duplicate(true)
 	_persist_committed_boundary("emaciated_awakening_seen")
+
+func _maybe_mark_emaciated_first_meeting_seen() -> void:
+	if not _dialogue_active or not bool(_dialogue_script.get("marks_emaciated_first_meeting_seen", false)):
+		return
+	if not _dialogue_text_complete or _dialogue_line_index != (_dialogue_script.get("lines", []) as Array).size() - 1:
+		return
+	var candidate: Dictionary = ProgressionStore.mark_emaciated_first_meeting_seen(_progression)
+	if not ProgressionStore.save_data(candidate): return
+	_progression = candidate
+	_run_state["progression"] = candidate.duplicate(true)
+	_persist_committed_boundary("emaciated_first_meeting_seen")
 
 func _maybe_mark_fire_rest_dialogue_seen() -> void:
 	if _dialogue_script.is_empty() or not bool(_dialogue_script.get("marks_fire_rest_seen", false)):
@@ -8822,6 +8854,11 @@ func _contextual_combat_tutorial_suppressed() -> bool:
 		or _visible_control(_pile_scrim)
 		or (_visible_control(_large_map_scrim) and _guided_tutorial_phase_id != ContextualCombatTutorial.PHASE_CHOOSE_PATH)
 		or _visible_control(_upgrade_scrim)
+		# The lesson waits while "Equip it?" asks about new gear (the floor-loot weapon after the guided reward),
+		# including the frames between the reward closing and the prompt opening. (A suppressed lesson
+		# turns the hard gate off, so the prompt still opens.)
+		or is_instance_valid(_equip_prompt)
+		or (_equip_prompt_queue.has_pending() and str(_run_state.get("mode", "")) == "room")
 		or (
 			_visible_control(_pre_battle_scrim)
 			and _guided_tutorial_phase_id != ContextualCombatTutorial.PHASE_COMPLETE
@@ -9639,9 +9676,12 @@ func _layout_boss_health_overlay_content() -> void:
 func _layout_combat_action_dock() -> void:
 	var started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	_layout_combat_action_dock_content()
+	_refresh_movement_undo()
+	_record_runtime_performance_phase("deferred_layout_combat_action_dock", started)
+
+func _refresh_movement_undo() -> void:
 	if _movement_undo_button != null and (_combat_objective_hud == null or not _combat_objective_hud.intro_active):
 		_movement_undo_button.refresh()
-	_record_runtime_performance_phase("deferred_layout_combat_action_dock", started)
 
 func _layout_combat_action_dock_content() -> void:
 	if _play_meter == null or _movement_meter == null or _combat_hud_layout.holds_layout(self):
@@ -10035,7 +10075,10 @@ func _boot_initial_run(stage_graph: bool) -> Dictionary:
 	return _start_run(stage_graph)
 
 func _load_run_state(next_run_state: Dictionary) -> void:
-	_abandon_hero_playback()
+	_abandon_hero_playback(false)
+	_equip_prompt_queue.clear()
+	_equip_prompt_queue.dismiss(self)
+	if _equip_prompt_dim != null: _equip_prompt_dim.cancel()
 	_controller_dpad.stop_dpad()
 	_track_reward_checkpoint({})
 	if _pre_battle_start_pending:
@@ -13541,6 +13584,8 @@ func _refresh_player_movement_meter(prepared_enabled: Variant = null) -> void:
 		return
 	var active: bool = str(_run_state.get("mode", "room")) == "combat" and not _combat_state.is_empty()
 	_movement_meter.visible = active
+	# Playback can unlock input before the deferred dock placement runs.
+	_refresh_movement_undo()
 	if not active:
 		_movement_meter_count.text = ""
 		return
@@ -14617,6 +14662,7 @@ func _cancel_combat_skill_card_selection() -> void:
 	_refresh_hand_panel()
 	_refresh_choice_bar()
 	_refresh_stage_view()
+	if was_discard_selection: _schedule_controller_modal_refresh()
 	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, _combat_focus_input_revision)
 
 func _clear_combat_skill_card_selection() -> void:
@@ -15077,6 +15123,7 @@ func _pass_preview_source_is_rest(target_tile: Vector2i) -> bool:
 	if _selected_card_index >= 0 and not _preview_combat_state.is_empty(): return false
 	if _surface_aim.active() and _surface_skill_tiles.has(target_tile): return false
 	if _player_movement_selected and _player_movement_target_tiles.has(target_tile): return false
+	if _pass_preview_drag_play_active(): return false
 	return not _combat_state.is_empty()
 
 # The at-rest PASS forecast also marks the compact intent discs. Record it once
@@ -15625,10 +15672,13 @@ func _play_post_combat_victory(board_state: Dictionary, reward_state: Dictionary
 		_play_sfx(RunSfxLibrary.entry(RunSfxLibrary.VICTORY_RESOLUTION_ID))
 	_victory_reward_preparation.schedule(self, _run_state if reward_state.is_empty() else reward_state)
 	_run_end_recap.prepare_first_use_after_fight.call_deferred(self)
-	return await PostCombatRewardSequence.play_victory(
+	var completed: bool = await PostCombatRewardSequence.play_victory(
 		_post_combat_victory_overlay,
-		_reduced_motion_enabled()
+		_reduced_motion_enabled(),
+		_equip_prompt_dim.begin_victory.bind(self, _post_combat_victory_overlay) if _equip_prompt_dim != null else Callable()
 	)
+	if is_instance_valid(board_view): board_view.plate_visibility.release_aim(completed)
+	return completed
 
 func _fight_hud_controls() -> Array[Control]:
 	var controls: Array[Control]
@@ -15850,13 +15900,15 @@ func _on_dragon_reward_continue() -> void:
 	await _animate_relic_acquired(relic_id)
 	if not _treasure_sequence_is_current(sequence_epoch): return
 	var reward_host: Control = _relic_choice_host
+	if _equip_prompt_dim != null: _equip_prompt_dim.begin_selection(self, "reward", false)
 	if reward_host != null and reward_host.visible:
 		var fade: Tween = create_tween()
 		_treasure_sequence_tweens.append(fade)
 		fade.tween_property(reward_host, "modulate:a", 0.0, 0.12 if _reduced_motion_enabled() else 0.24)
 		if not await _await_treasure_tween(fade, sequence_epoch): return
 	_refresh_ui()
-	if reward_host != null: reward_host.modulate = Color.WHITE
+	if reward_host != null and (_equip_prompt_dim == null or not _equip_prompt_dim.holds_selection()):
+		reward_host.modulate = Color.WHITE
 	_relic_claim_in_progress = false
 	_relic_delivery_phase = "map_transition"
 	_maybe_present_section_map(false)
@@ -15870,6 +15922,7 @@ func _on_dragon_reward_continue() -> void:
 	_relic_claim_in_progress = false
 	_treasure_sequence_tweens.clear()
 	_treasure_sequence_nodes.clear()
+	if _equip_prompt_dim != null: _equip_prompt_dim.finish_selection()
 	call_deferred("_recover_controller_focus")
 
 func _begin_section_transition(entry: String) -> void:
@@ -19256,6 +19309,8 @@ func committed_hand_query_instrumentation_snapshot() -> Dictionary:
 
 func _cancel_committed_hand_queries() -> void:
 	_committed_hand_query_generation += 1
+	_opening_query_preparation.cancel_forecast()
+	_stage_hover_refresh.cancel_forecast()
 	_committed_hand_query_state = {}
 	_committed_hand_query_flags.clear()
 	_committed_hand_query_display.clear()
@@ -19462,11 +19517,9 @@ func _invalidate_preview_derived_caches(keep_move_approach: bool = false) -> voi
 		_move_attack_approach.clear()
 	_pending_card_forecast_cache.clear()
 	_pending_card_known_forecast_cache.clear()
-	_pass_preview_warm_generation += 1
+	_cancel_pass_preview_cache_warm()
 	_selected_pass_work.supersede(self)
 	_pass_preview_prewarm.cancel()
-	_pass_preview_warm_active = false
-	_pass_preview_warm_key = ""
 	_preview_shortcuts_cache_key = ""
 	_preview_shortcuts_cache.clear()
 	_pass_preview_cache.clear()
@@ -19551,24 +19604,48 @@ func _cache_pass_preview(key: String, summary: Dictionary) -> void:
 		_pass_preview_cache.erase(expired_key)
 	_note_hover_red_forecast(key, summary)
 
+func _cancel_pass_preview_cache_warm() -> void:
+	_pass_preview_warm_generation += 1
+	_pass_preview_warm_cursor = {}
+	_pass_preview_warm_active = false
+	_pass_preview_warm_key = ""
+	_release_pass_preview_warm_frame()
+
+func _release_pass_preview_warm_frame() -> void:
+	if _pass_preview_warm_draw_callback.is_valid() and RenderingServer.frame_post_draw.is_connected(_pass_preview_warm_draw_callback):
+		RenderingServer.frame_post_draw.disconnect(_pass_preview_warm_draw_callback)
+	_pass_preview_warm_draw_callback = Callable()
+	# An earlier draw listener can cancel after Godot detaches the one-shot.
+	# Resume the old waiter even if its draw callback is already queued.
+	if _pass_preview_warm_waiting:
+		_pass_preview_warm_waiting = false
+		_pass_preview_warm_frame.emit()
+
 func _schedule_pass_preview_cache_warm(reconcile_analytics: bool = false) -> void:
 	var cache_key: String = _pass_preview_key(_hovered_board_tile)
 	if _pass_preview_cache.has(cache_key) and not reconcile_analytics:
 		return
-	_pass_preview_warm_generation += 1
+	_cancel_pass_preview_cache_warm()
 	var generation: int = _pass_preview_warm_generation
 	_pass_preview_warm_active = true
 	_pass_preview_warm_key = cache_key
 	if reconcile_analytics:
 		_reconcile_skill_event_analytics_across_frames()
+	_pass_preview_warm_draw_callback = _resume_pass_preview_cache_warm.bind(generation)
 	_warm_pass_preview_cache_across_frames(generation, cache_key)
+
+func _request_pass_preview_warm_frame() -> void:
+	_pass_preview_warm_waiting = true
+	if not RenderingServer.frame_post_draw.is_connected(_pass_preview_warm_draw_callback):
+		RenderingServer.frame_post_draw.connect(_pass_preview_warm_draw_callback, CONNECT_ONE_SHOT)
 
 func _warm_pass_preview_cache_across_frames(
 	generation: int,
 	cache_key: String
 ) -> void:
 	var _hitch_continuation: RefCounted
-	await _next_enemy_round_preparation_frame()
+	_request_pass_preview_warm_frame()
+	await _pass_preview_warm_frame
 	if generation != _pass_preview_warm_generation or cache_key != _pass_preview_warm_key:
 		return
 	var source_state: Dictionary = _pass_preview_source_state()
@@ -19588,21 +19665,22 @@ func _warm_pass_preview_cache_across_frames(
 		_finish_pass_preview_cache_warm(generation, cache_key)
 		return
 	var scheduled_state: Dictionary = preload("res://scripts/pass_forecast_red_tiles.gd").schedule(_combat_engine, source_state)
-	var cursor: Dictionary = _combat_engine.begin_revealed_enemy_actions_preview(scheduled_state, true)
-	while not bool(cursor.get("complete", false)):
+	_pass_preview_warm_cursor = _combat_engine.begin_revealed_enemy_actions_preview(scheduled_state, true)
+	while not bool(_pass_preview_warm_cursor.get("complete", false)):
 		if _hitch_trace_enabled: _hitch_continuation = null
-		await _next_enemy_round_preparation_frame()
-		if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:_warm_pass_preview_cache_across_frames:4")
+		_request_pass_preview_warm_frame()
+		await _pass_preview_warm_frame
 		if generation != _pass_preview_warm_generation or cache_key != _pass_preview_warm_key:
 			return
+		if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:_warm_pass_preview_cache_across_frames:4")
 		var slice_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
-		_combat_engine.advance_revealed_enemy_actions_preview(cursor)
+		_combat_engine.advance_revealed_enemy_actions_preview(_pass_preview_warm_cursor)
 		_record_runtime_performance_phase("pass_preview_warm_slice_total", slice_started)
 	if generation != _pass_preview_warm_generation or cache_key != _pass_preview_warm_key:
 		return
 	if _finish_pass_preview_cache_warm_if_stale(generation, cache_key):
 		return
-	var phase_result: Dictionary = _combat_engine.revealed_enemy_actions_preview_result(cursor)
+	var phase_result: Dictionary = _combat_engine.revealed_enemy_actions_preview_result(_pass_preview_warm_cursor)
 	_note_rest_pass_disc_marks(_pass_preview_summary_from_phase_result(cache_key, source_state, phase_result))
 	_finish_pass_preview_cache_warm(generation, cache_key)
 
@@ -19614,12 +19692,23 @@ func _next_enemy_round_preparation_frame() -> void:
 		await RenderingServer.frame_post_draw
 	_enemy_round_preparation_frame = Engine.get_process_frames()
 
+func _resume_pass_preview_cache_warm(generation: int) -> void:
+	if generation != _pass_preview_warm_generation or not _pass_preview_warm_waiting: return
+	if _enemy_round_preparation_frame == Engine.get_process_frames():
+		_request_pass_preview_warm_frame()
+		return
+	_enemy_round_preparation_frame = Engine.get_process_frames()
+	_pass_preview_warm_waiting = false
+	_pass_preview_warm_frame.emit()
+
 func _finish_pass_preview_cache_warm(generation: int, cache_key: String) -> void:
 	if generation != _pass_preview_warm_generation or cache_key != _pass_preview_warm_key:
 		return
+	_pass_preview_warm_cursor = {}
 	_enemy_round_handoff.prepare_pass(self, cache_key)
 	_pass_preview_warm_active = false
 	_pass_preview_warm_key = ""
+	_release_pass_preview_warm_frame()
 
 func _finish_pass_preview_cache_warm_if_stale(generation: int, cache_key: String) -> bool:
 	if generation != _pass_preview_warm_generation or cache_key != _pass_preview_warm_key:
@@ -22388,7 +22477,7 @@ func _map_shortcut_can_open() -> bool:
 			return false
 	return true
 
-func _open_large_map(from_toolbar: bool = false) -> void:
+func _open_large_map(from_toolbar: bool = false, after_transition: bool = false) -> void:
 	var _hitch_span: RefCounted
 	if _hitch_trace_enabled: _hitch_span = _hitch_sink().hitch_phase("input:run_scene:open_large_map")
 	if _opening_boon_flow.active(): return
@@ -22409,14 +22498,11 @@ func _open_large_map(from_toolbar: bool = false) -> void:
 		_large_map_view.call("set_run_state", _run_state)
 		_large_map_view.call("center_on_current", true)
 	_close_grimoire_overlay()
+	_start_room_map.begin_intro(self, after_transition)
 	_large_map_scrim.visible = true
-	if _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_CHOOSE_PATH:
-		_refresh_contextual_combat_tutorial()
-	_start_room_map.refresh_hint(self)
 	_large_map_scrim.move_to_front()
 	_update_performance_telemetry_context()
-	_refresh_large_map_navigation_hint()
-	call_deferred("_focus_large_map_for_controller", _combat_focus_input_revision)
+	_start_room_map.refresh_open_map(self)
 	_schedule_controller_modal_refresh()
 	_nonfight_room_preparation.schedule(self)
 	if _large_map_view != null: preload("res://scripts/run_section_art.gd").prepare_history_for.call_deferred(self, _large_map_view)
@@ -22789,7 +22875,9 @@ func _retire_hero_playback(playback: HeroActionPlayback) -> void:
 	_refresh_turn_order_bar()
 	_refresh_stage_view()
 
-func _abandon_hero_playback() -> void:
+func _abandon_hero_playback(keep_plate_hold: bool = true) -> void:
+	if is_instance_valid(board_view):
+		board_view.plate_visibility.release_aim(keep_plate_hold and not _leaving_tree and _run_state.get("mode") == "combat")
 	if _hero_playback == null:
 		return
 	_turn_order_supersede_serial += 1
@@ -22859,9 +22947,10 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 		return
 	var input_revision: int = _combat_focus_input_revision
 	_finish_hero_trailing_beats()
-	# The transition observer reads only the previous mode; no run-sized copy
-	# needs to survive the movement animation for that scalar input.
-	var previous_run_state: Dictionary = {"mode": _run_state.get("mode", "room")}
+	# Retain the pre-movement mode and loadout (the transition observer and the
+	# acquisition diff) without copying the run's combat history. The checkpoint
+	# owns its replacement state.
+	var previous_run_state: Dictionary = _run_state
 	var previous_combat_state: Dictionary = _combat_state.duplicate(true)
 	var previous_tracker: Dictionary = _analytics_snapshot_combat_tracker()
 	var action: Dictionary = _player_movement_action.duplicate(true)
@@ -22877,6 +22966,7 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 	# when it ends before its first step.
 	if not bool(movement_result.get("resolved", int(movement_result.get("spent", 0)) > 0)):
 		return
+	board_view.plate_visibility.commit_aim()
 	_animation_lock = true
 	_cancel_player_movement_selection(false)
 	_refresh_animation_lock_ui()
@@ -22928,6 +23018,7 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 		await _maybe_auto_pass_exhausted_player_turn()
 
 func _adopt_hero_movement(previous_run_state: Dictionary, previous_combat_state: Dictionary, previous_tracker: Dictionary, committed_run_state: Dictionary, committed_combat_state: Dictionary, transition_combat_state: Dictionary, previous_position: Vector2i, committed_position: Vector2i, input_revision: int) -> void:
+	board_view.plate_visibility.release_aim(committed_run_state.get("mode") == "combat")
 	_run_state = committed_run_state
 	_sync_combat_state_from_run()
 	_adopt_committed_hand_queries()
@@ -22938,6 +23029,7 @@ func _adopt_hero_movement(previous_run_state: Dictionary, previous_combat_state:
 	_log_item_pickups(previous_combat_state, committed_combat_state)
 	_analytics_log_player_moved(previous_combat_state, committed_combat_state)
 	_analytics_log_playable_cards()
+	_equip_prompt_queue.record_fight(previous_run_state, _run_state)
 	_analytics_log_combat_transition(previous_run_state, "player_movement", transition_combat_state)
 	if _hero_playback != null: _reset_hero_reward_counts()
 	if committed_position != previous_position and _guided_tutorial_is_active() and _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_CHOOSE_MOVE:
@@ -22953,6 +23045,7 @@ func _adopt_hero_movement(previous_run_state: Dictionary, previous_combat_state:
 
 func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Array, selected_targets: Array[Vector2i]) -> void:
 	var input_revision: int = _combat_focus_input_revision
+	board_view.plate_visibility.commit_aim()
 	_finish_hero_trailing_beats()
 	_invalidate_hand_hover_rest()
 	preload("res://scripts/run_persistence.gd").mark_resolution_frame()
@@ -23008,7 +23101,9 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	_begin_card_play_meter_spend_preview(plays_spent)
 	_refresh_animation_lock_ui()
 	await _begin_locked_hand_render_cache()
-	if _leaving_tree or str(_run_state.get("mode", "")) != "combat": return
+	if _leaving_tree or str(_run_state.get("mode", "")) != "combat":
+		if is_instance_valid(board_view): board_view.plate_visibility.release_aim(false)
+		return
 	_empower_charge.remove(hand_index, _combat_state)
 	var committed_combat_state: Dictionary = CommittedBattlefieldRules.player_card(
 		_combat_engine, previous_combat_state, resolved_state, hand_index, actions, selected_targets, {"play_mode": "play"}
@@ -23102,6 +23197,7 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	call_deferred("_refresh_contextual_combat_tutorial")
 
 func _adopt_hero_card(hand_index: int, card_id: String, guided_commit_phase: String, previous_run_state: Dictionary, previous_combat_state: Dictionary, previous_tracker: Dictionary, committed_run_state: Dictionary, transition_combat_state: Dictionary, input_revision: int) -> void:
+	board_view.plate_visibility.release_aim(committed_run_state.get("mode") == "combat")
 	var card_finish_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	_run_state = committed_run_state
 	_sync_combat_state_from_run()
@@ -23113,6 +23209,7 @@ func _adopt_hero_card(hand_index: int, card_id: String, guided_commit_phase: Str
 	_emit_pending_card_play(_run_state)
 	card_finish_started = _record_runtime_performance_phase("card_finish_played_analytics", card_finish_started)
 	_analytics_log_playable_cards()
+	_equip_prompt_queue.record_fight(previous_run_state, _run_state)
 	_analytics_log_combat_transition(previous_run_state, "card_play", transition_combat_state)
 	card_finish_started = _record_runtime_performance_phase("card_finish_playable_and_transition_analytics", card_finish_started)
 	if _guided_tutorial_is_active():
@@ -25573,6 +25670,7 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 		outcome = _combat_engine.combat_outcome(_combat_state)
 		if await _combat_departure_interrupts(): return
 	finalization_phase_started = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
+	_equip_prompt_queue.record_fight(previous_run_state, _run_state)
 	_analytics_log_combat_transition(previous_run_state, "enemy_round", transition_combat_state)
 	_record_runtime_performance_phase("enemy_round_transition_analytics_total", finalization_phase_started)
 	finalization_phase_started = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
@@ -25592,7 +25690,10 @@ func _combat_departure_interrupts() -> bool:
 	const Shutdown = preload("res://scripts/application_shutdown.gd")
 	const Persistence = preload("res://scripts/run_persistence.gd")
 	if not is_inside_tree(): return true
-	if not _leaving_tree: return has_meta(Persistence.DEPARTURE_META)
+	if not _leaving_tree:
+		if not has_meta(Persistence.DEPARTURE_META): return false
+		if is_instance_valid(board_view): board_view.plate_visibility.release_aim(_run_state.get("mode") == "combat")
+		return true
 	var tree := get_tree()
 	while Shutdown.title_save_pending(tree):
 		await tree.process_frame
@@ -26732,6 +26833,7 @@ func _animate_actor_along_path(display_state: Dictionary, actor_key: String, pat
 	var travel_renderer: Script = ActorPresentation.travel_renderer(actor_type)
 	var frame_seconds: float = float(travel_renderer.get_script_constant_map()["WALK_FRAME_SECONDS"]) if travel_renderer != null else MOVE_FRAME_SECONDS
 	var segment_frame_counts: Array[int]
+	var dragon_segment_travel: Array[Vector2]
 	var segment_start_frames: Array[int]
 	var distance_before: Array[float]
 	var path_points: Array[Vector2]
@@ -26741,12 +26843,16 @@ func _animate_actor_along_path(display_state: Dictionary, actor_key: String, pat
 	for index: int in range(segment_count):
 		var from: Vector2 = board_view.world_position_for_unit_origin(actor_unit, path[index])
 		var to: Vector2 = board_view.world_position_for_unit_origin(actor_unit, path[index + 1])
-		var length: float = from.distance_to(to)
+		var travel: Vector2 = to - from
+		var length: float = travel.length()
+		var source_distance: float = length / source_scale
+		if tharokh_walk or vaeloryx_walk or zekarion_walk:
+			dragon_segment_travel.append(travel / source_scale)
 		path_points.append(from)
 		if index == segment_count - 1: path_points.append(to)
 		# One registry supplies both cadence and distance for every cutout. A
 		# missing branch here previously left the Gaoler on legacy tile timing.
-		var frames: int = GuardianCutout.walk_segment_frames(length / source_scale, actor_type) if guardian_walk else int(travel_renderer.call("walk_segment_frames", length / source_scale)) if travel_renderer != null else MOVE_STEP_FRAMES
+		var frames: int = GuardianCutout.walk_segment_frames(source_distance, actor_type) if guardian_walk else int(travel_renderer.call("walk_segment_frames", source_distance)) if travel_renderer != null else MOVE_STEP_FRAMES
 		if MaquetteAction.handles(actor_type): frames = MaquetteAction.frames_for(actor_type, "move")
 		segment_frame_counts.append(frames)
 		segment_start_frames.append(total_frame_count)
@@ -26865,11 +26971,17 @@ func _animate_actor_along_path(display_state: Dictionary, actor_key: String, pat
 			presentation["noctyrax_motion"] = {actor_key: {"clip": "walk", "direction": segment_to - segment_from,
 				"phase": (distance_before[path_index] + from_point.distance_to(to_point) * t) / source_scale / NoctyraxCutout.walk_cycle_distance()}}
 		elif tharokh_walk:
+			var source_travel: Vector2 = dragon_segment_travel[path_index]
 			presentation["tharokh_motion"] = {actor_key: {"clip": "walk", "direction": segment_to - segment_from,
-				"phase": (distance_before[path_index] + from_point.distance_to(to_point) * t) / source_scale / TharokhCutout.walk_cycle_distance()}}
+				"tile_progress": t, "source_travel": source_travel,
+				"phase": (distance_before[path_index] / source_scale + source_travel.length() * t) / TharokhCutout.walk_cycle_distance()}}
 		elif vaeloryx_walk:
-			presentation["vaeloryx_motion"] = {actor_key: {"clip": "walk", "direction": segment_to - segment_from,
-				"phase": (distance_before[path_index] + from_point.distance_to(to_point) * t) / source_scale / VaeloryxCutout.walk_cycle_distance()}}
+			# Projection follows the live camera. The gait uses the same source
+			# travel as the segment's frame count, including during a zoom.
+			var source_travel: Vector2 = dragon_segment_travel[path_index]
+			var old_phase: float = (distance_before[path_index] / source_scale + source_travel.length() * t) / VaeloryxCutout.walk_cycle_distance()
+			presentation["vaeloryx_motion"] = {actor_key: VaeloryxCutout.walk_motion(
+				segment_to - segment_from, old_phase, t, source_travel)}
 		elif veilbound_walk:
 			presentation["veilbound_acolyte_motion"] = {actor_key: {"clip": "walk", "direction": segment_to - segment_from,
 				"phase": (distance_before[path_index] + from_point.distance_to(to_point) * t) / source_scale / VeilboundAcolyteCutout.walk_cycle_distance()}}
@@ -26877,8 +26989,10 @@ func _animate_actor_along_path(display_state: Dictionary, actor_key: String, pat
 			presentation["vyraketh_motion"] = {actor_key: {"clip":"walk", "direction":segment_to-segment_from,
 				"phase":(distance_before[path_index]+from_point.distance_to(to_point)*t)/source_scale/VyrakethCutout.walk_cycle_distance()}}
 		elif zekarion_walk:
-			presentation["zekarion_motion"] = {actor_key: {"clip":"walk", "direction":segment_to-segment_from,
-				"phase":(distance_before[path_index]+from_point.distance_to(to_point)*t)/source_scale/ZekarionCutout.walk_cycle_distance()}}
+			var source_travel: Vector2 = dragon_segment_travel[path_index]
+			var old_phase: float = (distance_before[path_index] / source_scale + source_travel.length() * t) / ZekarionCutout.walk_cycle_distance()
+			presentation["zekarion_motion"] = {actor_key: ZekarionCutout.walk_motion(
+				segment_to - segment_from, old_phase, t, source_travel)}
 		_render_board_state(display_state, presentation, true)
 	)
 	_combat_pacing.end_movement(resume_action)
@@ -29319,6 +29433,7 @@ func _on_reward_card_pressed(card_id: String, source_control: Control = null) ->
 	_analytics_log_reward_choice("card", reward_state, card_id, player_hp_before, int(_run_state.get("player_hp", player_hp_before)))
 	_record_runtime_performance_phase("choice_reward_card_analytics", analytics_started)
 	_persist_committed_boundary("reward_card_claimed")
+	if _equip_prompt_dim != null: _equip_prompt_dim.begin_selection(self, "reward")
 	_refresh_choice_result_ui()
 	# The ray starts at the card, so it needs the card, like the flair: an empty rect's centre is the screen's
 	# top-left corner, and a ray from there flashed across the top bar.
@@ -29330,6 +29445,7 @@ func _on_reward_card_pressed(card_id: String, source_control: Control = null) ->
 	if _leaving_tree or is_queued_for_deletion(): return
 	_animation_lock = false
 	_loadout_acquisition_in_progress = false
+	if _equip_prompt_dim != null: _equip_prompt_dim.finish_selection()
 	if pending_escape and not continued: return
 	_refresh_choice_result_ui()
 
@@ -29382,8 +29498,10 @@ func _commit_reward_heal(deferred_card_id: String) -> void:
 	_analytics_log_reward_choice("heal_skip", reward_state, "", player_hp_before, int(_run_state.get("player_hp", player_hp_before)))
 	_record_runtime_performance_phase("choice_reward_heal_analytics", analytics_started)
 	_persist_committed_boundary("reward_heal_claimed")
+	if _equip_prompt_dim != null: _equip_prompt_dim.begin_selection(self, "reward")
 	_refresh_choice_result_ui()
 	await _continue_pending_escape_after_reward()
+	if _equip_prompt_dim != null: _equip_prompt_dim.finish_selection()
 
 func _on_reward_reroll_pressed() -> void:
 	if _animation_lock or str(_run_state.get("mode", "room")) != "reward":
@@ -29654,7 +29772,9 @@ func _claim_relic_with_deferred(relic_id: String, deferred_relic_id: String, sou
 		var relic: Dictionary = GameData.relic_def(relic_id)
 		launch_burst = _acquisition_bursts.relic_launch(icon, str(relic.get("accent", "")))
 	var rules_started: int = _choice_phase_start()
+	var before_claim: Dictionary = _run_state
 	_run_state = _run_engine.claim_relic(_run_state, relic_id, deferred_relic_id)
+	_equip_prompt_queue.record(before_claim, _run_state, "treasure")
 	_record_runtime_performance_phase("choice_relic_rules", rules_started)
 	_sync_progression_from_run()
 	_sync_combat_state_from_run()
@@ -29666,6 +29786,7 @@ func _claim_relic_with_deferred(relic_id: String, deferred_relic_id: String, sou
 		var started: int = _choice_phase_start()
 		_analytics_store.write_event("reward_choice", trophy_context, {"reward_kind":"guardian_trophy", "relic_id":relic_id, "guardian_id":trophy.get("guardian_id", ""), "choice":"claim"})
 		_record_runtime_performance_phase("choice_guardian_trophy_analytics", started)
+	if _equip_prompt_dim != null: _equip_prompt_dim.begin_selection(self, "treasure")
 	_refresh_choice_result_ui()
 	_play_reward_collect_sfx()
 	await _animate_relic_acquisition_flourish(relic_id, source_rect, accent, null, launch_burst)
@@ -29680,6 +29801,7 @@ func _claim_relic_with_deferred(relic_id: String, deferred_relic_id: String, sou
 	_relic_claim_in_progress = false
 	_treasure_sequence_tweens.clear()
 	_treasure_sequence_nodes.clear()
+	if _equip_prompt_dim != null: _equip_prompt_dim.finish_selection()
 	# The saved claim is already authoritative. Present the next decision only
 	# after delivery and its destination's final settle have both completed.
 	_maybe_present_section_map()
@@ -29723,6 +29845,7 @@ func _on_merchant_buy_pressed(merchant_kind: String, item_id: String, source_row
 	else: _play_reward_collect_sfx()
 	if merchant_kind == RunEngineScript.MERCHANT_SCAVENGER and _node_is_alive(_scavenger_shop_view):
 		_scavenger_shop_view.present_purchase(item_id, purchase_origin)
+		_equip_prompt_queue.record(before_state, _run_state, "scavenger", item_id)
 	_merchant_trade_animation_active = false
 	call_deferred("_recover_controller_focus")
 
@@ -30691,6 +30814,7 @@ func _consume_next_pending_combat_checkpoint(resumed_phase: Dictionary = {}) -> 
 		return false
 	var checkpoints: Array = _pending_combat_checkpoints()
 	var checkpoint: Dictionary = checkpoints[0] as Dictionary
+	var before: Dictionary = _run_state
 	if bool(checkpoint.get("resume_enemy_phase", false)):
 		preload("res://scripts/run_persistence.gd").mark_resolution_frame()
 		var slice_result: Dictionary = CommittedBattlefieldRules.advance_one_activation(_combat_engine, _combat_state)
@@ -30729,6 +30853,7 @@ func _consume_next_pending_combat_checkpoint(resumed_phase: Dictionary = {}) -> 
 				"enemy_activation_resumed"
 			)
 		_sync_combat_state_from_run()
+		_equip_prompt_queue.record_fight(before, _run_state)
 		return true
 	var combat_state: Dictionary = (checkpoint.get("state", {}) as Dictionary).duplicate(true)
 	if combat_state.is_empty():
@@ -30741,6 +30866,7 @@ func _consume_next_pending_combat_checkpoint(resumed_phase: Dictionary = {}) -> 
 	next_run_state = _hold_committed_run_state(next_run_state, str(checkpoint.get("boundary", "resumed_enemy_checkpoint")))
 	_run_state = next_run_state
 	_sync_combat_state_from_run()
+	_equip_prompt_queue.record_fight(before, _run_state)
 	return true
 
 func _resume_pending_combat_checkpoints() -> void:
@@ -31009,6 +31135,8 @@ func _save_for_quit() -> bool:
 	_leaving_tree = true
 	# Departure owns the frozen checkpoint from here; a victory hold must not finish into reward work.
 	PostCombatRewardSequence.cancel_victory(_post_combat_victory_overlay)
+	_equip_prompt_queue.dismiss(self)
+	if _equip_prompt_dim != null: _equip_prompt_dim.cancel()
 	_close_menu_overlay()
 	process_mode = Node.PROCESS_MODE_DISABLED
 	_emit_pending_card_play(_committed_run_state_override)
@@ -33823,29 +33951,16 @@ func _equip_equipment_from_overlay(equipment_id: String, drop_slot: String = "",
 	var slot: String = native_slot if drop_slot.is_empty() else drop_slot
 	if native_slot.is_empty() or not _equipment_slot_accepts_drag(slot, equipment_id):
 		return
-	var before_equipped: Dictionary = (_run_state.get("equipped_equipment", {}) as Dictionary).duplicate(true)
-	var before_id: String = str(before_equipped.get(slot, ""))
+	var before_id: String = str(_run_state.get("equipped_equipment", {}).get(slot, ""))
 	var source_rect: Rect2 = _equipment_drag_source_rect
 	if source_rect.size.x <= 0.0 or source_rect.size.y <= 0.0:
 		source_rect = _equipment_inventory_icon_rect(equipment_id)
 	var previous_slot_rect: Rect2 = _equipment_slot_icon_rect(slot)
 	if previous_slot_rect.size.x <= 0.0 or previous_slot_rect.size.y <= 0.0:
 		previous_slot_rect = drop_rect
-	var before_run_state: Dictionary = _run_state
-	_run_state = _run_engine.equip_equipment(_run_state, equipment_id, slot)
-	var after_equipped: Dictionary = _run_state.get("equipped_equipment", {}) as Dictionary
-	if str(after_equipped.get(slot, "")) == before_id:
+	if not _commit_equipment_swap(equipment_id, slot, "character_screen"):
 		_clear_equipment_drag_state(true)
 		return
-	var preparation_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
-	var prepared_factory: Dictionary = _equipment_factory_preparation.take(before_run_state, _run_state, equipment_id, slot)
-	_cancel_equipment_factory_preparation()
-	if not prepared_factory.is_empty(): _prepared_pre_battle_factory = prepared_factory
-	_record_runtime_performance_phase("equipment_factory_adopt_ready" if not prepared_factory.is_empty() else "equipment_factory_adopt_miss", preparation_started)
-	_equipment_swap_animation_active = true
-	_play_item_equip_sfx()
-	_persist_committed_boundary("equipment_equipped")
-	_analytics_log_equipment_equipped(slot, before_id, equipment_id)
 	_refresh_ui()
 	_progression_overlay_mode = "equipment"
 	_rebuild_progression_overlay()
@@ -33853,6 +33968,30 @@ func _equip_equipment_from_overlay(equipment_id: String, drop_slot: String = "",
 	await get_tree().process_frame
 	await _animate_equipment_swap_fx(equipment_id, before_id, slot, source_rect, previous_slot_rect)
 	_schedule_controller_modal_refresh()
+
+func _commit_equipment_swap(equipment_id: String, slot: String, via: String) -> bool:
+	var before_id: String = str(_run_state.get("equipped_equipment", {}).get(slot, ""))
+	var before_run_state: Dictionary = _run_state
+	_run_state = _run_engine.equip_equipment(_run_state, equipment_id, slot)
+	var after_equipped: Dictionary = _run_state.get("equipped_equipment", {}) as Dictionary
+	if str(after_equipped.get(slot, "")) != equipment_id or before_id == equipment_id:
+		return false
+	var preparation_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
+	var prepared_factory: Dictionary = _equipment_factory_preparation.take(before_run_state, _run_state, equipment_id, slot)
+	_cancel_equipment_factory_preparation()
+	if not prepared_factory.is_empty(): _prepared_pre_battle_factory = prepared_factory
+	_record_runtime_performance_phase("equipment_factory_adopt_ready" if not prepared_factory.is_empty() else "equipment_factory_adopt_miss", preparation_started)
+	_equipment_swap_animation_active = via == "character_screen"
+	_run_state = _run_engine.acknowledge_loadout_asset(_run_state, "equipment", equipment_id)
+	_play_item_equip_sfx()
+	_persist_committed_boundary("equipment_equipped")
+	_analytics_log_equipment_equipped(slot, before_id, equipment_id, via)
+	return true
+
+func _analytics_log_equip_prompt(choice: String, comparison: Dictionary) -> void:
+	var payload: Dictionary = comparison.duplicate()
+	payload["choice"] = choice
+	_analytics_store.write_event("equip_prompt", _analytics_context_from_states(_run_state, _combat_state), payload)
 
 func _equipment_tooltip(equipment_id: String, board_pickup: bool = false) -> String:
 	if equipment_id.is_empty():
@@ -34949,11 +35088,12 @@ func _run_skill_event_idempotency_key(run_state: Dictionary, revision: int, skil
 func _analytics_log_reward_choice(choice_kind: String, reward_state: Dictionary, selected_card_id: String, player_hp_before: int, player_hp_after: int) -> void:
 	_analytics_store.write_event("reward_choice", _analytics_context_from_states(_run_state, _combat_state, selected_card_id), Snapshots.reward_choice(choice_kind, reward_state, selected_card_id, player_hp_before, player_hp_after))
 
-func _analytics_log_equipment_equipped(slot: String, previous_equipment_id: String, equipment_id: String) -> void:
+func _analytics_log_equipment_equipped(slot: String, previous_equipment_id: String, equipment_id: String, via: String) -> void:
 	_analytics_store.write_event("equipment_equipped", _analytics_context_from_states(_run_state, _combat_state), {
 		"slot": slot,
 		"previous_equipment_id": previous_equipment_id,
 		"equipment_id": equipment_id,
+		"via": via,
 		"equipped_equipment": (_run_state.get("equipped_equipment", {}) as Dictionary).duplicate(true),
 		"equipment_inventory": (_run_state.get("equipment_inventory", []) as Array).duplicate(true),
 		"equipment_grafts": (_run_state.get("equipment_grafts", {}) as Dictionary).duplicate(true),
@@ -35653,7 +35793,7 @@ func _analytics_log_enemy_phase_events(phase_result: Dictionary) -> void:
 
 func _sync_combat_state_from_run() -> void:
 	if _hero_playback != null and (str(_run_state.get("mode", "")) != "combat" or _run_state.get("combat_state", {}).get("room_coord") != _combat_state.get("room_coord")):
-		_abandon_hero_playback()
+		_abandon_hero_playback(false)
 	if str(_run_state.get("mode", "")) not in ["pre_battle", "combat", "reward"]: _combat_texture_scope = null
 	_invalidate_hand_hover_rest()
 	var entering_combat: bool = _combat_state.is_empty()
@@ -36648,6 +36788,7 @@ func _present_queued_section_map() -> void:
 	_maybe_present_section_map()
 
 func _section_map_should_present() -> bool:
+	if _equip_prompt_queue.has_pending() or is_instance_valid(_equip_prompt): return false
 	if not _start_room_map.allows_auto_open(self): return false
 	if not SectionMapGraph.enabled(_run_state) or _animation_lock or _treasure_presentation_busy() or _loadout_acquisition_in_progress or _dialogue_active:
 		return false
@@ -36694,6 +36835,7 @@ func _on_section_map_event(choice: String) -> void:
 	var before: Dictionary = _run_state
 	var started: int = _choice_phase_start()
 	_run_state = _run_engine.resolve_map_event(_run_state, choice)
+	_equip_prompt_queue.record(before, _run_state, "event")
 	_record_runtime_performance_phase("choice_event_rules", started)
 	if _persist_committed_boundary("map_event"):
 		started = _choice_phase_start()

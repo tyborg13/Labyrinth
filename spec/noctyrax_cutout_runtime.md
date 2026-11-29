@@ -6,6 +6,34 @@ Current travel cadence, floor registration and room fitting are specified in [Ac
 
 Generated proof paths cited below are retained in the [external roster evidence archive](enemy_cutout_roster_integration.md#evidence-archive-and-compact-history). Editable source cases remain in this repository.
 
+## 2026-11-27 front adoption (drr-04)
+
+The new front is authored in [v03](../experiments/cutouts/noctyrax/v03),
+forked from `feedback_v02`. The [art-gate kit](art_identity/adoptions/noctyrax/front/kit.json)
+records the protected drg07 painting and its drg09 fang edit. The registered
+front is split on the 255 px canvas using the measured anatomy in
+[front_registration.json](../tools/drr04/front_registration.json). The head,
+wing membranes, four claws and bone blade are rigid. The neck, tail and
+legs blend through skinned parts. Concealed overlaps reuse opaque pixels
+from the same painting. The four sole landmarks define the front floor
+registration, and the head landmark follows the moving and reflected maw.
+
+The front sampler keeps all 22 joint IDs and adds projected support for the
+new leg geometry. Idle uses the inherited 2.4 s phase and a bob scaled by
+the front height ratio. The claws and tail blade stay fixed in idle. The
+editable walk uses the 0.85 s authored cycle and a scaled 40 px stride with
+65% support. Live travel still uses the inherited distance clock and fits
+whole front cycles into resolved board steps. Rear paint, rig, scale and
+sampling remain bound to the drr-01 baseline. The body effect is held for
+the paired rear adoption.
+
+The staged rest supplies the catalog still, derived shadow and the portrait
+centred at `(80, 137)` with a 66 px source crop. The
+[implementation report](../tools/drr04/result.md) records the measured native
+board projection shortfall, the missing breath and Eclipse source-effect routing and the
+remaining real-renderer proof. The original integration and verification
+below are retained as historical evidence.
+
 ## Design and acceptance
 
 Noctyrax's combat-board silhouette should communicate its facing and distinguish a claw rake, aimed breath, radial coil and Last Eclipse gathering/release. The existing boss bar, intent text, target tiles and turn-clock portrait continue to answer the player's tactical questions. Movement, cards and Pass remain available through the established pointer, keyboard and controller paths. Proof targets the real board at 1920×1080 and 100% UI scale, including reduced motion, multiple actors, all four supported facings, completed player movement and death.

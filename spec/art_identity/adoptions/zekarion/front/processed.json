@@ -1,0 +1,59 @@
+{
+  "K": 4,
+  "drawn_size": [
+    190,
+    190
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.8984375,
+  "metrics": {
+    "chroma": 0.037868703628337975,
+    "edge_light_share": 0.202344231955583,
+    "feature_px": 5.23742846579374,
+    "height": 190,
+    "height_drawn": 190.0,
+    "orphan_share": 0.22032996274614156,
+    "regions": 685,
+    "run_length": 2.032669839896149,
+    "symmetry": 0.5464075578022707,
+    "thin_abs": 0.017456093666844086,
+    "thin_rel": 0.10777009047365615,
+    "value": 0.2633074743553622,
+    "width": 190
+  },
+  "pixel_sha256": "6d9ac4b1828dda6cedbd0d7225043cb2c7167a7a237d18c90d9b4732b4e889a1",
+  "placement": [
+    33,
+    56
+  ],
+  "raw_pixel_sha256": "ddc1c3c63cbdac7e1c62925ca0dcdc820945f442a0f0a2be04b5b68c8fffa830",
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/zekarion-nofang.png",
+          "sha256": "323db0ce978553ee64311a8ccf7ab2ac516894bf36ce0d3211b67db52d259cdc"
+        },
+        "raw": {
+          "path": "raw_inputs/zekarion-front.png",
+          "sha256": "40941fe60f3657031105e923ba5630f2f9934936d74193eb4bde3d5e5d0aebfa"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "ddc1c3c63cbdac7e1c62925ca0dcdc820945f442a0f0a2be04b5b68c8fffa830",
+      "parameters": {
+        "box": [
+          170,
+          725,
+          305,
+          860
+        ],
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

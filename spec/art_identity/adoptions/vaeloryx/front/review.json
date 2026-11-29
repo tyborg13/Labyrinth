@@ -1,0 +1,244 @@
+{
+  "front": {
+    "height": {
+      "value": 127,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 178,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 231.14000000000001,
+      "band": [
+        226,
+        255
+      ],
+      "status": "PASS"
+    },
+    "symmetry": {
+      "value": 0.4069130468328061,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.026174142480211104,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.08939313984168862,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 4.738418157473133,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 422,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.0699620259713384,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.3012305443633918,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.25922818791946306,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "FAIL",
+      "exception_reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits."
+    },
+    "orphan_share": {
+      "value": 0.13984168865435356,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 2.193287037037037,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 33.1827553589721,
+      "band": [
+        8,
+        40
+      ],
+      "status": "PASS"
+    },
+    "art_scale": {
+      "value": 1.82,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear": {
+    "height": {
+      "value": 214,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 216,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 389.48,
+      "band": [
+        226,
+        255
+      ],
+      "status": "FAIL",
+      "exception_reason": "This is the shipped rear. The brief preserves its paint and scale."
+    },
+    "symmetry": {
+      "value": 0.510924881913759,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.044135380657609136,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.1634375753677948,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "FAIL",
+      "exception_reason": "This is the shipped rear. The brief preserves its paint and scale."
+    },
+    "feature_px": {
+      "value": 5.064328453054005,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 970,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.19485899030405635,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.5564561801985848,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "FAIL",
+      "exception_reason": "This is the shipped rear. The brief preserves its paint and scale."
+    },
+    "edge_light_share": {
+      "value": 0.016820658611703388,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "orphan_share": {
+      "value": 0.20577042828478517,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 1.5663774052713846,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": -21.80140948635181,
+      "band": null,
+      "status": "INFO"
+    },
+    "art_scale": {
+      "value": 1.82,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear_comparison": {
+    "chroma_delta": {
+      "value": 0.098924213665992,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "FAIL",
+      "exception_reason": "The new front is paired with the earlier rear until the separate rear adoption."
+    },
+    "value_delta": {
+      "value": 0.1780136017359507,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "FAIL",
+      "exception_reason": "The new front is paired with the earlier rear until the separate rear adoption."
+    }
+  },
+  "processed_input_fit_scale": 1.0,
+  "scope_exception": "Vaeloryx occupies 2\u00d72. The single-tile height band is informational for this adoption.",
+  "rear_scope": "Comparison uses unchanged production rear. New rear approval is a separate unit."
+}

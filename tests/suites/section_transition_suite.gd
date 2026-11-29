@@ -355,6 +355,10 @@ static func _run_live_scoped(_globals: TestClock.GlobalScope, tree: SceneTree, e
 # Advance the real scene one displayed frame at a time, including the exact
 # frame that persists/opens the destination and the frame that frees the overlay.
 static func _frame_handoffs(tree: SceneTree, host: Node, claimed: Dictionary, expect: Callable) -> void:
+	# fim-01's section-map intro (owner approved 2026-11-28) holds map focus while it pans after the first arrival
+	# in a section; these frames cover the plain handoff, so both sections' intros count as seen.
+	claimed = claimed.duplicate(true)
+	claimed[Run.MAP_INTRO_SECTIONS_KEY] = preload("res://scripts/typed_arrays.gd").integers([0, 1])
 	for reduced: bool in [false, true]:
 		tree.root.get_node("InputRouter").call("set_modality", "controller")
 		host.get("_settings")["reduced_motion"] = reduced

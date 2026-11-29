@@ -3,7 +3,7 @@ extends RefCounted
 const Palette = preload("res://scripts/ui_palette.gd")
 const Typography = preload("res://scripts/ui_typography.gd")
 const OUTLINE_WIDTH: float = 2.0
-const OUTLINE_ALPHA: float = 0.75
+const OUTLINE_ALPHA: float = 1.0
 # pol-54: the outline uses the lighter danger red so protan and deutan eyes still
 # see it on mid-tone earth floors, where DANGER turned the floor's olive-brown
 # (pol-53 audit). The fill stays DANGER.

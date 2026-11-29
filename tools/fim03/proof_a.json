@@ -1,0 +1,105 @@
+{
+  "min_images": 17,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "combat.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "picked_up.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "victory.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "rewards.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "prompt.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            412,
+            430,
+            1096,
+            352
+          ],
+          "min_luma_range": 30,
+          "min_luma_stdev": 6
+        }
+      ]
+    },
+    {
+      "pattern": "equipped.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "character.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "prompt_tooltip.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_000.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_050.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_100.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_150.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_200.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_300.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_400.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_500.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "open_strip.png",
+      "width": 3840,
+      "height": 270
+    }
+  ]
+}

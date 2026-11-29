@@ -47,9 +47,9 @@ class Part:
     floor: float
     mask: tuple
 
-    def transform(self, frame, multiplier):
+    def transform(self, frame, multiplier, finite_paw_prefix):
         basis, origin = matrix(frame.pose[self.bone])
-        if frame.clip == "walk" and self.bone.startswith("foot_"):
+        if frame.clip == "walk" and self.bone.startswith(finite_paw_prefix):
             # The finite IK keeps the rigid sole level. Its travel in source
             # units changes inversely with scale to cancel the same tile step.
             origin = self.bind + (origin - self.bind) / multiplier
@@ -57,35 +57,44 @@ class Part:
 
 
 class View:
-    def __init__(self, layout, masks, frames):
+    def __init__(self, layout, masks, frames, *, paws=PAWS, tails=TAILS,
+                 action_clips=ACTION_CLIPS, fore_prefix="talon_", finite_paw_prefix="foot_",
+                 tail_floor=None):
         self.layout = layout
         self.frames = frames
-        self.centroid = np.mean([contact(masks[name]) for name in PAWS], axis=0)
+        self.paws = paws
+        self.tails = tails
+        self.action_clips = action_clips
+        self.fore_prefix = fore_prefix
+        self.finite_paw_prefix = finite_paw_prefix
+        self.centroid = np.mean([contact(masks[name]) for name in paws], axis=0)
         self.parts = {}
-        for name in PAWS + TAILS:
+        for name in paws + tails:
             if name not in masks:
                 continue
             mask = masks[name]
             bone = mask[0]
             bind = np.array(layout["joints"][bone]["position"])
             paint = points(mask) - bind
-            floor = max(contact(masks[paw])[1] for paw in PAWS) if name == "tail_socket" else paint[:, 1].max() + bind[1]
-            if name in PAWS:
+            floor = max(contact(masks[paw])[1] for paw in paws) if name == "tail_socket" else paint[:, 1].max() + bind[1]
+            if name in tails and tail_floor is not None:
+                floor = tail_floor[name]
+            if name in paws:
                 floor = contact(mask)[1]
             self.parts[name] = Part(bone, paint, bind, floor, mask)
 
     def planted_parts(self, frame, scale, multiplier, with_tail):
         for name, part in self.parts.items():
-            if name in TAILS and not with_tail:
+            if name in self.tails and not with_tail:
                 continue
-            if name in PAWS and not frame.planted.get(name, True):
+            if name in self.paws and not frame.planted.get(name, True):
                 continue
-            basis, origin = part.transform(frame, multiplier)
-            if name in TAILS or frame.clip in ACTION_CLIPS and name.startswith("talon_"):
+            basis, origin = part.transform(frame, multiplier, self.finite_paw_prefix)
+            if name in self.tails or frame.clip in self.action_clips and name.startswith(self.fore_prefix):
                 y = apply(part.paint, basis)[:, 1] + origin[1]
-                underside = y.max() if name in TAILS else y[y > y.max() - SOLE_ROWS].mean()
+                underside = y.max() if name in self.tails else y[y > y.max() - SOLE_ROWS].mean()
                 distance = underside - part.floor
-                if (abs(distance) if name in TAILS else -distance) * scale > FLOOR_TOLERANCE:
+                if (abs(distance) if name in self.tails else -distance) * scale > FLOOR_TOLERANCE:
                     continue
             yield name, part, basis, origin
 

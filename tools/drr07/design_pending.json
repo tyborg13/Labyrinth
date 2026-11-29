@@ -1,0 +1,13 @@
+{
+  "TODO_DESIGN_art_identity_thin_rel": {
+    "status": "decided",
+    "source": "spec/art_identity/adoptions/zekarion/front/review.json",
+    "reason": "The protected front measures 0.12284482758620685 against the 0.12 default band. Its tattered edges and tail are retained.",
+    "director_decision": "Exception granted (director, 2026-11-28): thin_rel 0.1228 vs the 0.12 band comes from the approved tattered wing edges and long tail; the painting is protected, so the metric is recorded as an exception for this boss."
+  },
+  "TODO_DESIGN_live_socket_routing": {
+    "status": "decided",
+    "reason": "The production catalog's Storm Lash uses ranged delivery and Overload uses ground delivery. The existing Zekarion socket function has no live effect caller at this baseline. The approved front records both landmarks and preserves the existing encounter.",
+    "director_decision": "Keep the inherited live routes (director, 2026-11-28): Storm Lash stays ranged and Overload stays ground delivery, as on release; the authored sockets stay recorded for later effects. No rule or routing change for art."
+  }
+}

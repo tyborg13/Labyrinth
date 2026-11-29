@@ -8,11 +8,10 @@ const ICON_SIZE := 64
 const TODO_DESIGN_LAST_LAMPLIGHTER_PORTRAIT_FOCUS := Vector2i(121, 66)
 const TODO_DESIGN_LIGHTNING_WISP_PORTRAIT_FOCUS := Vector2i(117, 153)
 
-# Turn-order and pre-battle portraits: an exact 1:1, 128x128 cut of each
-# unit's current in-game art (cutout rest bakes), centred on the head and
-# shoulders. Guardian portraits are dedicated painted busts
-# (spec/guardian_combats/approved_assets.md) and are not generated here. No rescaling keeps pixel art crisp. The rail shows
-# the middle 128x96 band of each portrait, so "focus" is the centre of the bust.
+# Turn-order and pre-battle portraits use the unit's current cutout rest.
+# The square crop defaults to 128 px. Approved windows of other sizes are
+# resized to 128 px with nearest. The rail shows the middle 128x96 band.
+# Dedicated painted guardian portraits are built separately.
 const PORTRAITS := [
 	{"key": "player", "source": "res://assets/units/protagonist_cutout/front/front_assembled_rest_v9.png", "out": "res://assets/art/portraits/player_reaver.png", "focus": Vector2i(125, 60)},
 	{"key": "crawler", "source": "res://assets/units/crawler_cutout/front/rest.png", "out": "res://assets/art/portraits/tunnel_crawler.png", "focus": Vector2i(84, 116)},
@@ -23,12 +22,12 @@ const PORTRAITS := [
 	{"key": "warden", "source": "res://assets/units/stone_warden_cutout/front/rest.png", "out": "res://assets/art/portraits/stone_warden.png", "focus": Vector2i(128, 62)},
 	{"key": "bile_bloomer", "source": "res://assets/units/shale_bloomer_cutout/front/rest.png", "out": "res://assets/art/portraits/bile_bloomer.png", "focus": Vector2i(126, 72)},
 	{"key": "chainbound_gaoler", "source": "res://assets/units/chainbound_gaoler_cutout/humanoid_v2/front/rest.png", "out": "res://assets/art/portraits/chainbound_gaoler.png", "focus": Vector2i(138, 58)},
-	{"key": "zekarion", "source": "res://assets/units/zekarion_cutout/front/rest.png", "out": "res://assets/art/portraits/zekarion.png", "focus": Vector2i(76, 116)},
-	{"key": "tharokh", "source": "res://assets/units/tharokh_cutout/front/rest.png", "out": "res://assets/art/portraits/tharokh.png", "focus": Vector2i(76, 128)},
-	{"key": "vyraketh", "source": "res://assets/units/vyraketh_cutout/front/rest.png", "out": "res://assets/art/portraits/vyraketh.png", "focus": Vector2i(72, 126)},
-	{"key": "vaeloryx", "source": "res://assets/units/vaeloryx_cutout/front/rest.png", "out": "res://assets/art/portraits/vaeloryx.png", "focus": Vector2i(80, 120)},
-	{"key": "iskaldra", "source": "res://assets/units/iskaldra_cutout/front/rest.png", "out": "res://assets/art/portraits/iskaldra.png", "focus": Vector2i(76, 92)},
-	{"key": "noctyrax", "source": "res://assets/units/noctyrax_cutout/front/rest.png", "out": "res://assets/art/portraits/noctyrax.png", "focus": Vector2i(88, 96)},
+	{"key": "zekarion", "source": "res://assets/units/zekarion_cutout/front/rest.png", "out": "res://assets/art/portraits/zekarion.png", "focus": Vector2i(78, 157), "window": 66},
+	{"key": "tharokh", "source": "res://assets/units/tharokh_cutout/front/rest.png", "out": "res://assets/art/portraits/tharokh.png", "focus": Vector2i(58, 180), "window": 72},
+	{"key": "vyraketh", "source": "res://assets/units/vyraketh_cutout/front/rest.png", "out": "res://assets/art/portraits/vyraketh.png", "focus": Vector2i(72, 141), "window": 82},
+	{"key": "vaeloryx", "source": "res://assets/units/vaeloryx_cutout/front/rest.png", "out": "res://assets/art/portraits/vaeloryx.png", "focus": Vector2i(73, 191), "window": 87},
+	{"key": "iskaldra", "source": "res://assets/units/iskaldra_cutout/front/rest.png", "out": "res://assets/art/portraits/iskaldra.png", "focus": Vector2i(76, 92), "window": 128},
+	{"key": "noctyrax", "source": "res://assets/units/noctyrax_cutout/front/rest.png", "out": "res://assets/art/portraits/noctyrax.png", "focus": Vector2i(80, 137), "window": 66},
 	{"key": "last_lamplighter", "source": "res://assets/units/last_lamplighter_cutout/humanoid_v2/front/rest.png", "out": "res://assets/art/portraits/guardians/last_lamplighter_portrait.png", "focus": TODO_DESIGN_LAST_LAMPLIGHTER_PORTRAIT_FOCUS},
 	{"key": "lightning_wisp", "source": "res://assets/units/lightning_wisp_cutout/front/rest.png", "out": "res://assets/art/portraits/lightning_wisp.png", "focus": TODO_DESIGN_LIGHTNING_WISP_PORTRAIT_FOCUS},
 	{"key": "frostglass_lancer", "source": "res://assets/units/frostglass_lancer_cutout/humanoid_v2/front/rest.png", "out": "res://assets/art/portraits/frostglass_lancer.png", "focus": Vector2i(116, 60)},
@@ -59,22 +58,31 @@ func _initialize() -> void:
 				quit(1)
 				return
 			only = arguments[index + 1]
-	var matched: bool = false
-	var valid: bool = true
-	_ensure_dir("res://assets/art/portraits")
+	var checked: int = 0
+	var passed: int = 0
 	for config: Dictionary in PORTRAITS:
 		if not only.is_empty() and str(config["key"]) != only:
 			continue
-		matched = true
-		valid = (_verify_portrait(config) if verify_only else _build_portrait(config)) and valid
-	if not matched:
+		checked += 1
+		var valid_entry: bool = _verify_portrait(config) if verify_only else _build_portrait(config)
+		if valid_entry:
+			passed += 1
+	if checked == 0:
 		push_error("Unknown portrait key: " + only)
-		valid = false
+	var valid: bool = checked > 0 and checked == passed
+	if verify_only:
+		print("TURN ORDER PORTRAITS verify=%d pass=%d fail=%d" % [checked, passed, checked - passed])
 	if only.is_empty() and not verify_only:
 		_copy_png("res://assets/art/icons/retreat.png", "res://assets/art/icons/stat_agility.png")
 		_build_time_icon("res://assets/art/icons/time.png")
 	print("TURN ORDER ASSETS: %s (%s; %s)" % ["PASS" if valid else "FAIL", "verify" if verify_only else "build", "all" if only.is_empty() else only])
 	quit(0 if valid else 1)
+
+static func portrait_config(key: String) -> Dictionary:
+	for config: Dictionary in PORTRAITS:
+		if config["key"] == key:
+			return config
+	return {}
 
 func _ensure_dir(res_path: String) -> void:
 	var absolute: String = ProjectSettings.globalize_path(res_path)
@@ -96,15 +104,19 @@ func _portrait_image(config: Dictionary) -> Image:
 		return null
 	source.convert(Image.FORMAT_RGBA8)
 	var focus: Vector2i = config.get("focus", source.get_size() / 2)
-	var half: int = PORTRAIT_SIZE / 2
-	var canvas := Image.create_empty(PORTRAIT_SIZE, PORTRAIT_SIZE, false, Image.FORMAT_RGBA8)
+	var size: int = config.get("window", PORTRAIT_SIZE)
+	# For odd windows, retain the centring of the original inset from 128 px.
+	var half: int = (size + 1) / 2
+	var canvas := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
 	canvas.fill(Color(0, 0, 0, 0))
 	# Copy the source window centred on the bust; any part beyond the sprite's
 	# canvas stays transparent.
-	var window := Rect2i(focus - Vector2i(half, half), Vector2i(PORTRAIT_SIZE, PORTRAIT_SIZE))
+	var window := Rect2i(focus - Vector2i(half, half), Vector2i(size, size))
 	var clipped: Rect2i = window.intersection(Rect2i(Vector2i.ZERO, source.get_size()))
 	if clipped.size.x > 0 and clipped.size.y > 0:
 		canvas.blit_rect(source, clipped, clipped.position - window.position)
+	if size != PORTRAIT_SIZE:
+		canvas.resize(PORTRAIT_SIZE, PORTRAIT_SIZE, Image.INTERPOLATE_NEAREST)
 	return canvas
 
 func _build_portrait(config: Dictionary) -> bool:
@@ -119,14 +131,17 @@ func _build_portrait(config: Dictionary) -> bool:
 
 func _verify_portrait(config: Dictionary) -> bool:
 	var expected: Image = _portrait_image(config)
-	var current := Image.new()
-	if expected == null or current.load(str(config["out"])) != OK:
+	var path: String = config["out"]
+	if expected == null or not FileAccess.file_exists(path):
 		push_error("Could not load portrait for verification: " + str(config["out"]))
 		return false
-	current.convert(Image.FORMAT_RGBA8)
-	var valid: bool = current.get_size() == expected.get_size() and current.get_data() == expected.get_data()
+	var valid: bool = expected.save_png_to_buffer() == FileAccess.get_file_as_bytes(path)
 	if not valid:
-		push_error("Portrait differs from current source crop: " + str(config["out"]))
+		push_error("Portrait PNG bytes differ from current source crop: " + path)
+	var focus: Vector2i = config["focus"]
+	print("TURN ORDER PORTRAIT %s focus=(%d,%d) window=%d %s" % [
+		config["key"], focus.x, focus.y, config.get("window", PORTRAIT_SIZE), "PASS" if valid else "FAIL",
+	])
 	return valid
 
 func _copy_png(source_path: String, out_path: String) -> void:

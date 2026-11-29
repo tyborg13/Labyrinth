@@ -18,6 +18,8 @@ func refresh(scene: Control, reward_jobs: Variant = null, prepared_pass: Diction
 	if scene._scavenger_shop_view != null and not show_shop:
 		scene._scavenger_shop_view.dismiss_immediately()
 	var retained_reward: bool = _retain_reward(scene)
+	if mode != "room" and scene._equip_prompt_dim != null: scene._equip_prompt_dim.cancel()
+	var held_selection: bool = scene._equip_prompt_dim != null and scene._equip_prompt_dim.holds_selection()
 	scene._clear_children(scene.choice_bar)
 	if scene._choice_button_overlay != null:
 		scene._clear_children_now(scene._choice_button_overlay)
@@ -27,7 +29,7 @@ func refresh(scene: Control, reward_jobs: Variant = null, prepared_pass: Diction
 	if scene._pass_preview_overlay != null:
 		scene._pass_preview_overlay.visible = false
 	scene._clear_context_choice_overlay()
-	if not retained_reward: scene._clear_relic_choice_overlay()
+	if not retained_reward and not held_selection: scene._clear_relic_choice_overlay()
 	if scene._graftwright_view != null and mode != "graftwright": scene._graftwright_view.hide()
 	var relic_offer_sfx_signature: String = ""
 	if mode not in ["victory", "defeat", "embrace"] and scene._run_end_recap != null:
@@ -120,7 +122,7 @@ func refresh(scene: Control, reward_jobs: Variant = null, prepared_pass: Diction
 		scene._queue_choice_button_overlay_layout()
 	scene._refresh_action_step_tracker()
 	sync_context_visibility(scene)
-	if scene._relic_choice_overlay != null:
+	if scene._relic_choice_overlay != null and not held_selection:
 		var has_relic_choices: bool = scene._relic_choice_bar != null and scene._relic_choice_bar.get_child_count() > 0
 		var has_selection_title: bool = scene._relic_choice_title != null and scene._relic_choice_title.visible
 		if scene._relic_choice_backdrop != null:

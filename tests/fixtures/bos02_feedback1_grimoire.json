@@ -73,7 +73,7 @@
     },
     "enemy:vaeloryx": {
       "lore": [
-        "The wind dragon of the Hollow Gale, pale as cloud. Its wings never stop moving. Sailors far from here still pour out wine to it before they leave port.",
+        "The wind dragon of the Hollow Gale. The wind has worn holes through its wings and bared its ribs. Sailors far from here still pour out wine to it before they leave port.",
         "Vaeloryx hooks you from afar and drags you in, dives through anything in its path, and whips up wind that throws back everyone near it. Its Gust shoves units downwind after each of its turns, and Gust Shrikes fly at its side."
       ],
       "identity": {

@@ -163,6 +163,10 @@
       "shadow_step": 0.7,
       "detail_contrast": 0.4
     },
+    "vyraketh/front": {
+      "note": "drr-06 (2026-11-28): the new painting's thin cream horns and claws were smoothed into the red skin and baked brick red; a 2 px smoothing radius keeps them cream. Rest of the global look unchanged.",
+      "kuwahara_radius": 2
+    },
     "zekarion/front": {
       "note": "same fault as Tharokh: the gold horns went lavender and the head merged.",
       "kuwahara_radius": 2,

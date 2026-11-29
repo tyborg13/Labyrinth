@@ -280,15 +280,31 @@ func settle_narration() -> void:
 			await driver.click(overlay.get_global_transform_with_canvas() * Vector2(16, 16))
 		await frames(LAYOUT_FRAMES)
 
+# fim-04: new gear opens "Equip it?" over travel. Keep in Pack leaves the route's gear as it was before the panel.
+func keep_new_gear() -> void:
+	while not failed and is_instance_valid(scene.get("_equip_prompt")):
+		var prompt: Control = scene.get("_equip_prompt")
+		if not await until(func() -> bool: return not is_instance_valid(prompt) or (bool(prompt.call("input_live")) and driver.usable(prompt.get("keep_button"))), "Equip prompt ready"): return
+		if not is_instance_valid(prompt): continue
+		witness("equip_prompt_keep")
+		await driver.click(driver.point(prompt.get("keep_button")))
+		if not await until(func() -> bool: return not is_instance_valid(prompt) or scene.get("_equip_prompt") != prompt, "Equip prompt closed"): return
+
 func open_map() -> Control:
+	await keep_new_gear()
+	if failed: return null
 	var scrim: Control = scene.get("_large_map_scrim")
 	if not scrim.visible:
 		var button: Control = scene.get("_section_map_hud_button")
 		if not require(driver.usable(button), "Visible map button in %s" % mode()): return null
 		await driver.click(driver.point(button))
-	if not await until(func() -> bool: return scrim.visible, "Map opened"): return null
+	if not await until(func() -> bool: return scrim.visible or is_instance_valid(scene.get("_equip_prompt")), "Map opened"): return null
+	if not scrim.visible: return await open_map()
 	await frames(LAYOUT_FRAMES)
-	return scene.get("_large_map_view")
+	var map: Control = scene.get("_large_map_view")
+	# fim-01: a section's first map plays its intro with map input held. A player watches it, so the route waits too.
+	if not await until(func() -> bool: return not bool(map.call("intro_input_locked")), "Section map intro finished"): return null
+	return map
 
 func enter_room(destination: Vector2i) -> void:
 	if run_state().get("current_room") == destination: return
@@ -395,6 +411,7 @@ func observe_upheaval() -> void:
 
 func resolve_surface() -> void:
 	await settle_narration()
+	await keep_new_gear()
 	if failed: return
 	match mode():
 		"pre_battle":

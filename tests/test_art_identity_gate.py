@@ -1924,6 +1924,66 @@ class GateTests(unittest.TestCase):
         report, failures = gate.check_registry(strict=True)
         self.assertEqual(failures, 0, "\n".join(report))
 
+    def test_certified_zekarion_rejects_tampered_evidence(self):
+        actor = "zekarion"
+        density = Path("spec/assets/board_pixel_density")
+        registry_path = gate.IDENTITY / "registry.json"
+        entries = [e for e in gate.read_json(ROOT / registry_path)["entries"] if e["id"] == actor]
+        front = next(e for e in entries if e.get("facing") == "front")
+        job = Path(front["kit_path"]).parent
+        candidate_path = job / "candidate_entries.json"
+        portrait_path = front["portrait"]["path"]
+        fixture = self.minimal_root()
+        for path in ([e["path"] for e in entries] + [portrait_path, density / "sources" / front["path"]]):
+            target = fixture / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, target)
+        shutil.copytree(ROOT / job, fixture / job)
+        enemies = gate.read_json(ROOT / "data/enemies.json")
+        gate.write_json(fixture / "data/enemies.json", {actor: enemies[actor]})
+        outputs = gate.read_json(ROOT / density / "outputs.json")
+        gate.write_json(fixture / density / "outputs.json", {front["path"]: outputs[front["path"]]})
+        gate.write_json(fixture / registry_path, {"entries": entries})
+        report, failures = gate.check_registry(fixture, entry_id=actor, strict=True)
+        self.assertEqual(failures, 0, "\n".join(report))
+        self.assertTrue(any("certified front and portrait" in line for line in report))
+
+        cases = {
+            "changed_sheet_bytes": "review sheet digest changed",
+            "removed_candidate_record": "requires one matching candidate record",
+            "missing_candidate_file": "candidate record file missing",
+            "stale_portrait": "certified portrait pixel digest changed",
+            "wrong_crop": "do not reproduce from the recorded crop",
+            "missing_verdict_id": "owner verdict id missing, invalid or duplicated",
+        }
+        for case, expected_error in cases.items():
+            with self.subTest(case=case):
+                root = self.temp / case
+                shutil.copytree(fixture, root)
+                if case == "changed_sheet_bytes":
+                    with (root / front["sheet_path"]).open("ab") as sheet:
+                        sheet.write(b"tampered")
+                elif case == "removed_candidate_record":
+                    gate.write_json(root / candidate_path, [])
+                elif case == "missing_candidate_file":
+                    (root / candidate_path).unlink()
+                elif case == "stale_portrait":
+                    shutil.copyfile(ROOT / "assets/art/portraits/vyraketh.png", root / portrait_path)
+                else:
+                    # Corrupt both records so the check reaches the crop or verdict validation.
+                    changed = copy.deepcopy(front)
+                    if case == "wrong_crop":
+                        changed["portrait"]["focus"][0] += 1
+                    else:
+                        del changed["owner_verdicts"][-1]["id"]
+                    rows = [changed if e["path"] == changed["path"] else e for e in entries]
+                    gate.write_json(root / registry_path, {"entries": rows})
+                    gate.write_json(root / candidate_path, [changed])
+                report, failures = gate.check_registry(root, entry_id=actor, strict=True)
+                self.assertEqual(failures, 1, "\n".join(report))
+                self.assertTrue(any(expected_error in line for line in report), "\n".join(report))
+                print(f"DRR10 TAMPER {case} FAIL_AS_EXPECTED", flush=True)
+
     def test_changed_legacy_pixels_fail_and_readoption_refused(self):
         root = self.minimal_root()
         gate.adopt_legacy(root)

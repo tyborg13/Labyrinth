@@ -7,6 +7,7 @@ Pixel hashes and density metrics deliberately share the board-density functions.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import difflib
 import hashlib
 import io
@@ -47,6 +48,7 @@ SHEET_DEFAULTS = {"width": 1920, "row_height": 320, "detail_height": 560,
                   "ideal_line_extent": 250, "ideal_dash_period": 12, "ideal_dash_length": 6}
 RAW_CANVAS_WIDTH = 1024
 PROCESSED_FIT_SIZE = (251, 240) # Director-approved maximum width, height; never clip paint.
+PORTRAIT_SIZE = 128
 
 
 def read_json(path: Path) -> dict:
@@ -1569,7 +1571,7 @@ def validate_adoption(entry: dict, kit: dict, kit_path: Path, root: Path) -> lis
     actor, view = kit["id"], entry["facing"]
     expected_rest = f"assets/units/{actor}_cutout/{view}/rest.png"
     if (actor != entry["id"] or view not in ("front", "rear") or kit["view"] != f"creature_{view}"
-            or kit_path != root / IDENTITY / "adoptions" / actor / view / "kit.json"
+            or kit_path != root.resolve() / IDENTITY / "adoptions" / actor / view / "kit.json"
             or entry["path"] != expected_rest):
         failures.append("adoption must bind its own front or rear rig rest")
     if kit["refs"] or "prompt_path" in kit:
@@ -1598,7 +1600,74 @@ def validate_adoption(entry: dict, kit: dict, kit_path: Path, root: Path) -> lis
         "native_rest_pixel_sha256": assembly["pixel_sha256"],
     } or (assembly["kind"], assembly["id"], assembly["pixel_sha256"]) != ("rest", actor, entry["pixel_sha256"]):
         failures.append("adoption assembly bindings changed")
+    if "owner_verdicts" in entry or "portrait" in entry:
+        failures.extend(validate_adoption_certification(entry, kit_path, root))
     return failures
+
+
+def validate_adoption_certification(entry: dict, kit_path: Path, root: Path) -> list:
+    """Verify the approved front record and its catalog and portrait surfaces."""
+    failures = []
+    candidate_path = kit_path.with_name("candidate_entries.json")
+    if not candidate_path.is_file():
+        failures.append("certified front candidate record file missing")
+    else:
+        candidates = read_json(candidate_path)
+        if not isinstance(candidates, list) or any(not isinstance(row, dict) for row in candidates):
+            return ["invalid certified front candidate records"]
+        matches = [candidate for candidate in candidates if candidate.get("path") == entry["path"]]
+        if matches != [entry]:
+            failures.append("certified front requires one matching candidate record")
+
+    verdict_ids = set()
+    verdicts = entry.get("owner_verdicts")
+    if not isinstance(verdicts, list) or not verdicts:
+        return failures + ["certified front requires dated owner verdict ids"]
+    for verdict in verdicts:
+        if not isinstance(verdict, dict):
+            return failures + ["invalid owner verdict record"]
+        verdict_id = verdict.get("id", "")
+        if (not isinstance(verdict_id, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", verdict_id)
+                or verdict_id in verdict_ids):
+            failures.append("owner verdict id missing, invalid or duplicated")
+            continue
+        datetime.fromisoformat(verdict["approved_at"])
+        verdict_ids.add(verdict_id)
+    for exception in entry.get("exceptions", []):
+        if exception["metric"] == "thin_rel" and exception.get("approval") not in verdict_ids:
+            failures.append("thin_rel exception requires a bound owner verdict id")
+
+    actor, front_path = entry["id"], entry["path"]
+    catalog_path = read_json(root / "data/enemies.json")[actor]["art_path"].removeprefix("res://")
+    if catalog_path != front_path and pixel_digest(rgba(repo_path(root, catalog_path))) != entry["pixel_sha256"]:
+        failures.append("catalog still differs from the certified front rest")
+    failures.extend(validate_adoption_portrait(entry, root))
+    return failures
+
+
+def validate_adoption_portrait(entry: dict, root: Path) -> list:
+    portrait = entry["portrait"]
+    path = portrait["path"]
+    if entry["facing"] != "front" or path != f"assets/art/portraits/{entry['id']}.png":
+        return ["certified portrait must bind its own actor's front rest"]
+    if portrait["source_pixel_sha256"] != entry["pixel_sha256"]:
+        return ["portrait source pixel digest differs from the front rest binding"]
+    x, y = portrait["focus"]
+    window = portrait["window"]
+    if (any(type(value) is not int for value in (x, y, window)) or window <= 0
+            or portrait["resize"] != {"size": PORTRAIT_SIZE, "filter": "nearest"}):
+        return ["invalid certified portrait crop or resize"]
+    source = rgba(repo_path(root, entry["path"]))
+    half = (window + 1) // 2
+    left, top = x - half, y - half
+    # Match Godot's transparent padding and nearest sampling at output pixel centres.
+    crop = source.crop((left, top, left + window, top + window))
+    expected = crop.resize((PORTRAIT_SIZE, PORTRAIT_SIZE), RESAMPLE.NEAREST)
+    if pixel_digest(expected) != portrait["pixel_sha256"]:
+        return ["certified portrait pixels do not reproduce from the recorded crop"]
+    if pixel_digest(rgba(repo_path(root, path))) != portrait["pixel_sha256"]:
+        return ["certified portrait pixel digest changed"]
+    return []
 
 
 def validate_kit_derivative(entry: dict, root: Path, by_path: dict, covered: dict) -> list:
@@ -1642,10 +1711,23 @@ def strict_adoption_derivative_errors(root: Path, entry_id: str, by_path: dict) 
         if not any((adoptions / actor / view / "kit.json").is_file() for view in ("front", "rear")):
             continue
         catalog_path = enemy.get("art_path", "").removeprefix("res://")
-        expected = {f"assets/art/portraits/{actor}.png": "portrait_crop", catalog_path: "copy"}
-        if (entry_id not in (None, actor, *expected)
+        front_path = f"assets/units/{actor}_cutout/front/rest.png"
+        portrait_path = f"assets/art/portraits/{actor}.png"
+        if (entry_id not in (None, actor, front_path, catalog_path, portrait_path)
                 and by_path.get(entry_id, {}).get("id") != actor):
             continue
+        front = by_path.get(front_path, {})
+        if catalog_path == front_path or "portrait" in front:
+            if (front.get("id") != actor or front.get("entry_kind") != "kit"
+                    or front.get("facing") != "front" or "derived_from" in front
+                    or front.get("kit_path") != (IDENTITY / "adoptions" / actor / "front/kit.json").as_posix()):
+                errors[front_path] = ["catalog must bind its own certified front rest"]
+        if "portrait" in front:
+            # The front validates the portrait and any separate catalog still itself.
+            continue
+        expected = {portrait_path: "portrait_crop"}
+        if catalog_path != front_path:
+            expected[catalog_path] = "copy"
         for path, operation in expected.items():
             entry = by_path.get(path)
             if entry is None:
@@ -1676,7 +1758,10 @@ def check_registry(root: Path = ROOT, entry_id: str = None, strict: bool = False
     for path in sorted({p for p in paths if paths.count(p) > 1}):
         reports.append("FAIL " + path + ": duplicate registry entry")
         failures += 1
-    selected = [e for e in entries if entry_id is None or e.get("id") == entry_id or e["path"] == entry_id]
+    selected = [e for e in entries if entry_id is None or e.get("id") == entry_id or e["path"] == entry_id
+                or ("portrait" in e and e.get("facing") == "front"
+                    and entry_id in (f"assets/art/portraits/{e['id']}.png",
+                                     f"assets/art/enemies/{e['id']}.png"))]
     if entry_id is not None and not selected:
         reports.append("FAIL unknown id: " + entry_id)
         failures += 1
@@ -1751,6 +1836,8 @@ def check_registry(root: Path = ROOT, entry_id: str = None, strict: bool = False
                 kit = read_json(kit_path)
                 if kit.get("kit_kind") == "adoption":
                     detail += "; kit_version adopted_source"
+                    if "owner_verdicts" in entry:
+                        detail += "; certified front and portrait"
                 else:
                     detail += "; kit_version " + kit_version_verification(kit, repo_path(root, entry["prompt_path"]).read_bytes())
             reports.append("PASS " + path + " (" + detail + ")")

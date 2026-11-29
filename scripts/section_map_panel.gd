@@ -115,6 +115,9 @@ var _scroll: float = 0.0
 var _scroll_max: float = 0.0
 var _scroll_world_width: float = 0.0
 var _scroll_tween: Tween
+var _intro_input_locked: bool = false
+var _intro_mouse_behavior: int
+var _intro_focus_behavior: int
 var _scroll_anchor: String = ""
 var _drag_pressed: bool = false
 var _drag_active: bool = false
@@ -536,7 +539,7 @@ func can_activate_room(coord: Vector2i) -> bool:
 # Read native controls at the time of use, so scroll, ancestor transforms,
 # resize and UI scale cannot leave a tutorial rectangle in board coordinates.
 func selectable_room_global_rects(destinations: Array[Vector2i]) -> Dictionary:
-	if not is_visible_in_tree(): return {}
+	if _intro_input_locked or not is_visible_in_tree(): return {}
 	if not Graph.enabled(run_state):
 		return _legacy.call("selectable_room_global_rects", destinations)
 	var result: Dictionary = {}
@@ -851,6 +854,36 @@ func scroll_limit() -> float:
 func scroll_to(value: float, animate: bool = false) -> void:
 	_set_scroll(value, animate)
 
+func intro_field_rect() -> Rect2:
+	return _field.get_global_rect()
+
+func intro_boss_scroll(boss: Vector2i) -> float:
+	var button: Control = node_buttons.get(boss)
+	if button == null: return _scroll
+	return clampf(button.position.x + button.size.x * 0.5 - _field.size.x * 0.5, 0.0, _scroll_max)
+
+func set_intro_input_locked(locked: bool) -> void:
+	if _intro_input_locked == locked: return
+	_intro_input_locked = locked
+	if locked:
+		_intro_mouse_behavior = mouse_behavior_recursive
+		_intro_focus_behavior = focus_behavior_recursive
+		mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+		var focus: Control = get_viewport().gui_get_focus_owner()
+		if focus != null: focus.release_focus()
+		_drag_pressed = false
+		_drag_active = false
+		_drag_released = false
+		_set_scroll(_scroll, false)
+		_hide_preview()
+	else:
+		mouse_behavior_recursive = _intro_mouse_behavior
+		focus_behavior_recursive = _intro_focus_behavior
+
+func intro_input_locked() -> bool:
+	return _intro_input_locked
+
 func _set_scroll(value: float, animate: bool) -> void:
 	var target: float = clampf(value, 0.0, _scroll_max)
 	if _scroll_tween != null:
@@ -870,7 +903,7 @@ func _apply_scroll(value: float) -> void:
 	_update_fog()
 	_scroll_overlay.queue_redraw()
 	if selected_coord != Graph.INVALID and is_instance_valid(_preview): _position_preview(selected_coord)
-	target_geometry_changed.emit()
+	if not _intro_input_locked: target_geometry_changed.emit()
 
 func _update_fog() -> void:
 	# The shader holds 32 openings; rooms on screen take precedence.
@@ -903,6 +936,7 @@ func _on_room_pressed(coord: Vector2i) -> void:
 # Keys and pads reach the panel before the focused room, so an activation in
 # the same frame as a drag's release is never mistaken for that release.
 func _input(event: InputEvent) -> void:
+	if _intro_input_locked: return
 	if _drag_released and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventAction): _drag_released = false
 	if not is_visible_in_tree() or not _layout.visible: return
 	if event is InputEventKey and event.pressed:
@@ -946,7 +980,7 @@ func _process(delta: float) -> void:
 	_sync_covered_board()
 	# The right stick pans freely; the left stick and arrows move focus, and the
 	# map follows the focused room.
-	if _scroll_max <= 0.0 or not is_visible_in_tree(): return
+	if _intro_input_locked or _scroll_max <= 0.0 or not is_visible_in_tree(): return
 	var axis: float = 0.0
 	for device: int in Input.get_connected_joypads():
 		var value: float = Input.get_joy_axis(device, JOY_AXIS_RIGHT_X)
@@ -1068,7 +1102,7 @@ func room_description(coord: Vector2i) -> String:
 	return _room_label(node) + ("\n" + description if not description.is_empty() else "") + "\n" + detail
 
 func _show_preview(coord: Vector2i) -> void:
-	if activation_coord != Graph.INVALID or not node_buttons.has(coord): return
+	if _intro_input_locked or activation_coord != Graph.INVALID or not node_buttons.has(coord): return
 	_hide_preview()
 	selected_coord = coord
 	_preview_text = room_description(coord)
@@ -1277,6 +1311,7 @@ func center_on_current(_reset_zoom: bool = true) -> void:
 	_refresh()
 
 func focus_controller_on_current(allowed_destinations: Array = []) -> void:
+	if _intro_input_locked: return
 	if not Graph.enabled(run_state):
 		_legacy.call("focus_controller_on_current", allowed_destinations)
 	else:

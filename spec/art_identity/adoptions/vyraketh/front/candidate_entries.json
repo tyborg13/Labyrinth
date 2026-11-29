@@ -1,0 +1,137 @@
+[
+  {
+    "id": "vyraketh",
+    "job_id": "id-vyraketh-creature_front",
+    "kit_path": "spec/art_identity/adoptions/vyraketh/front/kit.json",
+    "kit_version": "58c14ba55fbe0534cce5e23727c23164e62560d00bf2c9c70afc90c062a424c2",
+    "entry_kind": "kit",
+    "path": "assets/units/vyraketh_cutout/front/rest.png",
+    "pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f",
+    "facing": "front",
+    "anatomy": "quadruped",
+    "kind": "creature",
+    "size_class": "large",
+    "art_scale": 1.76,
+    "boss": true,
+    "exceptions": [
+      {
+        "metric": "height_drawn",
+        "value": 343.2,
+        "reason": "The 226\u2013255 band is for single-tile units. Vyraketh occupies 2\u00d72 and the brief supplies a separate fight-size reference.",
+        "approval": "dragon-paintings-3"
+      }
+    ],
+    "judge": {
+      "date": "2026-11-28",
+      "note": "director judged the native fight frames (standing, walk, maw) 2026-11-28: red silhouette clear on the cinder floor, tail curled inside his tiles",
+      "verdict": "PASS"
+    },
+    "owner_approval": "drr-06 brief and approved 2026-11-27 nofang fight-size sheet",
+    "kit_sha256": "54102c0c4f2ec4c83e5f5e2579dcbc4899707d8eb04476663233e4b26f7454e9",
+    "receipt_path": "spec/art_identity/adoptions/vyraketh/front/source.md",
+    "receipt_sha256": "7cb0a06e9cc20b4c69daefa868db13f593c4b4f3d853e13392dea1e08fa0e4d1",
+    "processed_record_sha256": "ce122c1e6bbc7663bb1eaf1d46bc560158d88c48dcd1940eee8faf56d4c89297",
+    "ref_pixel_sha256": {},
+    "raw_pixel_sha256": "79b811e2eb9a6663426e7aca9710fada758eab303aa2809f9d9c343df3225d08",
+    "post_steps": [],
+    "source_path": "spec/art_identity/adoptions/vyraketh/front/processed.png",
+    "source_pixel_sha256": "ab9ad13a74b01e061e78060af3ce6f62a9e363f8f68635ccb56a900db7ee8d37",
+    "sheet_path": "spec/art_identity/adoptions/vyraketh/front/review.png",
+    "sheet_sha256": "c3e78fe04c8ce958aee42327576bd19f6567fd9de106c1d7f2e4730ed88b2842",
+    "assembly": {
+      "registered_source_pixel_sha256": "5d0f639ed0fd8a658ba10dfbd30d7d2f09acf375072e389b42ad1f487b1ae714",
+      "density_parts_pixel_sha256": "b9e0820ea5856ebfc0cacb1d384dbad3780e56328f5b2e59d587b8e08ad65d38",
+      "native_rest_pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f"
+    },
+    "landmarks": {
+      "lateral_axis": {
+        "far": [
+          57.0,
+          220.0
+        ],
+        "near": [
+          106.65384615384616,
+          234.03846153846155
+        ]
+      }
+    },
+    "metrics": {
+      "height": 195,
+      "width": 179,
+      "height_drawn": 343.2,
+      "symmetry": 0.5649928908179301,
+      "thin_abs": 0.012392573951854113,
+      "thin_rel": 0.046009211338492895,
+      "feature_px": 5.4084553144949705,
+      "regions": 720,
+      "chroma": 0.1875279184367351,
+      "value": 0.17317634155129216,
+      "edge_light_share": 0.029227557411273485,
+      "orphan_share": 0.024737666777455963,
+      "run_length": 3.3627654478684335,
+      "lateral_axis": 15.787007234372311,
+      "art_scale": 1.76
+    },
+    "owner_verdicts": [
+      {
+        "approved_at": "2026-11-24T18:29",
+        "id": "dragon-paintings-3",
+        "note": "Zekarion and Vyraketh painted the new way"
+      },
+      {
+        "approved_at": "2026-11-27T14:02",
+        "id": "dragon-fangs",
+        "note": "the five no-fang paintings are now the approved fronts"
+      }
+    ],
+    "portrait": {
+      "focus": [
+        72,
+        141
+      ],
+      "path": "assets/art/portraits/vyraketh.png",
+      "pixel_sha256": "9ed1e3c3a5253385a05600c4e8e28305f5c9c2e535a6b35edcbb1d1ffa02fc5e",
+      "resize": {
+        "filter": "nearest",
+        "size": 128
+      },
+      "source_pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f",
+      "window": 82
+    }
+  },
+  {
+    "id": "vyraketh",
+    "job_id": "id-vyraketh-creature_front",
+    "kit_path": "spec/art_identity/adoptions/vyraketh/front/kit.json",
+    "kit_version": "58c14ba55fbe0534cce5e23727c23164e62560d00bf2c9c70afc90c062a424c2",
+    "entry_kind": "kit",
+    "path": "assets/art/enemies/vyraketh.png",
+    "derived_from": {
+      "operation": "copy",
+      "path": "assets/units/vyraketh_cutout/front/rest.png",
+      "pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f"
+    },
+    "pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f"
+  },
+  {
+    "id": "vyraketh",
+    "job_id": "id-vyraketh-creature_front",
+    "kit_path": "spec/art_identity/adoptions/vyraketh/front/kit.json",
+    "kit_version": "58c14ba55fbe0534cce5e23727c23164e62560d00bf2c9c70afc90c062a424c2",
+    "entry_kind": "kit",
+    "path": "assets/art/portraits/vyraketh.png",
+    "derived_from": {
+      "operation": "portrait_crop_nearest",
+      "path": "assets/units/vyraketh_cutout/front/rest.png",
+      "pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f",
+      "focus": [
+        72,
+        141
+      ],
+      "source_window": 82,
+      "output_size": 128,
+      "gate_status": "recorded_outside_gate_input_digest_and_crop"
+    },
+    "pixel_sha256": "9ed1e3c3a5253385a05600c4e8e28305f5c9c2e535a6b35edcbb1d1ffa02fc5e"
+  }
+]

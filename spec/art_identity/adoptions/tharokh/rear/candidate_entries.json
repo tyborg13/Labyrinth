@@ -1,0 +1,81 @@
+[
+  {
+    "id": "tharokh",
+    "job_id": "id-tharokh-creature_rear",
+    "facing": "rear",
+    "art_scale": 2.35,
+    "boss": true,
+    "anatomy": "quadruped",
+    "kind": "creature",
+    "size_class": "large",
+    "entry_kind": "kit",
+    "path": "assets/units/tharokh_cutout/rear/rest.png",
+    "pixel_sha256": "888b625622c573314bbd3d991c9cbf4b8bd145675b987b39c6a926e633f8f733",
+    "kit_version": "41bfa5616ea6ba6b949e0c6690cb3cad10f4b914ca8f1a2a1c1df02aaf93b80a",
+    "kit_path": "spec/art_identity/adoptions/tharokh/rear/kit.json",
+    "kit_sha256": "4c3b519d2fe8c9e048a962c476077268f06b3c386becd29292e9dd6f5676b83e",
+    "receipt_path": "spec/art_identity/adoptions/tharokh/rear/source.md",
+    "receipt_sha256": "b562ac526c5fb785a64d4c497b28e2ab6e8cef6b10832ded8de5a20b04fc9803",
+    "sheet_path": "spec/art_identity/adoptions/tharokh/rear/review.png",
+    "sheet_sha256": "b2faa7ea2dceaf5d93d9a53a5313ae89d0f065dcadf2c2d9e7a733988c08baca",
+    "source_path": "spec/art_identity/adoptions/tharokh/rear/processed.png",
+    "source_pixel_sha256": "c4c1a17e5c16aa33ca03730d0bbf29d51969e924020eb31cfdaa39ac30dd52f0",
+    "processed_record_sha256": "760908c47db57d1c78b5e8222b8b8dc6ce43e2534a90c7f7f2c935f63616bae1",
+    "raw_sha256": "81c192ae18751918bfcfec8f798ccb5aaee656cc2cbcbdfd01f51419881e3dea",
+    "ref_pixel_sha256": {},
+    "post_steps": [
+      {
+        "match_reference": {
+          "path": "match_front.png",
+          "pixel_sha256": "f3c988e903542a29c982df1eb04f5dc45472e38663a356833b965a6774009b17"
+        },
+        "parameters": {
+          "accent_hue_bin_deg": 15,
+          "accent_hue_bin_min_share": 0.05,
+          "accent_hue_chroma_floor": 30,
+          "accent_hue_window_deg": 25,
+          "accent_lightness": 80,
+          "accent_margin": 15,
+          "accent_percentile": 90,
+          "allow_protected_share": false,
+          "exclude_green_from_protection": true,
+          "green_residue_margin": 20,
+          "max_protected_body_share": 0.25,
+          "space": "CIE Lab",
+          "std_floor": 1e-06
+        },
+        "pre_step_pixel_sha256": "898ade496703140e1c503cf9b04764076a8c9a18a503d02bb6fad4790e2edba0",
+        "protected_body_share": {
+          "front": 0.0,
+          "rear": 0.005235046514095717
+        },
+        "reference_pixel_sha256": "f3c988e903542a29c982df1eb04f5dc45472e38663a356833b965a6774009b17",
+        "step": "palette_match"
+      }
+    ],
+    "assembly": {
+      "registered_source_pixel_sha256": "b98c512b9807b2122584741f55abbb7bcb73de4b3a76ffa261bd70a0b5977878",
+      "density_parts_pixel_sha256": "80bc997fcdda1d48f36e8212d7a4b704ba842733edb5da109b1723f71cb9b8b9",
+      "native_rest_pixel_sha256": "888b625622c573314bbd3d991c9cbf4b8bd145675b987b39c6a926e633f8f733"
+    },
+    "owner_approval": "drr-13 brief and 2026-11-28 tharokh-back-horns inbox",
+    "judge": {
+      "date": "2026-11-28",
+      "note": "director judged the native fight frames (rear rest, turn, claw) 2026-11-28: reads as the approved front walking away; stone hide and amber spine crack read against the vault floor; footprint inside the inset diamond by the drr-09 rule",
+      "verdict": "PASS"
+    },
+    "exceptions": [
+      {
+        "metric": "height_drawn",
+        "value": 401.85,
+        "reason": "The 2026-11-28 size decision draws Tharokh at base scale 2.35. The approved paint exceeds the large-creature height band at that scale.",
+        "approval": "tharokh-back-board"
+      },
+      {
+        "metric": "edge_light_share",
+        "value": 0.08687440982058546,
+        "reason": "The approved paint places pale horn, claw and spire pixels at the silhouette. The brief protects those edges."
+      }
+    ]
+  }
+]

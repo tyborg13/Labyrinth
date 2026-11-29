@@ -190,4 +190,4 @@ static func _check_row(tokens: Array, landing: bool, damage: int, legacy_text: S
 	if landing:
 		expect.call(icons == pattern_icons + ["lob"] and Icons.token_value_text(tokens[count]) == str(damage) and tokens[count]["plain_text"] == legacy_text, "Landing row retains its phase text and damage")
 	else:
-		expect.call(icons == pattern_icons + ["marked", "aoe", "surface_fire"] and Icons.token_value_text(tokens[count + 1]) == str(damage), "Aiming row shows Marked, scaled centre damage and Fire in order")
+		expect.call(icons == pattern_icons + ["marked", "ranged", "surface_fire"] and Icons.token_value_text(tokens[count + 1]) == str(damage), "Aiming row shows Marked, scaled centre damage and Fire in order")

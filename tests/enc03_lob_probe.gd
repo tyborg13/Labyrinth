@@ -160,7 +160,7 @@ func _inspect_live_caption(scene: Control, battle: Dictionary, captain: Dictiona
 			await ScrimRenderer.check(self, banner, diagnostics, OUTPUT.path_join("after_%s_scrim_1920x1080.png" % label), _expect)
 		var resolved: Dictionary = Lob.presentation_action(Combat.new(), battle, captain, intent["actions"][0])
 		var aiming: bool = str(resolved["type"]) == "lob_mark"
-		var expected_icons: Array = ["marked", "aoe", "surface_fire"] if aiming else ["lob"]
+		var expected_icons: Array = ["marked", "ranged", "surface_fire"] if aiming else ["lob"]
 		var patterns: int = maxi(1, int(resolved.get("lob_cross_count", 1)))
 		_expect(rows.size() == 1 and rows[0].slice(0, patterns).all(func(token: Dictionary) -> bool: return token["kind"] == "aoe_pattern") and rows[0].slice(patterns).map(func(token: Dictionary) -> String: return token["icon"]) == expected_icons and Icons.token_value_text(rows[0][patterns + int(aiming)]) == str(int(resolved["center_damage"])), "Live Lob HUD shows the committed diagrams, phase and scaled centre damage")
 		var expected_tooltip: String = Icons.marked_move_text(resolved)

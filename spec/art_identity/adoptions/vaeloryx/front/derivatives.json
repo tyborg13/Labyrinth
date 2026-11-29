@@ -1,0 +1,22 @@
+{
+  "catalog": {
+    "operation": "copy",
+    "path": "assets/art/enemies/vaeloryx.png",
+    "source": "assets/units/vaeloryx_cutout/front/rest.png",
+    "source_pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061"
+  },
+  "portrait": {
+    "operation": "portrait_crop_nearest",
+    "path": "assets/art/portraits/vaeloryx.png",
+    "source": "assets/units/vaeloryx_cutout/front/rest.png",
+    "source_pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
+    "pixel_sha256": "62b39e6d3bbd169a6193213ce6bb6cb5b6ead77e99b2c3143c0bf33d548f7455",
+    "focus": [
+      73,
+      191
+    ],
+    "source_window": 87,
+    "output_size": 128,
+    "gate_status": "recorded_outside_gate_input_digest_and_crop"
+  }
+}

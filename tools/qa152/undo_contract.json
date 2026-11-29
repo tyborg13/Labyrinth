@@ -1,0 +1,143 @@
+{
+  "min_images": 5,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "00_empty_history.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            240,
+            130,
+            1440,
+            760
+          ],
+          "min_luma_range": 65,
+          "min_luma_stdev": 12
+        },
+        {
+          "rect": [
+            100,
+            820,
+            1720,
+            240
+          ],
+          "min_luma_range": 45,
+          "min_luma_stdev": 8
+        }
+      ]
+    },
+    {
+      "pattern": "01_first_live_walk.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            240,
+            130,
+            1440,
+            760
+          ],
+          "min_luma_range": 65,
+          "min_luma_stdev": 12
+        },
+        {
+          "rect": [
+            100,
+            820,
+            1720,
+            240
+          ],
+          "min_luma_range": 45,
+          "min_luma_stdev": 8
+        }
+      ]
+    },
+    {
+      "pattern": "02_second_live_walk.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            240,
+            130,
+            1440,
+            760
+          ],
+          "min_luma_range": 65,
+          "min_luma_stdev": 12
+        },
+        {
+          "rect": [
+            100,
+            820,
+            1720,
+            240
+          ],
+          "min_luma_range": 45,
+          "min_luma_stdev": 8
+        }
+      ]
+    },
+    {
+      "pattern": "03_first_live_undo.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            240,
+            130,
+            1440,
+            760
+          ],
+          "min_luma_range": 65,
+          "min_luma_stdev": 12
+        },
+        {
+          "rect": [
+            100,
+            820,
+            1720,
+            240
+          ],
+          "min_luma_range": 45,
+          "min_luma_stdev": 8
+        }
+      ]
+    },
+    {
+      "pattern": "04_empty_after_undo.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            240,
+            130,
+            1440,
+            760
+          ],
+          "min_luma_range": 65,
+          "min_luma_stdev": 12
+        },
+        {
+          "rect": [
+            100,
+            820,
+            1720,
+            240
+          ],
+          "min_luma_range": 45,
+          "min_luma_stdev": 8
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "min_images": 27,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "dialogue-1.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "dialogue-2.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "dialogue-3.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "dialogue-4.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "dialogue-5.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-select_player.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-choose_move.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-floor_loot.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-inspect_enemy.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-confirm_enemy_intent.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-card_plays.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-select_card_for_cancel.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-cancel_card_preview.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-select_first_card.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-select_first_target.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-first_play_spent.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-select_kill_card.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-select_kill_target.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-kill_refund.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-select_refund_card.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-finish_refund_card.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-turn_clock.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-pass_turn.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-core_complete.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-choose_reward.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-choose_path.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "phase-complete.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

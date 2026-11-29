@@ -6,6 +6,37 @@ Current travel cadence, floor registration and room fitting are specified in [Ac
 
 Generated proof paths cited below are retained in the [external roster evidence archive](enemy_cutout_roster_integration.md#evidence-archive-and-compact-history). Editable source cases remain in this repository.
 
+## 2026-11-28 · Grounded front staging
+
+The front in `experiments/cutouts/vaeloryx/v03` uses the approved single
+olive painting. The production front has 23 joints, with a rigid head and
+jaw, continuous rigid wings, four rigid claws, and skinned neck, legs and
+tail. The former rear keeps its 15-joint graph and airborne sampler. Both
+graphs load through their respective view layouts.
+
+The registered front is 127 art px tall. The two-times reference is 255 px
+at the showcase's silhouette threshold, and the two-times registration is
+254 px. The average of the four painted soles, (119.953947, 225.011766),
+registers to the same 2×2 half-tile centre used by the board and its shadow.
+The catalog retains art scale 1.82 and vertical offset 8.
+
+The 0.70-second editable gait uses a planted diagonal step with 64% stance.
+Live travel fits whole cycles to each resolved segment, cancelling board
+translation at every planted paw. The depth-4 rehearsal resolves 38.021286
+source px of travel per cycle and a 24.333623 px stance stride. Razor Dive
+registers its strike to the near foreclaw. Hollow Gale and Skyhook retain
+their player-tile routes and result clock. The front guard remains available
+on the block presentation. The current Eye of the Storm resolves retreat
+and attacks, so the separate guard take exercises the authored pose on board.
+The front dissolves from the last submitted pose.
+
+The 255×255 composed still supplies catalog and static fallback art. The
+128×128 turn-order portrait uses a crop centred at (73, 191). Native rest
+rebake, decoded rear comparison and renderer inspection remain in the
+director's proof handoff. See the [drr-08 report](../tools/drr08/result.md).
+
+## Historical integration
+
 ## Design and scope
 
 The combat board should make Vaeloryx's facing, dive contact and wind release

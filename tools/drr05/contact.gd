@@ -8,7 +8,7 @@ const WHELP_TILE := Vector2i(2, 4)
 const WHELP_ID := 905
 const SIZE := Vector2i(1920, 1080)
 
-func run(host: SceneTree, args: PackedStringArray) -> Dictionary:
+func run(host: SceneTree, args: PackedStringArray, dragon_paws: Array = DRAGON_PAWS) -> Dictionary:
 	var dragon: String = host.call("_arg", args, "--dragon")
 	var script_path: String = host.call("_arg", args, "--rest-proof-script")
 	var proof: Script = load(script_path.get_base_dir().path_join("geometry.gd"))
@@ -21,7 +21,7 @@ func run(host: SceneTree, args: PackedStringArray) -> Dictionary:
 		return {}
 	var former_mode: Node.ProcessMode = scene.process_mode
 	scene.process_mode = Node.PROCESS_MODE_DISABLED
-	var dragon_row: Dictionary = await _capture(host, board, actor, DRAGON_PAWS, proof, directory, "dragon")
+	var dragon_row: Dictionary = await _capture(host, board, actor, dragon_paws, proof, directory, "dragon")
 	var hero_row: Dictionary = await _capture(host, board, hero, HERO_FEET, proof, directory, "hero")
 	scene.process_mode = former_mode
 	if dragon_row.is_empty() or hero_row.is_empty():

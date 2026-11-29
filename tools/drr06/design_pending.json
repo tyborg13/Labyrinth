@@ -1,0 +1,7 @@
+{
+  "TODO_DESIGN_front_board_scale": "The calibrated front projects at 180.531 screen pixels in the depth-4 fight. Reaching 392 requires a front-only board scale. The catalog art_scale is shared with the protected rear.",
+  "TODO_DESIGN_front_walk_clock": "The editable case retains the 0.90-second cycle. Live movement uses the inherited 0.72-second distance clock. The front fits complete cycles to the projected tile distance.",
+  "TODO_DESIGN_portrait_derivative_registration": "The established head framing requires a nearest-neighbor resize. The art gate replays only an unscaled 128-pixel window.",
+  "TODO_DESIGN_maw_fx_routing": "Body bone registration supplies the new mouth to the existing source resolver. Cinderfall and Crownfire use the pre-existing fire tile bursts and Cinder Maw uses the established physical marks.",
+  "TODO_DESIGN_paint_neck_attachment": "The forward head extension exposes the crown/neck join in the software witness. The approved view supplies no separate interior paint for the exposed side. Inspect output/drr06/TODO_DESIGN_paint_neck_attachment.png."
+}

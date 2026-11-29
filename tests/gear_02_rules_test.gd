@@ -182,23 +182,26 @@ func _test_lantern(engine: RefCounted, run: Dictionary) -> void:
 	battle["umbra"]["stage"] = Combat.UMBRA_STAGE_CLEAR
 	var item: String = Data.UMBRA_REWARD_EQUIPMENT_ID
 	var clear_win: Dictionary = engine.finish_combat(entered, battle)
-	_expect(not clear_win["equipment_inventory"].has(item), "Clear combat never grants the Lantern")
+	_expect(not clear_win["collected_equipment"].has(item), "Clear combat never grants the Lantern")
 	battle["umbra"]["stage"] = Combat.UMBRA_STAGE_FRINGE
 	var first_umbra_win: Dictionary = engine.finish_combat(entered, battle)
-	_expect(first_umbra_win["equipment_inventory"].count(item) == 1 and first_umbra_win["collected_equipment"].has(item), "Even an opening fight in Umbra grants the Lantern on victory")
+	_expect(first_umbra_win["equipped_equipment"]["trinket"] == item and first_umbra_win["collected_equipment"].has(item), "Even an opening fight in Umbra grants the Lantern to the empty trinket slot on victory")
 	var combat_engine := Combat.new()
 	var board: Dictionary = first_umbra_win["pending_reward"]["board_state"]
 	_expect(Snapshots.combat_ended(combat_engine, board, "card_play")["collected_equipment"].count(item) == 1, "Lantern appears once in combat_ended.collected_equipment")
 	_expect(Snapshots.reward_offered(engine, first_umbra_win, "card_play").get("awarded_equipment", []) == [item], "Combat reward offer attributes the Lantern")
-	_expect(engine.loadout_unread_ids(first_umbra_win, "equipment").has(item) and not first_umbra_win["deck_cards"].has("lantern_shot"), "Award uses the normal inventory and notification before equipping")
+	_expect(engine.loadout_asset_is_new(first_umbra_win, "equipment", item) and engine.loadout_unread_ids(first_umbra_win, "equipment").has(item), "Auto-equipping preserves the normal Gear badge and NEW marker")
+	_expect(not first_umbra_win["equipment_inventory"].has(item) and first_umbra_win["deck_cards"].count("lantern_shot") == 1, "Empty-slot acquisition activates Lantern Shot exactly once")
 	_expect(Store.save_run_state(first_umbra_win), "The fixed award writes a save")
 	var resumed: Dictionary = engine.repair_loaded_run_state(Store.load_saved_run())
-	_expect(resumed[Run.UMBRA_LANTERN_REWARD_KEY] and resumed["equipment_inventory"].count(item) == 1, "Lantern ownership and receipt survive save/resume")
-	var equipped: Dictionary = engine.equip_equipment(engine.skip_reward_for_heal(resumed), item)
-	_expect(equipped["equipped_equipment"]["trinket"] == item and equipped["deck_cards"].count("lantern_shot") == 1, "Normal equip flow activates Lantern Shot exactly once")
+	_expect(resumed[Run.UMBRA_LANTERN_REWARD_KEY] and resumed["equipped_equipment"]["trinket"] == item, "Lantern ownership and receipt survive save/resume")
+	var other: String = "ember_pendant"
 	var shop: Dictionary = ShopFixture.shop_fixture(engine)
-	for key: String in ["equipment_inventory", "collected_equipment", Run.UMBRA_LANTERN_REWARD_KEY]:
+	for key: String in ["equipment_inventory", "equipped_equipment", "collected_equipment", Run.UMBRA_LANTERN_REWARD_KEY]:
 		shop[key] = resumed[key]
+	shop = engine._apply_collected_equipment_to_owned_state(shop, {"collected_equipment": [other]})
+	_expect(shop["equipped_equipment"]["trinket"] == item and shop["equipment_inventory"].has(other), "A new piece with an occupied slot still goes to the Pack")
+	shop = engine.equip_equipment(shop, other)
 	var sold: Dictionary = engine.sell_merchant_item(shop, Run.MERCHANT_SCAVENGER, item)
 	_expect(not sold["equipment_inventory"].has(item) and sold[Run.UMBRA_LANTERN_REWARD_KEY], "Selling the Lantern retains the permanent award receipt")
 	_expect(Store.save_run_state(sold), "Sold Lantern receipt writes a save")
@@ -206,9 +209,9 @@ func _test_lantern(engine: RefCounted, run: Dictionary) -> void:
 	_expect(sold_resumed[Run.UMBRA_LANTERN_REWARD_KEY] and not engine.merchant_offer_ids(sold_resumed, Run.MERCHANT_SCAVENGER).has(item), "A saved sale keeps the receipt and the Lantern out of merchant stock")
 	var later: Dictionary = entered.duplicate(true)
 	later[Run.FIRST_COMBAT_WON_KEY] = true
-	_expect(engine.finish_combat(later, battle)["equipment_inventory"].count(item) == 1, "Earlier clear victories leave the first Umbra award available")
+	_expect(engine.finish_combat(later, battle)["equipped_equipment"]["trinket"] == item, "Earlier clear victories leave the first Umbra award available")
 	later[Run.UMBRA_LANTERN_REWARD_KEY] = true
-	_expect(not engine.finish_combat(later, battle)["equipment_inventory"].has(item), "A later Umbra win cannot reissue a sold Lantern")
+	_expect(not engine.finish_combat(later, battle)["collected_equipment"].has(item), "A later Umbra win cannot reissue a sold Lantern")
 	entered["equipped_equipment"]["trinket"] = item
 	var already_owned: Dictionary = engine.finish_combat(entered, battle)
 	_expect(not already_owned["equipment_inventory"].has(item), "A run already wearing the Lantern skips the duplicate")
@@ -346,7 +349,7 @@ func _test_guardian_award_analytics(engine: RefCounted, run: Dictionary) -> void
 	var battle: Dictionary = _won_battle(guardian["combat_state"])
 	var victory: Dictionary = engine.finish_combat(guardian, battle)
 	var lantern: String = Data.UMBRA_REWARD_EQUIPMENT_ID
-	_expect(victory["mode"] == "treasure" and victory["equipment_inventory"].has(lantern), "The real first Umbra Guardian grants the Lantern with the trophy")
+	_expect(victory["mode"] == "treasure" and victory["equipped_equipment"]["trinket"] == lantern, "The real first Umbra Guardian equips the Lantern alongside the trophy")
 	_expect(Snapshots.reward_offered(engine, victory, "card_play").get("awarded_equipment", []) == [lantern], "Guardian reward offer attributes the Lantern")
 	Snapshots.stage_combat_end(Combat.new(), engine, victory, battle, "card_play")
 	var outbox: Array = Store.progression_analytics_outbox(victory["progression"])

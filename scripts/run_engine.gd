@@ -91,6 +91,7 @@ const NEW_LOADOUT_EQUIPMENT_KEY: String = "new_loadout_equipment"
 const NEW_LOADOUT_MAGIC_KEY: String = "new_loadout_magic"
 const RUN_CONTENT_SCHEMA_KEY: String = "run_content_schema"
 const RUN_CONTENT_SCHEMA: int = 3
+const MAP_INTRO_SECTIONS_KEY: String = "map_intro_sections"
 const COMBAT_UNITS_SCHEMA_KEY: String = "combat_units_schema"
 const COMBAT_UNITS_SCHEMA: int = 1
 const COMBAT_CONTINUATION_KEY: String = "pending_combat_checkpoints"
@@ -158,6 +159,7 @@ func create_new_run(seed: int, progression: Dictionary, section_maps: bool = tru
 		"current_room": Vector2i.ZERO,
 		"current_room_layout": start_layout,
 		"rooms": rooms,
+		MAP_INTRO_SECTIONS_KEY: TypedArrays.integers([]),
 		"deck_cards": GameData.compile_deck_cards(equipped_equipment, attuned_magic_cards, equipped_items),
 		"reward_cards": reward_cards,
 		"attuned_magic_cards": attuned_magic_cards,
@@ -427,6 +429,10 @@ func repair_loaded_run_state(run_state: Dictionary) -> Dictionary:
 		_reveal_neighbors(next_state, current_coord)
 		_ensure_loop_escape_connection(next_state, current_coord)
 		_sync_current_layout_doors(next_state, current_coord)
+	var introduced: Array = next_state.get(MAP_INTRO_SECTIONS_KEY, [])
+	if not next_state.has(MAP_INTRO_SECTIONS_KEY) and SectionMapGraph.enabled(next_state):
+		introduced = range(SectionMapGraph.active_section(next_state) + 1)
+	next_state[MAP_INTRO_SECTIONS_KEY] = TypedArrays.integers(introduced)
 	return next_state
 
 # Entry-only helper: repair_loaded_run_state owns this deep snapshot.
@@ -1892,6 +1898,7 @@ func buy_merchant_item(run_state: Dictionary, merchant_kind: String, item_id: St
 				collected.append(item_id)
 			next_state["collected_equipment"] = collected
 			next_state = _mark_loadout_unread(next_state, "equipment", item_id)
+			next_state = _auto_equip_new_gear(next_state, item_id)
 			next_state["notice"] = "Bought %s." % str(GameData.equipment_def(item_id).get("name", item_id))
 		MERCHANT_ITEM_KIND_MAGIC:
 			next_state = grant_magic_to_deck(next_state, item_id)
@@ -4070,10 +4077,24 @@ func _apply_collected_equipment_to_owned_state(next_state: Dictionary, combat_st
 			collected.append(equipment_id)
 		next_state["collected_equipment"] = collected
 		next_state = _mark_loadout_unread(next_state, "equipment", equipment_id)
+		next_state = _auto_equip_new_gear(next_state, equipment_id)
 		added_names.append(str(GameData.equipment_def(equipment_id).get("name", equipment_id)))
 	if not added_names.is_empty():
 		next_state["notice"] = "Found %s." % ", ".join(added_names)
 	return next_state
+
+func _auto_equip_new_gear(state: Dictionary, equipment_id: String) -> Dictionary:
+	var slot: String = GameData.equipment_slot(equipment_id)
+	if slot.is_empty() or not str(state.get("equipped_equipment", {}).get(slot, "")).is_empty():
+		return state
+	# An acquisition fills the run's empty slot even during an outcome or a
+	# fight. The combat snapshot still owns its current draw pile and hand.
+	var mode: String = str(state.get("mode", "room"))
+	var transaction: Dictionary = state.duplicate(false)
+	transaction["mode"] = "room"
+	var next: Dictionary = equip_equipment(transaction, equipment_id, slot)
+	next["mode"] = mode
+	return next
 
 func _grant_first_umbra_equipment(state: Dictionary, combat_state: Dictionary) -> Dictionary:
 	if not state.has(FIRST_COMBAT_WON_KEY) or bool(state.get(UMBRA_LANTERN_REWARD_KEY, false)):
@@ -4114,6 +4135,15 @@ func clear_loadout_unread(run_state: Dictionary, mode: String) -> Dictionary:
 	var key: String = _loadout_unread_key(mode)
 	if not key.is_empty():
 		next_state[key] = []
+	return next_state
+
+func acknowledge_loadout_asset(run_state: Dictionary, mode: String, asset_id: String) -> Dictionary:
+	var unread: Array = loadout_unread_ids(run_state, mode)
+	if not unread.has(asset_id):
+		return run_state
+	var next_state: Dictionary = run_state.duplicate(false)
+	unread.erase(asset_id)
+	next_state[_loadout_unread_key(mode)] = unread
 	return next_state
 
 func loadout_new_asset_ids(run_state: Dictionary, mode: String) -> Array:

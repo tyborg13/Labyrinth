@@ -5,24 +5,29 @@ extends RefCounted
 const LIMBS = ["fore_far", "fore_near", "hind_far", "hind_near"]
 const STANCE: float = 0.72
 const STRIDE: float = 64.0
+const FRONT_STRIDE: float = 48.0
+const FOOT_LIFT: float = 5.5
+const FRONT_SWING_START: Dictionary = {"claw_fore_near": 0.0, "claw_hind_near": 0.24,
+	"claw_fore_far": 0.48, "claw_hind_far": 0.72}
 const CONTACT_PHASE: float = 0.55
 
 # Per-channel joint-budget clamps; absent fields retain the director's values.
 const ROAR_CLAMPS: Dictionary = {"back_px": 1.49}
 
-static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: String, reduced_motion: bool = false, roar_clamps: Dictionary = ROAR_CLAMPS) -> Dictionary:
+static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: String, reduced_motion: bool = false, roar_clamps: Dictionary = ROAR_CLAMPS, walk_travel: float = 0.0) -> Dictionary:
 	var pose: Dictionary = {}
 	for name: String in layout["joints"]:
 		pose[name] = {"position": _point(layout, name) - _point(layout, _parent(layout, name)),
 			"rotation": 0.0, "scale": Vector2.ONE, "skew": 0.0}
 	var t: float = clampf(phase, 0.0, 1.0)
 	var rear: bool = facing == "rear"
+	var front_ratio: float = _front_ratio(layout, facing)
 	var lane: Vector2 = (Vector2(1, -0.5) if rear else Vector2(-1, 0.5)).normalized()
 	var sign: float = -1.0 if rear else 1.0
 	if clip == "idle":
 		# One coordinated upper-body bob, with unchanged bases and fixed limbs.
 		# The coiled tail stays on its support surface instead of shimmering.
-		var bob := Vector2(0, -1.35 * (0.5 - 0.5 * cos(TAU * t)))
+		var bob := Vector2(0, -1.35 * front_ratio * (0.5 - 0.5 * cos(TAU * t)))
 		pose["body"]["position"] += bob
 		for limb: String in LIMBS:
 			pose[limb]["position"] -= bob
@@ -47,7 +52,8 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 				pose[bone]["rotation"] *= float(roar_clamps[bone])
 	elif clip == "walk":
 		pose["body"]["position"] += Vector2(0, -1.8 * pow(sin(TAU * t), 2.0))
-		pose["tail"]["position"] += Vector2(0, -3.0)
+		var tail_lift: float = 1.0 if not _new_front(layout, facing) else pow(sin(PI * t), 2.0)
+		pose["tail"]["position"] += Vector2(0, -3.0 * tail_lift)
 		pose["neck"]["position"] += Vector2(0, -0.8 * pow(sin(TAU * t), 2.0))
 	elif clip in ["maw", "kindle", "crownfire", "cinderfall"]:
 		var gather: float = _curve(t, PackedVector2Array([Vector2(0,0),Vector2(0.32,1),Vector2(0.43,1),Vector2(0.55,0),Vector2(1,0)]))
@@ -105,22 +111,35 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 		pose["wing_far"]["rotation"] = -sign * 0.10 * settle
 	else:
 		return pose
+	if _new_front(layout, facing):
+		for bone: String in ["body", "neck", "head", "tail"]:
+			var bind: Vector2 = _point(layout, bone) - _point(layout, _parent(layout, bone))
+			pose[bone]["position"] = bind.lerp(pose[bone]["position"], front_ratio)
 	for limb: String in LIMBS:
 		var target: Vector2 = _point(layout, "claw_" + limb)
 		var lift: float = 0.0
 		if clip == "walk":
-			var step: Dictionary = walk_foot_state(t, "claw_" + limb, layout, facing)
+			var step: Dictionary = walk_foot_state(t, "claw_" + limb, layout, facing, walk_travel)
 			target = step["target"]
 			lift = float(step["lift_px"])
-		_solve_limb(pose, layout, limb, target, lift)
+		_solve_limb(pose, layout, limb, target, lift, _new_front(layout, facing))
 	return pose
 
-static func walk_cycle_info(_layout: Dictionary, facing: String) -> Dictionary:
-	var lane: Vector2 = (Vector2(1, -0.5) if facing == "rear" else Vector2(-1, 0.5)).normalized()
-	return {"direction": lane, "stride_px": STRIDE, "stance_fraction": STANCE,
-		"travel_per_cycle": lane * STRIDE / STANCE, "foot_lift_px": 5.5}
+static func _new_front(layout: Dictionary, facing: String) -> bool:
+	return facing == "front" and layout.has("front_height_ratio")
 
-static func walk_foot_state(phase: float, foot: String, layout: Dictionary, facing: String) -> Dictionary:
+static func _front_ratio(layout: Dictionary, facing: String) -> float:
+	return float(layout["front_height_ratio"]) if _new_front(layout, facing) else 1.0
+
+static func walk_cycle_info(layout: Dictionary, facing: String) -> Dictionary:
+	var lane: Vector2 = (Vector2(1, -0.5) if facing == "rear" else Vector2(-1, 0.5)).normalized()
+	var stride: float = FRONT_STRIDE * _front_ratio(layout, facing) if _new_front(layout, facing) else STRIDE
+	return {"direction": lane, "stride_px": stride, "stance_fraction": STANCE,
+		"travel_per_cycle": lane * stride / STANCE, "foot_lift_px": FOOT_LIFT * _front_ratio(layout, facing)}
+
+static func walk_foot_state(phase: float, foot: String, layout: Dictionary, facing: String, walk_travel: float = 0.0) -> Dictionary:
+	if _new_front(layout, facing):
+		return _front_walk_foot(phase, foot, layout, walk_travel)
 	# A four-beat crawl with long overlapping support. The front and hind feet
 	# retain their original lanes instead of collapsing to a humanoid centerline.
 	var offsets: Dictionary = {"claw_hind_far":0.0, "claw_fore_far":0.25,
@@ -139,7 +158,21 @@ static func walk_foot_state(phase: float, foot: String, layout: Dictionary, faci
 	return {"target":target, "ground_contact":target+Vector2(0,lift), "contact":contact,
 		"cycle_phase":t, "lift_px":lift, "angle":0.0}
 
-static func _solve_limb(pose: Dictionary, layout: Dictionary, limb: String, target: Vector2, lift: float) -> void:
+static func _front_walk_foot(phase: float, foot: String, layout: Dictionary, walk_travel: float) -> Dictionary:
+	# The four support beats start and finish at the painted bind placement.
+	# Each paw shifts over one swing; the two stance portions total 72%.
+	var t: float = fposmod(phase, 1.0)
+	var start: float = FRONT_SWING_START[foot]
+	var swing: float = clampf((t - start) / (1.0 - STANCE), 0.0, 1.0)
+	var contact: bool = swing <= 0.0 or swing >= 1.0
+	var travel: float = walk_travel if walk_travel > 0.0 else FRONT_STRIDE * _front_ratio(layout, "front") / STANCE
+	var lane: Vector2 = walk_cycle_info(layout, "front")["direction"]
+	var ground: Vector2 = _point(layout, foot) + lane * (travel * (smoothstep(0.0, 1.0, swing) - t))
+	var lift: float = 0.0 if contact else FOOT_LIFT * _front_ratio(layout, "front") * pow(sin(PI * swing), 1.5)
+	return {"target": ground - Vector2(0, lift), "ground_contact": ground, "contact": contact,
+		"cycle_phase": fposmod(t - start + STANCE, 1.0), "lift_px": lift}
+
+static func _solve_limb(pose: Dictionary, layout: Dictionary, limb: String, target: Vector2, lift: float, preserve_bend: bool) -> void:
 	var bend: String = "bend_" + limb
 	var claw: String = "claw_" + limb
 	var hip_bind: Vector2 = _point(layout, limb)
@@ -151,6 +184,13 @@ static func _solve_limb(pose: Dictionary, layout: Dictionary, limb: String, targ
 	# remains one. The claws are returned to their exact rigid world basis.
 	var knee: Vector2 = knee_bind + (hip-hip_bind)*0.5 + (target-claw_bind)*0.5
 	knee.y -= lift * 0.25
+	if preserve_bend:
+		var normal: Vector2 = (target - hip).normalized().orthogonal()
+		var bind_normal: Vector2 = (claw_bind - hip_bind).normalized().orthogonal()
+		var bind_bend: float = (knee_bind - hip_bind).dot(bind_normal)
+		var projected_bend: float = (knee - hip).dot(normal)
+		if projected_bend * bind_bend < bind_bend * bind_bend:
+			knee += normal * (bind_bend - projected_bend)
 	var upper: Transform2D = _segment(knee_bind-hip_bind, knee-hip, hip)
 	var lower: Transform2D = _segment(claw_bind-knee_bind, target-knee, knee)
 	_store(pose, limb, parent.affine_inverse()*upper)

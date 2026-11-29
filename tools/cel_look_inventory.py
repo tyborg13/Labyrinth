@@ -61,17 +61,37 @@ def inventory(project):
     assignments = {}
     classifications = []
     identities = {}
+    scoped_fronts = {}
+    config = project / 'tools/cel_look.json'
+    overrides = json.loads(config.read_text()).get('look_overrides', {}) if config.is_file() else {}
+    if not isinstance(overrides, dict):
+        overrides = {}
     for registry in ['data/enemies.json', 'data/npcs.json']:
         if (project / registry).exists():
             for identity, data in json.loads((project / registry).read_text()).items():
+                # A front-only enemy override is scoped to its board rig and
+                # catalog still. Paired facing overrides retain their existing
+                # treatment on all surfaces, including sheets and portraits.
+                if (registry == 'data/enemies.json' and data.get('art_path')
+                        and isinstance(overrides.get(identity + '/front'), dict)
+                        and identity + '/rear' not in overrides):
+                    scoped_fronts[identity + '/front'] = data['art_path'].removeprefix('res://')
                 for key in ['art_path', 'art_rear_path']:
                     if data.get(key):
                         stem = Path(data[key]).stem.removesuffix('_rear')
                         identities.setdefault(stem, identity)
     def add(path, rest, facing, category, scope='actors'):
         rel = path.relative_to(project).as_posix()
+        actor, _, _ = facing.partition('/')
+        catalog = scoped_fronts.get(facing)
+        if catalog and category != 'rigs' and rel != catalog:
+            facing = actor + '/' + category
         assignments[rel] = {'path': rel, 'rest': rest.relative_to(project).as_posix(),
                             'facing': facing, 'category': category, 'scope': scope}
+        if rel == catalog:
+            # The Grimoire uses the same painting with the inherited look.
+            alias = rel + '.grimoire'
+            assignments[alias] = dict(assignments[rel], path=alias, source=rel, facing=actor + '/grimoire')
     for root in sorted((project / 'assets/units').glob('*')):
         if root.suffix == '.png':
             facing = 'rear' if root.stem.endswith('_rear') else 'front'

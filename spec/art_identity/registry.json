@@ -259,104 +259,60 @@
       "pixel_sha256": "45e4ecce14e88f4e81440b263ee5678b7bc6f63e726714fa9b68fb6321c8e038"
     },
     {
-      "anatomy": "",
-      "art_scale": 1.86,
-      "boss": true,
-      "entry_kind": "legacy",
+      "derived_from": {
+        "operation": "copy",
+        "path": "assets/units/noctyrax_cutout/front/rest.png",
+        "pixel_sha256": "d5b672b4adc069f30594adf29c05f3b878b720dfb6fd14724062d97462916a9c"
+      },
+      "entry_kind": "kit",
       "id": "noctyrax",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.05502595425448009,
-        "feature_px": 4.964903727548785,
-        "height": 238,
-        "height_drawn": 442.68,
-        "orphan_share": 0.30919234999061185,
-        "regions": 1301,
-        "run_length": 1.4432525951557094,
-        "symmetry": 0.5944897553212651,
-        "thin_abs": 0.033613969441845915,
-        "thin_rel": 0.1592765824758341,
-        "value": 0.17302817831092523,
-        "width": 238
-      },
+      "job_id": "id-noctyrax-creature_front",
+      "kit_path": "spec/art_identity/adoptions/noctyrax/front/kit.json",
+      "kit_version": "b18e84964d09117003e966151a04f2c8708d5186dc52fbd03727513a4cb65085",
       "path": "assets/art/enemies/noctyrax.png",
-      "pixel_sha256": "c1b82a12a8d582278734e2b8fb426fc19ab2f255128b4e32a5913609a0d5a3c0",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "d5b672b4adc069f30594adf29c05f3b878b720dfb6fd14724062d97462916a9c"
     },
     {
-      "anatomy": "",
-      "art_scale": 1.78,
-      "boss": true,
-      "entry_kind": "legacy",
+      "derived_from": {
+        "operation": "copy",
+        "path": "assets/units/tharokh_cutout/front/rest.png",
+        "pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c"
+      },
+      "entry_kind": "kit",
       "id": "tharokh",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.08692141961635806,
-        "feature_px": 5.041728559731004,
-        "height": 235,
-        "height_drawn": 418.3,
-        "orphan_share": 0.3218083726720963,
-        "regions": 1377,
-        "run_length": 1.3749733683687237,
-        "symmetry": 0.686526498529199,
-        "thin_abs": 0.01911319353179819,
-        "thin_rel": 0.07822410147991543,
-        "value": 0.24053215502531503,
-        "width": 232
-      },
+      "job_id": "id-tharokh-creature_front",
+      "kit_path": "spec/art_identity/adoptions/tharokh/front/kit.json",
+      "kit_version": "64ec31c8fbe2e2948f2507b0ef5b4c085a9af747de7fc8f7786441b713110767",
       "path": "assets/art/enemies/tharokh.png",
-      "pixel_sha256": "b9916ca9cafd6095113abd21f13ad497d0d32664d8ddd4bab556489db3e67869",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c"
     },
     {
-      "anatomy": "",
-      "art_scale": 1.82,
-      "boss": true,
-      "entry_kind": "legacy",
+      "derived_from": {
+        "operation": "copy",
+        "path": "assets/units/vaeloryx_cutout/front/rest.png",
+        "pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061"
+      },
+      "entry_kind": "kit",
       "id": "vaeloryx",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.13468316081797527,
-        "feature_px": 5.45281382905123,
-        "height": 211,
-        "height_drawn": 384.02000000000004,
-        "orphan_share": 0.4349014249463205,
-        "regions": 862,
-        "run_length": 1.280178468148393,
-        "symmetry": 0.6054965372442105,
-        "thin_abs": 0.05403823644166994,
-        "thin_rel": 0.18076472883339834,
-        "value": 0.548031555392348,
-        "width": 228
-      },
+      "job_id": "id-vaeloryx-creature_front",
+      "kit_path": "spec/art_identity/adoptions/vaeloryx/front/kit.json",
+      "kit_version": "4016a7b63d7f843c79739990a51ab1a087211d39a63dabcece1466316477e324",
       "path": "assets/art/enemies/vaeloryx.png",
-      "pixel_sha256": "abe42a5db034c1079e9477fc75650474352d329e3b1909c871975460bdfd6400",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061"
     },
     {
-      "anatomy": "",
-      "art_scale": 1.76,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "vyraketh",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.2673861418097419,
-        "feature_px": 4.6914885379433136,
-        "height": 228,
-        "height_drawn": 401.28000000000003,
-        "orphan_share": 0.42806641360725567,
-        "regions": 1391,
-        "run_length": 1.2781052011197878,
-        "symmetry": 0.6255977048135161,
-        "thin_abs": 0.028906454141625293,
-        "thin_rel": 0.10906062189704735,
-        "value": 0.19782574048171658,
-        "width": 226
+      "derived_from": {
+        "operation": "copy",
+        "path": "assets/units/vyraketh_cutout/front/rest.png",
+        "pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f"
       },
+      "entry_kind": "kit",
+      "id": "vyraketh",
+      "job_id": "id-vyraketh-creature_front",
+      "kit_path": "spec/art_identity/adoptions/vyraketh/front/kit.json",
+      "kit_version": "58c14ba55fbe0534cce5e23727c23164e62560d00bf2c9c70afc90c062a424c2",
       "path": "assets/art/enemies/vyraketh.png",
-      "pixel_sha256": "95f87e83086e7d0351411aaa7d8faa5a0b901e92d0e8f739d5640a5871a94436",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f"
     },
     {
       "anatomy": "",
@@ -2056,29 +2012,105 @@
       "source_pixel_sha256": "c6f1ec05ecd16d8978df4d56979af801fc98762e1b7cd81f6211a4ec69cfb6cd"
     },
     {
-      "anatomy": "",
+      "anatomy": "quadruped",
       "art_scale": 1.86,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "noctyrax",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.055533178035791796,
-        "feature_px": 4.848889584768722,
-        "height": 238,
-        "height_drawn": 442.68,
-        "orphan_share": 0.11389179474799496,
-        "regions": 1364,
-        "run_length": 1.7440531499721241,
-        "symmetry": 0.5944897553212651,
-        "thin_abs": 0.033613969441845915,
-        "thin_rel": 0.1592765824758341,
-        "value": 0.16527387002696306,
-        "width": 238
+      "assembly": {
+        "density_parts_pixel_sha256": "3487cf1f39d66f31f484ae99b9718876997c6a910f35699a2b0ac7bb2cdbd24b",
+        "native_rest_pixel_sha256": "d5b672b4adc069f30594adf29c05f3b878b720dfb6fd14724062d97462916a9c",
+        "registered_source_pixel_sha256": "9cf357949ad028eb37f34e45c564e92b816ccdcd1bb4ee4edb44fc11949c28d6"
       },
+      "boss": true,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "approval": "dragon-fangs",
+          "metric": "height_drawn",
+          "reason": "The 226\u2013255 band is for single-tile units. The approved 2\u00d72 boss uses the fight-size sheet at its existing art scale.",
+          "value": 299.46000000000004
+        },
+        {
+          "approval": "dragon-fangs",
+          "metric": "edge_light_share",
+          "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
+          "value": 0.0931899641577061
+        }
+      ],
+      "facing": "front",
+      "id": "noctyrax",
+      "job_id": "id-noctyrax-creature_front",
+      "judge": {
+        "date": "2026-11-28",
+        "note": "director judged the native fight frames (standing, walk, claw) 2026-11-28: dark body separated from the void floor by its rim and wing light, paws inside the inset with the acolytes beside him",
+        "verdict": "PASS"
+      },
+      "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/noctyrax/front/kit.json",
+      "kit_sha256": "7c1c6db89e6cb4318b400c61ddc2eb4b9709fe7ea5f7f073eaa42eaa6f36488c",
+      "kit_version": "b18e84964d09117003e966151a04f2c8708d5186dc52fbd03727513a4cb65085",
+      "landmarks": {
+        "lateral_axis": {
+          "far": [
+            61,
+            228
+          ],
+          "near": [
+            97,
+            242
+          ]
+        }
+      },
+      "metrics": {
+        "art_scale": 1.86,
+        "chroma": 0.047426625910186634,
+        "edge_light_share": 0.0931899641577061,
+        "feature_px": 5.197192589351563,
+        "height": 161,
+        "height_drawn": 299.46000000000004,
+        "lateral_axis": 21.25050550713324,
+        "orphan_share": 0.05590020679074111,
+        "regions": 555,
+        "run_length": 3.0813977389516958,
+        "symmetry": 0.5966444740346205,
+        "thin_abs": 0.010539657127609847,
+        "thin_rel": 0.04882929757854715,
+        "value": 0.16337634737705367,
+        "width": 162
+      },
+      "owner_approval": "drr-04 brief and approved 2026-11-27 nofang fight-size sheet",
+      "owner_verdicts": [
+        {
+          "approved_at": "2026-11-27T14:02",
+          "id": "dragon-fangs",
+          "note": "the five no-fang paintings are now the approved fronts. dragon-paintings-2 (2026-11-24 16:35) set the direction."
+        }
+      ],
       "path": "assets/units/noctyrax_cutout/front/rest.png",
-      "pixel_sha256": "e7be787fe532d8122ef2062b10827ea1f36cdbcba0326a9c23f6a47e1f45bc65",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "d5b672b4adc069f30594adf29c05f3b878b720dfb6fd14724062d97462916a9c",
+      "portrait": {
+        "focus": [
+          80,
+          137
+        ],
+        "path": "assets/art/portraits/noctyrax.png",
+        "pixel_sha256": "331c32c02d032b689e2ca8a26d698b64d699ac86a077b39b553b944adbcd851b",
+        "resize": {
+          "filter": "nearest",
+          "size": 128
+        },
+        "source_pixel_sha256": "d5b672b4adc069f30594adf29c05f3b878b720dfb6fd14724062d97462916a9c",
+        "window": 66
+      },
+      "post_steps": [],
+      "processed_record_sha256": "9a901ee27e7809f607872e8cc045055d56802d6b97d79f4d0cecae4937f1e83d",
+      "raw_pixel_sha256": "bd829b247ea6efefd1e4089d4ce93d902a129c1461d4c735343e606e914d6da3",
+      "receipt_path": "spec/art_identity/adoptions/noctyrax/front/source.md",
+      "receipt_sha256": "bc8deed5cc639cef275b2207dfb8f2c32c5b8c9b344f71e39e272f1cbe79139a",
+      "ref_pixel_sha256": {},
+      "sheet_path": "spec/art_identity/adoptions/noctyrax/front/review.png",
+      "sheet_sha256": "43b77bbfec59701a1e4a6f1a99b0a77d07f3ea045916120860c2f8a832f1197a",
+      "size_class": "large",
+      "source_path": "spec/art_identity/adoptions/noctyrax/front/processed.png",
+      "source_pixel_sha256": "bf222524b263e42236fa3aca6ab1ba6bf73c93c675594783913ae8600330f9aa"
     },
     {
       "anatomy": "",
@@ -2356,79 +2388,279 @@
       "size_class": "outside_reference_bands"
     },
     {
-      "anatomy": "",
-      "art_scale": 1.78,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "tharokh",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.08445915135381621,
-        "feature_px": 5.060135808107195,
-        "height": 235,
-        "height_drawn": 418.3,
-        "orphan_share": 0.10585153291487265,
-        "regions": 1367,
-        "run_length": 1.6929870584120321,
-        "symmetry": 0.686526498529199,
-        "thin_abs": 0.01911319353179819,
-        "thin_rel": 0.07822410147991543,
-        "value": 0.23589881205667798,
-        "width": 232
+      "anatomy": "quadruped",
+      "art_scale": 2.35,
+      "assembly": {
+        "density_parts_pixel_sha256": "80bc997fcdda1d48f36e8212d7a4b704ba842733edb5da109b1723f71cb9b8b9",
+        "native_rest_pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c",
+        "registered_source_pixel_sha256": "bda957d0f2eea00bcd7d7431d9249276b2ed5d5650335ee821463d9e43e9dc80"
       },
+      "boss": true,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "approval": "tharokh-back-board",
+          "metric": "height_drawn",
+          "reason": "The 2026-11-28 size decision draws Tharokh at base scale 2.35. The approved paint exceeds the large-creature height band at that scale.",
+          "value": 401.85
+        },
+        {
+          "approval": "dragon-fangs",
+          "metric": "edge_light_share",
+          "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
+          "value": 0.07230046948356808
+        }
+      ],
+      "facing": "front",
+      "id": "tharokh",
+      "job_id": "id-tharokh-creature_front",
+      "judge": {
+        "date": "2026-11-28",
+        "note": "director judged the native fight frames (standing, walk, claw) 2026-11-28: grey-brown stone hide reads against the vault floor, all four paws inside the inset diamond",
+        "verdict": "PASS"
+      },
+      "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/tharokh/front/kit.json",
+      "kit_sha256": "ae349fa1cf2216012c2f8ee864d18eeffe1510c13ec8479c8b0de246eef699db",
+      "kit_version": "64ec31c8fbe2e2948f2507b0ef5b4c085a9af747de7fc8f7786441b713110767",
+      "landmarks": {
+        "lateral_axis": {
+          "far": [
+            52,
+            231
+          ],
+          "near": [
+            114,
+            245
+          ]
+        }
+      },
+      "metrics": {
+        "art_scale": 2.35,
+        "chroma": 0.06588764980184066,
+        "edge_light_share": 0.07230046948356808,
+        "feature_px": 5.686835113113809,
+        "height": 171,
+        "height_drawn": 401.85,
+        "lateral_axis": 12.724355685422369,
+        "orphan_share": 0.026579835986493005,
+        "regions": 641,
+        "run_length": 3.1187001654881903,
+        "symmetry": 0.6419430246840208,
+        "thin_abs": 0.006657018813314042,
+        "thin_rel": 0.027930535455861105,
+        "value": 0.23783301211656876,
+        "width": 199
+      },
+      "owner_approval": "drr-02 brief and approved 2026-11-27 nofang fight-size sheet",
+      "owner_verdicts": [
+        {
+          "approved_at": "2026-11-27T14:02",
+          "id": "dragon-fangs",
+          "note": "the five no-fang paintings are now the approved fronts. dragon-paintings-2 (2026-11-24 16:35) set the direction."
+        }
+      ],
       "path": "assets/units/tharokh_cutout/front/rest.png",
-      "pixel_sha256": "8651c8db5b99ef790d0c8a54974255f7dfb729581dfdb6c1e4e2fa09f28abb24",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c",
+      "portrait": {
+        "focus": [
+          58,
+          180
+        ],
+        "path": "assets/art/portraits/tharokh.png",
+        "pixel_sha256": "527f35bc10de91ba3ba9dbb3e8d2e32c5b7a812e51fabd77412133e9db4ec64e",
+        "resize": {
+          "filter": "nearest",
+          "size": 128
+        },
+        "source_pixel_sha256": "e7168afeb908769f6748eada24bead34b8e334d61134198c01c31ba62402fe0c",
+        "window": 72
+      },
+      "post_steps": [],
+      "processed_record_sha256": "5d2b30984607e52fee6d50003ad1b10f2634ecdd1e97ff93a78ea4f26e2d32f5",
+      "raw_pixel_sha256": "e5a611b327c4fb22380f757808667fc5e205735828121691df0fae38f9f749dc",
+      "receipt_path": "spec/art_identity/adoptions/tharokh/front/source.md",
+      "receipt_sha256": "7e2416e80ee58192bf6a387d52f8f618b22018291be8b4250df1b96c6d153519",
+      "ref_pixel_sha256": {},
+      "sheet_path": "spec/art_identity/adoptions/tharokh/front/review.png",
+      "sheet_sha256": "512b58a6c6cb158c5fa26fcf032c6616879774500aa43063b6e91518e35810f3",
+      "size_class": "large",
+      "source_path": "spec/art_identity/adoptions/tharokh/front/processed.png",
+      "source_pixel_sha256": "f3c988e903542a29c982df1eb04f5dc45472e38663a356833b965a6774009b17"
     },
     {
-      "anatomy": "",
-      "art_scale": 1.78,
+      "anatomy": "quadruped",
+      "art_scale": 2.35,
+      "assembly": {
+        "density_parts_pixel_sha256": "80bc997fcdda1d48f36e8212d7a4b704ba842733edb5da109b1723f71cb9b8b9",
+        "native_rest_pixel_sha256": "888b625622c573314bbd3d991c9cbf4b8bd145675b987b39c6a926e633f8f733",
+        "registered_source_pixel_sha256": "b98c512b9807b2122584741f55abbb7bcb73de4b3a76ffa261bd70a0b5977878"
+      },
       "boss": true,
-      "entry_kind": "legacy",
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "metric": "height_drawn",
+          "reason": "The 2026-11-28 size decision draws Tharokh at base scale 2.35. The approved paint exceeds the large-creature height band at that scale.",
+          "value": 401.85,
+          "approval": "tharokh-back-board"
+        },
+        {
+          "metric": "edge_light_share",
+          "reason": "The approved paint places pale horn, claw and spire pixels at the silhouette. The brief protects those edges.",
+          "value": 0.08687440982058546
+        }
+      ],
+      "facing": "rear",
       "id": "tharokh",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.10516973079468594,
-        "feature_px": 5.022993695688832,
-        "height": 225,
-        "height_drawn": 400.5,
-        "orphan_share": 0.0765814190336087,
-        "regions": 1267,
-        "run_length": 1.7816466810496212,
-        "symmetry": 0.6156647530411472,
-        "thin_abs": 0.013263678168110915,
-        "thin_rel": 0.07223073794850943,
-        "value": 0.2492521810175567,
-        "width": 223
+      "job_id": "id-tharokh-creature_rear",
+      "judge": {
+        "date": "2026-11-28",
+        "note": "director judged the native fight frames (rear rest, turn, claw) 2026-11-28: reads as the approved front walking away; stone hide and amber spine crack read against the vault floor; footprint inside the inset diamond by the drr-09 rule",
+        "verdict": "PASS"
       },
+      "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/tharokh/rear/kit.json",
+      "kit_sha256": "4c3b519d2fe8c9e048a962c476077268f06b3c386becd29292e9dd6f5676b83e",
+      "kit_version": "41bfa5616ea6ba6b949e0c6690cb3cad10f4b914ca8f1a2a1c1df02aaf93b80a",
+      "owner_approval": "drr-13 brief and 2026-11-28 tharokh-back-horns inbox",
       "path": "assets/units/tharokh_cutout/rear/rest.png",
-      "pixel_sha256": "3cfdd03a847d41570e00c600c5e0f71f4e82370413b5181a0a4b7c4285b3dab1",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "888b625622c573314bbd3d991c9cbf4b8bd145675b987b39c6a926e633f8f733",
+      "post_steps": [
+        {
+          "match_reference": {
+            "path": "match_front.png",
+            "pixel_sha256": "f3c988e903542a29c982df1eb04f5dc45472e38663a356833b965a6774009b17"
+          },
+          "parameters": {
+            "accent_hue_bin_deg": 15,
+            "accent_hue_bin_min_share": 0.05,
+            "accent_hue_chroma_floor": 30,
+            "accent_hue_window_deg": 25,
+            "accent_lightness": 80,
+            "accent_margin": 15,
+            "accent_percentile": 90,
+            "allow_protected_share": false,
+            "exclude_green_from_protection": true,
+            "green_residue_margin": 20,
+            "max_protected_body_share": 0.25,
+            "space": "CIE Lab",
+            "std_floor": 1e-06
+          },
+          "pre_step_pixel_sha256": "898ade496703140e1c503cf9b04764076a8c9a18a503d02bb6fad4790e2edba0",
+          "protected_body_share": {
+            "front": 0.0,
+            "rear": 0.005235046514095717
+          },
+          "reference_pixel_sha256": "f3c988e903542a29c982df1eb04f5dc45472e38663a356833b965a6774009b17",
+          "step": "palette_match"
+        }
+      ],
+      "processed_record_sha256": "760908c47db57d1c78b5e8222b8b8dc6ce43e2534a90c7f7f2c935f63616bae1",
+      "raw_sha256": "81c192ae18751918bfcfec8f798ccb5aaee656cc2cbcbdfd01f51419881e3dea",
+      "receipt_path": "spec/art_identity/adoptions/tharokh/rear/source.md",
+      "receipt_sha256": "b562ac526c5fb785a64d4c497b28e2ab6e8cef6b10832ded8de5a20b04fc9803",
+      "ref_pixel_sha256": {},
+      "sheet_path": "spec/art_identity/adoptions/tharokh/rear/review.png",
+      "sheet_sha256": "b2faa7ea2dceaf5d93d9a53a5313ae89d0f065dcadf2c2d9e7a733988c08baca",
+      "size_class": "large",
+      "source_path": "spec/art_identity/adoptions/tharokh/rear/processed.png",
+      "source_pixel_sha256": "c4c1a17e5c16aa33ca03730d0bbf29d51969e924020eb31cfdaa39ac30dd52f0"
     },
     {
-      "anatomy": "",
+      "anatomy": "quadruped",
       "art_scale": 1.82,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "vaeloryx",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.13558268879147445,
-        "feature_px": 5.543592235013819,
-        "height": 211,
-        "height_drawn": 384.02000000000004,
-        "orphan_share": 0.20684494762183617,
-        "regions": 834,
-        "run_length": 1.5500200080032014,
-        "symmetry": 0.6054965372442105,
-        "thin_abs": 0.05403823644166994,
-        "thin_rel": 0.18076472883339834,
-        "value": 0.5364165920757691,
-        "width": 228
+      "assembly": {
+        "density_parts_pixel_sha256": "73711b35ddde054f6bae291913b0681115b5c2c31177e6d9bd265d48673b7824",
+        "native_rest_pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
+        "registered_source_pixel_sha256": "1e109482f37a1ceb25c271ddcadb1088b2f3ca58827c69dc99d8606abceca529"
       },
+      "boss": true,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "approval": "vaeloryx-front-2",
+          "metric": "edge_light_share",
+          "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
+          "value": 0.25922818791946306
+        }
+      ],
+      "facing": "front",
+      "id": "vaeloryx",
+      "job_id": "id-vaeloryx-creature_front",
+      "judge": {
+        "date": "2026-11-28",
+        "note": "director judged the native fight frames (standing, walk, dive) 2026-11-28: long low gale body reads on the pale floor, spotted teal hide distinct from the other five",
+        "verdict": "PASS"
+      },
+      "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/vaeloryx/front/kit.json",
+      "kit_sha256": "fdff0fb0e5c6936687d35124bd03ed28fdc42889f3dbe32522245aa3051ffeba",
+      "kit_version": "4016a7b63d7f843c79739990a51ab1a087211d39a63dabcece1466316477e324",
+      "landmarks": {
+        "lateral_axis": {
+          "far": [
+            74.21428571428571,
+            223.35714285714286
+          ],
+          "near": [
+            106.1923076923077,
+            244.26923076923077
+          ]
+        }
+      },
+      "metrics": {
+        "art_scale": 1.82,
+        "chroma": 0.0699620259713384,
+        "edge_light_share": 0.25922818791946306,
+        "feature_px": 4.738418157473133,
+        "height": 127,
+        "height_drawn": 231.14000000000001,
+        "lateral_axis": 33.1827553589721,
+        "orphan_share": 0.13984168865435356,
+        "regions": 422,
+        "run_length": 2.193287037037037,
+        "symmetry": 0.4069130468328061,
+        "thin_abs": 0.026174142480211104,
+        "thin_rel": 0.08939313984168862,
+        "value": 0.3012305443633918,
+        "width": 178
+      },
+      "owner_approval": "drr-08 brief and six-front showcase records",
+      "owner_verdicts": [
+        {
+          "approved_at": "2026-11-24T18:37",
+          "id": "vaeloryx-front-2",
+          "note": "Take b looks good"
+        }
+      ],
       "path": "assets/units/vaeloryx_cutout/front/rest.png",
-      "pixel_sha256": "a7f203944a0608eeb35cc7509939e902dc21c06fe765d1c895efaf5542530b00",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
+      "portrait": {
+        "focus": [
+          73,
+          191
+        ],
+        "path": "assets/art/portraits/vaeloryx.png",
+        "pixel_sha256": "62b39e6d3bbd169a6193213ce6bb6cb5b6ead77e99b2c3143c0bf33d548f7455",
+        "resize": {
+          "filter": "nearest",
+          "size": 128
+        },
+        "source_pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
+        "window": 87
+      },
+      "post_steps": [],
+      "processed_record_sha256": "85a09f44743968579fc85107f542e742d25ab53d272c92103923191275263d0a",
+      "raw_sha256": "7e7a2eb88b16ba16d10185b0f39dfb0f1d0bc33debe9c18a2ede0fef8ef5ca02",
+      "receipt_path": "spec/art_identity/adoptions/vaeloryx/front/source.md",
+      "receipt_sha256": "de0bbe2f20b37fe65258c213fa94c929d116d8acf0fed9504f14f5e7afa38e4a",
+      "ref_pixel_sha256": {},
+      "sheet_path": "spec/art_identity/adoptions/vaeloryx/front/review.png",
+      "sheet_sha256": "e4b642b0f3c0328431fca951d37c4c7765092d0c780a2908dc02d7d03aa9dd1d",
+      "size_class": "large",
+      "source_path": "spec/art_identity/adoptions/vaeloryx/front/processed.png",
+      "source_pixel_sha256": "66e3ecd1ae21750d3be951de7987cf14363b56e70f4b371104de2915da1d3a89"
     },
     {
       "anatomy": "",
@@ -2506,29 +2738,104 @@
       "size_class": "medium"
     },
     {
-      "anatomy": "",
+      "anatomy": "quadruped",
       "art_scale": 1.76,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "vyraketh",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.25833371759992213,
-        "feature_px": 4.6914885379433136,
-        "height": 228,
-        "height_drawn": 401.28000000000003,
-        "orphan_share": 0.1901422734780215,
-        "regions": 1391,
-        "run_length": 1.550263604682334,
-        "symmetry": 0.6255977048135161,
-        "thin_abs": 0.028906454141625293,
-        "thin_rel": 0.10906062189704735,
-        "value": 0.19071034573745882,
-        "width": 226
+      "assembly": {
+        "density_parts_pixel_sha256": "b9e0820ea5856ebfc0cacb1d384dbad3780e56328f5b2e59d587b8e08ad65d38",
+        "native_rest_pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f",
+        "registered_source_pixel_sha256": "5d0f639ed0fd8a658ba10dfbd30d7d2f09acf375072e389b42ad1f487b1ae714"
       },
+      "boss": true,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "approval": "dragon-paintings-3",
+          "metric": "height_drawn",
+          "reason": "The 226\u2013255 band is for single-tile units. Vyraketh occupies 2\u00d72 and the brief supplies a separate fight-size reference.",
+          "value": 343.2
+        }
+      ],
+      "facing": "front",
+      "id": "vyraketh",
+      "job_id": "id-vyraketh-creature_front",
+      "judge": {
+        "date": "2026-11-28",
+        "note": "director judged the native fight frames (standing, walk, maw) 2026-11-28: red silhouette clear on the cinder floor, tail curled inside his tiles",
+        "verdict": "PASS"
+      },
+      "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/vyraketh/front/kit.json",
+      "kit_sha256": "54102c0c4f2ec4c83e5f5e2579dcbc4899707d8eb04476663233e4b26f7454e9",
+      "kit_version": "58c14ba55fbe0534cce5e23727c23164e62560d00bf2c9c70afc90c062a424c2",
+      "landmarks": {
+        "lateral_axis": {
+          "far": [
+            57.0,
+            220.0
+          ],
+          "near": [
+            106.65384615384616,
+            234.03846153846155
+          ]
+        }
+      },
+      "metrics": {
+        "art_scale": 1.76,
+        "chroma": 0.1875279184367351,
+        "edge_light_share": 0.029227557411273485,
+        "feature_px": 5.4084553144949705,
+        "height": 195,
+        "height_drawn": 343.2,
+        "lateral_axis": 15.787007234372311,
+        "orphan_share": 0.024737666777455963,
+        "regions": 720,
+        "run_length": 3.3627654478684335,
+        "symmetry": 0.5649928908179301,
+        "thin_abs": 0.012392573951854113,
+        "thin_rel": 0.046009211338492895,
+        "value": 0.17317634155129216,
+        "width": 179
+      },
+      "owner_approval": "drr-06 brief and approved 2026-11-27 nofang fight-size sheet",
+      "owner_verdicts": [
+        {
+          "approved_at": "2026-11-24T18:29",
+          "id": "dragon-paintings-3",
+          "note": "Zekarion and Vyraketh painted the new way"
+        },
+        {
+          "approved_at": "2026-11-27T14:02",
+          "id": "dragon-fangs",
+          "note": "the five no-fang paintings are now the approved fronts"
+        }
+      ],
       "path": "assets/units/vyraketh_cutout/front/rest.png",
-      "pixel_sha256": "0ca7119ee0e1ba27ae3a9b28709b03d02f6b86af503f4aef2048c56e00c5de1a",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f",
+      "portrait": {
+        "focus": [
+          72,
+          141
+        ],
+        "path": "assets/art/portraits/vyraketh.png",
+        "pixel_sha256": "9ed1e3c3a5253385a05600c4e8e28305f5c9c2e535a6b35edcbb1d1ffa02fc5e",
+        "resize": {
+          "filter": "nearest",
+          "size": 128
+        },
+        "source_pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f",
+        "window": 82
+      },
+      "post_steps": [],
+      "processed_record_sha256": "ce122c1e6bbc7663bb1eaf1d46bc560158d88c48dcd1940eee8faf56d4c89297",
+      "raw_pixel_sha256": "79b811e2eb9a6663426e7aca9710fada758eab303aa2809f9d9c343df3225d08",
+      "receipt_path": "spec/art_identity/adoptions/vyraketh/front/source.md",
+      "receipt_sha256": "7cb0a06e9cc20b4c69daefa868db13f593c4b4f3d853e13392dea1e08fa0e4d1",
+      "ref_pixel_sha256": {},
+      "sheet_path": "spec/art_identity/adoptions/vyraketh/front/review.png",
+      "sheet_sha256": "c3e78fe04c8ce958aee42327576bd19f6567fd9de106c1d7f2e4730ed88b2842",
+      "size_class": "large",
+      "source_path": "spec/art_identity/adoptions/vyraketh/front/processed.png",
+      "source_pixel_sha256": "ab9ad13a74b01e061e78060af3ce6f62a9e363f8f68635ccb56a900db7ee8d37"
     },
     {
       "anatomy": "",
@@ -2581,29 +2888,119 @@
       "size_class": "small"
     },
     {
-      "anatomy": "",
-      "art_scale": 1.92,
-      "boss": true,
-      "entry_kind": "legacy",
-      "id": "zekarion",
-      "kind": "creature",
-      "metrics": {
-        "chroma": 0.1529792547692449,
-        "feature_px": 4.968047788522149,
-        "height": 230,
-        "height_drawn": 441.59999999999997,
-        "orphan_share": 0.23013000938212036,
-        "regions": 1281,
-        "run_length": 1.4967749641662684,
-        "symmetry": 0.6278123873757916,
-        "thin_abs": 0.048739602112787384,
-        "thin_rel": 0.11158553942499283,
-        "value": 0.30702854582450373,
-        "width": 234
+      "anatomy": "quadruped",
+      "art_scale": 2.96,
+      "assembly": {
+        "density_parts_pixel_sha256": "3c0e6394aae24b5bd7b58bf373f2b2fa02e3693ea53054d4de1c4c0e3db841ec",
+        "native_rest_pixel_sha256": "2216706bd1c2d3f45e892730798c3bc50a67e5be8d2cc1c89a09d40df33e930c",
+        "registered_source_pixel_sha256": "084c44fd4d1f7fca305a834591cf6cf6305870f7b9dff2c1e81e48617d0ef3d3"
       },
+      "boss": true,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "metric": "height_drawn",
+          "reason": "The 226\u2013255 band is for single-tile units. Zekarion occupies 2\u00d72 and the brief supplies a separate fight-size reference.",
+          "value": 297.59999999999997
+        },
+        {
+          "metric": "height_drawn",
+          "reason": "The 2026-11-28 zekarion-in-game direction sets the scale from the four-tile planted contact fit.",
+          "value": 458.8
+        },
+        {
+          "approval": "dragon-paintings-3",
+          "metric": "thin_rel",
+          "reason": "The owner approved the tattered wings and tail in the new painting and granted the exception on 2026-11-28.",
+          "value": 0.12284482758620685
+        },
+        {
+          "metric": "edge_light_share",
+          "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
+          "value": 0.2914798206278027
+        }
+      ],
+      "facing": "front",
+      "id": "zekarion",
+      "job_id": "id-zekarion-creature_front",
+      "judge": {
+        "date": "2026-11-28",
+        "note": "director judged the native fight frames (standing, walk, claw) 2026-11-28 at scale 2.96: tattered wings and storm silhouette read as the largest dragon, planted paws and resting tail inside the four tiles; the soft ground-contact capsule feathers up to 15 px past the inset (shadow only, accepted)",
+        "verdict": "PASS"
+      },
+      "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/zekarion/front/kit.json",
+      "kit_sha256": "4b4d3a9127620531ca2eb6c9dcc23b7958c5b82cf7253749f732e0a673e551bb",
+      "kit_version": "8b391770b1282242c42016833f08c56b39737f5e5ea53ea291d10054972b13e1",
+      "landmarks": {
+        "lateral_axis": {
+          "far": [
+            61.142857142857146,
+            234.0
+          ],
+          "near": [
+            94.88461538461539,
+            243.96153846153845
+          ]
+        }
+      },
+      "metrics": {
+        "art_scale": 2.96,
+        "chroma": 0.03733503618561089,
+        "edge_light_share": 0.2914798206278027,
+        "feature_px": 4.90839155857677,
+        "height": 155,
+        "height_drawn": 458.8,
+        "lateral_axis": 16.448117726535,
+        "orphan_share": 0.10584291187739464,
+        "regions": 520,
+        "run_length": 2.343872778297474,
+        "symmetry": 0.544732104054138,
+        "thin_abs": 0.025862068965517238,
+        "thin_rel": 0.12284482758620685,
+        "value": 0.26290385552049683,
+        "width": 155
+      },
+      "owner_approval": "Owner approved the new painting and fang edit, then granted the tattered wings and tail exception during native judgement.",
+      "owner_verdicts": [
+        {
+          "approved_at": "2026-11-24",
+          "id": "dragon-paintings-3",
+          "note": "Zekarion and Vyraketh painted the new way"
+        },
+        {
+          "approved_at": "2026-11-27T14:02",
+          "id": "dragon-fangs",
+          "note": "Snaggletooth painted out"
+        }
+      ],
       "path": "assets/units/zekarion_cutout/front/rest.png",
-      "pixel_sha256": "0fadc7950b34fe0cba9cf667a8681b4a07e77b205e051ac4576d598ac9e4e076",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "2216706bd1c2d3f45e892730798c3bc50a67e5be8d2cc1c89a09d40df33e930c",
+      "portrait": {
+        "focus": [
+          78,
+          157
+        ],
+        "path": "assets/art/portraits/zekarion.png",
+        "pixel_sha256": "f9894a056b97c07397e31ca072f9de0e59a3321a042bddc84673f9c217227632",
+        "resize": {
+          "filter": "nearest",
+          "size": 128
+        },
+        "source_pixel_sha256": "2216706bd1c2d3f45e892730798c3bc50a67e5be8d2cc1c89a09d40df33e930c",
+        "window": 66
+      },
+      "post_steps": [],
+      "processed_record_sha256": "c700b96bca810315cc021e3bf3bd9c86fac1c559d78bc2814aa8e46bbaa4fa86",
+      "raw_pixel_sha256": "ddc1c3c63cbdac7e1c62925ca0dcdc820945f442a0f0a2be04b5b68c8fffa830",
+      "receipt_path": "spec/art_identity/adoptions/zekarion/front/source.md",
+      "receipt_sha256": "b6b6c9e5a6e13679b9b68aff9e72956c886404b7209752f65a406332261496e1",
+      "ref_pixel_sha256": {},
+      "sheet_path": "spec/art_identity/adoptions/zekarion/front/review.png",
+      "sheet_sha256": "148d1e2d0dfafb578146b52e42304d5a09b342e8bcda27806c1fa9ba78da0435",
+      "size_class": "large",
+      "source_path": "spec/art_identity/adoptions/zekarion/front/processed.png",
+      "source_pixel_sha256": "6d9ac4b1828dda6cedbd0d7225043cb2c7167a7a237d18c90d9b4732b4e889a1"
     },
     {
       "anatomy": "",

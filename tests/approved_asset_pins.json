@@ -349,7 +349,7 @@
     "tharokh": {
       "art_offset_y": 14,
       "art_path": "res://assets/art/enemies/tharokh.png",
-      "art_scale": 1.78
+      "art_scale": 2.35
     },
     "vaeloryx": {
       "art_offset_y": 8,
@@ -376,7 +376,7 @@
     "zekarion": {
       "art_offset_y": 18,
       "art_path": "res://assets/units/zekarion_cutout/front/rest.png",
-      "art_scale": 1.92
+      "art_scale": 2.96
     }
   },
   "export_roots": [
@@ -904,19 +904,19 @@
     "assets/art/enemies/iskaldra.png": "a102ad5ebc6405f60df6b7e6d929218153b3eadb",
     "assets/art/enemies/iskaldra_death.png": "afb87c084b6ae9bb462a5e561f3741f50aa1bb92",
     "assets/art/enemies/iskaldra_idle.png": "a7d6a25c08ccbb0330b9eac015f6eeca1b174899",
-    "assets/art/enemies/noctyrax.png": "cc7422dd45d50a052031d9843236e3dc9ef4defa",
+    "assets/art/enemies/noctyrax.png": "304938addbd95abb1b7b457046efe80fe9798599",
     "assets/art/enemies/noctyrax_death.png": "00bb995c1ebd854845c434fe969b87c2877ed906",
     "assets/art/enemies/noctyrax_idle.png": "f9d353a651f4a8878becc313277b19cde52862aa",
     "assets/art/enemies/slag_mortar.png": "8e36ef40dc4dadbbb83ef1777cf289a29f5e2a61",
     "assets/art/enemies/slag_mortar_rear.png": "0238d436fe9e9e70e77d7bb3d1aff153b25247ee",
     "assets/art/enemies/storm_capacitor.png": "f78eb79eb04563b7dc1be8d8b8c4d85ff1eb0a0b",
-    "assets/art/enemies/tharokh.png": "ed87a78f55781a5de2d9b3fd95d7b2948f36b633",
+    "assets/art/enemies/tharokh.png": "0c58d452710670ee2022011566636c7cbbb5b6ec",
     "assets/art/enemies/tharokh_death.png": "71ff69a871fe7f8074048c4926ab1869e61bd053",
     "assets/art/enemies/tharokh_idle.png": "c85aa71f95d08fb4bcc333d00e0415bee1f722ed",
-    "assets/art/enemies/vaeloryx.png": "40b8dc19544c823299e917ffdc38f5b51bc8d9a8",
+    "assets/art/enemies/vaeloryx.png": "0776485211cb2b9474bafc814df84c01974f11b2",
     "assets/art/enemies/vaeloryx_death.png": "c005f0b3a41200eee9c4f4415023813c5f4046f3",
     "assets/art/enemies/vaeloryx_idle.png": "adbf93a0a03f08fde9cca83b1fb6db418eb7c7d1",
-    "assets/art/enemies/vyraketh.png": "bc1441c5d97e8cf9a3469b4ff90890d91098a527",
+    "assets/art/enemies/vyraketh.png": "6359e78415d1976723c35b6cef1576ead27fa265",
     "assets/art/enemies/vyraketh_death.png": "9d5e42b61d8d56bb5c7ee96a33a7ea0a69994384",
     "assets/art/enemies/vyraketh_idle.png": "a472c141aad2c833b5a38a4e2d4fac53bec4e9c2",
     "assets/art/equipment/basalt_pavise.png": "785d6d0d4ae829f062f3e05c699012cd24ab85c2",
@@ -1280,17 +1280,17 @@
     "assets/art/portraits/hollow_mimic.png": "fc182cd38845bdd65ec08f9b67605292dac7aa09",
     "assets/art/portraits/iskaldra.png": "b2801bc028c3dbcf28c03e9fd1a76830ed2207c9",
     "assets/art/portraits/lightning_wisp.png": "ab9e068789871b24184d6380a18b76c4840c40d3",
-    "assets/art/portraits/noctyrax.png": "8e6660479609a6419aa9ac16bf0d4854ded95e57",
+    "assets/art/portraits/noctyrax.png": "ea840ab3b656a430c6f6d3997c505df6f762d2ca",
     "assets/art/portraits/player_reaver.png": "a4d2eeffe9f00d2e2b10aefad1a133bd2592ddf8",
     "assets/art/portraits/slag_mortar.png": "36cc01a5d6b7c35d34077a9df29d63b5cf228592",
     "assets/art/portraits/stone_warden.png": "a9883c7c0b96858f928a2cc6e7c56755b6d05713",
     "assets/art/portraits/storm_capacitor.png": "370621621e2ce811532b085d23f5af632a5c1b50",
-    "assets/art/portraits/tharokh.png": "335de329cef8c18fd3cf893b5d638af3dd0c24ca",
+    "assets/art/portraits/tharokh.png": "6e4c768cc648e33020901f50b6502a89ea62d90e",
     "assets/art/portraits/tunnel_crawler.png": "b04d8eaa788f4bf2d06693d5d582f876e06e4294",
-    "assets/art/portraits/vaeloryx.png": "ec67b20b64c3c11fdf1ce7a70e044c7e6bf663d1",
+    "assets/art/portraits/vaeloryx.png": "4c20e3dc3e65d16fa52602276aa86c28222d47f6",
     "assets/art/portraits/veilbound_acolyte.png": "1764afeae942a819d0ceba1c7c8eac0810145250",
-    "assets/art/portraits/vyraketh.png": "cf48d5f2b688cdf1edc9f89818108cf42cd0768d",
-    "assets/art/portraits/zekarion.png": "6533a7115c31b699a73730bcaa3b620a3204910b",
+    "assets/art/portraits/vyraketh.png": "69ed43a1b65d2401fe3133b8ca731a0e9925d919",
+    "assets/art/portraits/zekarion.png": "abe2acbb9234111723f416eb433187e6c1d84ff6",
     "assets/art/props/relic_chest_hinge_v1/body.png": "cfed928a4ef23eeb487b8c9d52d784c47dfe0a53",
     "assets/art/props/relic_chest_hinge_v1/cavity.png": "20325f42f147ea27bf92ac17c37107314ce1949b",
     "assets/art/props/relic_chest_hinge_v1/lid_exterior.png": "68e0ab1f80e67ef333bf6f10314ba000952108cf",
@@ -3760,25 +3760,23 @@
     "assets/units/lightning_wisp_cutout/segmented/rear/core.png": "791fac7a284fcdf649810e5e24728100d4cf49d9",
     "assets/units/lightning_wisp_cutout/segmented/rear/crown.png": "ee0348d3370ecc54df4cec70b9126cf8b6c4d747",
     "assets/units/lightning_wisp_cutout/segmented/rear/tail.png": "7185f4e9da54dd55f6d75f69c28036919f9fd817",
-    "assets/units/noctyrax_cutout/front.json": "6b8f47fec2db44e44b8b55b3eded3f5a99b1d4f2",
-    "assets/units/noctyrax_cutout/front/claw_fore_far.png": "87e9c4a7f1afd15599b80ba241d314d1650acb8a",
-    "assets/units/noctyrax_cutout/front/claw_fore_near.png": "2ffff93e74cdb1c97543cde5ceb1569baf9e71c4",
-    "assets/units/noctyrax_cutout/front/claw_hind_far.png": "23d1dbacb7419cf1a16e8ae056aa8df5d76e43c7",
-    "assets/units/noctyrax_cutout/front/claw_hind_near.png": "fb1c1f3b6e1f7ba8564a33f7d23f8019568319dc",
-    "assets/units/noctyrax_cutout/front/fore_far.png": "7d00317f78b95990c635591713503cbf0db106f4",
-    "assets/units/noctyrax_cutout/front/fore_near.png": "7648a744a30596bbabc8d5c14df0dda76589076b",
-    "assets/units/noctyrax_cutout/front/head.png": "6349aa4af559cd304116bed98967d7008d3b46c8",
-    "assets/units/noctyrax_cutout/front/hidden_fore_near.png": "63ba9e38bdcd6d12cd82241fafafa99129118349",
-    "assets/units/noctyrax_cutout/front/hidden_wing_near.png": "310d770db25ea895ba3364402df82d5431a0e109",
-    "assets/units/noctyrax_cutout/front/hidden_wing_near_base.png": "8f73d1bcae41e2f1f6af9daeeb3f982ea71e8d84",
-    "assets/units/noctyrax_cutout/front/hind_far.png": "795c5893c8c1d56a375032650e24ad2689aa3418",
-    "assets/units/noctyrax_cutout/front/hind_near.png": "d535ffedd268bf29e3141b5a027d00fbdbb1dd96",
-    "assets/units/noctyrax_cutout/front/neck.png": "858e23bbf8a069fcd4782dbca2e2d0e10782b516",
-    "assets/units/noctyrax_cutout/front/rest.png": "3c9ffd6697129e198cbe0f553fdf7a8ea8efcb64",
-    "assets/units/noctyrax_cutout/front/tail.png": "f880227f48ac76aec9e4d778bcf7b01ccbdd02a4",
-    "assets/units/noctyrax_cutout/front/torso.png": "9d76c346072fedc2d52e288e6d9b9e9951609051",
-    "assets/units/noctyrax_cutout/front/wing_far.png": "383218d180c6718054eb7d5ebe40e24332f29ecf",
-    "assets/units/noctyrax_cutout/front/wing_near.png": "ff558c387c4be13431721db47a0a4ab2f132143b",
+    "assets/units/noctyrax_cutout/front.json": "848842358b697e9ff10c1dca72c43b60a4a9dbe4",
+    "assets/units/noctyrax_cutout/front/claw_fore_far.png": "a5b4d37831581125fe83968d094096377ac2bb6a",
+    "assets/units/noctyrax_cutout/front/claw_fore_near.png": "696b51c2e0c08ad919b3b00b30bcf466c8a1d7d1",
+    "assets/units/noctyrax_cutout/front/claw_hind_far.png": "0fd109794b25556018d8c594fbf7512181dd1762",
+    "assets/units/noctyrax_cutout/front/claw_hind_near.png": "b207a364b94b72a61cf3e9a3dcc1275bb8a9b108",
+    "assets/units/noctyrax_cutout/front/fore_far.png": "b169e67b16a674da7190b6ae6d7e9cf6fc9389cd",
+    "assets/units/noctyrax_cutout/front/fore_near.png": "13bcfcaa546ede7e5449aa7a3e94d9beab1639fd",
+    "assets/units/noctyrax_cutout/front/head.png": "0ea90a6066d51d12d88fdd5480f3cfc73e3cb399",
+    "assets/units/noctyrax_cutout/front/hidden_wing_near.png": "8e47458c5832aae9db93bd13d558e2f61ce9988a",
+    "assets/units/noctyrax_cutout/front/hind_far.png": "1ad89e25da29c83bca1aaa9e16718ef3cf06f6f8",
+    "assets/units/noctyrax_cutout/front/hind_near.png": "e41bda794661b32107d963b6dcb9010fa6d679ea",
+    "assets/units/noctyrax_cutout/front/neck.png": "cae1cbe8b13d140ea470b335735922983389fb2b",
+    "assets/units/noctyrax_cutout/front/rest.png": "304938addbd95abb1b7b457046efe80fe9798599",
+    "assets/units/noctyrax_cutout/front/tail.png": "82da3092fd88a5082f53cb035750070ebdea44fa",
+    "assets/units/noctyrax_cutout/front/torso.png": "d73394a0b139a32b4328709db496046a703ac1ba",
+    "assets/units/noctyrax_cutout/front/wing_far.png": "8ed9242a0721c6ac10bed0827308767574f68bbc",
+    "assets/units/noctyrax_cutout/front/wing_near.png": "abdbb710fd693cb2fb04d22cbd7eaf25b4fee92d",
     "assets/units/noctyrax_cutout/rear.json": "8a56e4ec4fe4e783c46306cc97141b8d84260506",
     "assets/units/noctyrax_cutout/rear/claw_fore_far.png": "e631261cbcc5e8723daddfdaf83028faee1f5c4b",
     "assets/units/noctyrax_cutout/rear/claw_fore_near.png": "832040ee159d310ab104cc3e400303e7052c58d6",
@@ -4475,66 +4473,73 @@
     "assets/units/storm_capacitor_cutout/paint/column_glow_2.png": "4d598141dd7563b7519b83b2593f0dbaa0393885",
     "assets/units/storm_capacitor_cutout/rear.json": "c8ddf22f0332610956d9ae6afc96c45d416ef156",
     "assets/units/storm_capacitor_cutout/rear/rest.png": "f78eb79eb04563b7dc1be8d8b8c4d85ff1eb0a0b",
-    "assets/units/tharokh_cutout/front.json": "01bb56b5ec396b87352f84842d6a48a9031e3944",
-    "assets/units/tharokh_cutout/front/body_under_fore_far.png": "f53c754f6a074258eafd150b3d5c98821b42f57f",
-    "assets/units/tharokh_cutout/front/body_under_fore_near.png": "6a610cd745a21df30bface32ba2f7a2131a9be68",
-    "assets/units/tharokh_cutout/front/body_under_hind_far.png": "abdbb428b493a093d3c207cfac69b4bc72825013",
-    "assets/units/tharokh_cutout/front/body_under_hind_near.png": "8f9b1a8bc4826038de48fc2300961d0d6ccda025",
-    "assets/units/tharokh_cutout/front/claw_fore_far.png": "4f2f41b66d0760aa080ebcd2898b5fff5e6b5f79",
-    "assets/units/tharokh_cutout/front/claw_fore_near.png": "d91f0fa1b9ca46a700baeb131d402a4809fa96a4",
-    "assets/units/tharokh_cutout/front/claw_hind_far.png": "2408b18b94fd0a2498dd6a580a38eee195b64ce1",
-    "assets/units/tharokh_cutout/front/claw_hind_near.png": "0601ac518cb81bf328864dbc61cd10b0dcca59fe",
-    "assets/units/tharokh_cutout/front/fore_far.png": "5a4511fc67d3930bfe3dbc9ccba254972edd7769",
-    "assets/units/tharokh_cutout/front/fore_near.png": "73b8a38e49526740b199df1800f1a5530099e1ca",
-    "assets/units/tharokh_cutout/front/head.png": "b6d72c355909f97aacbcb03e05580afea7ea00ca",
-    "assets/units/tharokh_cutout/front/hind_far.png": "1d723041e276f257ddad760428f85b584d14dcdf",
-    "assets/units/tharokh_cutout/front/hind_near.png": "298b9044661f63c7c29ccbf4030c37718772506a",
-    "assets/units/tharokh_cutout/front/neck.png": "bfd0c39f86ec897a8aa682ea5ba736213c821c9f",
-    "assets/units/tharokh_cutout/front/rest.png": "6ca2c6b181e0e40ba65bd18cba7822c53bbe2284",
-    "assets/units/tharokh_cutout/front/tail.png": "2622e06a5c60a8e6f99ad19a6cc41acd9689981a",
-    "assets/units/tharokh_cutout/front/torso.png": "73cccfda7528ff7f60622f3427ba33f0cf913d78",
-    "assets/units/tharokh_cutout/front/wing_far.png": "4dc7031c0e569f68175aa8732d4b7d7002da1c06",
-    "assets/units/tharokh_cutout/front/wing_near.png": "ab6db49d1a28818f98562e3296f040c3895151b6",
-    "assets/units/tharokh_cutout/rear.json": "356ccc8b8d885b6bb683c5ea1d42f6cc5cf2dea2",
-    "assets/units/tharokh_cutout/rear/body_under_fore_far.png": "23ac4f80e95ad8eb165822d4c28ce19c7054b2d3",
-    "assets/units/tharokh_cutout/rear/body_under_fore_near.png": "f4a85733e03ace8f8b7de7362deffc37bf62598c",
-    "assets/units/tharokh_cutout/rear/body_under_hind_far.png": "ff9f27c744e0828adb4f5cd9944dd673d9ac8b7c",
-    "assets/units/tharokh_cutout/rear/body_under_hind_near.png": "9e30d1ae28aa8cbabaf70f9b3ab35c2b0cfb2ce4",
-    "assets/units/tharokh_cutout/rear/claw_fore_far.png": "7c56600182f3c39d6b8be764e24f90639b77eda9",
-    "assets/units/tharokh_cutout/rear/claw_fore_near.png": "90353b6137d0dc6c232271217a4cf0444a27c267",
-    "assets/units/tharokh_cutout/rear/claw_hind_far.png": "ba210e80c695cd9be13d4237b65ac75454ff5e96",
-    "assets/units/tharokh_cutout/rear/claw_hind_near.png": "b9787fb123f3eb2e2bae1d6c18202c2c3711b5ee",
-    "assets/units/tharokh_cutout/rear/fore_far.png": "0c7884b41ffee14e0dc8516dc035bb53d834c6fa",
-    "assets/units/tharokh_cutout/rear/fore_near.png": "c9f5857d10bb5be580e94f3c22482ee431306d30",
-    "assets/units/tharokh_cutout/rear/head.png": "16e99c91efa121bbba31399682e08fbaee65bc6b",
-    "assets/units/tharokh_cutout/rear/hind_far.png": "de3f92962dc8fd7a5e7d2d0f5d3c2624505ec107",
-    "assets/units/tharokh_cutout/rear/hind_near.png": "d7bbeafdacca2f6d2ef14741679332df2de3e08d",
-    "assets/units/tharokh_cutout/rear/neck.png": "136e4cdcb6cd0c3c7cf411ae471f51d3c00ad2c8",
-    "assets/units/tharokh_cutout/rear/rest.png": "01a5c26dbab94abda27305a1af776476e8ba95dd",
-    "assets/units/tharokh_cutout/rear/tail.png": "9d12a019ecb48a7c5132c23f2320917610843b3d",
-    "assets/units/tharokh_cutout/rear/torso.png": "b279e1a26d784a1a6f27efaa1e7f22bf1fff51f5",
-    "assets/units/tharokh_cutout/rear/wing_far.png": "9c4b5b4235d0d999ca04bd446bc0eb9ccdb17875",
-    "assets/units/tharokh_cutout/rear/wing_near.png": "0f16779c6c6b2ccc3f257686e0ec781b500a92a8",
-    "assets/units/vaeloryx_cutout/front.json": "3077a2d1602e933297a30ebb5338fe5f926e8efb",
-    "assets/units/vaeloryx_cutout/front/arm_cap_far.png": "dea891868c1a4fc25046b71769a51bfeb3665a9c",
-    "assets/units/vaeloryx_cutout/front/arm_cap_near.png": "bba57b7cd21e9ef28de4e387432a49776877ef96",
-    "assets/units/vaeloryx_cutout/front/arm_far.png": "07dce5c57ae233bb192b7fb12c585da378d5f500",
-    "assets/units/vaeloryx_cutout/front/arm_near.png": "1d754cb3133c42db06462a188e615fe5ec72fae2",
-    "assets/units/vaeloryx_cutout/front/back_underwing.png": "3192086bc12325edca335ee6696a62680e5f69cd",
-    "assets/units/vaeloryx_cutout/front/claw_far.png": "c17169a2f281e0458471916332b8625e4b552258",
-    "assets/units/vaeloryx_cutout/front/claw_hind.png": "22e4e4afcc91512a30ef6ff31d0c25f0a1796cc3",
-    "assets/units/vaeloryx_cutout/front/claw_near.png": "62f25a6d0a36507fd63a3d819300a8e8c4fd568c",
-    "assets/units/vaeloryx_cutout/front/head.png": "591deb05b72ba3c252181d0a5d9af9606a8d7ec4",
-    "assets/units/vaeloryx_cutout/front/hind_cap.png": "6f36e60fb705dcb872ae5fdbc92e20d8a4710bed",
-    "assets/units/vaeloryx_cutout/front/hind_limb.png": "686157f1eb20cd01acd79791773069d2483ba72d",
-    "assets/units/vaeloryx_cutout/front/neck.png": "d150864acf1432b0ac540b9ed274957035d83d59",
-    "assets/units/vaeloryx_cutout/front/rest.png": "417270de68eecf8ef32b48cf55983468a385682f",
-    "assets/units/vaeloryx_cutout/front/tail.png": "3bab1c6d2bd788c6406261a1015d7fee8bbe6f80",
-    "assets/units/vaeloryx_cutout/front/torso.png": "98df1ee278e67fb4e14f65784439326031902241",
-    "assets/units/vaeloryx_cutout/front/wing_far.png": "c707355e5b7a93c0a496939eab0189ed94af16d0",
-    "assets/units/vaeloryx_cutout/front/wing_near.png": "dd8394227b26760c4a73d2ac20a69a268512d5ac",
-    "assets/units/vaeloryx_cutout/front/wing_socket_far.png": "6afda870ba668f99fd75edf88023088a0f4928da",
-    "assets/units/vaeloryx_cutout/front/wing_socket_near.png": "728aab8dcbf3a4ee96fbe6076e3575adf9212936",
+    "assets/units/tharokh_cutout/front.json": "29d91cbd27ba9e379fe3b0b204185e2dccb398f6",
+    "assets/units/tharokh_cutout/front/body_under_fore_far.png": "2a0527872aa6e42827ab670ff88946ac5e65482e",
+    "assets/units/tharokh_cutout/front/body_under_fore_near.png": "f42b32adc8e5a399d5dc580b41862d6c5f6b7c6b",
+    "assets/units/tharokh_cutout/front/body_under_hind_far.png": "1e8035d9d819fcf8b2be9770e4da4439e34770b8",
+    "assets/units/tharokh_cutout/front/body_under_hind_near.png": "b613f7aadcb9db8da098f9f60d9e4aab9230ebf5",
+    "assets/units/tharokh_cutout/front/claw_fore_far.png": "5f4626c3610f3936205b0ce3186ffb5d4bf49501",
+    "assets/units/tharokh_cutout/front/claw_fore_near.png": "48107e7b4a6ab0af6caaf2521887d998f638ff01",
+    "assets/units/tharokh_cutout/front/claw_hind_far.png": "bb4340ab81bd5017886dd01b78bd85dff936ae75",
+    "assets/units/tharokh_cutout/front/claw_hind_near.png": "9a10c60b894f049ffb56e1765bd1422789a91083",
+    "assets/units/tharokh_cutout/front/fore_far.png": "a2c046c1f90d8b0938a1be925907877a12ec2a09",
+    "assets/units/tharokh_cutout/front/fore_near.png": "6ce472757b2363c109f45546079c0aeae1b9fb86",
+    "assets/units/tharokh_cutout/front/head.png": "3c89bd97d3d09c71526bb59eb213567a870ed124",
+    "assets/units/tharokh_cutout/front/hind_far.png": "43300f38a423262635d4209d88ee185397f1cd5a",
+    "assets/units/tharokh_cutout/front/hind_near.png": "fc5f4f536fc33e6bf09b58c98faad331b90ec38c",
+    "assets/units/tharokh_cutout/front/neck.png": "f073c40fbffc17e37dcaa30074bd3385d890012f",
+    "assets/units/tharokh_cutout/front/rest.png": "0c58d452710670ee2022011566636c7cbbb5b6ec",
+    "assets/units/tharokh_cutout/front/tail.png": "71d48cfa965e9760bf781866d495af02a6e63e4f",
+    "assets/units/tharokh_cutout/front/torso.png": "6fc451f966ef2757d1dbdacee266fb8b6e320548",
+    "assets/units/tharokh_cutout/front/wing_far.png": "5deb83d09c161eade916eb90582c981e74763afa",
+    "assets/units/tharokh_cutout/front/wing_near.png": "ac7a17ec577f4e9d7aa8f4ec479e3899f1e1fc21",
+    "assets/units/tharokh_cutout/rear.json": "cd65bf8960b470bd394200f1d73f7d00ca6d39e4",
+    "assets/units/tharokh_cutout/rear/body_under_fore_far.png": "599af04cbc756172f0021d2fce3e5e104defb247",
+    "assets/units/tharokh_cutout/rear/body_under_fore_near.png": "a4556ea6e94ed4955e56780834850594de93eba6",
+    "assets/units/tharokh_cutout/rear/body_under_hind_far.png": "f818674ada73c846b68890ef6604e584aec02b65",
+    "assets/units/tharokh_cutout/rear/body_under_hind_near.png": "95889485c7afdbf00ca213a2c19536d63a76b984",
+    "assets/units/tharokh_cutout/rear/claw_fore_far.png": "17daf91fcf318f22be37ce639e03039e203a0b88",
+    "assets/units/tharokh_cutout/rear/claw_fore_near.png": "f8298eb555f58f507496c2efafd3fa34d85c6f89",
+    "assets/units/tharokh_cutout/rear/claw_hind_far.png": "9cc56b8856bc629a8b068a689b2202e2f15006c4",
+    "assets/units/tharokh_cutout/rear/claw_hind_near.png": "3e4861d8ebd7668d686a10dd0a8e65df707e1040",
+    "assets/units/tharokh_cutout/rear/fore_far.png": "0cbd5c3487cde6eb2501e02fb40cb35aa2ea3f6e",
+    "assets/units/tharokh_cutout/rear/fore_near.png": "f1dfadc48a8636cb90f955fe2ad3eab20e7520d7",
+    "assets/units/tharokh_cutout/rear/head.png": "c96e1c884cb502d0651eac8dc29043e8d3fe766b",
+    "assets/units/tharokh_cutout/rear/hind_far.png": "716dc4f6b858f5246cc30c4d3401c4b02c71c169",
+    "assets/units/tharokh_cutout/rear/hind_near.png": "a724af5aca1b04bf8a365d007aa0cae9929cca42",
+    "assets/units/tharokh_cutout/rear/neck.png": "7ca2c8795623c4bd9b67bf8530a557b581e7eaff",
+    "assets/units/tharokh_cutout/rear/rest.png": "02b95a9fb3261a48c86119bd49390ec349796900",
+    "assets/units/tharokh_cutout/rear/tail.png": "69c16e9a2ab2791d0fe1bfbeae4be8b46ae300be",
+    "assets/units/tharokh_cutout/rear/torso.png": "dab7d7989f2038a52bdd171052384afb0694b4c1",
+    "assets/units/tharokh_cutout/rear/wing_far.png": "81322fea393b5f7a11b23676c72b8da2c156b890",
+    "assets/units/tharokh_cutout/rear/wing_near.png": "8811faa13e2421959bd7ea79546ba8b6db7640e3",
+    "assets/units/vaeloryx_cutout/front.json": "4d374508688d028404e6ff38979ed03476767c38",
+    "assets/units/vaeloryx_cutout/front/head.png": "083ff246768bf83cc2a1ed0f4220abf457d15d08",
+    "assets/units/vaeloryx_cutout/front/neck.png": "44b013d34cc02c6793a86defd1d2ee33bb013779",
+    "assets/units/vaeloryx_cutout/front/rest.png": "0776485211cb2b9474bafc814df84c01974f11b2",
+    "assets/units/vaeloryx_cutout/front/tail.png": "d1b798bb7fdc9ebebd2fe3ded10ac63061b84b42",
+    "assets/units/vaeloryx_cutout/front/torso.png": "7c3e16ef05dc2bff7ab4c5f897e7620a39a2f94e",
+    "assets/units/vaeloryx_cutout/front/wing_far.png": "73fb7696ab5deabfd79896f5d6de55efbd01da6f",
+    "assets/units/vaeloryx_cutout/front/wing_near.png": "2c8726969cb46916278bac084390b9580be1c716",
+    "assets/units/vaeloryx_cutout/front/claw_fore_far.png": "a927b0c6d3cf9f97de494cec3450d6cf8060ad03",
+    "assets/units/vaeloryx_cutout/front/claw_fore_near.png": "6f9db21614775978a238685f47963e4432bfc640",
+    "assets/units/vaeloryx_cutout/front/claw_hind_far.png": "98f14f34a946b15bbc126ad80e62c79ccdd49ffe",
+    "assets/units/vaeloryx_cutout/front/claw_hind_near.png": "2946274932bc57165aa8f98d68975281d5b32a35",
+    "assets/units/vaeloryx_cutout/front/fore_far.png": "1abe07b9063f6373722ed961d7ecdf1a85037f11",
+    "assets/units/vaeloryx_cutout/front/fore_near.png": "080f06aeb349eedd0ad4b0455c433d80be817a25",
+    "assets/units/vaeloryx_cutout/front/hind_far.png": "d2e3715f2fc24cb319a573da25260c883d9212eb",
+    "assets/units/vaeloryx_cutout/front/hind_near.png": "8b499b388b210c24e97992d596a64e46e3917f04",
+    "assets/units/vaeloryx_cutout/front/socket_fore_far.png": "f382c68a2a7dda7ff6c5fc105e373c28283648f1",
+    "assets/units/vaeloryx_cutout/front/socket_fore_near.png": "9d4ee206cd2bd4a251e4627db56c98d27f7f6ee1",
+    "assets/units/vaeloryx_cutout/front/socket_head.png": "10a1b5b688c3bd859a38646b3597b81933647d9f",
+    "assets/units/vaeloryx_cutout/front/socket_hind_far.png": "da6d8aab9a1ed7ff4a95580c1942b0eff39eeee8",
+    "assets/units/vaeloryx_cutout/front/socket_hind_near.png": "eb3cde5b631e27e36f885a04b8baf7cea0a2e096",
+    "assets/units/vaeloryx_cutout/front/socket_neck.png": "42cb9b473d27d8705f767f974cbe7440c8e85753",
+    "assets/units/vaeloryx_cutout/front/socket_tail.png": "6b5fb6a7e0e9a359defaad72429a4a8868baa9c0",
+    "assets/units/vaeloryx_cutout/front/socket_tail_tip.png": "f5d523aa755a2e25c80dbaeb667a6966112e7c0b",
+    "assets/units/vaeloryx_cutout/front/socket_wing_far.png": "16dd9ba5fb2d53516e554903ace3a72d9f7cd4d0",
+    "assets/units/vaeloryx_cutout/front/socket_wing_near.png": "efcb1c17333389cab061b0e561c0ae9f22c6f9aa",
+    "assets/units/vaeloryx_cutout/front/tail_tip.png": "e9a03bcd9ed5490a594206f35086904598693789",
     "assets/units/vaeloryx_cutout/rear.json": "8f4bbbca30d3e6bb862827e32c5d1304f44d3470",
     "assets/units/vaeloryx_cutout/rear/arm_cap_far.png": "ed43bc91788703f221a5480277766938e2dccadb",
     "assets/units/vaeloryx_cutout/rear/arm_cap_near.png": "829df438a961fbb59a3fe246918c6eb34f61bc2e",
@@ -4583,32 +4588,28 @@
     "assets/units/veilbound_acolyte_cutout/rear/torso.png": "37456c02dcbc4df73ce7bad72df359cbfc138704",
     "assets/units/veilbound_acolyte_cutout/rear/under_cast.png": "b152739f87c8b42da812dde449715b80401d44ea",
     "assets/units/veilbound_acolyte_cutout/rear/under_strike.png": "85eed291852a7a4a65b3e41a783cd41a5bd06bb1",
-    "assets/units/vyraketh_cutout/front.json": "b0fb75a61947cc93fc7a56b6af3537c04de65abb",
-    "assets/units/vyraketh_cutout/front/cap_fore_far.png": "711b7a86a9cbbd8a05a23bafabe3488c6555bcaa",
-    "assets/units/vyraketh_cutout/front/cap_fore_near.png": "356432dc9ab1c23d5f5fb03cc9ada59fcdacdf13",
-    "assets/units/vyraketh_cutout/front/cap_hind_far.png": "356432dc9ab1c23d5f5fb03cc9ada59fcdacdf13",
-    "assets/units/vyraketh_cutout/front/cap_hind_near.png": "cce78c7ec361fab2ee54847d29f3e636a9c683d5",
-    "assets/units/vyraketh_cutout/front/claw_fore_far.png": "1254d9cf421edc6ea9855b6c02f13bc985b5ac80",
-    "assets/units/vyraketh_cutout/front/claw_fore_near.png": "bc3812f92e7c5fe345280c6c5d5d20371cb6235f",
-    "assets/units/vyraketh_cutout/front/claw_hind_far.png": "fe728095a657a8488bc9152c9757c3afa9a6c2b8",
-    "assets/units/vyraketh_cutout/front/claw_hind_near.png": "45eec1f004271e91dfe4bd0dfe4cec210df37878",
-    "assets/units/vyraketh_cutout/front/fore_far.png": "621eedf1ed4847314cb3212e540e6c05296d9f51",
-    "assets/units/vyraketh_cutout/front/fore_near.png": "e867b2307f1a84ccbfe3a935aec8c8cba585e977",
-    "assets/units/vyraketh_cutout/front/head.png": "66c7b6c8de6b94ec4240e61653c94034562dc79f",
-    "assets/units/vyraketh_cutout/front/hind_far.png": "c3ce6b772744d361dd6a9928963214edcb929ab2",
-    "assets/units/vyraketh_cutout/front/hind_near.png": "e14138470434600c8d3865cd8e5d33804afabe55",
-    "assets/units/vyraketh_cutout/front/jaw.png": "e84eb606bb193383020589989e54ba1502b5a92c",
-    "assets/units/vyraketh_cutout/front/mouth_lining.png": "3f0123440a867cbc8eb2485c83603faebb534b41",
-    "assets/units/vyraketh_cutout/front/neck.png": "038ebdc3077703add127c03f5213743f7277eec8",
-    "assets/units/vyraketh_cutout/front/rest.png": "5f516016d421f517b6adb8ab47e6c576257f2683",
-    "assets/units/vyraketh_cutout/front/socket_fore_far.png": "dd5ea95acd3e60971148bf3816a4d0f362a3a0d3",
-    "assets/units/vyraketh_cutout/front/socket_fore_near.png": "c82bf8d2007260a310b31435c6b2fa4319914854",
-    "assets/units/vyraketh_cutout/front/socket_hind_far.png": "c82bf8d2007260a310b31435c6b2fa4319914854",
-    "assets/units/vyraketh_cutout/front/socket_hind_near.png": "62b3a40d6eee0113d54bfd47dc5e41cac77270b6",
-    "assets/units/vyraketh_cutout/front/tail.png": "f43d7fc6763142fc4e0453dfd0242edec5262255",
-    "assets/units/vyraketh_cutout/front/torso.png": "120da8523155640007c0ecf86b2d56a278544aa1",
-    "assets/units/vyraketh_cutout/front/wing_far.png": "2862b64386309bd8d7774dc6e67dd4467eda98ad",
-    "assets/units/vyraketh_cutout/front/wing_near.png": "73c98fd92fd8ec44078fed37dde2b8924aeecaaf",
+    "assets/units/vyraketh_cutout/front.json": "9283c97582dd5289621c8305d879a6990eac3a2c",
+    "assets/units/vyraketh_cutout/front/claw_fore_far.png": "a1d5a64acea8dd38d687f554edbc6c146da8fd99",
+    "assets/units/vyraketh_cutout/front/claw_fore_near.png": "351a8eac026347e1ee1b37c1b761b2924279e7fd",
+    "assets/units/vyraketh_cutout/front/claw_hind_far.png": "95384b4e0babbcee0c890fe6e7d95c9c5fee809a",
+    "assets/units/vyraketh_cutout/front/claw_hind_near.png": "8656a8e1f75af284f9a10514145426a49c22c196",
+    "assets/units/vyraketh_cutout/front/fore_far.png": "bfae296bf43b5d42ab5c044fea4c492b440a72d2",
+    "assets/units/vyraketh_cutout/front/fore_near.png": "9c2ea3933cbe508a9e6bbff3404488c65dbfb546",
+    "assets/units/vyraketh_cutout/front/head.png": "06bc403e173d651c361477998738c9a5557eccb1",
+    "assets/units/vyraketh_cutout/front/hind_far.png": "ea08400368f973007090847662b90aeb78b42e03",
+    "assets/units/vyraketh_cutout/front/hind_near.png": "1a627fcc6adcc97c694b8d8faca20eb4075c5006",
+    "assets/units/vyraketh_cutout/front/jaw.png": "48f24ab3e997c7491cd810502b3668d2a137d7db",
+    "assets/units/vyraketh_cutout/front/mouth_lining.png": "a690994ad1a95491109cff7b5be11bf8837cca4c",
+    "assets/units/vyraketh_cutout/front/neck.png": "814c0ff2a9e8242563ea4bc9f2897a44db7c0020",
+    "assets/units/vyraketh_cutout/front/rest.png": "6359e78415d1976723c35b6cef1576ead27fa265",
+    "assets/units/vyraketh_cutout/front/socket_fore_far.png": "1c5774b81fd110b788fdcece8cfba0c2558cfd24",
+    "assets/units/vyraketh_cutout/front/socket_fore_near.png": "9240479fd20ee64e291cc28e086a8cf36a1807d3",
+    "assets/units/vyraketh_cutout/front/socket_hind_far.png": "b22ce38cc7162199a76fa2ffe3af3eef3721031e",
+    "assets/units/vyraketh_cutout/front/socket_hind_near.png": "52f3c87167e614924d254ae5f1d81b4613eb5221",
+    "assets/units/vyraketh_cutout/front/tail.png": "502c4b3cf8ea1d5f5dad53e75d0e083ee2749379",
+    "assets/units/vyraketh_cutout/front/torso.png": "cd8c4481033a6ad11903f34d607614b2284561ca",
+    "assets/units/vyraketh_cutout/front/wing_far.png": "58b73d45186df87918adb16e3fd87045174d48e7",
+    "assets/units/vyraketh_cutout/front/wing_near.png": "6f65fbc506b863f03acf0bb3aad757a0c184a705",
     "assets/units/vyraketh_cutout/rear.json": "8101e914b7485de6a3be7f5f00053d836ccfb491",
     "assets/units/vyraketh_cutout/rear/cap_fore_far.png": "f896c78074316bd267816f8c065804512a60dfc2",
     "assets/units/vyraketh_cutout/rear/cap_fore_near.png": "2dd0c9792820f16286b49ddece21606582b1e257",
@@ -4636,30 +4637,30 @@
     "assets/units/vyraketh_cutout/rear/wing_far.png": "1265d0a4fef94a3a217e3cb745f9311bcbdced40",
     "assets/units/vyraketh_cutout/rear/wing_near.png": "66ec78a5ba2e072c8b80b2b125b4483434ce0309",
     "assets/units/wick_shade.png": "a87dc095515ac0eb245539697d733a4e13c4c087",
-    "assets/units/zekarion_cutout/front.json": "0699b579a6d27c21d8c6e22ab94141106e46970e",
-    "assets/units/zekarion_cutout/front/cap_head.png": "de1ab6b26e31f9410254170170c2b5df1ecdaa44",
-    "assets/units/zekarion_cutout/front/cap_jaw.png": "ed9b84208485bca535fdbdae5244ae791e2c2f57",
-    "assets/units/zekarion_cutout/front/cap_tail_base.png": "6d981ec17e79d3ad1affe112aa45f8970a3cf411",
-    "assets/units/zekarion_cutout/front/cap_upper_far.png": "30e0e194f03ecf1b9e5a83734ed18215575cddd7",
-    "assets/units/zekarion_cutout/front/cap_upper_near.png": "2c55b0e9a3686151f4517bbbe51436d2efa8ba69",
-    "assets/units/zekarion_cutout/front/cap_wing_far.png": "61c07ed5f10a6fbcf177f56335f667f67119a198",
-    "assets/units/zekarion_cutout/front/cap_wing_near.png": "b90a563e12e4d87b2822dc5f71e374b70935e695",
-    "assets/units/zekarion_cutout/front/claw_far.png": "3cd94b8cc691db67561f6c01754ec69282671b87",
-    "assets/units/zekarion_cutout/front/claw_near.png": "7c71759286830194b775cdfe84027ca837074de8",
-    "assets/units/zekarion_cutout/front/foot_far.png": "e8668abcc2214db083fff85c836038714733be8d",
-    "assets/units/zekarion_cutout/front/foot_near.png": "64d6dc8cfcb2a6ce543897b15d4210f464ea2d62",
-    "assets/units/zekarion_cutout/front/foreleg_far.png": "e3ab06705a0b1ad8891fc5b12292c125212f419a",
-    "assets/units/zekarion_cutout/front/foreleg_near.png": "47cae18df97354d3397bf644eec567fade43be59",
-    "assets/units/zekarion_cutout/front/head.png": "363de20f69940ae0e759d1041ca8e416e44c5e45",
-    "assets/units/zekarion_cutout/front/hindleg_far.png": "9a301ffe845c82f4f8182ec6e4fa6013d23155a1",
-    "assets/units/zekarion_cutout/front/hindleg_near.png": "14935fb503890edfc9f944609e03bd351154940b",
-    "assets/units/zekarion_cutout/front/jaw.png": "395fe0a2104460099a3c9b899abab174c2f79176",
-    "assets/units/zekarion_cutout/front/neck.png": "b0f1274e03e1123b8dd4cfc7f1512a3476d61bad",
-    "assets/units/zekarion_cutout/front/rest.png": "5effc8d4ada02922c4124142fe0ac1f26b013414",
-    "assets/units/zekarion_cutout/front/tail.png": "f3cc03790d96e5cc31994aab7cf15cdd041df68c",
-    "assets/units/zekarion_cutout/front/torso.png": "ac83a75e237f2e73f58d17ae964c957d710fa947",
-    "assets/units/zekarion_cutout/front/wing_far.png": "e83b0d7a9e22f6dfbaccbd9523393290b0ebcc5c",
-    "assets/units/zekarion_cutout/front/wing_near.png": "c567d591214758b95c7e31f18683f3ccc5ff6f55",
+    "assets/units/zekarion_cutout/front.json": "bcd6f8c2f0973781847f63891e14b91e11d7293e",
+    "assets/units/zekarion_cutout/front/cap_head.png": "4994b69e81c034dd8b03a07b2a4ba06a94d722c6",
+    "assets/units/zekarion_cutout/front/cap_jaw.png": "5cde6ed18cde0fc850582d89b0432a9b6c478b3f",
+    "assets/units/zekarion_cutout/front/cap_tail_base.png": "f0d44b1afeeba0443d7ea67e45b91a7ad1eade14",
+    "assets/units/zekarion_cutout/front/cap_upper_far.png": "1ba6881e2035e3de05a8e0046bbd5b5b182ee303",
+    "assets/units/zekarion_cutout/front/cap_upper_near.png": "f5e4e9c4721362fb7f5ac0a857552e2191391f0a",
+    "assets/units/zekarion_cutout/front/cap_wing_far.png": "262c4791a8afd70e02b31a5de4b262b0129016a2",
+    "assets/units/zekarion_cutout/front/cap_wing_near.png": "bad90a8cf593e91b45e14dea2ecdd820efde15aa",
+    "assets/units/zekarion_cutout/front/claw_far.png": "e6fccb530531b6925240292a7e81e38ce3989980",
+    "assets/units/zekarion_cutout/front/claw_near.png": "72d8fd8ef68ef3d6dddd589d0b63ca931c9845b0",
+    "assets/units/zekarion_cutout/front/foot_far.png": "da0a7d54a4a9e42d66cf4653c823f3eabcd58d55",
+    "assets/units/zekarion_cutout/front/foot_near.png": "2f3ae6baae6e4dd074f5e2f062e24c6347b4634d",
+    "assets/units/zekarion_cutout/front/foreleg_far.png": "857b2c31bfd832f999bb08679b0b796dc3602bf1",
+    "assets/units/zekarion_cutout/front/foreleg_near.png": "96388b37de932fb0a2350f53ff4ee176091ac22e",
+    "assets/units/zekarion_cutout/front/head.png": "2518440b150aecb0c2bcf7ce832ddaf7a916d21c",
+    "assets/units/zekarion_cutout/front/hindleg_far.png": "265666b61222bfd85f1166a0a621c7144e13b541",
+    "assets/units/zekarion_cutout/front/hindleg_near.png": "628f469eb8810d8da7523acb0d82e6bad551017b",
+    "assets/units/zekarion_cutout/front/jaw.png": "ef622cb510e3715d96d586031f829744a9b5ddef",
+    "assets/units/zekarion_cutout/front/neck.png": "5980f2a98bd219333b3f2aaa74bfbf1e5f47465b",
+    "assets/units/zekarion_cutout/front/rest.png": "ea0067b2d3efa51abd9354081ff70a985802e97a",
+    "assets/units/zekarion_cutout/front/tail.png": "93f9ffa7f7b8d23549fde927a8d59fb3f423356c",
+    "assets/units/zekarion_cutout/front/torso.png": "794b6d20824411f6c0f5210b48aefe8bb70bc92b",
+    "assets/units/zekarion_cutout/front/wing_far.png": "3cab0a87dcf7ff355412ab0819713128ee239897",
+    "assets/units/zekarion_cutout/front/wing_near.png": "dd3ce34bda70bdeb9bd2a449f7f439922df543a2",
     "assets/units/zekarion_cutout/rear.json": "d9e8e3baa51104eb792627a27f032f69c08ed559",
     "assets/units/zekarion_cutout/rear/cap_head.png": "788a8146f720d32ca58ffc39d089cf1e4899d75b",
     "assets/units/zekarion_cutout/rear/cap_jaw.png": "62f7a6d91cad257c426ce672517f4bd417395448",
@@ -4797,7 +4798,25 @@
     "assets/units/emaciated_man_cutout/front/rest.png": "8ee268a93bc1c97995007a6aa1fdb5867f5d160f",
     "assets/units/emaciated_man_cutout/front/robe_torso.png": "1bd73ecb1660a43047428465a08c8b3e5e51aa38",
     "assets/units/emaciated_man_cutout/front.json": "0e7db26fc471b3d630d39f3174da34b0a4e18efd",
-    "assets/art/effects/ground/electrified_decals.png": "a1963bcd28e3acdb9cf75851ff4c128c55967c6d"
+    "assets/art/effects/ground/electrified_decals.png": "a1963bcd28e3acdb9cf75851ff4c128c55967c6d",
+    "assets/units/tharokh_cutout/front/tail_tip.png": "6766b73afaeb442ca396b8ec4008fcb0f896b47f",
+    "assets/units/noctyrax_cutout/front/hidden_neck.png": "f728ef6d77242fa5b0ed71f67c0a6ba94e1ad312",
+    "assets/units/noctyrax_cutout/front/hidden_torso.png": "3adf50dfe1a2f5e6279d088892bc1963e7142cd0",
+    "assets/units/noctyrax_cutout/front/hidden_wing_far.png": "f9df7c189bf9a6e25c108ec5ee63e892e12736d0",
+    "assets/units/noctyrax_cutout/front/tail_blade.png": "094c553e3b11264c49c1e16170b14e6e28001a21",
+    "assets/units/vyraketh_cutout/front/socket_neck.png": "070fd605103b9c6a429226b2c8d3ad41b9b3f7d2",
+    "assets/units/vyraketh_cutout/front/socket_tail.png": "c91222f4104e6a45efb54e9a6a8c71960a649597",
+    "assets/units/vyraketh_cutout/front/socket_wing_far.png": "63c503742194d2cefad1163ff0021870ee7ee42e",
+    "assets/units/vyraketh_cutout/front/socket_wing_near.png": "73be2744b6571bfcdaf4215870644084b9742c18",
+    "assets/units/vyraketh_cutout/front/tail_spade.png": "d2312b015ab7cdd35d638bb69b19cc16a7d9ca44",
+    "assets/units/zekarion_cutout/front/cap_hind_far.png": "4b27519a627bef252af42061639e1c7596c8fc05",
+    "assets/units/zekarion_cutout/front/cap_hind_near.png": "ec6b6cd01d07f8358c70e516c3a12c1e6e49afd7",
+    "assets/units/zekarion_cutout/front/cap_tail_tip.png": "5bdc02e2de25370024edcb3a9cbfb6e14105a1f8",
+    "assets/units/zekarion_cutout/front/tail_tip.png": "96775bff7011bdf0f76624a49c9d9d356a437d92",
+    "assets/units/tharokh_cutout/rear/neck_under_head.png": "73ef1cf9766ac85b663037dca46486f840b7d210",
+    "assets/units/tharokh_cutout/rear/tail_tip.png": "e082db25ec6e12de37a8bf27bc46145f8452b021",
+    "assets/units/tharokh_cutout/rear/wing_under_fore_far.png": "5df56d112c500609658a7f9cab68923c7625f1af",
+    "assets/units/tharokh_cutout/rear/wing_under_fore_near.png": "50b98bc7247aebad7d0a52815e8c22418af5e121"
   },
   "ground_contact": {
     "burrow_grub": {
@@ -10553,15 +10572,15 @@
       ]
     },
     "assets/art/enemies/noctyrax.png": {
-      "alpha_bounds": [
-        7,
-        6,
-        250,
-        250
-      ],
       "size": [
         255,
         255
+      ],
+      "alpha_bounds": [
+        47,
+        85,
+        209,
+        246
       ]
     },
     "assets/art/enemies/noctyrax_death.png": {
@@ -10625,15 +10644,15 @@
       ]
     },
     "assets/art/enemies/tharokh.png": {
-      "alpha_bounds": [
-        11,
-        7,
-        248,
-        248
-      ],
       "size": [
         255,
         255
+      ],
+      "alpha_bounds": [
+        29,
+        75,
+        228,
+        246
       ]
     },
     "assets/art/enemies/tharokh_death.png": {
@@ -10661,15 +10680,15 @@
       ]
     },
     "assets/art/enemies/vaeloryx.png": {
-      "alpha_bounds": [
-        13,
-        20,
-        247,
-        235
-      ],
       "size": [
         255,
         255
+      ],
+      "alpha_bounds": [
+        39,
+        119,
+        217,
+        246
       ]
     },
     "assets/art/enemies/vaeloryx_death.png": {
@@ -10698,10 +10717,10 @@
     },
     "assets/art/enemies/vyraketh.png": {
       "alpha_bounds": [
-        14,
-        11,
-        245,
-        245
+        39,
+        51,
+        218,
+        246
       ],
       "size": [
         255,
@@ -15041,13 +15060,13 @@
       ]
     },
     "assets/art/portraits/noctyrax.png": {
-      "alpha_bounds": [
-        0,
-        0,
+      "size": [
         128,
         128
       ],
-      "size": [
+      "alpha_bounds": [
+        10,
+        0,
         128,
         128
       ]
@@ -15101,13 +15120,13 @@
       ]
     },
     "assets/art/portraits/tharokh.png": {
-      "alpha_bounds": [
-        0,
-        0,
+      "size": [
         128,
         128
       ],
-      "size": [
+      "alpha_bounds": [
+        12,
+        0,
         128,
         128
       ]
@@ -15125,13 +15144,13 @@
       ]
     },
     "assets/art/portraits/vaeloryx.png": {
-      "alpha_bounds": [
-        0,
-        0,
+      "size": [
         128,
         128
       ],
-      "size": [
+      "alpha_bounds": [
+        15,
+        0,
         128,
         128
       ]
@@ -15150,7 +15169,7 @@
     },
     "assets/art/portraits/vyraketh.png": {
       "alpha_bounds": [
-        6,
+        12,
         0,
         128,
         128
@@ -15162,7 +15181,7 @@
     },
     "assets/art/portraits/zekarion.png": {
       "alpha_bounds": [
-        0,
+        12,
         0,
         128,
         128
@@ -40542,219 +40561,195 @@
       ]
     },
     "assets/units/noctyrax_cutout/front/claw_fore_far.png": {
+      "size": [
+        32,
+        17
+      ],
       "alpha_bounds": [
         0,
         0,
-        48,
-        31
-      ],
-      "size": [
-        48,
-        31
+        32,
+        17
       ]
     },
     "assets/units/noctyrax_cutout/front/claw_fore_near.png": {
+      "size": [
+        38,
+        23
+      ],
       "alpha_bounds": [
         0,
         0,
-        59,
-        35
-      ],
-      "size": [
-        59,
-        35
+        38,
+        23
       ]
     },
     "assets/units/noctyrax_cutout/front/claw_hind_far.png": {
+      "size": [
+        20,
+        9
+      ],
       "alpha_bounds": [
         0,
         0,
-        44,
-        24
-      ],
-      "size": [
-        44,
-        24
+        20,
+        9
       ]
     },
     "assets/units/noctyrax_cutout/front/claw_hind_near.png": {
+      "size": [
+        27,
+        13
+      ],
       "alpha_bounds": [
         0,
         0,
-        38,
-        26
-      ],
-      "size": [
-        38,
-        26
+        27,
+        13
       ]
     },
     "assets/units/noctyrax_cutout/front/fore_far.png": {
+      "size": [
+        24,
+        24
+      ],
       "alpha_bounds": [
         0,
         0,
-        43,
-        44
-      ],
-      "size": [
-        43,
-        44
+        24,
+        24
       ]
     },
     "assets/units/noctyrax_cutout/front/fore_near.png": {
+      "size": [
+        38,
+        62
+      ],
       "alpha_bounds": [
         0,
         0,
-        47,
-        57
-      ],
-      "size": [
-        47,
-        57
+        38,
+        62
       ]
     },
     "assets/units/noctyrax_cutout/front/head.png": {
+      "size": [
+        56,
+        41
+      ],
       "alpha_bounds": [
         0,
         0,
-        79,
-        100
-      ],
-      "size": [
-        79,
-        100
-      ]
-    },
-    "assets/units/noctyrax_cutout/front/hidden_fore_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        28,
-        23
-      ],
-      "size": [
-        28,
-        23
+        56,
+        41
       ]
     },
     "assets/units/noctyrax_cutout/front/hidden_wing_near.png": {
+      "size": [
+        23,
+        24
+      ],
       "alpha_bounds": [
         0,
-        0,
-        25,
-        19
-      ],
-      "size": [
-        25,
-        23
-      ]
-    },
-    "assets/units/noctyrax_cutout/front/hidden_wing_near_base.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        31,
-        20
-      ],
-      "size": [
-        31,
+        7,
+        23,
         24
       ]
     },
     "assets/units/noctyrax_cutout/front/hind_far.png": {
+      "size": [
+        20,
+        19
+      ],
       "alpha_bounds": [
         0,
         0,
-        48,
-        27
-      ],
-      "size": [
-        48,
-        27
+        20,
+        19
       ]
     },
     "assets/units/noctyrax_cutout/front/hind_near.png": {
+      "size": [
+        36,
+        45
+      ],
       "alpha_bounds": [
         0,
         0,
         36,
-        54
-      ],
-      "size": [
-        36,
-        54
+        45
       ]
     },
     "assets/units/noctyrax_cutout/front/neck.png": {
+      "size": [
+        42,
+        48
+      ],
       "alpha_bounds": [
         0,
         0,
-        88,
-        96
-      ],
-      "size": [
-        88,
-        96
+        42,
+        48
       ]
     },
     "assets/units/noctyrax_cutout/front/rest.png": {
-      "alpha_bounds": [
-        7,
-        6,
-        250,
-        250
-      ],
       "size": [
         255,
         255
+      ],
+      "alpha_bounds": [
+        47,
+        85,
+        209,
+        246
       ]
     },
     "assets/units/noctyrax_cutout/front/tail.png": {
+      "size": [
+        52,
+        66
+      ],
       "alpha_bounds": [
         0,
         0,
-        183,
-        113
-      ],
-      "size": [
-        183,
-        113
+        52,
+        66
       ]
     },
     "assets/units/noctyrax_cutout/front/torso.png": {
+      "size": [
+        117,
+        100
+      ],
       "alpha_bounds": [
         0,
         0,
-        107,
-        79
-      ],
-      "size": [
-        107,
-        79
+        117,
+        100
       ]
     },
     "assets/units/noctyrax_cutout/front/wing_far.png": {
+      "size": [
+        71,
+        58
+      ],
       "alpha_bounds": [
         0,
         0,
-        91,
-        173
-      ],
-      "size": [
-        91,
-        173
+        71,
+        58
       ]
     },
     "assets/units/noctyrax_cutout/front/wing_near.png": {
+      "size": [
+        93,
+        60
+      ],
       "alpha_bounds": [
         0,
         0,
-        124,
-        188
-      ],
-      "size": [
-        124,
-        188
+        93,
+        60
       ]
     },
     "assets/units/noctyrax_cutout/rear/claw_fore_far.png": {
@@ -48822,687 +48817,771 @@
       ]
     },
     "assets/units/tharokh_cutout/front/body_under_fore_far.png": {
+      "size": [
+        23,
+        11
+      ],
       "alpha_bounds": [
         0,
         0,
-        28,
-        31
-      ],
-      "size": [
-        28,
-        31
+        23,
+        11
       ]
     },
     "assets/units/tharokh_cutout/front/body_under_fore_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        31,
-        34
-      ],
       "size": [
-        31,
-        34
+        28,
+        33
+      ],
+      "alpha_bounds": [
+        3,
+        0,
+        28,
+        33
       ]
     },
     "assets/units/tharokh_cutout/front/body_under_hind_far.png": {
+      "size": [
+        25,
+        12
+      ],
       "alpha_bounds": [
         0,
         0,
-        14,
-        17
-      ],
-      "size": [
-        14,
-        17
+        24,
+        5
       ]
     },
     "assets/units/tharokh_cutout/front/body_under_hind_near.png": {
+      "size": [
+        22,
+        35
+      ],
       "alpha_bounds": [
         0,
         0,
-        29,
-        34
-      ],
-      "size": [
-        29,
-        34
+        22,
+        35
       ]
     },
     "assets/units/tharokh_cutout/front/claw_fore_far.png": {
+      "size": [
+        35,
+        19
+      ],
       "alpha_bounds": [
         0,
         0,
-        60,
-        50
-      ],
-      "size": [
-        60,
-        50
+        35,
+        19
       ]
     },
     "assets/units/tharokh_cutout/front/claw_fore_near.png": {
+      "size": [
+        45,
+        24
+      ],
       "alpha_bounds": [
         0,
         0,
-        46,
-        46
-      ],
-      "size": [
-        46,
-        46
+        45,
+        24
       ]
     },
     "assets/units/tharokh_cutout/front/claw_hind_far.png": {
+      "size": [
+        26,
+        14
+      ],
       "alpha_bounds": [
         0,
         0,
-        18,
-        21
-      ],
-      "size": [
-        18,
-        21
+        26,
+        14
       ]
     },
     "assets/units/tharokh_cutout/front/claw_hind_near.png": {
+      "size": [
+        30,
+        17
+      ],
       "alpha_bounds": [
         0,
         0,
-        34,
-        30
-      ],
-      "size": [
-        34,
-        30
+        30,
+        17
       ]
     },
     "assets/units/tharokh_cutout/front/fore_far.png": {
+      "size": [
+        32,
+        19
+      ],
       "alpha_bounds": [
         0,
         0,
-        43,
-        52
-      ],
-      "size": [
-        43,
-        52
+        32,
+        19
       ]
     },
     "assets/units/tharokh_cutout/front/fore_near.png": {
+      "size": [
+        48,
+        62
+      ],
       "alpha_bounds": [
         0,
         0,
-        52,
-        65
-      ],
-      "size": [
-        52,
-        65
+        48,
+        62
       ]
     },
     "assets/units/tharokh_cutout/front/head.png": {
+      "size": [
+        58,
+        53
+      ],
       "alpha_bounds": [
         0,
         0,
-        100,
-        123
-      ],
-      "size": [
-        100,
-        123
+        58,
+        53
       ]
     },
     "assets/units/tharokh_cutout/front/hind_far.png": {
+      "size": [
+        21,
+        8
+      ],
       "alpha_bounds": [
         0,
         0,
-        26,
-        24
-      ],
-      "size": [
-        26,
-        24
+        21,
+        8
       ]
     },
     "assets/units/tharokh_cutout/front/hind_near.png": {
+      "size": [
+        41,
+        52
+      ],
       "alpha_bounds": [
         0,
         0,
-        44,
-        46
-      ],
-      "size": [
-        44,
-        46
+        41,
+        52
       ]
     },
     "assets/units/tharokh_cutout/front/neck.png": {
+      "size": [
+        46,
+        50
+      ],
       "alpha_bounds": [
         0,
         0,
-        62,
-        106
-      ],
-      "size": [
-        62,
-        106
+        46,
+        50
       ]
     },
     "assets/units/tharokh_cutout/front/rest.png": {
-      "alpha_bounds": [
-        11,
-        7,
-        248,
-        248
-      ],
       "size": [
         255,
         255
+      ],
+      "alpha_bounds": [
+        29,
+        75,
+        228,
+        246
       ]
     },
     "assets/units/tharokh_cutout/front/tail.png": {
+      "size": [
+        51,
+        48
+      ],
       "alpha_bounds": [
         0,
         0,
-        181,
-        77
-      ],
-      "size": [
-        181,
-        77
+        51,
+        48
       ]
     },
     "assets/units/tharokh_cutout/front/torso.png": {
+      "size": [
+        164,
+        141
+      ],
       "alpha_bounds": [
         0,
         0,
-        92,
-        128
-      ],
-      "size": [
-        92,
-        128
+        164,
+        141
       ]
     },
     "assets/units/tharokh_cutout/front/wing_far.png": {
+      "size": [
+        67,
+        66
+      ],
       "alpha_bounds": [
         0,
         0,
-        109,
-        158
-      ],
-      "size": [
-        109,
-        158
+        67,
+        66
       ]
     },
     "assets/units/tharokh_cutout/front/wing_near.png": {
+      "size": [
+        92,
+        70
+      ],
       "alpha_bounds": [
         0,
         0,
-        116,
-        170
-      ],
-      "size": [
-        116,
-        170
+        92,
+        70
       ]
     },
     "assets/units/tharokh_cutout/rear/body_under_fore_far.png": {
+      "size": [
+        13,
+        12
+      ],
       "alpha_bounds": [
         0,
         0,
-        23,
-        23
-      ],
-      "size": [
-        23,
-        23
+        13,
+        12
       ]
     },
     "assets/units/tharokh_cutout/rear/body_under_fore_near.png": {
+      "size": [
+        9,
+        10
+      ],
       "alpha_bounds": [
         0,
         0,
-        21,
-        26
-      ],
-      "size": [
-        21,
-        26
+        9,
+        10
       ]
     },
     "assets/units/tharokh_cutout/rear/body_under_hind_far.png": {
+      "size": [
+        15,
+        13
+      ],
       "alpha_bounds": [
         0,
         0,
-        28,
-        21
-      ],
-      "size": [
-        28,
-        21
+        15,
+        13
       ]
     },
     "assets/units/tharokh_cutout/rear/body_under_hind_near.png": {
+      "size": [
+        23,
+        14
+      ],
       "alpha_bounds": [
         0,
         0,
-        30,
-        30
-      ],
-      "size": [
-        30,
-        30
+        23,
+        14
       ]
     },
     "assets/units/tharokh_cutout/rear/claw_fore_far.png": {
+      "size": [
+        23,
+        11
+      ],
       "alpha_bounds": [
         0,
         0,
-        31,
-        26
-      ],
-      "size": [
-        31,
-        26
+        23,
+        11
       ]
     },
     "assets/units/tharokh_cutout/rear/claw_fore_near.png": {
+      "size": [
+        26,
+        12
+      ],
       "alpha_bounds": [
         0,
         0,
-        46,
-        38
-      ],
-      "size": [
-        46,
-        38
+        26,
+        12
       ]
     },
     "assets/units/tharokh_cutout/rear/claw_hind_far.png": {
+      "size": [
+        30,
+        23
+      ],
       "alpha_bounds": [
         0,
         0,
-        21,
-        23
-      ],
-      "size": [
-        21,
+        30,
         23
       ]
     },
     "assets/units/tharokh_cutout/rear/claw_hind_near.png": {
+      "size": [
+        32,
+        15
+      ],
       "alpha_bounds": [
         0,
         0,
-        46,
-        30
-      ],
-      "size": [
-        46,
-        30
+        32,
+        15
       ]
     },
     "assets/units/tharokh_cutout/rear/fore_far.png": {
+      "size": [
+        22,
+        22
+      ],
       "alpha_bounds": [
         0,
         0,
-        32,
-        30
-      ],
-      "size": [
-        32,
-        30
+        22,
+        22
       ]
     },
     "assets/units/tharokh_cutout/rear/fore_near.png": {
+      "size": [
+        19,
+        12
+      ],
       "alpha_bounds": [
         0,
         0,
-        50,
-        65
-      ],
-      "size": [
-        50,
-        65
+        19,
+        12
       ]
     },
     "assets/units/tharokh_cutout/rear/head.png": {
+      "size": [
+        50,
+        35
+      ],
       "alpha_bounds": [
         0,
         0,
-        85,
-        100
-      ],
-      "size": [
-        85,
-        100
+        50,
+        35
       ]
     },
     "assets/units/tharokh_cutout/rear/hind_far.png": {
+      "size": [
+        26,
+        49
+      ],
       "alpha_bounds": [
         0,
         0,
-        32,
-        26
-      ],
-      "size": [
-        32,
-        26
+        26,
+        49
       ]
     },
     "assets/units/tharokh_cutout/rear/hind_near.png": {
+      "size": [
+        35,
+        37
+      ],
       "alpha_bounds": [
         0,
         0,
-        73,
-        66
-      ],
-      "size": [
-        73,
-        66
+        35,
+        37
       ]
     },
     "assets/units/tharokh_cutout/rear/neck.png": {
+      "size": [
+        10,
+        26
+      ],
       "alpha_bounds": [
         0,
         0,
-        48,
-        55
-      ],
-      "size": [
-        48,
-        55
+        10,
+        26
       ]
     },
     "assets/units/tharokh_cutout/rear/rest.png": {
-      "alpha_bounds": [
-        17,
-        10,
-        245,
-        241
-      ],
       "size": [
         255,
         255
+      ],
+      "alpha_bounds": [
+        35,
+        75,
+        222,
+        246
       ]
     },
     "assets/units/tharokh_cutout/rear/tail.png": {
+      "size": [
+        39,
+        73
+      ],
       "alpha_bounds": [
         0,
         0,
-        186,
-        106
-      ],
-      "size": [
-        186,
-        106
+        39,
+        73
       ]
     },
     "assets/units/tharokh_cutout/rear/torso.png": {
+      "size": [
+        147,
+        142
+      ],
       "alpha_bounds": [
         0,
         0,
-        117,
-        115
-      ],
-      "size": [
-        117,
-        115
+        147,
+        142
       ]
     },
     "assets/units/tharokh_cutout/rear/wing_far.png": {
+      "size": [
+        76,
+        58
+      ],
       "alpha_bounds": [
         0,
         0,
-        99,
-        142
-      ],
-      "size": [
-        99,
-        142
+        76,
+        58
       ]
     },
     "assets/units/tharokh_cutout/rear/wing_near.png": {
+      "size": [
+        91,
+        56
+      ],
       "alpha_bounds": [
         0,
         0,
-        131,
-        159
-      ],
-      "size": [
-        131,
-        159
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/arm_cap_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        13,
-        13
-      ],
-      "size": [
-        14,
-        14
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/arm_cap_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        18,
-        18
-      ],
-      "size": [
-        18,
-        18
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/arm_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        45,
-        36
-      ],
-      "size": [
-        45,
-        36
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/arm_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        43,
-        42
-      ],
-      "size": [
-        43,
-        42
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/back_underwing.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        32,
-        20
-      ],
-      "size": [
-        32,
-        20
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/claw_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        37,
-        30
-      ],
-      "size": [
-        37,
-        30
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/claw_hind.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        35,
-        25
-      ],
-      "size": [
-        35,
-        25
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/claw_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        42,
-        36
-      ],
-      "size": [
-        42,
-        36
+        91,
+        56
       ]
     },
     "assets/units/vaeloryx_cutout/front/head.png": {
+      "size": [
+        65,
+        54
+      ],
       "alpha_bounds": [
         0,
         0,
-        64,
-        80
-      ],
-      "size": [
-        64,
-        80
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/hind_cap.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        18,
-        18
-      ],
-      "size": [
-        18,
-        18
-      ]
-    },
-    "assets/units/vaeloryx_cutout/front/hind_limb.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        36,
-        28
-      ],
-      "size": [
-        36,
-        28
+        65,
+        54
       ]
     },
     "assets/units/vaeloryx_cutout/front/neck.png": {
+      "size": [
+        40,
+        31
+      ],
       "alpha_bounds": [
         0,
         0,
-        62,
-        113
-      ],
-      "size": [
-        62,
-        113
+        40,
+        31
       ]
     },
     "assets/units/vaeloryx_cutout/front/rest.png": {
-      "alpha_bounds": [
-        13,
-        20,
-        247,
-        235
-      ],
       "size": [
         255,
         255
+      ],
+      "alpha_bounds": [
+        39,
+        119,
+        217,
+        246
       ]
     },
     "assets/units/vaeloryx_cutout/front/tail.png": {
+      "size": [
+        38,
+        25
+      ],
       "alpha_bounds": [
         0,
         0,
-        157,
-        108
-      ],
-      "size": [
-        157,
-        108
+        38,
+        25
       ]
     },
     "assets/units/vaeloryx_cutout/front/torso.png": {
+      "size": [
+        106,
+        58
+      ],
       "alpha_bounds": [
         0,
         0,
-        95,
-        68
-      ],
-      "size": [
-        95,
-        68
+        106,
+        58
       ]
     },
     "assets/units/vaeloryx_cutout/front/wing_far.png": {
+      "size": [
+        84,
+        56
+      ],
       "alpha_bounds": [
         0,
         0,
-        101,
-        149
-      ],
-      "size": [
-        101,
-        149
+        84,
+        56
       ]
     },
     "assets/units/vaeloryx_cutout/front/wing_near.png": {
+      "size": [
+        95,
+        67
+      ],
       "alpha_bounds": [
         0,
         0,
-        120,
-        157
-      ],
-      "size": [
-        120,
-        157
+        95,
+        67
       ]
     },
-    "assets/units/vaeloryx_cutout/front/wing_socket_far.png": {
+    "assets/units/vaeloryx_cutout/front/claw_fore_far.png": {
+      "size": [
+        22,
+        14
+      ],
       "alpha_bounds": [
         0,
         0,
-        26,
-        26
-      ],
-      "size": [
-        26,
-        26
+        22,
+        14
       ]
     },
-    "assets/units/vaeloryx_cutout/front/wing_socket_near.png": {
+    "assets/units/vaeloryx_cutout/front/claw_fore_near.png": {
+      "size": [
+        32,
+        21
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        32,
+        21
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/claw_hind_far.png": {
+      "size": [
+        16,
+        8
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        16,
+        8
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/claw_hind_near.png": {
+      "size": [
+        23,
+        15
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        23,
+        15
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/fore_far.png": {
+      "size": [
+        24,
+        17
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        24,
+        17
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/fore_near.png": {
+      "size": [
+        28,
+        34
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        28,
+        34
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/hind_far.png": {
+      "size": [
+        11,
+        13
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        11,
+        13
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/hind_near.png": {
+      "size": [
+        26,
+        34
+      ],
       "alpha_bounds": [
         0,
         0,
         26,
-        26
-      ],
+        34
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_fore_far.png": {
       "size": [
-        26,
-        26
+        12,
+        10
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        12,
+        7
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_fore_near.png": {
+      "size": [
+        13,
+        14
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        13,
+        14
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_head.png": {
+      "size": [
+        30,
+        13
+      ],
+      "alpha_bounds": [
+        9,
+        0,
+        30,
+        13
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_hind_far.png": {
+      "size": [
+        9,
+        12
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        9,
+        11
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_hind_near.png": {
+      "size": [
+        13,
+        15
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        3,
+        3
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_neck.png": {
+      "size": [
+        21,
+        21
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        21,
+        21
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_tail.png": {
+      "size": [
+        10,
+        12
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        5,
+        12
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_tail_tip.png": {
+      "size": [
+        7,
+        6
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        4,
+        6
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_wing_far.png": {
+      "size": [
+        18,
+        12
+      ],
+      "alpha_bounds": [
+        0,
+        1,
+        18,
+        12
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/socket_wing_near.png": {
+      "size": [
+        15,
+        12
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        15,
+        12
+      ]
+    },
+    "assets/units/vaeloryx_cutout/front/tail_tip.png": {
+      "size": [
+        28,
+        8
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        28,
+        8
       ]
     },
     "assets/units/vaeloryx_cutout/rear/arm_cap_far.png": {
@@ -50045,111 +50124,63 @@
         34
       ]
     },
-    "assets/units/vyraketh_cutout/front/cap_fore_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        14,
-        14
-      ],
-      "size": [
-        14,
-        14
-      ]
-    },
-    "assets/units/vyraketh_cutout/front/cap_fore_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        14,
-        14
-      ],
-      "size": [
-        14,
-        14
-      ]
-    },
-    "assets/units/vyraketh_cutout/front/cap_hind_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        14,
-        14
-      ],
-      "size": [
-        14,
-        14
-      ]
-    },
-    "assets/units/vyraketh_cutout/front/cap_hind_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        14,
-        14
-      ],
-      "size": [
-        14,
-        14
-      ]
-    },
     "assets/units/vyraketh_cutout/front/claw_fore_far.png": {
       "alpha_bounds": [
         0,
         0,
-        43,
-        32
+        32,
+        24
       ],
       "size": [
-        43,
-        32
+        32,
+        24
       ]
     },
     "assets/units/vyraketh_cutout/front/claw_fore_near.png": {
       "alpha_bounds": [
         0,
         0,
-        47,
-        32
+        38,
+        21
       ],
       "size": [
-        47,
-        32
+        38,
+        21
       ]
     },
     "assets/units/vyraketh_cutout/front/claw_hind_far.png": {
       "alpha_bounds": [
         0,
         0,
-        22,
-        17
+        24,
+        12
       ],
       "size": [
-        22,
-        17
+        24,
+        12
       ]
     },
     "assets/units/vyraketh_cutout/front/claw_hind_near.png": {
       "alpha_bounds": [
         0,
         0,
-        39,
-        27
+        33,
+        22
       ],
       "size": [
-        39,
-        27
+        33,
+        22
       ]
     },
     "assets/units/vyraketh_cutout/front/fore_far.png": {
       "alpha_bounds": [
         0,
         0,
-        45,
+        27,
         44
       ],
       "size": [
-        45,
+        27,
         44
       ]
     },
@@ -50157,92 +50188,92 @@
       "alpha_bounds": [
         0,
         0,
-        63,
-        48
+        44,
+        68
       ],
       "size": [
-        63,
-        48
+        44,
+        68
       ]
     },
     "assets/units/vyraketh_cutout/front/head.png": {
       "alpha_bounds": [
         0,
         0,
-        105,
-        122
+        66,
+        60
       ],
       "size": [
-        105,
-        122
+        66,
+        60
       ]
     },
     "assets/units/vyraketh_cutout/front/hind_far.png": {
       "alpha_bounds": [
         0,
         0,
-        26,
-        23
+        25,
+        30
       ],
       "size": [
-        26,
-        23
+        25,
+        30
       ]
     },
     "assets/units/vyraketh_cutout/front/hind_near.png": {
       "alpha_bounds": [
         0,
         0,
-        38,
-        39
+        32,
+        52
       ],
       "size": [
-        38,
-        39
+        32,
+        52
       ]
     },
     "assets/units/vyraketh_cutout/front/jaw.png": {
       "alpha_bounds": [
         0,
         0,
-        18,
-        26
+        36,
+        25
       ],
       "size": [
-        18,
-        26
+        36,
+        25
       ]
     },
     "assets/units/vyraketh_cutout/front/mouth_lining.png": {
       "alpha_bounds": [
         0,
         0,
-        12,
-        16
+        19,
+        18
       ],
       "size": [
-        12,
-        16
+        19,
+        18
       ]
     },
     "assets/units/vyraketh_cutout/front/neck.png": {
       "alpha_bounds": [
         0,
         0,
-        62,
-        74
+        46,
+        50
       ],
       "size": [
-        62,
-        74
+        46,
+        50
       ]
     },
     "assets/units/vyraketh_cutout/front/rest.png": {
       "alpha_bounds": [
-        14,
-        11,
-        245,
-        245
+        39,
+        51,
+        218,
+        246
       ],
       "size": [
         255,
@@ -50251,98 +50282,98 @@
     },
     "assets/units/vyraketh_cutout/front/socket_fore_far.png": {
       "alpha_bounds": [
+        15,
         0,
-        0,
-        14,
-        12
+        22,
+        21
       ],
       "size": [
-        14,
-        12
+        22,
+        21
       ]
     },
     "assets/units/vyraketh_cutout/front/socket_fore_near.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        12
+        39,
+        22
       ],
       "size": [
-        14,
-        12
+        39,
+        25
       ]
     },
     "assets/units/vyraketh_cutout/front/socket_hind_far.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        12
+        24,
+        24
       ],
       "size": [
-        14,
-        12
+        24,
+        24
       ]
     },
     "assets/units/vyraketh_cutout/front/socket_hind_near.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        12
+        36,
+        14
       ],
       "size": [
-        14,
-        12
+        36,
+        25
       ]
     },
     "assets/units/vyraketh_cutout/front/tail.png": {
       "alpha_bounds": [
         0,
         0,
-        165,
-        127
+        52,
+        80
       ],
       "size": [
-        165,
-        127
+        52,
+        80
       ]
     },
     "assets/units/vyraketh_cutout/front/torso.png": {
       "alpha_bounds": [
         0,
         0,
-        98,
-        67
+        117,
+        95
       ],
       "size": [
-        98,
-        67
+        117,
+        95
       ]
     },
     "assets/units/vyraketh_cutout/front/wing_far.png": {
       "alpha_bounds": [
         0,
         0,
-        105,
-        156
+        82,
+        68
       ],
       "size": [
-        105,
-        156
+        82,
+        68
       ]
     },
     "assets/units/vyraketh_cutout/front/wing_near.png": {
       "alpha_bounds": [
         0,
         0,
-        114,
-        186
+        110,
+        83
       ],
       "size": [
-        114,
-        186
+        110,
+        83
       ]
     },
     "assets/units/vyraketh_cutout/rear/cap_fore_far.png": {
@@ -50661,60 +50692,60 @@
       "alpha_bounds": [
         0,
         0,
-        20,
-        20
+        16,
+        17
       ],
       "size": [
-        20,
-        20
+        16,
+        17
       ]
     },
     "assets/units/zekarion_cutout/front/cap_jaw.png": {
       "alpha_bounds": [
         0,
         0,
-        9,
-        12
+        13,
+        10
       ],
       "size": [
-        9,
-        12
+        13,
+        10
       ]
     },
     "assets/units/zekarion_cutout/front/cap_tail_base.png": {
       "alpha_bounds": [
         0,
         0,
-        22,
-        22
+        24,
+        19
       ],
       "size": [
-        22,
-        22
+        24,
+        19
       ]
     },
     "assets/units/zekarion_cutout/front/cap_upper_far.png": {
       "alpha_bounds": [
+        2,
         0,
-        0,
-        18,
-        18
+        14,
+        15
       ],
       "size": [
-        18,
-        18
+        14,
+        15
       ]
     },
     "assets/units/zekarion_cutout/front/cap_upper_near.png": {
       "alpha_bounds": [
         0,
         0,
-        24,
-        24
+        17,
+        17
       ],
       "size": [
-        24,
-        24
+        17,
+        17
       ]
     },
     "assets/units/zekarion_cutout/front/cap_wing_far.png": {
@@ -50722,163 +50753,163 @@
         0,
         0,
         18,
-        18
+        14
       ],
       "size": [
         18,
-        18
+        14
       ]
     },
     "assets/units/zekarion_cutout/front/cap_wing_near.png": {
       "alpha_bounds": [
         0,
         0,
-        20,
-        20
+        17,
+        18
       ],
       "size": [
-        20,
-        20
+        17,
+        18
       ]
     },
     "assets/units/zekarion_cutout/front/claw_far.png": {
       "alpha_bounds": [
         0,
         0,
-        61,
-        48
+        23,
+        15
       ],
       "size": [
-        61,
-        48
+        23,
+        15
       ]
     },
     "assets/units/zekarion_cutout/front/claw_near.png": {
       "alpha_bounds": [
         0,
         0,
-        60,
-        50
+        28,
+        18
       ],
       "size": [
-        60,
-        50
+        28,
+        18
       ]
     },
     "assets/units/zekarion_cutout/front/foot_far.png": {
       "alpha_bounds": [
         0,
         0,
-        26,
-        34
+        16,
+        8
       ],
       "size": [
-        26,
-        34
+        16,
+        8
       ]
     },
     "assets/units/zekarion_cutout/front/foot_near.png": {
       "alpha_bounds": [
         0,
         0,
-        30,
-        33
+        22,
+        14
       ],
       "size": [
-        30,
-        33
+        22,
+        14
       ]
     },
     "assets/units/zekarion_cutout/front/foreleg_far.png": {
       "alpha_bounds": [
         0,
         0,
-        47,
-        36
+        23,
+        30
       ],
       "size": [
-        47,
-        36
+        23,
+        30
       ]
     },
     "assets/units/zekarion_cutout/front/foreleg_near.png": {
       "alpha_bounds": [
         0,
         0,
-        49,
-        42
+        27,
+        45
       ],
       "size": [
-        49,
-        42
+        27,
+        45
       ]
     },
     "assets/units/zekarion_cutout/front/head.png": {
       "alpha_bounds": [
         0,
         0,
-        75,
-        99
+        55,
+        50
       ],
       "size": [
-        75,
-        99
+        55,
+        50
       ]
     },
     "assets/units/zekarion_cutout/front/hindleg_far.png": {
       "alpha_bounds": [
         0,
         0,
-        37,
-        19
+        21,
+        20
       ],
       "size": [
-        37,
-        19
+        21,
+        20
       ]
     },
     "assets/units/zekarion_cutout/front/hindleg_near.png": {
       "alpha_bounds": [
         0,
         0,
-        36,
-        43
+        32,
+        40
       ],
       "size": [
-        36,
-        43
+        32,
+        40
       ]
     },
     "assets/units/zekarion_cutout/front/jaw.png": {
       "alpha_bounds": [
         0,
         0,
-        43,
-        30
+        26,
+        11
       ],
       "size": [
-        43,
-        30
+        26,
+        11
       ]
     },
     "assets/units/zekarion_cutout/front/neck.png": {
       "alpha_bounds": [
         0,
         0,
-        55,
-        125
+        39,
+        54
       ],
       "size": [
-        55,
-        125
+        39,
+        54
       ]
     },
     "assets/units/zekarion_cutout/front/rest.png": {
       "alpha_bounds": [
-        8,
-        9,
-        247,
-        249
+        51,
+        91,
+        206,
+        246
       ],
       "size": [
         255,
@@ -50889,48 +50920,48 @@
       "alpha_bounds": [
         0,
         0,
-        175,
-        121
+        55,
+        54
       ],
       "size": [
-        175,
-        121
+        55,
+        54
       ]
     },
     "assets/units/zekarion_cutout/front/torso.png": {
       "alpha_bounds": [
         0,
         0,
-        37,
-        43
+        84,
+        37
       ],
       "size": [
-        37,
-        43
+        84,
+        37
       ]
     },
     "assets/units/zekarion_cutout/front/wing_far.png": {
       "alpha_bounds": [
         0,
         0,
-        109,
-        154
+        70,
+        74
       ],
       "size": [
-        109,
-        154
+        70,
+        74
       ]
     },
     "assets/units/zekarion_cutout/front/wing_near.png": {
       "alpha_bounds": [
         0,
         0,
-        119,
-        153
+        111,
+        82
       ],
       "size": [
-        119,
-        153
+        111,
+        82
       ]
     },
     "assets/units/zekarion_cutout/rear/cap_head.png": {
@@ -52364,6 +52395,222 @@
         640,
         64
       ]
+    },
+    "assets/units/tharokh_cutout/front/tail_tip.png": {
+      "size": [
+        44,
+        34
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        44,
+        34
+      ]
+    },
+    "assets/units/noctyrax_cutout/front/hidden_neck.png": {
+      "size": [
+        29,
+        13
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        29,
+        13
+      ]
+    },
+    "assets/units/noctyrax_cutout/front/hidden_torso.png": {
+      "size": [
+        68,
+        40
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        68,
+        40
+      ]
+    },
+    "assets/units/noctyrax_cutout/front/hidden_wing_far.png": {
+      "size": [
+        24,
+        20
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        24,
+        20
+      ]
+    },
+    "assets/units/noctyrax_cutout/front/tail_blade.png": {
+      "size": [
+        51,
+        18
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        51,
+        18
+      ]
+    },
+    "assets/units/vyraketh_cutout/front/socket_neck.png": {
+      "size": [
+        32,
+        25
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        32,
+        25
+      ]
+    },
+    "assets/units/vyraketh_cutout/front/socket_tail.png": {
+      "size": [
+        26,
+        25
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        26,
+        25
+      ]
+    },
+    "assets/units/vyraketh_cutout/front/socket_wing_far.png": {
+      "size": [
+        37,
+        21
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        37,
+        21
+      ]
+    },
+    "assets/units/vyraketh_cutout/front/socket_wing_near.png": {
+      "size": [
+        26,
+        24
+      ],
+      "alpha_bounds": [
+        1,
+        0,
+        26,
+        24
+      ]
+    },
+    "assets/units/vyraketh_cutout/front/tail_spade.png": {
+      "size": [
+        45,
+        24
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        45,
+        24
+      ]
+    },
+    "assets/units/zekarion_cutout/front/cap_hind_far.png": {
+      "size": [
+        17,
+        14
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        17,
+        14
+      ]
+    },
+    "assets/units/zekarion_cutout/front/cap_hind_near.png": {
+      "size": [
+        18,
+        17
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        18,
+        17
+      ]
+    },
+    "assets/units/zekarion_cutout/front/cap_tail_tip.png": {
+      "size": [
+        14,
+        8
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        14,
+        8
+      ]
+    },
+    "assets/units/zekarion_cutout/front/tail_tip.png": {
+      "size": [
+        29,
+        14
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        29,
+        14
+      ]
+    },
+    "assets/units/tharokh_cutout/rear/neck_under_head.png": {
+      "size": [
+        25,
+        13
+      ],
+      "alpha_bounds": [
+        1,
+        0,
+        25,
+        13
+      ]
+    },
+    "assets/units/tharokh_cutout/rear/tail_tip.png": {
+      "size": [
+        37,
+        32
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        37,
+        32
+      ]
+    },
+    "assets/units/tharokh_cutout/rear/wing_under_fore_far.png": {
+      "size": [
+        11,
+        7
+      ],
+      "alpha_bounds": [
+        1,
+        0,
+        11,
+        7
+      ]
+    },
+    "assets/units/tharokh_cutout/rear/wing_under_fore_near.png": {
+      "size": [
+        12,
+        6
+      ],
+      "alpha_bounds": [
+        2,
+        0,
+        12,
+        6
+      ]
     }
   },
   "mirror_sole": {
@@ -52711,11 +52958,11 @@
     },
     "noctyrax": {
       "front": [
-        111.25,
-        188.5
+        109.073945,
+        224.749977
       ],
       "height": [
-        182.5,
+        139.749977,
         187.0
       ],
       "rear": [
@@ -52809,25 +53056,25 @@
     },
     "tharokh": {
       "front": [
-        111.25,
-        200.0
+        111.850047,
+        219.731668
       ],
       "height": [
-        193.0,
-        178.75
+        144.731668,
+        117.001113
       ],
       "rear": [
-        138.75,
-        188.75
+        133.954401,
+        192.001113
       ]
     },
     "vaeloryx": {
       "front": [
-        127.5,
-        227.0
+        119.953947,
+        225.011766
       ],
       "height": [
-        207.0,
+        106.011766,
         206.0
       ],
       "rear": [
@@ -52851,11 +53098,11 @@
     },
     "vyraketh": {
       "front": [
-        124.75,
-        177.75
+        107.023681,
+        220.218653
       ],
       "height": [
-        166.75,
+        169.218653,
         137.0
       ],
       "rear": [
@@ -52893,11 +53140,11 @@
     },
     "zekarion": {
       "front": [
-        116.0,
-        185.5
+        114.318472,
+        233.320302
       ],
       "height": [
-        176.5,
+        142.16226,
         170.0
       ],
       "rear": [

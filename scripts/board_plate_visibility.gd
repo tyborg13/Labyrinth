@@ -25,6 +25,7 @@ var external_keys: Dictionary = {}
 var _entries: Dictionary = {}
 var _observed: Dictionary = {}
 var _scope: Array = []
+var _committed_aim_keys: Array[String]
 var redraw_requests: int = 0
 var opacity_only: bool = false
 var _last_setting: String = Settings.DEFAULT_BOARD_HEALTH_BARS
@@ -46,10 +47,30 @@ func attach_to(view: Control) -> void:
 func _set_active() -> void:
 	if is_instance_valid(_clock): _clock.set_process(_active())
 
+func commit_aim() -> void:
+	# Use the aim the board received before confirmation clears the preview.
+	_committed_aim_keys.clear()
+	var aim: Array = board.presentation.get("plate_aim_actor_keys", [])
+	if aim.is_empty(): return
+	for unit: Dictionary in actors():
+		var key: String = unit["key"]
+		if aim.has(key) and not bool(unit.get("death_animation", false)):
+			_committed_aim_keys.append(key)
+
+func release_aim(keep_hold: bool) -> void:
+	if _committed_aim_keys.is_empty(): return
+	if keep_hold:
+		for key: String in _committed_aim_keys:
+			var entry: Dictionary = _entry(key)
+			entry["hold"] = maxf(float(entry["hold"]), CHANGE_HOLD)
+	_committed_aim_keys.clear()
+	if board.is_inside_tree(): refresh()
+
 func observe(state: Dictionary, source: Dictionary) -> void:
 	var scope: Array = [state.get("seed"), state.get("room_coord")]
 	if scope != _scope:
 		_scope = scope
+		_committed_aim_keys.clear()
 		_observed.clear()
 		_entries.clear()
 	var units: Dictionary = {}
@@ -107,6 +128,7 @@ func refresh() -> void:
 	var focus: Vector2i = board.get("_controller_focus_tile")
 	var all_plates: bool = Settings._applied_board_health_bars == Settings.BOARD_HEALTH_ALWAYS or bool(board.presentation.get("show_all_enemy_intents", false))
 	var inspected: Dictionary = {}
+	var departed: Array[String] = _committed_aim_keys.duplicate()
 	for unit: Dictionary in actors():
 		var key: String = str(unit.get("key", ""))
 		var entry: Dictionary = _entry(key)
@@ -114,10 +136,21 @@ func refresh() -> void:
 		var previous: bool = bool(entry["target"])
 		var inspecting: bool = external_keys.has(key) or (focus.x < 0 and pointer_keys.has(key)) or footprint.has(focus)
 		if inspecting: inspected[key] = true
-		entry["target"] = all_plates or aim.has(key) or inspecting
+		var committed: bool = _committed_aim_keys.has(key)
+		if committed:
+			departed.erase(key)
+			if bool(unit.get("death_animation", false)):
+				_committed_aim_keys.erase(key)
+				committed = false
+		entry["target"] = all_plates or aim.has(key) or inspecting or committed
 		dirty = dirty or previous != bool(entry["target"])
 		# Always restores today's rendering immediately, including mid-fight.
 		if Settings._applied_board_health_bars == Settings.BOARD_HEALTH_ALWAYS: entry["alpha"] = 1.0
+	for key: String in departed:
+		_committed_aim_keys.erase(key)
+		var entry: Dictionary = _entry(key)
+		dirty = dirty or bool(entry["target"])
+		entry["target"] = false
 	if inspected != inspected_keys:
 		inspected_keys = inspected
 		inspection_changed.emit()

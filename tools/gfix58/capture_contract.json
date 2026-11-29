@@ -1,0 +1,14 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 1,
+  "required_images": [
+    {
+      "pattern": "dragon_crowded_*.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {"rect": [780, 390, 230, 150], "min_luma_range": 8, "min_luma_stdev": 2}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "min_images": 2,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "release-fade-start.png"},
+    {
+      "pattern": "release-first-map.png",
+      "regions": [
+        {"rect": [0, 120, 1920, 800], "min_luma_range": 8, "min_luma_stdev": 2}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "front": {
+    "height": {
+      "value": 171,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 199,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 304.38,
+      "band": [
+        226,
+        255
+      ],
+      "status": "FAIL",
+      "exception_reason": "The brief uses 1.78 and the measured approved fight-size cell. Its painted height exceeds the large-creature band."
+    },
+    "symmetry": {
+      "value": 0.6419430246840208,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.006657018813314042,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.027930535455861105,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 5.686835113113809,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 641,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.06588764980184066,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.23783301211656876,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.07230046948356808,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "FAIL",
+      "exception_reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits."
+    },
+    "orphan_share": {
+      "value": 0.026579835986493005,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 3.1187001654881903,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 12.724355685422369,
+      "band": [
+        8,
+        40
+      ],
+      "status": "PASS"
+    },
+    "art_scale": {
+      "value": 1.78,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear": {
+    "height": {
+      "value": 225,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 223,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 400.5,
+      "band": [
+        226,
+        255
+      ],
+      "status": "FAIL",
+      "exception_reason": "This is the shipped rear. The brief preserves its paint and scale."
+    },
+    "symmetry": {
+      "value": 0.6156647530411472,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.013263678168110915,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.07223073794850943,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 5.022993695688832,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 1267,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.10516973079468594,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.2492521810175567,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.0,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "orphan_share": {
+      "value": 0.0765814190336087,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 1.7816466810496212,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": -2.3859440303888126,
+      "band": null,
+      "status": "INFO"
+    },
+    "art_scale": {
+      "value": 1.78,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear_comparison": {
+    "chroma_delta": {
+      "value": 0.030603782280475222,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "FAIL",
+      "exception_reason": "The new front is paired with the earlier rear until the separate rear adoption."
+    },
+    "value_delta": {
+      "value": 0.01234233803289167,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    }
+  },
+  "processed_input_fit_scale": 1.0,
+  "rear_scope": "Comparison uses unchanged production rear. New rear approval is a separate unit."
+}

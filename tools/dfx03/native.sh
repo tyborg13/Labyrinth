@@ -11,6 +11,8 @@ fi
 if [ "$#" -eq 0 ]; then
     set -- vyraketh zekarion iskaldra tharokh noctyrax vaeloryx
 fi
+# The cel look reads generated variants; a stale set shows the previous paintings.
+[ "$mode" = native ] && python3 tools/cel_look.py build --if-stale
 for dragon in "$@"; do
     case "$dragon" in
         vyraketh|zekarion|iskaldra|tharokh|noctyrax|vaeloryx) ;;

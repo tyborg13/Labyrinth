@@ -1,0 +1,59 @@
+{
+  "K": 4,
+  "drawn_size": [
+    219,
+    239
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.8984375,
+  "metrics": {
+    "chroma": 0.18797855725803048,
+    "edge_light_share": 0.0005747126436781609,
+    "feature_px": 6.114102429687456,
+    "height": 239,
+    "height_drawn": 239.0,
+    "orphan_share": 0.09332657971381537,
+    "regions": 845,
+    "run_length": 3.0932236584410497,
+    "symmetry": 0.5645668113122849,
+    "thin_abs": 0.006648094212992284,
+    "thin_rel": 0.042421172597188805,
+    "value": 0.17340477682018735,
+    "width": 219
+  },
+  "pixel_sha256": "ab9ad13a74b01e061e78060af3ce6f62a9e363f8f68635ccb56a900db7ee8d37",
+  "placement": [
+    19,
+    7
+  ],
+  "raw_pixel_sha256": "79b811e2eb9a6663426e7aca9710fada758eab303aa2809f9d9c343df3225d08",
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/vyraketh-nofang.png",
+          "sha256": "34a8447cb91795bc32a8369365a734d228339fb1eb16b9d6688c6c5214c6c9bd"
+        },
+        "raw": {
+          "path": "raw_inputs/vyraketh-front.png",
+          "sha256": "717bc14249c33e523034e29abe9dc35830c2bdee1f57139ceb8a2a8b97f45005"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "79b811e2eb9a6663426e7aca9710fada758eab303aa2809f9d9c343df3225d08",
+      "parameters": {
+        "box": [
+          132,
+          704,
+          312,
+          826
+        ],
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

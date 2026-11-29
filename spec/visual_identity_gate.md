@@ -107,6 +107,25 @@ rest kit through `derived_from`. Its source path, source pixel digest, job,
 kit path and kit version must match the front entry. The gate reproduces
 the exact still copy or the 128×128 portrait crop at the recorded focus.
 
+An owner-certified front may record the portrait on the front entry itself.
+The complete front entry must match one record in the adoption directory's
+`candidate_entries.json`. Record each dated verdict in `owner_verdicts` with
+its `id` and ISO `approved_at` date or local date-time. A `thin_rel` exception
+references one of those IDs in `approval` and remains subject to the 0.20 limit.
+The entry binds the exact review-sheet file and processed paint through
+`sheet_sha256` and `source_pixel_sha256`, alongside the native rest and normal
+adoption bindings.
+
+For this form, the catalog may use the parent rest directly. A distinct
+catalog still must have the same decoded pixels as the parent. The
+`portrait` object records its `path`, `source_pixel_sha256`,
+`pixel_sha256`, `focus`, square `window`, and `resize` of
+`{"size": 128, "filter": "nearest"}`. The gate checks the parent digest
+and replays the crop before checking the installed portrait. The window starts
+at `focus - ceil(window / 2)` on each axis, matching the original inset
+for odd windows. Outside pixels are transparent. The shared builder uses
+the same recipe and defaults to a 128 px window.
+
 ## 7b. Maquettes (baseline for anatomy image generation cannot infer)
 
 Owner decision 2026-10-13. For wings, rear views of complex creatures and rigs that need part masks, the structure is

@@ -21,6 +21,11 @@ const INK_2 := Color("1f1813")
 const INK_3 := Color("2a2119")
 const LINE := Color("3a2f25")
 
+# Director-authored comparison well and divider from the equip prompt mockup.
+const EQUIP_PROMPT_RULE := Color("2b241d")
+const EQUIP_PROMPT_TILE := Color("12100c")
+const EQUIP_PROMPT_TILE_EDGE := Color("342c22")
+
 const GOLD_DIM := Color("7c6240")
 const GOLD := Color("c9a25e")
 const GOLD_BRIGHT := Color("f0cf8a")

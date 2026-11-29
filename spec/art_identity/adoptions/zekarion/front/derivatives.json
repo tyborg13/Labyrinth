@@ -1,0 +1,21 @@
+{
+  "catalog": {
+    "operation": "shared_resource",
+    "path": "assets/units/zekarion_cutout/front/rest.png",
+    "source_pixel_sha256": "2216706bd1c2d3f45e892730798c3bc50a67e5be8d2cc1c89a09d40df33e930c"
+  },
+  "portrait": {
+    "operation": "portrait_crop_nearest",
+    "path": "assets/art/portraits/zekarion.png",
+    "source": "assets/units/zekarion_cutout/front/rest.png",
+    "source_pixel_sha256": "2216706bd1c2d3f45e892730798c3bc50a67e5be8d2cc1c89a09d40df33e930c",
+    "pixel_sha256": "f9894a056b97c07397e31ca072f9de0e59a3321a042bddc84673f9c217227632",
+    "focus": [
+      78,
+      157
+    ],
+    "source_window": 66,
+    "output_size": 128,
+    "gate_status": "recorded_outside_gate_input_digest_and_crop"
+  }
+}

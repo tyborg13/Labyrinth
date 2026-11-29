@@ -26,7 +26,25 @@ from cel_look_state import CONFIG, OUTPUT_DIRECTORY, input_stamp, status, varian
 
 
 def settings():
-    return json.loads(CONFIG.read_text())
+    config = json.loads(CONFIG.read_text())
+    overrides = config.get('look_overrides', {})
+    if not isinstance(overrides, dict):
+        print('CEL_WARNING look_overrides must be an object; using inherited settings', flush=True)
+        config['look_overrides'] = {}
+        return config
+    for key, override in list(overrides.items()):
+        if key == 'note':
+            continue
+        if not isinstance(override, dict):
+            reason = 'override must be an object'
+        elif 'kuwahara_radius' in override and (
+                type(override['kuwahara_radius']) is not int or override['kuwahara_radius'] <= 0):
+            reason = 'kuwahara_radius must be a positive integer'
+        else:
+            continue
+        print(f'CEL_WARNING {key}: {reason}; using inherited settings', flush=True)
+        del overrides[key]
+    return config
 
 
 def merged_look(config, facing, category=None):
@@ -231,7 +249,7 @@ def build(project=PROJECT, output=None, if_stale=False):
     hashes = {}
     for entry in entries:
         model = entry_model(entry, project, config, models)
-        with Image.open(project / entry['path']) as image:
+        with Image.open(project / entry.get('source', entry['path'])) as image:
             touch, mismatch = entry_touch(entry, config, image, model)
             if mismatch:
                 mismatches.append(entry['path'])

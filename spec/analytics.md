@@ -168,6 +168,11 @@ path, so the terminal `run_ended.outcome` remains `"victory"`. Its score omits
 full-escape awards as specified in [run_end.md](run_end.md).
 
 - `run_started`
+- `section_map_intro` records a completed or skipped active-section map intro.
+  Its payload contains `section_index` (zero-based), `skipped`, `elapsed_seconds`
+  (rounded to 0.01), `reduced_motion` and `after_transition`. The event uses the
+  ordinary local append-only writer. Reopening a map, browsing history and
+  resuming a save with an introduced section do not emit this event.
 - `run_start_boon_offered`
 - `run_start_boon_chosen`
 - `heirloom_left`
@@ -211,6 +216,7 @@ full-escape awards as specified in [run_end.md](run_end.md).
 - `progression_moltshard_exchange`
 - `skill_triggered`
 - `equipment_equipped`
+- `equip_prompt`
 - `equipment_grafted`
 - `equipment_grafted`
 - `magic_attuned` (historical)
@@ -818,10 +824,18 @@ state. It also records the combat-wide Umbra totals for tiles illuminated,
 enemies revealed, movement interruptions against unseen bodies, and damage
 received from attacks whose source was hidden when the attack began.
 
-`equipment_equipped` fires when the character overlay equips an owned item
-outside combat. Its payload records `slot`, `previous_equipment_id`,
+`equipment_equipped` fires when the Character screen or acquisition prompt equips
+an owned item outside combat. Its payload records `slot`, `previous_equipment_id`,
 `equipment_id`, the full `equipped_equipment` map, current
-`equipment_inventory`, and rebuilt `deck_cards`.
+`equipment_inventory`, and rebuilt `deck_cards`. New records add `via`
+(`prompt` or `character_screen`). Older records may omit it.
+
+`equip_prompt` fires when the player closes an acquisition prompt by making a
+choice. Its payload records `equipment_id`, `slot`, `replaced_equipment_id`
+(the equipped piece displayed in the comparison), `source` (`fight`,
+`umbra_reward`, `event`, `treasure`, or `scavenger`), and `choice` (`equip`
+or `keep`). Empty-slot acquisitions and prompts abandoned by leaving the run
+emit no event.
 
 `magic_attuned` is a historical event; the Character panel no longer emits it.
 All owned magic enters the compiled deck, with no slot cap. New `reward_choice`
