@@ -1,0 +1,13 @@
+{
+  "min_images": 7,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "rest_5.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "rest_6.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "rest_7.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "rest_8.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "hover_7_first.png", "width": 1920, "height": 1080, "regions": [{"rect": [395, 690, 290, 330], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "hover_7_middle.png", "width": 1920, "height": 1080, "regions": [{"rect": [840, 680, 240, 340], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "hover_7_last.png", "width": 1920, "height": 1080, "regions": [{"rect": [1320, 690, 290, 330], "min_luma_range": 20, "min_luma_stdev": 3}]}
+  ]
+}

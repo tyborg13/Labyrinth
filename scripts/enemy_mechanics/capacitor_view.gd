@@ -114,13 +114,16 @@ static func presentation_for(state: Dictionary, original: Dictionary) -> Diction
 static func grounded_texts(before: Dictionary, after: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary]
 	for target: Dictionary in Rules.grounded_targets(before, after):
-		result.append({"tile": target["tile"], "text": "Grounded", "color": COLOR})
+		result.append({"tile": target["tile"], "text": "Grounded", "color": COLOR, "unit_anchor_key": "enemy_%d" % int(target["id"])})
 	return result
 
 static func queue_grounded(scene: Control, step: Dictionary) -> void:
 	var texts: Array[Dictionary]
 	for target: Dictionary in step.get("grounded_targets", []):
-		texts.append({"tile": target["tile"], "text": "Grounded", "color": COLOR})
+		var text: Dictionary = {"tile": target["tile"], "text": "Grounded", "color": COLOR}
+		# Engine targets carry their enemy id; a target without one keeps the tile anchor.
+		if target.has("id"): text["unit_anchor_key"] = "enemy_%d" % int(target["id"])
+		texts.append(text)
 	if not texts.is_empty(): scene._queue_player_popup_group(texts, 0.0)
 
 static func animate(scene: Control, state: Dictionary, step: Dictionary, actor: Dictionary = {}) -> void:

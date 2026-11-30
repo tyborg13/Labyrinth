@@ -418,8 +418,8 @@ static func _ensure_run_state_in_place(next_state: Dictionary) -> void:
 		if unlocked_set.has(entry_id):
 			filtered_unread.append(entry_id)
 	next_state[UNREAD_KEY] = filtered_unread
-	if not next_state.has(NOTICE_KEY):
-		next_state[NOTICE_KEY] = ""
+	# Older saves can still carry the retired notice field.
+	next_state.erase(NOTICE_KEY)
 
 static func unlock_entries(run_state: Dictionary, candidate_ids: Array) -> Dictionary:
 	var next_state: Dictionary = run_state.duplicate(true)
@@ -464,8 +464,6 @@ static func unlock_entries(run_state: Dictionary, candidate_ids: Array) -> Dicti
 		progression[UNLOCKED_KEY] = _with_unknown_profile_ids(ordered_entry_ids(progression_unlocked), progression_unlocked)
 		progression[UNREAD_KEY] = _with_unknown_profile_ids(ordered_entry_ids(progression_unread), progression_unread)
 		next_state["progression"] = progression
-	if not added.is_empty():
-		next_state[NOTICE_KEY] = notice_for_added_entries(added)
 	return {
 		"state": next_state,
 		"added": added,
@@ -476,7 +474,6 @@ static func clear_unread(run_state: Dictionary) -> Dictionary:
 	var next_state: Dictionary = run_state.duplicate(true)
 	_ensure_run_state_in_place(next_state)
 	next_state[UNREAD_KEY] = []
-	next_state[NOTICE_KEY] = ""
 	if typeof(next_state.get("progression", {})) == TYPE_DICTIONARY:
 		var progression: Dictionary = next_state.get("progression", {}) as Dictionary
 		if not progression.is_empty():

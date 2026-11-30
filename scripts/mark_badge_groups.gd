@@ -5,6 +5,7 @@ extends RefCounted
 const Surface = preload("res://scripts/board_surface_rules.gd")
 const Paths = preload("res://scripts/path_utils.gd")
 const FRONT_NEIGHBORS := [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]
+const MISSING_TILES := ["void", "empty", ""]
 enum AnchorClass { CLEAR, COVERED, OCCUPIED }
 
 static func anchors(view: Control, numbers_by_tile: Dictionary) -> Array[Vector2i]:
@@ -32,14 +33,21 @@ static func groups(view: Control, numbers_by_tile: Dictionary) -> Array[Dictiona
 		while index < queue.size():
 			var tile: Vector2i = queue[index]
 			index += 1
-			if view._board_tile_is_visible_to_player(tile):
+			var tile_id: String = str((grid[tile.y] as Array)[tile.x])
+			# The overlay visits rendered walls and doors too, but skips the
+			# hidden boundary ring. Use the same display and render checks.
+			var rendered: bool = tile_id not in MISSING_TILES
+			if tile_id == "wall" or tile_id == "door":
+				var display_id: String = view._display_tile_id(tile_id, tile)
+				rendered = view._should_render_tile(display_id, tile, grid)
+			if rendered and view._board_tile_is_visible_to_player(tile):
 				var point: Vector2 = to_screen * view._tile_center(tile)
-				var tile_class: AnchorClass = _anchor_class(tile, grid, occupied)
+				var tile_class: AnchorClass = _anchor_class(tile, tile_id, grid, occupied)
 				if front.x < 0 or _comes_before(point, tile_class, front_point, front_class):
 					front = tile
 					front_point = point
 					front_class = tile_class
-			# Unseen tiles can connect a group but cannot hold its badge.
+			# Unseen and off-board tiles can connect a group but cannot hold its badge.
 			for direction: Vector2i in Paths.DIRS_4:
 				var next: Vector2i = tile + direction
 				if not remaining.has(next) or remaining[next] != numbers_by_tile[start]: continue
@@ -49,8 +57,8 @@ static func groups(view: Control, numbers_by_tile: Dictionary) -> Array[Dictiona
 		if front.x >= 0: result.append({"anchor": front, "tiles": queue})
 	return result
 
-static func _anchor_class(tile: Vector2i, grid: Array, occupied: Dictionary) -> AnchorClass:
-	if occupied.has(tile) or Paths.tile_id(grid, tile) in Paths.BLOCKING_TILES:
+static func _anchor_class(tile: Vector2i, tile_id: String, grid: Array, occupied: Dictionary) -> AnchorClass:
+	if occupied.has(tile) or tile_id in Paths.BLOCKING_TILES:
 		return AnchorClass.OCCUPIED
 	for offset: Vector2i in FRONT_NEIGHBORS:
 		var neighbor: Vector2i = tile + offset

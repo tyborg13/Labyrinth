@@ -29,7 +29,7 @@ static func display_icon(intent: Dictionary, own_rows: Array, known_icon: Callab
 		return str(own_rows[0][0]["icon"])
 	return known_icon.call(intent) if known_icon.is_valid() else icon_key(intent, ActionIcons.action_icon_key)
 
-static func summary(intent: Dictionary, own_rows: Array) -> String:
+static func summary(intent: Dictionary, own_rows: Array, shown_icon: String = "") -> String:
 	if intent.has("known_summary"):
 		return _authored_summary(intent, own_rows)
 	var actions: Array = intent.get("actions", []) as Array
@@ -39,6 +39,17 @@ static func summary(intent: Dictionary, own_rows: Array) -> String:
 	var parts := PackedStringArray()
 	for row: Array in own_rows:
 		_append_summary_row(parts, row)
+	if not shown_icon.is_empty():
+		# The catalog shows a single move icon beside its generated summary.
+		# Only drop a standalone part whose own icon is already in that socket.
+		var title: String = str(intent.get("name", ""))
+		for row: Array in own_rows:
+			for token: Dictionary in row:
+				if token.get("icon") != shown_icon or not ActionIcons.move_title_replaces_token_word(title, token): continue
+				var word: String = ActionIcons.token_value_text(token).strip_edges()
+				if parts.has(word) and ActionIcons.plain_text_for_tokens([token], true).strip_edges() == word:
+					parts.erase(word)
+					return SUMMARY_SEPARATOR.join(parts)
 	return ("Recovers." if actions.is_empty() else "Special action") if parts.is_empty() else SUMMARY_SEPARATOR.join(parts)
 
 static func _authored_summary(intent: Dictionary, own_rows: Array) -> String:

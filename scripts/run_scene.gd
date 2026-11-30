@@ -1167,7 +1167,6 @@ const PINNED_TOOLTIP_CURSOR_OFFSET: Vector2 = Vector2(12.0, 0.0)
 const TURN_ORDER_PANEL_MIN_SIZE: Vector2 = Vector2(176.0, 0.0)
 const TURN_ORDER_PANEL_MIN_WIDTH: float = 176.0
 const TURN_ORDER_LABEL_WIDTH: float = 156.0
-const TURN_ORDER_NORMAL_RAIL_TOP_CLEARANCE: float = 44.0
 const BOSS_HEALTH_FRAME_PATH: String = "res://assets/art/ui/health_bars/boss_umbral_dragon_frame_v1.png"
 const BOSS_HEALTH_OVERLAY_PREFERRED_WIDTH: float = 780.0
 const BOSS_HEALTH_OVERLAY_MIN_WIDTH: float = 700.0
@@ -1581,6 +1580,10 @@ var _combat_hud_layout := preload("res://scripts/combat_hud_layout.gd").new()
 var _hand_layout_envelope_signature: String = "<unset>"
 var _draw_hand_transition_cards: Array[String]
 var _draw_hand_transition_proxies: Array[Control]
+var _staged_draw_completion: Tween
+var _snapping_staged_draw: bool = false
+var _staged_draw_fan: HandFanContainer
+var _hand_viewport_snap_pending: bool = false
 var _opening_hand_draw_in_progress: bool = false
 var _locked_hand_render_cache := LockedHandRenderCache.new()
 var _hand_lock_tint := preload("res://scripts/hand_lock_tint.gd").new()
@@ -1748,6 +1751,7 @@ var _drag_zone_panels: Dictionary = {}
 var _drag_zone_labels: Dictionary = {}
 var _drag_zone_detail_labels: Dictionary = {}
 var _drag_cancel_in_progress: bool = false
+var _drag_cancel_hand_frame: int = -1
 var _drag_drop_confirmed: bool = false
 var _drag_card_index: int = -1
 var _drag_card_options: Dictionary = {}
@@ -1793,6 +1797,9 @@ var _drag_pose_origin_scale := Vector2.ONE
 var _drag_pose_origin_rotation: float = 0.0
 var _drag_pose_tween: Tween
 var _drag_last_pointer_position: Vector2 = Vector2.ZERO
+var _drag_pointer_screen_position: Vector2 = Vector2.ZERO
+var _drag_cancel_snap_to_layout: bool = false
+var _controller_hand_focus_transfer: bool = false
 var _card_targeting_pointer_position: Vector2 = Vector2(-1.0, -1.0)
 var _pending_drag_play_source_rect: Rect2 = Rect2()
 var _animating_hand_card_index: int = -1
@@ -2194,8 +2201,35 @@ func _on_hand_viewport_size_changed() -> void:
 	_prepare_acquisition_bursts()
 	_combat_hud_layout.viewport_changed(self)
 	_hud_refresh_layout.request(self, &"_layout_combat_objective_hud")
+	_request_hand_viewport_snap()
 	call_deferred("_refresh_hand_panel_after_viewport_change")
 	call_deferred("_layout_combat_piles")
+
+func _request_hand_viewport_snap() -> void:
+	if hand_box == null or str(_run_state.get("mode", "")) != "combat":
+		return
+	if _hand_viewport_snap_pending or hand_box.get_child_count() > 0 or not _draw_hand_transition_proxies.is_empty():
+		_hand_viewport_snap_pending = true
+		_sync_hand_motion()
+		_snap_hand_after_viewport_change.call_deferred()
+
+func _snap_hand_after_viewport_change() -> void:
+	if not _hand_viewport_snap_pending:
+		return
+	if str(_run_state.get("mode", "")) == "combat":
+		_sort_targeting_hand_containers()
+		# The fit consumes the columns in the new viewport, including the piles.
+		_layout_combat_piles()
+		_combat_hud_layout.viewport_changed(self)
+		_layout_combat_objective_hud()
+		if not _draw_hand_transition_proxies.is_empty():
+			_snap_staged_draw()
+		else:
+			_update_retained_hand_layout()
+			_sort_targeting_hand_containers()
+		_relayout_drag_after_viewport_change()
+	_hand_viewport_snap_pending = false
+	_sync_hand_motion()
 
 func _refresh_hand_panel_after_viewport_change() -> void:
 	await get_tree().process_frame
@@ -3136,12 +3170,12 @@ func _controller_cycle_hand(direction: int) -> void:
 			return
 		var current_position: int = guided_indices.find(_controller_hand_index)
 		var next_position: int = ControllerNavigationScript.wrapped_index(maxi(0, current_position), direction, guided_indices.size())
-		_controller_set_hand_index(guided_indices[next_position])
+		_controller_set_hand_index(guided_indices[next_position], false, true)
 		return
 	var next_index: int = ControllerNavigationScript.wrapped_index(_controller_hand_index, direction, hand.size())
-	_controller_set_hand_index(next_index, true)
+	_controller_set_hand_index(next_index, true, true)
 
-func _controller_set_hand_index(index: int, cycling: bool = false) -> void:
+func _controller_set_hand_index(index: int, cycling: bool = false, transfer_focus: bool = false) -> void:
 	var hand: Array = (_combat_state.get("deck", {}) as Dictionary).get("hand", [])
 	if _controller_region == "hand" and _controller_focus_candidate.has("control"):
 		var previous: Control = preload("res://scripts/controller_focus_candidates.gd").live_control(_controller_focus_candidate)
@@ -3167,7 +3201,8 @@ func _controller_set_hand_index(index: int, cycling: bool = false) -> void:
 	var same_seal_owner: bool = cycling and not _hand_cycle_baseline and _controller_hand_focused \
 		and _hovered_card_index >= 0 and _hovered_card_index == _controller_hand_index
 	if _controller_hand_index != clamped_index:
-		_controller_clear_hand_hover(same_seal_owner)
+		_controller_hand_focus_transfer = transfer_focus and _selected_card_index < 0 and _controller_hand_focused and _controller_region == "hand"
+		_controller_clear_hand_hover(same_seal_owner, transfer_focus, _controller_hand_focus_transfer)
 	_controller_hand_index = clamped_index
 	_controller_hide_analog_cursor()
 	_controller_clear_board_focus()
@@ -3178,14 +3213,19 @@ func _controller_set_hand_index(index: int, cycling: bool = false) -> void:
 	_refresh_controller_prompts()
 	_record_runtime_performance_phase("hand_cycle_prompts", started)
 
-func _controller_clear_hand_hover(cycling: bool = false) -> void:
+func _controller_clear_hand_hover(cycling: bool = false, animated: bool = true, keeping_emphasis: bool = false) -> void:
 	var had_hover: bool = _hovered_card_index >= 0
 	_hovered_card_index = -1
+	if not keeping_emphasis:
+		var ease_release: bool = animated and hand_box != null and hand_box.emphasized_index() >= 0
+		_apply_hand_emphasis(-1, ease_release, not cycling)
+		if ease_release:
+			hand_box.ease_hud_release()
+			hand_box.apply_layout_immediately()
+	elif _card_focus_tooltip_stack != null:
+		_card_focus_tooltip_stack.hide_stack()
 	if cycling:
-		_apply_hand_emphasis(-1, false, false)
 		_empower_charge.observe(_combat_state)
-	else:
-		_set_hand_emphasized_index(-1, false)
 	if had_hover and not _animation_lock:
 		var started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 		_refresh_stage_view()
@@ -7163,6 +7203,8 @@ func _show_drag_overlay() -> void:
 	_refresh_contextual_combat_tutorial()
 
 func _cancel_drag_play(refresh_ui: bool = true) -> void:
+	if _drag_card_index >= 0:
+		_drag_cancel_hand_frame = Engine.get_process_frames()
 	_finish_drag_play(false, refresh_ui)
 	_drag_cancel_in_progress = false
 
@@ -7193,6 +7235,8 @@ func _finish_drag_play(preserve_card_preview: bool, refresh_ui: bool = true) -> 
 		_release_card_proxy(_drag_card_proxy)
 		_drag_card_proxy = null
 	_drag_card_index = -1
+	if hand_box != null:
+		hand_box.drag_source_slot = null
 	_drag_card_options.clear()
 	_drag_hover_zone = ""
 	_drag_targeting_active = false
@@ -7201,6 +7245,7 @@ func _finish_drag_play(preserve_card_preview: bool, refresh_ui: bool = true) -> 
 	_drag_card_grab_ratio = Vector2(0.5, 0.5)
 	_drag_card_base_scale = Vector2.ONE
 	_drag_last_pointer_position = Vector2.ZERO
+	_drag_pointer_screen_position = Vector2.ZERO
 	_update_drag_overlay_hover("")
 	if refresh_ui: _refresh_card_preview_ui()
 
@@ -7217,8 +7262,39 @@ func _animate_drag_cancel_to_source() -> void:
 	var target_rect: Rect2 = _drag_card_cancel_rect if _drag_card_cancel_rect.has_area() else _drag_card_source_rect
 	_detach_drag_targeting_pose_for_snapback()
 	if _drag_card_proxy != null and target_rect.size.length() > 0.0:
-		await _animate_card_proxy_to_rect(_drag_card_proxy, target_rect, CARD_SNAPBACK_SECONDS)
+		var returning: Control = _drag_card_proxy
+		await _animate_card_proxy_to_rect(returning, target_rect, CARD_SNAPBACK_SECONDS)
+		if returning != _drag_card_proxy:
+			_release_card_proxy(returning)
+			return
+		if _drag_cancel_snap_to_layout:
+			var source: Control = _hand_card_control(_drag_card_index)
+			if source != null:
+				var rect: Rect2 = _drawn_hand_card_rect(source)
+				returning.position = _card_proxy_position_for_rect(rect)
+				returning.scale = _card_proxy_scale_for_size(rect.size)
+				returning.rotation = source.get_global_transform().get_rotation()
 	_cancel_drag_play()
+
+func _relayout_drag_after_viewport_change() -> void:
+	if _drag_card_index < 0:
+		return
+	_drag_card_cancel_rect = _hand_drag_resting_slot()
+	if _drag_cancel_in_progress and _node_is_alive(_drag_card_proxy):
+		var tween: Tween = _drag_card_proxy.get_meta("active_card_proxy_tween", null) as Tween if _drag_card_proxy.has_meta("active_card_proxy_tween") else null
+		if tween != null and tween.is_running():
+			_drag_cancel_snap_to_layout = true
+			tween.custom_step(CARD_SNAPBACK_SECONDS)
+			_drag_cancel_snap_to_layout = false
+		return
+	_drag_last_pointer_position = get_viewport().get_final_transform().affine_inverse() * _drag_pointer_screen_position
+	_sync_board_view_rect()
+	if _drag_targeting_active:
+		_set_drag_hover_tile(_drag_board_tile_at(_drag_last_pointer_position))
+		_update_drag_targeting_arrow(_drag_last_pointer_position)
+	else:
+		_update_drag_proxy_position(_drag_last_pointer_position)
+	_update_drag_overlay_hover(_drag_zone_at(_drag_last_pointer_position))
 
 func _detach_drag_targeting_pose_for_snapback() -> void:
 	# Board targeting had handed the proxy back to the live hand. Take its
@@ -7353,6 +7429,7 @@ func _update_card_drag(mouse_position: Vector2) -> void:
 	if _drag_cancel_in_progress:
 		return
 	_drag_last_pointer_position = mouse_position
+	_drag_pointer_screen_position = get_viewport().get_final_transform() * mouse_position
 	var zone: String = _drag_zone_at(mouse_position)
 	var preview: Dictionary = _drag_card_options.get("play", {}) as Dictionary
 	if not _drag_targeting_active and zone == "play" and CardDragPlayRules.preview_requires_target(preview):
@@ -7929,6 +8006,10 @@ func _hand_card_global_rect(index: int) -> Rect2:
 	# global scale or they jump to the oversized native card as soon as they move.
 	var visual_scale: Vector2 = control.get_global_transform().get_scale().abs()
 	return Rect2(control.global_position, control.size * visual_scale)
+
+func _drawn_hand_card_rect(card: Control) -> Rect2:
+	var pose: Transform2D = card.get_global_transform()
+	return _rect_from_center(pose * (card.size * 0.5), card.size * pose.get_scale().abs())
 
 func _hand_card_control(index: int) -> Control:
 	if index < 0 or index >= hand_box.get_child_count():
@@ -10077,6 +10158,8 @@ func _boot_initial_run(stage_graph: bool) -> Dictionary:
 
 func _load_run_state(next_run_state: Dictionary) -> void:
 	_abandon_hero_playback(false)
+	if not _draw_hand_transition_proxies.is_empty():
+		_finish_draw_hand_transition_for_refresh(true)
 	_equip_prompt_queue.clear()
 	_equip_prompt_queue.dismiss(self)
 	if _equip_prompt_dim != null: _equip_prompt_dim.cancel()
@@ -10115,6 +10198,7 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 	_sfx_router.baseline(next_run_state.get("combat_state", {}))
 	if board_view != null:
 		board_view.health_ghost_tracker.clear()
+		board_view.reset_enemy_move_text_feedback()
 	if _movement_undo_button != null: _movement_undo_button.clear_history()
 	_reward_reroll_preparation.cancel()
 	_cancel_equipment_factory_preparation()
@@ -12599,9 +12683,8 @@ func _refresh_boss_health_overlay(display_state: Dictionary, source_presentation
 	_boss_health_overlay.visible = visible
 	if _turn_order_label != null:
 		_turn_order_label.visible = false
-	# Boss fights use the identical frameless turn rail; only the independent
-	# top-center encounter overlay changes.
-	_turn_order_header_host.custom_minimum_size = Vector2(TURN_ORDER_LABEL_WIDTH, TURN_ORDER_NORMAL_RAIL_TOP_CLEARANCE)
+	# The independent boss overlay can refresh during playback. Rail geometry
+	# belongs to CombatHudRightColumn so its header host keeps the planned size.
 	if not visible:
 		if _boss_health_damage_preview != null:
 			_boss_health_damage_preview.visible = false
@@ -16986,6 +17069,7 @@ func _refresh_hand_panel_after_layout(focus_press: bool = false, handoff: Dictio
 	var tint_transition: Dictionary = _hand_lock_tint.before_refresh(self)
 	_refresh_hand_panel_content(focus_press, handoff)
 	_hand_lock_tint.after_refresh(self, tint_transition)
+	_publish_snapped_draw()
 
 func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary = {}) -> void:
 	_card_proxy_preparation.request(self)
@@ -17092,6 +17176,7 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 	elif _runtime_performance_instrumentation_enabled:
 		_record_runtime_performance_phase("hand_content_signature_changed", Time.get_ticks_usec())
 	_hand_panel_content_signature = hand_content_signature
+	var cancel_close: Dictionary = _cancel_discard_close(hand_uids) if mode == "combat" else {}
 	_invalidate_hand_hover_rest()
 	var previous_hover_index: int = _hovered_card_index
 	if mode == "combat" and _combat_skill_card_selection_zone.is_empty():
@@ -17222,6 +17307,7 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 			else -1
 		)
 		_set_hand_emphasized_index(emphasized_hand_index, false)
+		_begin_hand_close_slide(cancel_close)
 		if selecting_skill_card:
 			_configure_skill_hand_selection_focus(skill_selection_buttons)
 			if not skill_selection_buttons.is_empty():
@@ -17312,9 +17398,51 @@ func _begin_hand_close_slide(hand_close: Dictionary, hold: bool = false) -> void
 	_sync_hand_motion()
 	hand_box.begin_close_slide(starts, hold)
 
+func _cancel_discard_close(hand_uids: Array) -> Dictionary:
+	if (
+		(not _drag_cancel_in_progress and Engine.get_process_frames() > _drag_cancel_hand_frame + 1)
+		or hand_box.get_child_count() != hand_uids.size() + 1
+		or hand_uids.is_empty()
+	):
+		return {}
+	var previous: Array[String]
+	var removed: int = -1
+	for index: int in range(hand_box.get_child_count()):
+		var card: CardWidget = _hand_card_control(index) as CardWidget
+		if card == null:
+			return {}
+		previous.append(card.card_id)
+		var retained_index: int = index if removed < 0 else index - 1
+		if retained_index < hand_uids.size() and card.hand_uid == int(hand_uids[retained_index]):
+			continue
+		if removed >= 0:
+			return {}
+		removed = index
+	var close: Dictionary = _hand_close_slide_origins(previous, removed)
+	if close.is_empty():
+		return {}
+	_drag_cancel_hand_frame = -1
+	if _drag_cancel_in_progress and is_instance_valid(_drag_card_proxy):
+		var returning: Control = _drag_card_proxy
+		var pose: Transform2D = hand_box.get_global_transform()
+		var rect: Rect2 = _card_proxy_visual_rect(returning)
+		close["origins"][_drag_card_index] = {
+			"center": rect.get_center(),
+			"size": rect.size / pose.get_scale().abs(),
+			"rotation": returning.get_global_transform().get_rotation() - pose.get_rotation(),
+			"tint": returning.modulate,
+		}
+		# The snapback coroutine still owns its tween. Let it release the hidden
+		# proxy when done while the survivor continues from that pose in the fan.
+		_drag_card_proxy = null
+		returning.hide()
+		_cancel_drag_play(false)
+		_drag_cancel_hand_frame = -1
+	return close
+
 # Neighbours ease into a new spread unless motion is reduced.
 func _sync_hand_motion() -> void:
-	hand_box.spread_ease_enabled = not _reduced_motion_enabled()
+	hand_box.spread_ease_enabled = not _reduced_motion_enabled() and not _hand_viewport_snap_pending
 	if not hand_box.slide_finished.is_connected(_on_hand_slide_finished):
 		hand_box.slide_finished.connect(_on_hand_slide_finished)
 	if not hand_box.layout_applied.is_connected(_on_hand_layout_applied):
@@ -17532,6 +17660,7 @@ func _new_hand_card_pool_entry(card_id: String, card_size: Vector2) -> Dictionar
 	widget.empower_hover_changed.connect(_on_hand_empower_hover_changed.bind(widget))
 	widget.mouse_entered.connect(_on_hand_card_widget_hover_started.bind(widget))
 	widget.mouse_exited.connect(_on_hand_card_widget_hover_ended.bind(widget))
+	widget.item_rect_changed.connect(hand_box.queue_emphasis_fit.bind(widget))
 	var slot: Control = _hand_card_slot(widget, card_size)
 	return {
 		"card_id": card_id,
@@ -17662,6 +17791,15 @@ func _observe_hand_pointer(event: InputEvent) -> bool:
 	if moved and pressed == null:
 		var previous: int = _hovered_card_index
 		preload("res://scripts/hand_pointer_input.gd").observe(self, event)
+		# A layout recheck can wait for the fan to settle. Real pointer motion
+		# across existing cards can transfer the hover before that recheck.
+		if (
+			_hand_pointer_resolve_queued and previous >= 0 and _hand_pointer_hover_allowed()
+			and not _controller_is_active() and not _controller_modal_visible()
+		):
+			var index: int = _hand_index_under_pointer()
+			if index >= 0 and index != previous:
+				_on_card_hover_started(index, true, false)
 		if _hovered_card_index != previous:
 			_hand_glide_hover_pending = _hovered_card_index >= 0 and hand_box.spread_ease_enabled
 	else:
@@ -17763,13 +17901,14 @@ func _resolve_hand_pointer() -> void:
 	_refresh_hand_gui_hover()
 	if index == _hovered_card_index:
 		return
-	if hand_box.emphasized_index() >= 0:
-		# The rebuild re-lifted the old owner wherever it now sits; it is not under the pointer.
-		_set_hand_emphasized_index(-1, false)
-		hand_box.apply_layout_immediately()
 	if index >= 0:
+		# Let the new hover take over the current pose through the normal ease.
 		_on_card_hover_started(index, true, false)
 	else:
+		if hand_box.emphasized_index() >= 0:
+			_set_hand_emphasized_index(-1)
+			hand_box.ease_hud_release()
+			hand_box.apply_layout_immediately()
 		_on_card_hover_ended(_hovered_card_index)
 
 func _resolve_hand_glide_hover() -> void:
@@ -17889,8 +18028,13 @@ func _apply_hand_emphasis(index: int, animated: bool, sync_empower: bool) -> voi
 		pose_seconds = 0.0
 	elif _drag_card_index >= 0 and not _drag_targeting_active:
 		pose_seconds = HandFanContainer.DRAG_POSE_SECONDS
+	var transfer_focus: bool = index >= 0 and index != hand_box.emphasized_index() and (
+		_controller_hand_focus_transfer or (not _controller_is_active() and _hand_pointer_position_valid and index == _hovered_card_index)
+	)
+	_controller_hand_focus_transfer = false
 	hand_box.set_emphasized_index(index, animated and not _reduced_motion_enabled(),
-		HandFanContainer.DEFAULT_EMPHASIS_SCALE, HandFanContainer.DEFAULT_EMPHASIS_EXTRA_LIFT, pose_seconds)
+		HandFanContainer.DEFAULT_EMPHASIS_SCALE, HandFanContainer.DEFAULT_EMPHASIS_EXTRA_LIFT, pose_seconds,
+		str(_run_state.get("mode", "")) == "combat" and _drag_card_index < 0 and not _board_targeting_active(), transfer_focus)
 	_record_runtime_performance_phase("hand_hover_tween_setup", started)
 	if sync_empower:
 		EmpowerUi.sync_widgets(self)
@@ -18098,8 +18242,10 @@ func _card_widget_scale_for_size(card_size: Vector2) -> float:
 	return minf(card_size.x / CARD_WIDGET_BASE_SIZE.x, card_size.y / CARD_WIDGET_BASE_SIZE.y)
 
 func _clear_idle_card_fx_layer(force: bool = false) -> void:
-	if not force and (_animation_lock or _hero_playback != null or _relic_claim_in_progress):
+	if not force and (_animation_lock or _hero_playback != null or _relic_claim_in_progress or _snapping_staged_draw or _staged_draw_fan != null):
 		return
+	if force and _staged_draw_fan != null:
+		_finish_draw_hand_transition_for_refresh(true)
 	if _card_fx_layer == null or _card_fx_layer.get_child_count() <= 0:
 		return
 	for child: Node in _card_fx_layer.get_children():
@@ -18113,6 +18259,16 @@ func _clear_idle_card_fx_layer(force: bool = false) -> void:
 	# Keep the existing bounded pool instead of clearing its retained children.
 
 func _finish_draw_hand_transition_for_refresh(force: bool = false) -> void:
+	var snapped: bool = _staged_draw_fan != null
+	var in_combat: bool = str(_run_state.get("mode", "")) == "combat"
+	if not force:
+		if _snapping_staged_draw:
+			return
+		# A matching hand publishes after the live slots have been built.
+		# During the lock, the old committed hand can still be on screen.
+		if snapped and in_combat and (_animation_lock or _draw_hand_transition_cards == _combat_hand_cards(_combat_state)):
+			return
+	_clear_staged_draw_fan()
 	var hero_trailing: bool = _hero_playback != null and _hero_playback.ready and not _hero_playback.finishing
 	if not force and (_animation_lock or hero_trailing) and not _draw_hand_transition_proxies.is_empty() and str(_run_state.get("mode", "room")) == "combat":
 		# The committed hand accepts input while a staged deal still owns its
@@ -18147,10 +18303,14 @@ func _finish_draw_hand_transition_for_refresh(force: bool = false) -> void:
 			if not poses.is_empty():
 				_queue_hand_pointer_resolve()
 			hand_box.receive_draw_handoff(poses)
-	for proxy: Control in _draw_hand_transition_proxies:
-		_release_card_proxy(proxy)
+	var retired: Array[Control] = _draw_hand_transition_proxies.duplicate()
 	_draw_hand_transition_proxies.clear()
 	_draw_hand_transition_cards.clear()
+	for proxy: Variant in retired:
+		if snapped:
+			_queue_free_node_now(proxy)
+		else:
+			_release_card_proxy(proxy)
 
 func _refresh_stage_view() -> void:
 	_refresh_stage_view_with_state()
@@ -21772,6 +21932,7 @@ func _on_card_drag_started(index: int, pointer_position: Vector2 = Vector2(-1.0,
 	_hovered_card_index = -1
 	_hand_hover_refresh_pending = false
 	_drag_card_index = index
+	hand_box.drag_source_slot = hand_box.get_child(index)
 	_set_hand_emphasized_index(-1, false)
 	hand_box.apply_layout_immediately()
 	_drag_card_options = options.duplicate(false)
@@ -21779,6 +21940,7 @@ func _on_card_drag_started(index: int, pointer_position: Vector2 = Vector2(-1.0,
 	_drag_card_source_rect = source_rect
 	_drag_card_cancel_rect = _hand_drag_resting_slot()
 	_drag_last_pointer_position = drag_pointer
+	_drag_pointer_screen_position = get_viewport().get_final_transform() * drag_pointer
 	_drag_card_grab_ratio = grab_ratio
 	if _drag_card_proxy != null:
 		_release_card_proxy(_drag_card_proxy)
@@ -23345,7 +23507,20 @@ func _animate_staged_draw_hand_fx(
 	)
 	if can_reuse_staged_hand:
 		source_cards.append_array(_draw_hand_transition_cards)
-		source_proxies.append_array(_draw_hand_transition_proxies)
+		if _staged_draw_fan == null:
+			source_proxies.append_array(_draw_hand_transition_proxies)
+		else:
+			# Preserve the staged origins while releasing the previous draw's
+			# proxies and reserved layout before this draw owns the hand.
+			for old_proxy: Control in _draw_hand_transition_proxies:
+				var rect: Rect2 = _card_proxy_visual_rect(old_proxy)
+				var widget: CardWidget = old_proxy.get_child(0) as CardWidget
+				var proxy: Control = _spawn_card_proxy(widget.card_id, rect, widget)
+				_mount_card_proxy(proxy, _card_fx_layer, rect)
+				proxy.rotation = old_proxy.rotation
+				proxy.modulate = old_proxy.modulate
+				source_proxies.append(proxy)
+			_finish_draw_hand_transition_for_refresh(true)
 	else:
 		if not _draw_hand_transition_proxies.is_empty():
 			_finish_draw_hand_transition_for_refresh(true)
@@ -23353,17 +23528,16 @@ func _animate_staged_draw_hand_fx(
 		for source_index: int in range(source_hand.size()):
 			if hidden_source_indices.has(source_index):
 				continue
-			var source_card_rect: Rect2 = _hand_card_global_rect(source_index)
+			var source_widget: Control = _hand_card_control(source_index)
+			if source_widget == null:
+				continue
+			var source_card_rect: Rect2 = _drawn_hand_card_rect(source_widget)
 			if source_card_rect.size.x <= 0.0 or source_card_rect.size.y <= 0.0:
 				continue
-			var source_widget: Control = _hand_card_control(source_index)
 			var retained_proxy: Control = _spawn_card_proxy(source_hand[source_index], source_card_rect, source_widget as CardWidget)
 			_mount_card_proxy(retained_proxy, _card_fx_layer, source_card_rect)
-			var source_slot: Control = hand_box.get_child(source_index) as Control if source_index < hand_box.get_child_count() else null
-			if source_slot != null:
-				retained_proxy.rotation = source_slot.get_global_transform_with_canvas().get_rotation()
-			if source_widget != null:
-				retained_proxy.modulate = source_widget.modulate
+			retained_proxy.rotation = source_widget.get_global_transform().get_rotation()
+			retained_proxy.modulate = source_widget.modulate
 			source_cards.append(source_hand[source_index])
 			source_proxies.append(retained_proxy)
 	if hand_box != null:
@@ -23383,6 +23557,9 @@ func _animate_staged_draw_hand_fx(
 	var hand_origin: Vector2 = _draw_hand_origin(target_hand.size(), target_card_size, budget)
 	var base_duration: float = DRAW_FRAME_SECONDS * (0.62 if _reduced_motion_enabled() else 1.0)
 	var total_duration: float = base_duration + float(maxi(0, draw_entries.size() - 1)) * DRAW_STAGGER_SECONDS
+	# Draw the retained card's original pose once before it travels. It still
+	# reaches the destination on the same frame as the incoming cards.
+	var retained_first_frame: float = minf(get_process_delta_time(), total_duration)
 	var used_source: Array[bool]
 	used_source.resize(source_proxies.size())
 	var target_proxies: Array[Control]
@@ -23429,9 +23606,11 @@ func _animate_staged_draw_hand_fx(
 					proxy,
 					target_rect,
 					0.0,
-					total_duration,
+					total_duration - retained_first_frame,
 					target_rotation,
-					proxy.modulate if bool(hand_transition.get("keep_locked_tint", false)) else Color.WHITE
+					proxy.modulate if bool(hand_transition.get("keep_locked_tint", false)) else Color.WHITE,
+					0.0,
+					retained_first_frame
 				)
 				if completion_tween == null:
 					completion_tween = tween
@@ -23457,13 +23636,92 @@ func _animate_staged_draw_hand_fx(
 			_draw_hand_transition_proxies.append(proxy)
 
 	if completion_tween != null:
+		_staged_draw_completion = completion_tween
 		await _await_hero_tween(completion_tween)
+		if _staged_draw_completion == completion_tween:
+			_staged_draw_completion = null
 	if not _card_fx_can_continue_combat():
 		_finish_draw_hand_transition_for_refresh()
 		return
 	for proxy: Control in _draw_hand_transition_proxies:
 		if _node_is_alive(proxy) and proxy.has_meta("active_card_proxy_tween"):
 			proxy.remove_meta("active_card_proxy_tween")
+
+func _snap_staged_draw() -> void:
+	if _snapping_staged_draw or _draw_hand_transition_proxies.is_empty():
+		return
+	_snapping_staged_draw = true
+	var duration: float = DRAW_FRAME_SECONDS + float(_draw_hand_transition_proxies.size()) * DRAW_STAGGER_SECONDS
+	var completion: Tween = _staged_draw_completion
+	for proxy: Control in _draw_hand_transition_proxies:
+		if not _node_is_alive(proxy):
+			continue
+		var tween: Tween = proxy.get_meta("active_card_proxy_tween", null) as Tween if proxy.has_meta("active_card_proxy_tween") else null
+		if tween != null and tween != completion and tween.is_running():
+			tween.custom_step(duration)
+	# Complete the awaited tween last so continuation can retire the proxies.
+	if completion != null and completion.is_running():
+		completion.custom_step(duration)
+	var hand_ready: bool = not _draw_hand_transition_cards.is_empty() and _draw_hand_transition_cards == _combat_hand_cards(_combat_state)
+	if not _draw_hand_transition_proxies.is_empty() and _card_fx_can_continue_combat():
+		_layout_snapped_draw()
+	_snapping_staged_draw = false
+	if hand_ready:
+		_refresh_hand_panel()
+
+func _layout_snapped_draw() -> void:
+	# The visible cards can be ahead of committed combat. Reserve the staged
+	# hand's envelope with the same containers and fan geometry as the live hand.
+	if _staged_draw_fan == null:
+		_staged_draw_fan = HandFanContainer.new()
+		_staged_draw_fan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hand_tuck_margin.add_child(_staged_draw_fan)
+		_staged_draw_fan.spread_ease_enabled = false
+	hand_box.hide()
+	var total: int = _draw_hand_transition_proxies.size()
+	while _staged_draw_fan.get_child_count() > total:
+		var extra: Node = _staged_draw_fan.get_child(-1)
+		_staged_draw_fan.remove_child(extra)
+		extra.queue_free()
+	while _staged_draw_fan.get_child_count() < total:
+		var slot := Control.new()
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_staged_draw_fan.add_child(slot)
+	_sort_targeting_hand_containers()
+	var card_size: Vector2 = _hand_card_size(total, false)
+	var budget: Vector3 = CombatHandBudget.fit(self, total, card_size)
+	for slot: Control in _staged_draw_fan.get_children():
+		slot.custom_minimum_size = card_size
+	_staged_draw_fan.configure_combat_layout(budget.x, Vector2(budget.z, budget.y - budget.x), total,
+		hand_scroll.get_global_rect().get_center().x + budget.z)
+	_sort_targeting_hand_containers()
+	_staged_draw_fan.apply_layout_immediately()
+	for index: int in range(total):
+		var proxy: Control = _draw_hand_transition_proxies[index]
+		var slot: Control = _staged_draw_fan.get_child(index)
+		if _node_is_alive(proxy):
+			var target: Rect2 = _drawn_hand_card_rect(slot)
+			proxy.position = _card_proxy_position_for_rect(target)
+			proxy.scale = _card_proxy_scale_for_size(target.size)
+			proxy.rotation = slot.get_global_transform().get_rotation()
+
+func _publish_snapped_draw() -> void:
+	if _snapping_staged_draw or _staged_draw_fan == null or _draw_hand_transition_cards != _combat_hand_cards(_combat_state):
+		return
+	if hand_box.get_child_count() != _draw_hand_transition_cards.size():
+		return
+	_staged_draw_fan.hide()
+	hand_box.visible = true
+	hand_box.modulate.a = 0.0
+	hand_box.snap_hand_motion()
+	_sort_targeting_hand_containers()
+	_finish_draw_hand_transition_for_refresh(true)
+
+func _clear_staged_draw_fan() -> void:
+	if _staged_draw_fan != null:
+		hand_tuck_margin.remove_child(_staged_draw_fan)
+		_staged_draw_fan.queue_free()
+		_staged_draw_fan = null
 
 func _animate_draw_cards_fx(
 	draw_entries: Array,
@@ -27923,21 +28181,25 @@ func _floating_texts_for_step(step: Dictionary) -> Array[Dictionary]:
 					continue
 				var block_target: Dictionary = target_var as Dictionary
 				block_floats.append(FloatingCombatText.resource_entry(
-					"block", block_target.get("tile", Vector2i.ZERO), int(block_target.get("amount", 0)), {"offset": -6.0}
+					"block", block_target.get("tile", Vector2i.ZERO), int(block_target.get("amount", 0)),
+					{"offset": -6.0, "unit_anchor_key": str(block_target.get("actor_key", ""))}
 				))
 			if not block_floats.is_empty():
 				return block_floats
 			return TypedArrays.dictionaries([FloatingCombatText.resource_entry(
-				"block", step.get("tile", Vector2i.ZERO), int(step.get("amount", 0)), {"offset": -6.0}
+				"block", step.get("tile", Vector2i.ZERO), int(step.get("amount", 0)),
+				{"offset": -6.0, "unit_anchor_key": str(step.get("actor_key", ""))}
 			)])
 		"stoneskin", "heal":
 			return TypedArrays.dictionaries([FloatingCombatText.resource_entry(
-				str(step["kind"]), step.get("tile", Vector2i.ZERO), int(step.get("amount", 0)), {"offset": -6.0}
+				str(step["kind"]), step.get("tile", Vector2i.ZERO), int(step.get("amount", 0)),
+				{"offset": -6.0, "unit_anchor_key": str(step.get("actor_key", ""))}
 			)])
 		"status":
 			return TypedArrays.dictionaries([{
 				"tile": step.get("tile", Vector2i.ZERO),
 				"text": str(step.get("text", step.get("label", ""))),
+				"unit_anchor_key": str(step.get("actor_key", "")),
 				"color": Color("f1d18b"),
 				"offset": -6.0
 			}])
@@ -28099,7 +28361,8 @@ func _floating_texts_for_terrain_losses(terrain_losses: Array) -> Array[Dictiona
 		floats.append(FloatingCombatText.damage_entry(
 			loss.get("tile", Vector2i.ZERO),
 			"−%d" % hp_loss,
-			Color("f0c85c")
+			Color("f0c85c"),
+			{"unit_anchor_key": str(loss.get("key", "terrain_%s" % str(loss["id"]) if loss.has("id") else ""))}
 		))
 	return floats
 
@@ -28699,8 +28962,9 @@ func _player_action_floating_texts(before_state: Dictionary, after_state: Dictio
 	for event: Dictionary in events:
 		if str(event.get("kind","")) != "crystal_mantle_broken": continue
 		var remaining: int = int(event.get("layers_remaining",0))
-		floats.append({"tile":event.get("tile",Vector2i.ZERO),"text":"Mantle %d → %d" % [remaining+1,remaining],"color":Color("b9f3ff"),"offset":-24.0})
-		floats.append({"tile":event.get("tile",Vector2i.ZERO),"text":"%d prevented" % int(event.get("prevented_damage",0)),"color":Color("d6edff"),"offset":8.0})
+		var mantle_owner: String = "enemy_%d" % int(event.get("id",-1))
+		floats.append({"tile":event.get("tile",Vector2i.ZERO),"text":"Mantle %d → %d" % [remaining+1,remaining],"color":Color("b9f3ff"),"offset":-24.0,"unit_anchor_key":mantle_owner})
+		floats.append({"tile":event.get("tile",Vector2i.ZERO),"text":"%d prevented" % int(event.get("prevented_damage",0)),"color":Color("d6edff"),"offset":8.0,"unit_anchor_key":mantle_owner})
 	floats.append_array(_player_loss_floating_texts(before_state, after_state))
 	floats.append_array(_floating_texts_for_terrain_losses(_terrain_target_losses_between(before_state, after_state)))
 	return floats
@@ -28879,21 +29143,14 @@ func _log_text() -> String:
 	var notice: String = str(_run_state.get("notice", ""))
 	if _has_victory_save_notice(_run_state):
 		notice = preload("res://scripts/section_transition.gd").SAVE_FAILURE_NOTICE
-	var grimoire_notice: String = str(_run_state.get(GrimoireLibrary.NOTICE_KEY, ""))
 	if not _combat_state.is_empty():
 		var lines: Array = (_combat_state.get("log", []) as Array).duplicate()
 		if not notice.is_empty():
 			lines.append(notice)
-		if not grimoire_notice.is_empty():
-			lines.append(grimoire_notice)
 		while lines.size() > 2:
 			lines.remove_at(0)
 		return "\n".join(lines)
-	if not notice.is_empty():
-		return "%s\n%s" % [notice, grimoire_notice] if not grimoire_notice.is_empty() else notice
-	if not grimoire_notice.is_empty():
-		return grimoire_notice
-	return ""
+	return notice
 
 func _refresh_persistent_run_notice() -> void:
 	if is_instance_valid(log_label) and is_instance_valid(log_overlay):
@@ -30548,7 +30805,12 @@ func _close_settings_overlay() -> void:
 
 func _on_settings_changed(settings: Dictionary) -> void:
 	var previous_bindings: Dictionary = _settings.get(KeyBindings.SETTING, {})
+	var previous_scale: float = float(_settings.get("ui_scale", 1.0))
 	_settings = SettingsStore.normalize_settings(settings)
+	if not is_equal_approx(previous_scale, float(_settings["ui_scale"])):
+		_request_hand_viewport_snap()
+	if hand_box != null:
+		_sync_hand_motion()
 	if _settings[KeyBindings.SETTING] != previous_bindings:
 		_refresh_key_binding_display()
 	if not SettingsStore.controller_vibration_enabled(_settings):
@@ -30557,6 +30819,7 @@ func _on_settings_changed(settings: Dictionary) -> void:
 		_clear_music_duck()
 	if _event_view != null: _event_view.set_reduced_motion(_reduced_motion_enabled())
 	if _reduced_motion_enabled():
+		_snap_staged_draw()
 		_cancel_pre_battle_entry()
 	if _run_end_recap != null:
 		_run_end_recap.set_motion_enabled(not _reduced_motion_enabled())
@@ -34374,8 +34637,12 @@ func _configure_combat_hand_layout(card_count: int, card_size: Vector2, key: Vec
 	_sync_hand_motion()
 	hand_box.configure_combat_layout(
 		budget.x, Vector2(budget.z, budget.y - budget.x),
-		card_count, hand_scroll.get_global_rect().get_center().x + budget.z
+		card_count, hand_scroll.get_global_rect().get_center().x + budget.z,
+		CombatHandBudget.cleared_columns(self, key), _controller_focus_for_hand_fit
 	)
+
+func _controller_focus_for_hand_fit() -> bool:
+	return _controller_combat_layout_active() and _controller_hand_focused
 
 func _hand_available_width() -> float:
 	if hand_scroll == null:
@@ -35808,6 +36075,12 @@ func _sync_combat_state_from_run() -> void:
 	# immediately before it. Empty combat still receives an owned dictionary.
 	var source: Dictionary = _run_state.get("combat_state", {}) as Dictionary
 	entering_combat = entering_combat or (not source.is_empty() and source.get("room_coord") != _combat_state.get("room_coord"))
+	if _staged_draw_fan != null:
+		var new_cards: Array[String] = _combat_hand_cards(source)
+		if entering_combat or str(_run_state.get("mode", "")) != "combat" or (
+			new_cards != _draw_hand_transition_cards and new_cards != _combat_hand_cards(_combat_state)
+		):
+			_finish_draw_hand_transition_for_refresh(true)
 	_combat_state = _combat_engine.normalize_player_movement_pool(source) if not source.is_empty() else {}
 	if entering_combat or str(_run_state.get("mode", "")) != "combat":
 		_reset_combat_objective_dock()
@@ -36290,6 +36563,7 @@ func _stagger_floating_texts(before_state: Dictionary, after_state: Dictionary) 
 		floats.append({
 			"tile": enemy.get("pos", Vector2i.ZERO),
 			"text": "Stagger +%d" % delay,
+			"unit_anchor_key": _enemy_key(enemy),
 			"color": Color("f0cf7a"),
 			"offset": -30.0,
 			"width": 150.0,

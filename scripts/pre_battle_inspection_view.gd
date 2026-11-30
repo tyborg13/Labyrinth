@@ -175,12 +175,18 @@ static func build_move(host: Node, intent: Dictionary, source: Dictionary = {}, 
 	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_box.add_theme_constant_override("separation", 2)
 	row.add_child(text_box)
-	text_box.add_child(View.label(str(intent.get("name", "Move")), 18))
+	var title: Label = View.label(str(intent.get("name", "Move")), 18)
+	text_box.add_child(title)
 	var actions: Array = intent.get("actions", []) as Array
-	var summary: String = KnownMoveText.summary(intent, own_rows)
+	var summary: String = KnownMoveText.summary(intent, own_rows, key)
 	if capacitor or actions.any(func(action: Dictionary) -> bool: return str(action.get("type", "")) == "kindle"):
 		plate.tooltip_text = move_tooltip(rows)
-	text_box.add_child(_pattern_label(summary, "PreBattleMoveEffect", 410.0))
+	if summary.is_empty():
+		title.accessibility_description = KnownMoveText.summary(intent, own_rows)
+		text_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var effect: Control = _pattern_label(summary, "PreBattleMoveEffect", 410.0)
+	effect.visible = not summary.is_empty()
+	text_box.add_child(effect)
 
 	if not beat_row.is_empty():
 		var markup := PackedStringArray()

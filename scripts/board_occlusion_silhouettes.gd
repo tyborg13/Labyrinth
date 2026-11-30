@@ -296,6 +296,10 @@ func submission_changed(structural: bool, changes: Dictionary, registrations: Di
 		coverage_dirty = true
 		_sources_changed()
 		return
+	var death_visibility_changed: bool = changes.has("visible_enemy_ids") or changes.has("umbra_visible_tiles") or changes.has("umbra_action_actor_clips")
+	if changes.has("death_animation_units") or ((structural or death_visibility_changed or changes.has("reduced_motion"))
+			and not board.presentation.get("death_animation_units", []).is_empty()):
+		_sync_submitted_death_rims()
 	team.sync()
 	if is_instance_valid(hole_masks) and str(board.presentation.get("board_framing_mode", "combat")) != "combat":
 		hole_masks.clear_static()
@@ -402,12 +406,15 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 		var kind: String = source["kind"]
 		var key: String = source["key"]
 		var unit: bool = kind == "unit"
-		if unit and source.get("time_coverage", false): continue
 		var previous: Dictionary = entries.get(key, {})
 		if action_stamps != null and not unit:
 			if not previous.is_empty(): retained[key] = previous
 			continue
 		var dying: bool = unit and not previous.is_empty() and bool(source["data"].get("death_animation", false))
+		var retain_death: bool = dying and board._unit_is_dying(source["data"])
+		if retain_death and (not board._dying_unit_is_visible(source["data"])
+				or (not previous.has("death_start_alpha") and float(previous["alpha"]) <= 0.0)): continue
+		if unit and source.get("time_coverage", false) and not retain_death: continue
 		if not source["eligible"] and not dying: continue
 		var body: Dictionary = bodies.get(key, {})
 		if unit and body.is_empty() and not dying: continue
@@ -432,7 +439,7 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 			coverage_inputs = [Alpha._geometry(coverage_source), airborne, dying]
 			for blocker: Dictionary in front:
 				coverage_inputs.append([blocker["source"]["key"], Alpha._geometry(blocker["coverage_source"])])
-			if action_stamps != null and previous.get("coverage_inputs") == coverage_inputs:
+			if action_stamps != null and not retain_death and previous.get("coverage_inputs") == coverage_inputs:
 				for blocker_key: String in previous["body_blockers"]:
 					_rim_body_sources[blocker_key] = previous_body_sources[blocker_key]
 					_rim_body_draws[blocker_key] = previous_body_draws[blocker_key]
@@ -478,6 +485,10 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 						windows.append(blocker)
 				entry["edge_windows"] = windows
 		entry["dying"] = dying
+		if retain_death:
+			_sync_death_rim(entry, source["data"])
+		else:
+			entry.erase("death_start_alpha")
 		_update_pose(entry)
 		retained[key] = entry
 	for key: String in entries:
@@ -961,11 +972,14 @@ func _refresh_body_rows() -> void:
 		_bind_paint_rows(entry, ink, &"body_rows", rows, 3)
 
 func _update_pose(entry: Dictionary) -> void:
-	var draw: Dictionary = Sources.drawing(board, entry["source"])
-	if draw.is_empty(): return
-	if entry.get("dying", false) and entry.has("pose_signature"):
+	var draw: Dictionary
+	if entry.has("death_start_alpha") and entry.has("pose_signature"):
 		# A fading rim retains its previous registration when dissolve starts.
 		draw = entry["rim_draw"]
+	else:
+		draw = Sources.drawing(board, entry["source"])
+		if draw.is_empty(): return
+		if entry.get("dying", false) and entry.has("pose_signature"): draw = entry["rim_draw"]
 	var sprite: Sprite2D = entry["sprite"]
 	var color: Color = rim_color(entry["source"])
 	if entry.has("rim_blockers"):
@@ -1108,6 +1122,38 @@ func _submitted_attack() -> bool:
 	var effect: Dictionary = presentation.get("effect", {})
 	return not str(effect.get("actor_key", "")).is_empty() and effect.get("kind", "") in ["melee", "ranged", "aoe", "surface", "throw"]
 
+func _sync_submitted_death_rims() -> void:
+	# Death samples can arrive after the layer's process tick. Apply opacity
+	# with the body submission so they reach zero on the same rendered frame.
+	var roster: Dictionary = {}
+	for unit: Dictionary in board._visible_units():
+		var key: String = unit["key"]
+		roster[key] = true
+		if not entries.has(key) or not board._unit_is_dying(unit): continue
+		var entry: Dictionary = entries[key]
+		if bool(unit.get("burrowed", false)) or not board._umbra_actor_clip_for_unit(unit).is_empty() \
+				or not board._board_tile_is_visible_to_player(unit.get("pos", Vector2i(-1, -1))) or not board._dying_unit_is_visible(unit):
+			entry.erase("death_start_alpha")
+			_set_rim_alpha(entry, 0.0)
+			continue
+		if entry.has("death_start_alpha") or float(entry["alpha"]) > 0.0:
+			_sync_death_rim(entry, unit)
+	for key: String in entries:
+		var entry: Dictionary = entries[key]
+		if entry.has("death_start_alpha") and not roster.has(key): _set_rim_alpha(entry, 0.0)
+
+func _sync_death_rim(entry: Dictionary, unit: Dictionary) -> void:
+	if not entry.has("death_start_alpha"): entry["death_start_alpha"] = entry["alpha"]
+	entry["dying"] = true
+	# Keep the living source for registration and ink. This one factor drives
+	# both the rim and the dither through the sprite's alpha.
+	_set_rim_alpha(entry, float(entry["death_start_alpha"]) * Sources.death_alpha(board, unit))
+
+func _set_rim_alpha(entry: Dictionary, alpha: float) -> void:
+	if alpha == float(entry["alpha"]): return
+	entry["alpha"] = alpha
+	(entry["sprite"] as Sprite2D).self_modulate.a = alpha
+
 func _advance_rims(delta: float) -> bool:
 	var fading: bool = false
 	var finished: Array[String]
@@ -1115,11 +1161,10 @@ func _advance_rims(delta: float) -> bool:
 		var entry: Dictionary = entries[key]
 		var source: Dictionary = entry["source"]
 		if pose_tiles.has(source["tile"]) or (ground_dirty and bool(source.get("ground", false))): _update_pose(entry)
+		if entry.has("death_start_alpha"): continue
 		var target: float = 1.0 if bool(entry["on"]) else 0.0
 		var alpha: float = move_toward(float(entry["alpha"]), target, delta / FADE_SECONDS)
-		if alpha != float(entry["alpha"]):
-			entry["alpha"] = alpha
-			(entry["sprite"] as Sprite2D).self_modulate.a = alpha
+		_set_rim_alpha(entry, alpha)
 		fading = fading or alpha != target
 		if alpha == 0.0 and not bool(entry["on"]): finished.append(key)
 	for key: String in finished:

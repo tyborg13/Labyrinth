@@ -1,0 +1,18 @@
+{
+  "min_images": 2,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {
+      "pattern": "*_start.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [450, 110, 1000, 575], "min_luma_range": 60, "min_luma_stdev": 10}]
+    },
+    {
+      "pattern": "*_gone.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [450, 110, 1000, 575], "min_luma_range": 60, "min_luma_stdev": 10}]
+    }
+  ]
+}

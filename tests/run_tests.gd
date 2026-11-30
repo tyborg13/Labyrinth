@@ -476,7 +476,7 @@ func _test_grimoire_data_and_unlocks(default_progression: Dictionary) -> void:
 	var added: Array = unlock_result.get("added", [])
 	var next_state: Dictionary = unlock_result.get("state", {}) as Dictionary
 	_assert(added.size() == 2 and added.has("magick:spark_dart") and added.has("keyword:shock"), "First Magick discovery should report the card and keyword entries")
-	_assert(str(next_state.get(GrimoireLibrary.NOTICE_KEY, "")).contains("2 entries"), "Multi-entry Grimoire discovery should create a readable log notice")
+	_assert(not next_state.has(GrimoireLibrary.NOTICE_KEY), "Multi-entry Grimoire discovery should leave the retired notice field absent")
 	var profile_after_unlock: Dictionary = next_state.get("progression", {}) as Dictionary
 	_assert((profile_after_unlock.get(GrimoireLibrary.UNLOCKED_KEY, []) as Array).has("magick:spark_dart"), "Discovered entries should persist into progression data")
 	_assert((profile_after_unlock.get(GrimoireLibrary.UNREAD_KEY, []) as Array).has("magick:spark_dart"), "Unread Grimoire discoveries should persist in progression data")

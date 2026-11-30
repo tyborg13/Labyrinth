@@ -1,0 +1,14 @@
+{
+  "min_images": 8,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "*dull_bolt-hit.png", "width": 1920, "height": 1080},
+    {"pattern": "*dull_bolt-still.png", "width": 1920, "height": 1080},
+    {"pattern": "*dull_bolt-reopened.png", "width": 1920, "height": 1080},
+    {"pattern": "*buffet-hit.png", "width": 1920, "height": 1080},
+    {"pattern": "*buffet-still.png", "width": 1920, "height": 1080},
+    {"pattern": "*buffet-reopened.png", "width": 1920, "height": 1080},
+    {"pattern": "*other-enemy.png", "width": 1920, "height": 1080},
+    {"pattern": "*reduced-motion.png", "width": 1920, "height": 1080}
+  ]
+}

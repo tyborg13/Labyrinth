@@ -6,9 +6,6 @@ const DEFAULT_MAX_ROTATION_DEGREES: float = 3.0
 const DEFAULT_BOTTOM_OVERFLOW_ALLOWANCE: float = 2.0
 const DEFAULT_HORIZONTAL_OVERFLOW_ALLOWANCE: float = 92.0
 const DEFAULT_CARD_OVERLAP_RATIO: float = 0.20
-const DENSE_OVERLAP_START_COUNT: int = 5
-const DENSE_OVERLAP_RATIO_STEP: float = 0.07
-const MAX_CARD_OVERLAP_RATIO: float = 0.40
 const DEFAULT_EMPHASIS_SCALE: float = 1.28
 const DEFAULT_EMPHASIS_EXTRA_LIFT: float = 12.0
 const TARGETING_EMPHASIS_SCALE: float = 1.10
@@ -22,6 +19,8 @@ const DRAG_POSE_SECONDS: float = 0.08
 const CLOSE_SLIDE_SECONDS: float = 0.18
 const SPREAD_EASE_SECONDS: float = 0.12
 const CONTAINER_SNAP_ALLOWANCE: float = 1.0
+
+enum SlideKind { REFLOW, EMPHASIS, ACTION }
 
 # Rotation weight, scale above rest, and lift above rest. A pose belongs to
 # its slot so deleting or reordering the hand cannot transfer it to another card.
@@ -75,7 +74,20 @@ signal motion_finished
 
 ## False under reduced motion: neighbours then snap to a new spread, as before.
 ## Covers hover moving card to card as well as snapped (click, drag) changes.
-var spread_ease_enabled: bool = true
+var spread_ease_enabled: bool = true:
+	set(enabled):
+		if spread_ease_enabled == enabled:
+			return
+		spread_ease_enabled = enabled
+		if not enabled:
+			snap_hand_motion()
+## Targeting may reveal this slot while the other cards are still easing.
+var drag_source_slot: Control:
+	set(slot):
+		if drag_source_slot != slot:
+			_drag_had_hud_handoff = false
+		drag_source_slot = slot
+		_hud_handoff_starts.erase(slot)
 var pointer_hover_card: Control
 var pointer_press_card: Control
 var _card_gap: float = 0.0
@@ -83,6 +95,15 @@ var _fan_adjustment := Vector2.ZERO
 var _layout_reflow_pending: bool = false
 var _combat_count: int = 0
 var _fight_center_x: float = 0.0
+var _cleared_hud_columns := Vector2(-INF, INF)
+var _controller_focus_query: Callable
+var _emphasis_uses_hud_columns: bool = false
+var _hud_handoff_starts: Dictionary = {}
+var _hud_handoff_elapsed: float = 0.0
+var _hud_handoff_seconds: float = SPREAD_EASE_SECONDS
+var _hud_releasing_emphasis: bool = false
+var _hud_focus_handoff: bool = false
+var _drag_had_hud_handoff: bool = false
 var _last_layout_transform := Transform2D.IDENTITY
 var _draw_handoff_poses: Array[Dictionary]
 var _fan_enabled: bool = false
@@ -105,8 +126,13 @@ var _gliding_emphasis: bool = false
 # Each card eases from there into its laid-out slot; a closing gap's tint eases to
 # white. Hover and drag apply on top of the slide.
 var _slide_starts: Dictionary = {}
+var _slide_kind: SlideKind = SlideKind.REFLOW
 var _slide_elapsed: float = 0.0
 var _slide_seconds: float = CLOSE_SLIDE_SECONDS
+var _close_slide_held: bool = false
+var _action_owns_spread: bool = false
+var _action_owns_emphasis: bool = false
+var _action_drawn_elapsed: float = -1.0
 # Each child's place at the last layout, without the emphasized card's own lift and
 # size: center (local), rotation, size, its neighbour spread and its slide offset.
 var _laid_out: Dictionary = {}
@@ -125,24 +151,34 @@ func close_slide_origins() -> Array[Dictionary]:
 	var origins: Array[Dictionary]
 	var to_global: Transform2D = get_global_transform()
 	for child: Control in _layout_children():
-		origins.append({"center": to_global * (child.position + child.pivot_offset), "rotation": child.rotation, "size": child.size})
+		origins.append({"center": to_global * (child.position + child.pivot_offset), "rotation": child.rotation, "size": child.size * child.scale})
 	return origins
 
 ## Slide the given children (child -> close_slide_origins() entry plus "tint")
 ## from there into their slots, easing each tint to white over the same time.
 func begin_close_slide(starts: Dictionary, hold: bool = false) -> void:
-	_finish_slide(false)
-	if starts.is_empty() or not is_inside_tree():
+	if starts.is_empty() or not is_inside_tree() or not spread_ease_enabled:
 		return
+	settle_close_tint()
+	_action_owns_spread = not _hud_handoff_starts.is_empty()
+	_action_owns_emphasis = false
+	_clear_hud_handoff()
 	_slide_starts = starts
+	_slide_kind = SlideKind.ACTION
+	_close_slide_held = hold
 	_spread_without_offset = false
+	_spread_ease_pending = false
+	_spread_first_step_drawn = -1
 	_slide_elapsed = 0.0
+	_action_drawn_elapsed = -1.0
 	_slide_seconds = CLOSE_SLIDE_SECONDS
+	set_notify_transform(true)
 	set_process(not hold)
 	_apply_layout()
 
 func resume_close_slide() -> void:
-	if is_sliding():
+	_close_slide_held = false
+	if spread_ease_enabled and (is_sliding() or _draw_motion):
 		set_process(true)
 
 func finish_close_slide() -> void:
@@ -257,7 +293,27 @@ func settle_close_tint() -> void:
 			if is_instance_valid(child):
 				(child as Control).modulate = Color.WHITE
 
+func snap_hand_motion() -> void:
+	var was_processing: bool = is_processing()
+	_clear_hud_handoff()
+	_drag_had_hud_handoff = false
+	_draw_handoff_poses.clear()
+	_layout_reflow_pending = false
+	set_emphasized_index(emphasized_index(), false, _spread_scale, _snap_extra_lift, -1.0, _emphasis_uses_hud_columns)
+	_spread_ease_pending = false
+	if is_sliding():
+		_finish_slide(true)
+	elif was_processing and is_inside_tree():
+		set_process(false)
+		_apply_layout()
+		motion_finished.emit()
+
 func _process(delta: float) -> void:
+	if not _hud_handoff_starts.is_empty():
+		_hud_handoff_elapsed += delta
+		if _hud_handoff_elapsed >= _hud_handoff_seconds:
+			_hud_handoff_starts.clear()
+			_hud_releasing_emphasis = false
 	if _draw_motion:
 		_draw_motion = false
 		for slot: Control in _draw_poses:
@@ -269,8 +325,14 @@ func _process(delta: float) -> void:
 			if not (_draw_poses[slot] as EmphasisPose).advancing():
 				_draw_poses.erase(slot)
 				_lowering.remove_at(index)
+	# Ordinary hover keeps its settled fit on the normal path. A snapped
+	# selection keeps clearance until that selection changes.
+	if _hud_handoff_starts.is_empty() and not _draw_motion and _emphasis_uses_hud_columns:
+		_hud_focus_handoff = false
 	if _slide_starts.is_empty():
-		set_process(_draw_motion)
+		_action_owns_spread = false
+		_action_owns_emphasis = false
+		set_process(_draw_motion or not _hud_handoff_starts.is_empty())
 		_apply_layout()
 		if not is_processing():
 			motion_finished.emit()
@@ -285,7 +347,9 @@ func _process(delta: float) -> void:
 		_apply_layout()
 
 func _finish_slide(announce: bool) -> void:
-	set_process(_draw_motion)
+	_close_slide_held = false
+	set_notify_transform(false)
+	set_process(_draw_motion or not _hud_handoff_starts.is_empty())
 	_spread_first_step_drawn = -1
 	if _slide_starts.is_empty():
 		return
@@ -293,6 +357,9 @@ func _finish_slide(announce: bool) -> void:
 		if is_instance_valid(child) and (_slide_starts[child] as Dictionary).has("tint"):
 			(child as Control).modulate = Color.WHITE
 	_slide_starts = {}
+	_slide_kind = SlideKind.REFLOW
+	_action_owns_spread = false
+	_action_owns_emphasis = false
 	_spread_without_offset = false
 	_apply_layout()
 	if announce:
@@ -302,20 +369,29 @@ func _finish_slide(announce: bool) -> void:
 
 func _on_child_exiting_tree(child: Node) -> void:
 	_laid_out.erase(child)
+	_hud_handoff_starts.erase(child)
+	if child == drag_source_slot:
+		drag_source_slot = null
 	_draw_poses.erase(child)
 	_lowering.erase(child)
 	if child == _active_slot:
 		_active_slot = null
+		_hud_focus_handoff = false
 	if _slide_starts.has(child):
 		if (_slide_starts[child] as Dictionary).has("tint"):
 			(child as Control).modulate = Color.WHITE
 		_slide_starts.erase(child)
+		if _slide_starts.is_empty():
+			_action_owns_spread = false
+			_action_owns_emphasis = false
+			_close_slide_held = false
+			set_notify_transform(false)
 
 # The neighbours of a snapped emphasis change ease into their new spread from
 # where they are now, over SPREAD_EASE_SECONDS. The emphasized card's own lift and
 # size stay immediate. Cards not laid out yet (a rebuilt hand) snap as before.
 func _begin_spread_ease(children: Array[Control]) -> void:
-	if not spread_ease_enabled or not is_inside_tree() or children.size() != _laid_out.size():
+	if not spread_ease_enabled or _close_slide_held or not is_inside_tree() or children.size() != _laid_out.size():
 		return
 	var moved: bool = false
 	for index: int in range(children.size()):
@@ -328,21 +404,25 @@ func _begin_spread_ease(children: Array[Control]) -> void:
 	if not moved:
 		return
 	var to_global: Transform2D = get_global_transform()
+	var interrupts_action: bool = is_sliding() and _slide_kind == SlideKind.ACTION
+	if not interrupts_action:
+		_slide_kind = SlideKind.EMPHASIS
 	var starts: Dictionary = {}
 	for index: int in range(children.size()):
 		var child: Control = children[index]
 		var was: Dictionary = _laid_out[child]
-		var start: Dictionary = {"draw_center": to_global * (was["center"] as Vector2), "rotation": was["rotation"], "size": was["size"]}
+		var start: Dictionary = {"draw_center": to_global * (was["center"] as Vector2), "rotation": was["rotation"], "size": was["size"],
+			"hud_owns_x": _hud_handoff_starts.has(child)}
 		# A card still brightening after a close keeps brightening from its tint now.
 		if (_slide_starts.get(child, {}) as Dictionary).has("tint"):
 			start["tint"] = child.modulate
 		starts[child] = start
 	_slide_starts = starts
-	_spread_without_offset = _gliding_emphasis
+	_spread_without_offset = _gliding_emphasis and not interrupts_action
 	# The next drawn frame already shows one step, whether this layout comes before
 	# or after this frame's _process: an ease restarted by the next hovered card keeps
 	# the cards moving instead of holding them still for a frame.
-	_slide_elapsed = get_process_delta_time()
+	_slide_elapsed = get_process_delta_time() if _hud_handoff_starts.is_empty() else 0.0
 	_spread_first_step_drawn = Engine.get_frames_drawn()
 	_slide_seconds = SPREAD_EASE_SECONDS
 	set_process(true)
@@ -354,19 +434,34 @@ func _neighbour_spread(index: int, total: int, child_size: Vector2) -> Vector2:
 	return Vector2(-shift if index < _spread_index else shift, 0.0)
 
 func configure_layout(card_gap: float, fan_enabled: bool, arch_height: float = DEFAULT_ARCH_HEIGHT, max_rotation_degrees: float = DEFAULT_MAX_ROTATION_DEGREES, bottom_overflow_allowance: float = DEFAULT_BOTTOM_OVERFLOW_ALLOWANCE) -> void:
+	_layout_reflow_pending = _can_retarget_hud_handoff()
+	_hud_focus_handoff = false
 	_fan_adjustment = Vector2.ZERO
 	_combat_count = 0
-	_layout_reflow_pending = false
+	_cleared_hud_columns = Vector2(-INF, INF)
+	_controller_focus_query = Callable()
 	_draw_handoff_poses.clear()
 	_configure_layout(card_gap, fan_enabled, arch_height, max_rotation_degrees, bottom_overflow_allowance)
 
 ## Keep the container and its minimum size on the screen-centred envelope.
-## Every interaction pose uses the same centre and per-card spacing.
-func configure_combat_layout(card_gap: float, adjustment: Vector2, count: int, center_x: float) -> void:
-	if _combat_count > 0 and spread_ease_enabled and not is_equal_approx(_fight_center_x, center_x):
+## The HUD limits apply only to hover and focus poses.
+func configure_combat_layout(
+	card_gap: float, adjustment: Vector2, count: int, center_x: float,
+	cleared_columns: Vector2 = Vector2(-INF, INF), controller_focus_query: Callable = Callable()
+) -> void:
+	var center_changed: bool = not is_equal_approx(_fight_center_x, center_x)
+	var fit_changed: bool = (
+		_combat_count != count or not is_equal_approx(card_gap, _card_gap)
+		or not adjustment.is_equal_approx(_fan_adjustment) or not cleared_columns.is_equal_approx(_cleared_hud_columns)
+	)
+	if _combat_count > 0 and spread_ease_enabled and (
+		center_changed or (fit_changed and (_can_retarget_hud_handoff() or _is_action_sliding()))
+	):
 		_layout_reflow_pending = true
 	_combat_count = count
 	_fight_center_x = center_x
+	_cleared_hud_columns = cleared_columns
+	_controller_focus_query = controller_focus_query
 	_fan_adjustment = adjustment
 	_configure_layout(card_gap, true, DEFAULT_ARCH_HEIGHT, DEFAULT_MAX_ROTATION_DEGREES, DEFAULT_BOTTOM_OVERFLOW_ALLOWANCE)
 
@@ -395,12 +490,22 @@ func apply_layout_immediately() -> void:
 	# frame while the detached proxy is being mounted.
 	_apply_layout()
 
+func queue_emphasis_fit(card: Control) -> void:
+	# A ready wave can change the widget's own rect after the fan has settled.
+	if _fits_emphasis_to_hud() and is_ancestor_of(card):
+		queue_sort()
+
+func controller_focus_for_fit() -> bool:
+	return _controller_focus_query.is_valid() and bool(_controller_focus_query.call())
+
 func set_emphasized_index(
 	index: int,
 	animated: bool = true,
 	emphasis_scale: float = DEFAULT_EMPHASIS_SCALE,
 	emphasis_extra_lift: float = DEFAULT_EMPHASIS_EXTRA_LIFT,
-	pose_seconds: float = -1.0
+	pose_seconds: float = -1.0,
+	keep_clear_of_hud: bool = false,
+	transfer_focus: bool = false
 ) -> void:
 	var children: Array[Control] = _layout_children()
 	var next_index: int = index if index >= 0 and index < children.size() else -1
@@ -414,13 +519,98 @@ func set_emphasized_index(
 	var target := Vector3(1.0, scale_delta, lift)
 	# A retained refresh can restate the hover while its visual pose is moving.
 	var retarget: bool = not spread_ease_enabled or next_slot != _active_slot or (pose != null and pose.target != target) or pose_seconds >= 0.0
+	var constraint_changed: bool = _emphasis_uses_hud_columns != keep_clear_of_hud
+	var spread_target_changed: bool = next_slot != _active_slot or (next_slot != null and not is_equal_approx(emphasis_scale, _spread_scale))
+	var direct_transfer: bool = transfer_focus and duration > 0.0 and keep_clear_of_hud and next_slot != null and _active_slot != null
+	var retarget_handoff: bool = spread_target_changed and (_can_retarget_hud_handoff() or direct_transfer)
+	if retarget_handoff or constraint_changed:
+		_begin_hud_handoff(children, retarget_handoff or (keep_clear_of_hud and (next_slot != null or _draw_motion)))
+		if direct_transfer and not _hud_handoff_starts.is_empty():
+			_hud_handoff_seconds = duration
+		_hud_focus_handoff = retarget_handoff and next_slot != null and drag_source_slot == null and not _hud_handoff_starts.is_empty()
+	elif spread_target_changed:
+		_hud_focus_handoff = false
+	_emphasis_uses_hud_columns = keep_clear_of_hud
 	if retarget:
 		_gliding_emphasis = duration > 0.0
 		_set_draw_emphasis(next_slot, target, duration)
-	_set_snap_spread(next_index, animated, 1.0 + scale_delta, lift)
-	if retarget or _spread_ease_pending:
+	_set_snap_spread(next_index, animated and spread_ease_enabled, 1.0 + scale_delta, lift)
+	if _is_action_sliding() and (spread_target_changed or constraint_changed):
+		_hud_focus_handoff = next_slot != null and drag_source_slot == null
+		_spread_ease_pending = true
+	if retarget or _spread_ease_pending or constraint_changed:
 		queue_sort()
 
+func _can_retarget_hud_handoff() -> bool:
+	return spread_ease_enabled and (not is_sliding() or _slide_kind != SlideKind.ACTION) and (
+		_drag_had_hud_handoff or not _hud_handoff_starts.is_empty()
+	)
+
+func _begin_hud_handoff(children: Array[Control], retarget: bool) -> void:
+	if not spread_ease_enabled or (is_sliding() and _slide_kind == SlideKind.ACTION):
+		return
+	var needs_ease: bool = retarget or not _hud_handoff_starts.is_empty()
+	_hud_handoff_starts.clear()
+	_hud_releasing_emphasis = false
+	for child: Control in children:
+		var last_pose: Dictionary = _laid_out.get(child, {})
+		if child == drag_source_slot or last_pose.is_empty():
+			continue
+		var offset: float = last_pose.get("hud_offset", 0.0)
+		_hud_handoff_starts[child] = _last_drawn_center(last_pose).x
+		needs_ease = needs_ease or not is_zero_approx(offset)
+	if not needs_ease or _hud_handoff_starts.is_empty():
+		_clear_hud_handoff()
+		return
+	# A fit change can follow pickup after its first ease has already settled.
+	if drag_source_slot != null:
+		_drag_had_hud_handoff = true
+	_hud_handoff_elapsed = 0.0
+	_hud_handoff_seconds = SPREAD_EASE_SECONDS
+	set_process(true)
+
+func ease_hud_release() -> void:
+	# A stationary pointer rechecked after a slide can lose its raised card.
+	# Ease its centre to the un-emphasized slot on the lowering pose's clock.
+	_begin_hud_handoff(_layout_children(), true)
+	if not _hud_handoff_starts.is_empty():
+		_hud_releasing_emphasis = true
+		_hud_handoff_seconds = EMPHASIS_TRANSITION_SECONDS
+
+func _clear_hud_handoff() -> void:
+	_hud_handoff_starts.clear()
+	_hud_focus_handoff = false
+	_hud_releasing_emphasis = false
+
+func _last_drawn_center(pose: Dictionary) -> Vector2:
+	return _last_layout_transform * (pose["center"] as Vector2)
+
+func _is_action_sliding() -> bool:
+	return _slide_kind == SlideKind.ACTION and is_sliding()
+
+# In-play HUD refits and emphasis changes rebase to the last applied pose.
+# Preserve the time remaining on a refit or the held clock.
+func _rebase_action_slide(children: Array[Control], emphasis_changed: bool) -> void:
+	for child: Control in children:
+		var previous: Dictionary = _laid_out.get(child, {})
+		if not previous.has("drawn_pose"):
+			continue
+		var drawn: Dictionary = previous["drawn_pose"]
+		var start: Dictionary = {
+			"center": _last_layout_transform * (drawn["center"] as Vector2),
+			"rotation": drawn["rotation"],
+			"size": drawn["size"],
+		}
+		if (_slide_starts.get(child, {}) as Dictionary).has("tint"):
+			start["tint"] = child.modulate
+		_slide_starts[child] = start
+	_slide_seconds -= _action_drawn_elapsed
+	_slide_elapsed -= _action_drawn_elapsed
+	_action_drawn_elapsed = 0.0
+	if emphasis_changed:
+		_action_owns_spread = true
+		_action_owns_emphasis = true
+		_slide_seconds = maxf(_slide_seconds, EMPHASIS_TRANSITION_SECONDS)
 
 func inherit_drag_proxy_scale(slot: Control, scale_delta: float) -> void:
 	var pose: EmphasisPose = _draw_poses.get(slot)
@@ -452,7 +642,7 @@ func _set_draw_emphasis(slot: Control, target: Vector3, duration: float) -> void
 			_draw_poses[slot] = pose
 		pose.retarget(target, duration)
 		_draw_motion = _draw_motion or pose.advancing()
-	if _draw_motion:
+	if _draw_motion and not _close_slide_held:
 		set_process(true)
 
 
@@ -526,17 +716,30 @@ func _finish_emphasis_clear() -> void:
 		queue_sort()
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_SORT_CHILDREN:
-		return
-	_apply_layout()
+	if what == NOTIFICATION_SORT_CHILDREN or (
+		what == NOTIFICATION_TRANSFORM_CHANGED and _is_action_sliding()
+		and not get_global_transform().is_equal_approx(_last_layout_transform)
+	):
+		_apply_layout()
 
 func _apply_layout() -> void:
 	var children: Array[Control] = _layout_children()
+	var transform: Transform2D = get_global_transform()
 	var center_offset: float = _layout_center_offset(children)
-	var has_draw_handoff: bool = spread_ease_enabled and (_layout_reflow_pending or not _fan_adjustment.is_zero_approx()) \
+	var has_draw_handoff: bool = spread_ease_enabled and (_layout_reflow_pending or not _fan_adjustment.is_zero_approx() or not _hud_handoff_starts.is_empty()) \
 		and not _draw_handoff_poses.is_empty() and _draw_handoff_poses.size() == children.size()
-	if has_draw_handoff or _layout_reflow_pending:
-		if not is_sliding() or has_draw_handoff:
+	var moving_parent: bool = not is_equal_approx(transform.origin.x, _last_layout_transform.origin.x) \
+		or not is_equal_approx(transform.x.x, _last_layout_transform.x.x)
+	if not has_draw_handoff and _is_action_sliding() and _action_drawn_elapsed >= 0.0 and (
+		_spread_ease_pending or _layout_reflow_pending or not transform.is_equal_approx(_last_layout_transform)
+	):
+		_rebase_action_slide(children, _spread_ease_pending)
+		_spread_ease_pending = false
+	var retarget_hud: bool = not has_draw_handoff and (_layout_reflow_pending or moving_parent) and _can_retarget_hud_handoff()
+	if retarget_hud:
+		_begin_hud_handoff(children, true)
+	if spread_ease_enabled and (has_draw_handoff or _layout_reflow_pending):
+		if not is_sliding() or has_draw_handoff or retarget_hud:
 			_begin_layout_reflow(children, has_draw_handoff, center_offset)
 		_spread_ease_pending = false
 	_draw_handoff_poses.clear()
@@ -571,18 +774,12 @@ func _apply_layout() -> void:
 		var resting_rotation: float = card_rotation_for_layout(index, total, _fan_enabled, _max_rotation_degrees)
 		var snap_spread: Vector2 = _neighbour_spread(index, total, child_size) if not _gliding_emphasis or is_sliding() else Vector2.ZERO
 		var start: Dictionary = _slide_starts.get(child, {}) if slide_left > 0.0 else {}
-		var size_ratio: float = 1.0
-		var rotation_offset: float = 0.0
-		if not start.is_empty():
-			var start_size: Vector2 = start["size"]
-			if start_size.x > 0.0 and child_size.x > 0.0:
-				size_ratio = lerpf(1.0, start_size.x / child_size.x, slide_left)
-			rotation_offset = (float(start["rotation"]) - resting_rotation) * slide_left
-			if start.has("tint"):
-				child.modulate = (start["tint"] as Color).lerp(Color.WHITE, 1.0 - slide_left)
 		var pivot: Vector2 = rect.size * 0.5
 		var pose: EmphasisPose = _draw_poses.get(child)
 		var strength: Vector3 = pose.value if pose != null else Vector3.ZERO
+		if _action_owns_emphasis and pose != null:
+			# The rebased slide supplies the easing of the full pose.
+			strength = pose.target
 		var spread: Vector2 = snap_spread
 		var offset := Vector2.ZERO
 		if _gliding_emphasis:
@@ -590,20 +787,40 @@ func _apply_layout() -> void:
 			remaining_spread -= own_spread
 			spread = Vector2(passed_spread - remaining_spread, 0.0)
 			passed_spread += own_spread
-		if not _spread_without_offset and not start.is_empty():
-			var start_center: Vector2 = start.get("draw_center", start.get("center", Vector2.ZERO))
-			var end_spread: Vector2 = spread if start.has("draw_center") else start.get("spread", Vector2.ZERO)
-			offset = (from_global * start_center - resting_center - end_spread) * slide_left
-		var center: Vector2 = resting_center + spread + offset
+		if _hud_handoff_starts.has(child) or _hud_focus_handoff or _action_owns_spread:
+			spread.x = _hud_target_spread(index, child_size)
 		var lift: float = pivot.y * strength.y + strength.z
 		var draw_scale: float = 1.0 + strength.y
-		var draw_rotation: float = lerpf(resting_rotation, 0.0, strength.x) + rotation_offset
+		var draw_rotation: float = lerpf(resting_rotation, 0.0, strength.x)
 		if not spread_ease_enabled:
 			# Keep the snap path's arithmetic and order of operations as before.
 			var snap_strength: float = _spread_strength if index == _spread_index else 0.0
 			draw_scale = 1.0 + (_spread_scale - 1.0) * snap_strength
 			lift = pivot.y * (draw_scale - 1.0) + _snap_extra_lift * snap_strength
-			draw_rotation = lerpf(resting_rotation, 0.0, snap_strength) + rotation_offset
+			draw_rotation = lerpf(resting_rotation, 0.0, snap_strength)
+		var size_ratio: float = 1.0
+		var rotation_offset: float = 0.0
+		if not start.is_empty():
+			# Close and staged-draw starts already include the drawn emphasis.
+			# Reflows carry the fan's underlying pose and layer emphasis on top.
+			var includes_emphasis: bool = start.has("center")
+			var start_size: Vector2 = start["size"]
+			var target_width: float = child_size.x * draw_scale if includes_emphasis else child_size.x
+			if start_size.x > 0.0 and target_width > 0.0:
+				size_ratio = lerpf(1.0, start_size.x / target_width, slide_left)
+			var target_rotation: float = draw_rotation if includes_emphasis else resting_rotation
+			rotation_offset = (float(start["rotation"]) - target_rotation) * slide_left
+			if start.has("tint"):
+				child.modulate = (start["tint"] as Color).lerp(Color.WHITE, 1.0 - slide_left)
+			if not _spread_without_offset:
+				var start_center: Vector2 = start["center"] if includes_emphasis else start["draw_center"]
+				var target_center: Vector2 = resting_center + spread
+				if includes_emphasis:
+					target_center.y -= lift
+				offset = (from_global * start_center - target_center) * slide_left
+				if start.get("hud_owns_x", false) or _hud_handoff_starts.has(child):
+					offset.x = 0.0
+		var center: Vector2 = resting_center + spread + offset
 		rect.position += spread - Vector2(0.0, lift)
 		rect.position.x += horizontal_offset
 		rect.position += offset
@@ -619,16 +836,137 @@ func _apply_layout() -> void:
 			child.position = rect.position
 		child.pivot_offset = pivot
 		child.scale = Vector2.ONE * size_ratio * draw_scale
-		child.rotation = draw_rotation
+		child.rotation = draw_rotation + rotation_offset
 		if child == _active_slot:
 			child.z_index = EMPHASIS_Z_INDEX_BONUS + total
 		elif pose != null and pose.lower_order >= 0 and strength.x > 0.0:
 			child.z_index = EMPHASIS_Z_INDEX_BONUS + pose.lower_order
 		else:
 			child.z_index = card_z_index_for_layout(index, total)
+	if _fits_emphasis_to_hud():
+		_fit_emphasis_to_hud(children, 1.0 - slide_left if _is_action_sliding() else 1.0)
+	elif not _hud_handoff_starts.is_empty():
+		for child: Control in children:
+			_move_emphasis_slot(child, 0.0)
 	_update_title_occluders(children)
+	if _is_action_sliding():
+		_action_drawn_elapsed = _slide_elapsed
+		for child: Control in children:
+			_laid_out[child]["drawn_pose"] = {"center": child.position + child.pivot_offset, "size": child.size * child.scale, "rotation": child.rotation}
 	_last_layout_transform = get_global_transform()
 	layout_applied.emit()
+
+func _hud_target_spread(index: int, child_size: Vector2) -> float:
+	var active: int = emphasized_index()
+	if active < 0 or active == index:
+		return 0.0
+	var shift: float = emphasis_side_shift_for_layout(child_size, resting_gap(), 1.0, _spread_scale)
+	return -shift if index < active else shift
+
+func _fits_emphasis_to_hud() -> bool:
+	if _hud_releasing_emphasis:
+		# Controller hand focus keeps the resting fan fitted after the lift
+		# ends. Use that same target throughout the release.
+		return _emphasis_uses_hud_columns and controller_focus_for_fit()
+	if _action_owns_emphasis and _active_slot == null:
+		return false
+	return (_emphasis_uses_hud_columns or _hud_focus_handoff) and (
+		_active_slot != null or not _lowering.is_empty() or _spread_emphasized_index() >= 0
+		or (is_sliding() and _slide_kind == SlideKind.EMPHASIS) or controller_focus_for_fit()
+	)
+
+# Fit the pose drawn this frame, including any card that is still lowering.
+# Each side keeps one common offset, preserving its spacing under the raised card.
+func _fit_emphasis_to_hud(children: Array[Control], fit_fraction: float) -> void:
+	var limits: Vector2 = _cleared_hud_columns
+	if limits.x >= limits.y or limits == Vector2(-INF, INF):
+		return
+	var active: int = emphasized_index()
+	var action: bool = _is_action_sliding()
+	var fit_settled_pose: bool = action or _hud_releasing_emphasis or (_hud_focus_handoff and (_draw_motion or not _hud_handoff_starts.is_empty()))
+	var spans: Array[Vector2]
+	for index: int in range(children.size()):
+		var child: Control = children[index]
+		if fit_settled_pose:
+			spans.append(_focus_target_span(child, index, children.size(), index == active))
+		else:
+			spans.append(_drawn_card_span(child))
+	var total: int = spans.size()
+	if active < 0:
+		_fit_emphasis_side(children, spans, 0, total, 0.0, fit_fraction)
+		return
+	var inward: float = _hud_fit_offset(spans[active], 0.0)
+	_move_emphasis_slot(children[active], inward * fit_fraction, fit_settled_pose)
+	_fit_emphasis_side(children, spans, 0, active, inward if active == total - 1 else 0.0, fit_fraction)
+	_fit_emphasis_side(children, spans, active + 1, total, inward if active == 0 else 0.0, fit_fraction)
+
+func _fit_emphasis_side(children: Array[Control], spans: Array[Vector2], start: int, end: int, requested: float, fit_fraction: float) -> void:
+	if start == end:
+		return
+	var span := Vector2(INF, -INF)
+	for index: int in range(start, end):
+		span.x = minf(span.x, spans[index].x)
+		span.y = maxf(span.y, spans[index].y)
+	var shared_offset: float = _hud_fit_offset(span, requested)
+	# During a change of focus two cards can be raised at once. If their
+	# combined span cannot translate as one group, clamp each card's offset.
+	var fits_together: bool = span.y - span.x <= _cleared_hud_columns.y - _cleared_hud_columns.x
+	for index: int in range(start, end):
+		var offset: float = shared_offset if fits_together else _hud_fit_offset(spans[index], requested)
+		_move_emphasis_slot(children[index], offset * fit_fraction)
+
+func _hud_fit_offset(span: Vector2, requested: float) -> float:
+	var minimum: float = _cleared_hud_columns.x - span.x
+	var maximum: float = _cleared_hud_columns.y - span.y
+	return clampf(requested, minimum, maximum) if minimum <= maximum else 0.0
+
+func _move_emphasis_slot(child: Control, canvas_offset: float, enforce_clearance: bool = false) -> void:
+	var transform: Transform2D = get_global_transform()
+	if _hud_handoff_starts.has(child):
+		var remaining: float = 1.0 - _hud_handoff_elapsed / _hud_handoff_seconds
+		var center: Vector2 = _laid_out[child]["center"]
+		var origin_offset: float = float(_hud_handoff_starts[child]) - (transform * center).x
+		canvas_offset = lerpf(canvas_offset, origin_offset, remaining * remaining * remaining)
+	if enforce_clearance:
+		var cleared_offset: float = _hud_fit_offset(_drawn_card_span(child), canvas_offset)
+		if _is_action_sliding() and _slide_elapsed == 0.0 and _slide_starts.has(child):
+			# An edge card may already need a clearance correction on pickup.
+			# Ease the following frame from the position that was actually drawn.
+			_slide_starts[child]["center"] += Vector2(cleared_offset - canvas_offset, 0.0)
+		canvas_offset = cleared_offset
+	var local_offset: float = canvas_offset / transform.x.x
+	if is_zero_approx(local_offset):
+		return
+	var offset := Vector2(local_offset, 0.0)
+	child.position += offset
+	_laid_out[child]["center"] += offset
+	_laid_out[child]["hud_offset"] = local_offset
+
+# Ease toward the settled fit so the motion of a growing or lowering card does
+# not move the destination between ticks. Clearance still uses the drawn pose.
+func _focus_target_span(slot: Control, index: int, total: int, active: bool) -> Vector2:
+	var pivot: Vector2 = slot.pivot_offset
+	var center: Vector2 = _laid_out[slot]["resting_center"]
+	center.x += _hud_target_spread(index, slot.size)
+	var scale_factor: float = _spread_scale if active else 1.0
+	var rotation: float = 0.0 if active else card_rotation_for_layout(index, total, _fan_enabled, _max_rotation_degrees)
+	if active:
+		center.y -= pivot.y * (scale_factor - 1.0) + _snap_extra_lift
+	var target := Transform2D(rotation, Vector2.ONE * scale_factor, 0.0, center)
+	target = get_global_transform() * target.translated_local(-pivot)
+	return _drawn_card_span(slot, target * slot.get_global_transform().affine_inverse())
+
+func _drawn_card_span(slot: Control, pose_delta: Transform2D = Transform2D.IDENTITY) -> Vector2:
+	var card: Control = _title_card(slot)
+	var face: Control = card if card != null else slot
+	var bounds: Rect2 = pose_delta * face.get_global_transform() * Rect2(Vector2.ZERO, face.size)
+	var watch: Control = face.get_node_or_null("TimeCostBadge")
+	if watch != null and watch.visible:
+		# The painted crown overhangs the watch control. Its shadow is offset
+		# rightward and stays inside the card's right edge.
+		var watch_rect: Rect2 = watch._watch_face_rect(watch.size * 0.5, minf(watch.size.x, watch.size.y) * 0.5)
+		bounds = bounds.merge(pose_delta * watch.get_global_transform() * watch_rect)
+	return Vector2(bounds.position.x, bounds.end.x)
 
 func _pose_spread(slot: Control, spread: Vector2, gap: float) -> float:
 	if spread.x == 0.0:
@@ -651,8 +989,16 @@ func _begin_layout_reflow(children: Array[Control], from_draw: bool, center_offs
 	if from_draw:
 		settle_close_tint()
 		_slide_starts.clear()
+		_action_owns_spread = not _hud_handoff_starts.is_empty()
+		_action_owns_emphasis = false
+		_clear_hud_handoff()
+		_close_slide_held = false
+		_action_drawn_elapsed = -1.0
+		_spread_first_step_drawn = -1
+		set_notify_transform(false)
 		set_process(_draw_motion)
 	_spread_without_offset = false
+	_slide_kind = SlideKind.ACTION if from_draw else SlideKind.REFLOW
 	for index: int in range(children.size()):
 		var child: Control = children[index]
 		var previous: Dictionary = _laid_out.get(child, {})
@@ -664,16 +1010,19 @@ func _begin_layout_reflow(children: Array[Control], from_draw: bool, center_offs
 			var pose: Dictionary = _draw_handoff_poses[index]
 			var pose_size: Vector2 = (pose["size"] as Vector2) / transform.get_scale().abs()
 			# Ignore the same subpixel differences allowed when fitting the columns.
-			if (transform * center).distance_to(pose["center"]) <= CONTAINER_SNAP_ALLOWANCE \
+			if not _action_owns_spread and (transform * center).distance_to(pose["center"]) <= CONTAINER_SNAP_ALLOWANCE \
 				and card_size.distance_to(pose_size) <= CONTAINER_SNAP_ALLOWANCE \
 				and is_equal_approx(rotation + transform.get_rotation(), float(pose["rotation"])):
 				continue
 			_slide_starts[child] = {"center": pose["center"], "rotation": float(pose["rotation"]) - transform.get_rotation(), "size": pose_size}
 		elif not previous.is_empty():
-			_slide_starts[child] = {"draw_center": _last_layout_transform * (previous["center"] as Vector2), "rotation": previous["rotation"], "size": previous["size"]}
+			_slide_starts[child] = {"draw_center": _last_drawn_center(previous), "rotation": previous["rotation"], "size": previous["size"],
+				"hud_owns_x": _hud_handoff_starts.has(child)}
 	if is_sliding():
 		_slide_elapsed = 0.0
 		_slide_seconds = SPREAD_EASE_SECONDS
+		if from_draw:
+			set_notify_transform(true)
 		set_process(true)
 
 func _update_title_occluders(children: Array[Control]) -> void:
@@ -804,12 +1153,9 @@ static func overlap_gap_for_card_width(
 ) -> float:
 	return -maxf(0.0, card_width) * clampf(overlap_ratio, 0.0, 0.90)
 
-static func overlap_ratio_for_hand_size(total: int) -> float:
-	var extra_cards: int = maxi(0, total - DENSE_OVERLAP_START_COUNT)
-	return minf(
-		MAX_CARD_OVERLAP_RATIO,
-		DEFAULT_CARD_OVERLAP_RATIO + float(extra_cards) * DENSE_OVERLAP_RATIO_STEP
-	)
+static func overlap_ratio_for_hand_size(_total: int) -> float:
+	# The combat width budget tightens this preference where the HUD requires it.
+	return DEFAULT_CARD_OVERLAP_RATIO
 
 static func emphasis_side_shift_for_layout(
 	card_size: Vector2,

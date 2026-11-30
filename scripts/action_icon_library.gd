@@ -783,6 +783,17 @@ static func token_value_text(token: Dictionary) -> String:
 		return ""  # Flag riders show their icon only, never "true".
 	return str(int(value)).replace("-", "−") if typeof(value) in [TYPE_INT, TYPE_FLOAT] else str(value)
 
+static func move_title_replaces_token_word(title: String, token: Dictionary) -> bool:
+	var value: Variant = token.get("value")
+	if not value is String: return false
+	var word: String = value.strip_edges()
+	return (
+		not word.is_empty()
+		and word.nocasecmp_to(title.strip_edges()) == 0
+		and str(token.get("kind", "")) not in ["text", "aoe_pattern"]
+		and not icon_path(str(token.get("icon", ""))).is_empty()
+	)
+
 static func token_for(icon_key: String, value: Variant = null, tone: String = "neutral", tooltip_override: Variant = "", modifiers: Array = [], base_value: Variant = null) -> Dictionary:
 	var token: Dictionary = {
 		"icon": icon_key,

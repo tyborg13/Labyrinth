@@ -122,7 +122,7 @@ func _compare(engine: RefCounted, state: Dictionary, label: String) -> void:
 	_expect(board.enemy_intent_tooltip("enemy_%d" % int(enemy["id"])) == aiming_rule, label + ": full tooltip counts what commits and omits the separate order")
 	for step: Dictionary in View.caption_steps(resolution["steps"]):
 		if str(step.get("kind", "")) != "intent": continue
-		_expect(step.get("turn_caption", "") == aiming_expected, label + ": playback copy counts committed crosses without re-forecasting")
+		_expect(not step.has("turn_caption"), label + ": lob decoration leaves the title to shared playback")
 		_expect(step.get("lob_geometry", {}) == {"tiles": tiles, "centers": centers, "cross_count": count}, label + ": intent carries the committed tiles and cross count")
 	board.combat_state = committed
 	_expect(View.callout(committed, "enemy_%d" % int(enemy["id"]), "fallback") == landing_expected, label + ": landing copy counts held crosses")

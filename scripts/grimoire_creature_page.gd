@@ -72,8 +72,13 @@ static func _add_moves(book: Control, page: VBoxContainer, enemy_id: String) -> 
 	for raw_intent: Dictionary in intents:
 		var intent: Dictionary = KnownMoveText.base_intent(raw_intent, intents)
 		var rows: Array = KnownMoveText.rows(intent, unit, {}, true)
-		_row(book, section, KnownMoveText.display_icon(intent, rows), intent["name"],
-			KnownMoveText.summary(intent, rows), "Time %d" % int(intent["time"]))
+		var icon: String = KnownMoveText.display_icon(intent, rows)
+		var summary: String = KnownMoveText.summary(intent, rows, icon)
+		var text: VBoxContainer = _row(book, section, icon, intent["name"],
+			summary, "Time %d" % int(intent["time"]))
+		if summary.is_empty():
+			(text.get_child(0) as Label).accessibility_description = KnownMoveText.summary(intent, rows)
+			(text.get_child(1) as RichTextLabel).hide()
 
 static func _section(book: Control, page: VBoxContainer, title: String, note: String = "") -> VBoxContainer:
 	var inset := MarginContainer.new()

@@ -1,0 +1,12 @@
+{
+  "min_images": 6,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "*_before.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "*_00.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "*_01.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "*_02.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "*_03.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "*_04.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "min_images": 2,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "lob_slag_1920x1080.png"},
+    {"pattern": "slag_lands_1920x1080.png"}
+  ]
+}

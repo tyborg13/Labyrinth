@@ -2,6 +2,7 @@ extends "res://tests/pre_battle_fixture.gd"
 
 const Notifications = preload("res://scripts/run_notification_queue.gd")
 const HeirloomFixture = preload("res://tests/helpers/heirloom_fixture.gd")
+const Grimoire = preload("res://scripts/grimoire_library.gd")
 const FIRST_NOTICE: String = "Notification regression fixture: first notice"
 const SECOND_NOTICE: String = "Notification regression fixture: second notice"
 const PERSISTENT_NOTICE: String = "Notification regression fixture: underlying notice"
@@ -243,16 +244,24 @@ func _interrupted_load() -> void:
 	if transition == null: return
 	var destination: Node
 	var queue: Node
+	var discovery: String = Grimoire.equipment_entry_id(HeirloomFixture.PROOF_ITEMS[0])
+	var interrupted: bool = false
 	var deadline: int = Time.get_ticks_msec() + LOAD_TIMEOUT_MSEC
 	while is_instance_valid(transition) and Time.get_ticks_msec() < deadline:
 		destination = transition.destination
 		if is_instance_valid(destination) and destination.is_inside_tree():
 			queue = destination.get_node_or_null(Notifications.NODE_NAME)
-			if _has_grimoire_notice(queue) and not destination.initial_presentation_is_ready(): break
+			var unread: Array = destination.get("_run_state").get(Grimoire.UNREAD_KEY, [])
+			if queue != null and discovery in unread and not destination.initial_presentation_is_ready():
+				interrupted = true
+				break
 		await process_frame
-	var interrupted: bool = is_instance_valid(destination) and _has_grimoire_notice(queue) and not destination.initial_presentation_is_ready()
-	_expect(interrupted, "Interrupted Continue reaches the natural queued Grimoire notice before presentation completes")
+	_expect(interrupted, "Interrupted Continue discovers the heirloom gear before presentation completes")
 	if not interrupted: return
+	_expect(not _has_grimoire_notice(queue) and not str(destination.get("log_label").text).contains("to the Grimoire.") and not str(destination.call("_log_text")).contains("to the Grimoire."), "Grimoire discovery leaves no queued, painted or formatted notice")
+	Notifications.hold(destination, transition)
+	destination.call("_show_combat_log_message", FIRST_NOTICE)
+	_expect(queue.queued.any(func(notice: Dictionary) -> bool: return notice["text"] == FIRST_NOTICE), "Interrupted Continue still has an ordinary queued notice to retire")
 	_retired_queue_ids.append(queue.get_instance_id())
 	var destination_id: int = destination.get_instance_id()
 	var transition_id: int = transition.get_instance_id()
@@ -266,7 +275,7 @@ func _interrupted_load() -> void:
 func _has_grimoire_notice(queue: Node) -> bool:
 	if queue == null: return false
 	for notice: Dictionary in queue.queued:
-		if "Grimoire" in str(notice["text"]): return true
+		if "to the Grimoire." in str(notice["text"]): return true
 	return false
 
 func _open_run() -> Node:

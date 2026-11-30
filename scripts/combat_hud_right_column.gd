@@ -51,11 +51,14 @@ func layout(scene: Control) -> void:
 	var pass_top: float = piles.position.y - pass_size.y - BOTTOM_DOCK_GAP
 	if pass_overlay != null:
 		pass_overlay.global_position = Vector2(piles.end.x - pass_size.x, pass_top)
+	# Pass art starts at the top of its authored chip. Reserve its dock even
+	# while the forecast container is hidden or waiting for a sort.
+	var pass_dock_top: float = piles.position.y - scene.PASS_PREVIEW_CHIP_SIZE.y - BOTTOM_DOCK_GAP
 	var root_origin: Vector2 = scene.ui_root.global_position
 	# Always measure the live header; never feed the anchor's old position
 	# back into layout after a container sort or a held-hand layout callback.
 	var header_bottom: float = top(scene)
-	var bottom: float = pass_top - root_origin.y - Layout.DETAILS_PASS_GAP
+	var bottom: float = pass_dock_top - root_origin.y - Layout.DETAILS_PASS_GAP
 	var total_height: float = maxf(0.0, bottom - header_bottom)
 	var available_height: float = maxf(0.0, total_height - scene.ENEMY_INTENT_TOGGLE_HEIGHT - scene.ENEMY_INTENT_TOGGLE_TOP_GAP)
 	plan = _fit_plan(scene, _entries.size(), available_height)

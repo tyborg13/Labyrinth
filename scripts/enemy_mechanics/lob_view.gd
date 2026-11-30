@@ -161,9 +161,8 @@ static func callout(state: Dictionary, actor_key: String, fallback: String) -> S
 			if Rules.is_lob(action): return Icons.lob_text(Rules.presentation_action(_preview_engine, state, enemy, action))
 	return fallback
 
-# Decorate each intent from its own resolved action, before pacing consumes it.
-# The resolver has already performed the captain's retreat. Only at-rest UI
-# uses callout()/aiming_forecast(); playback uses the carried geometry instead.
+# Carry resolved lob geometry onto the intent before pacing consumes it.
+# RunScene supplies the shared move title when the step has no status caption.
 static func caption_steps(steps: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary]
 	var pending: Dictionary = {}
@@ -183,10 +182,6 @@ static func caption_steps(steps: Array) -> Array[Dictionary]:
 			if (geometry.get("tiles", []) as Array).is_empty(): continue
 			var intent_step: Dictionary = pending[actor]
 			intent_step["lob_geometry"] = geometry.duplicate(true)
-			if intent_step.has("turn_caption"): continue # Preserve status captions.
-			var action: Dictionary = step["lob_action"].duplicate(true)
-			action["lob_cross_count"] = int(geometry["cross_count"])
-			intent_step["turn_caption"] = Icons.lob_text(action)
 	return result
 
 static func draw_badges(view: Control, isolated_enemy: Dictionary = {}) -> void:

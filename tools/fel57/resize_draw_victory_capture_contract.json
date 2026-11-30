@@ -1,0 +1,10 @@
+{
+  "min_images": 4,
+  "expected_sizes": ["1920x1080", "2000x1080"],
+  "required_images": [
+    {"pattern": "draw_victory_before_resize.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "draw_victory_after_resize.png", "width": 2000, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "draw_victory_reward.png", "width": 2000, "height": 1080},
+    {"pattern": "draw_victory_reward_settled.png", "width": 2000, "height": 1080}
+  ]
+}

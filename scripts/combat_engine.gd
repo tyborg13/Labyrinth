@@ -1686,7 +1686,6 @@ func _apply_player_action(state: Dictionary, action: Dictionary, target_tile: Ve
 					_mark_skill_used(next_state, contextual_skill_id, "%s turns movement into a Blink." % SkillTreeLibrary.display_name(contextual_skill_id))
 				if not bool(resolved_action.get("_movement_pool", false)):
 					next_state = _maybe_refund_loot_play(next_state, loot_before)
-				_log(next_state, "Blinked to %s." % str(target_tile))
 		"melee":
 			if target_is_valid:
 				next_state = _resolve_board_attack(next_state, action, target_tile, "player", -1, presentation_trace)
@@ -1729,7 +1728,7 @@ func _apply_player_action(state: Dictionary, action: Dictionary, target_tile: Ve
 			var bonus_card_plays: int = maxi(0, int(resolved_action.get("amount", 0)))
 			next_state["card_play_bonus_this_turn"] = int(next_state.get("card_play_bonus_this_turn", 0)) + bonus_card_plays
 			if bonus_card_plays > 0:
-				_log(next_state, "Gained %d Card Play(s)." % bonus_card_plays)
+				_log(next_state, "Gained 1 Card Play." if bonus_card_plays == 1 else "Gained %d Card Plays." % bonus_card_plays)
 		"illuminate":
 			if target_is_valid:
 				next_state = _create_umbra_light_source(next_state, target_tile, resolved_action)
@@ -1884,7 +1883,6 @@ func _apply_player_move_along_path(
 	var painting_path: Array[Vector2i] = TypedArrays.vector2i(resolved_path if bool(resolved_action.get("surface_path", false)) else _vector2i_values([resolved_endpoint]))
 	next_state = _place_action_surface(next_state, resolved_action, resolved_endpoint, painting_path)
 	next_state = ManeuverRules.after_player_move(self, next_state, resolved_action, resolved_path, travelled)
-	_log(next_state, "Moved to %s." % str((next_state.get("player", {}) as Dictionary).get("pos", target_tile)))
 	_record_runtime_performance_phase("move_path_log", performance_phase_started)
 	_record_runtime_performance_phase("move_path_total", performance_total_started)
 	return next_state

@@ -5,6 +5,14 @@ const Typography = preload("res://scripts/ui_typography.gd")
 const Fan = preload("res://scripts/hand_fan_container.gd")
 const COLUMN_GAP_PX: float = 16.0
 
+static func cleared_columns(scene: Control, key: Vector3) -> Vector2:
+	var clearance: float = _column_clearance(scene)
+	return Vector2(key.x + clearance, key.y - clearance)
+
+static func _column_clearance(scene: Control) -> float:
+	# Container poses can snap to a canvas pixel at either edge.
+	return COLUMN_GAP_PX / scene.get_viewport().get_stretch_transform().x.length() + Fan.CONTAINER_SNAP_ALLOWANCE
+
 ## X is the container's screen-centred gap, Y the live gap, Z the centre offset.
 static func fit(scene: Control, count: int, card_size: Vector2, key: Vector3 = Vector3(INF, INF, -1.0)) -> Vector3:
 	if key.z < 0.0:
@@ -21,9 +29,7 @@ static func fit(scene: Control, count: int, card_size: Vector2, key: Vector3 = V
 	if count <= 1 or scroll == null or scroll.size.x <= 0.0:
 		return Vector3(normal_gap, normal_gap, 0.0)
 	var center: float = scroll.get_global_rect().get_center().x
-	var scale_x: float = scene.get_viewport().get_stretch_transform().x.length()
-	# CenterContainer and the fan sort can snap the card positions to canvas pixels.
-	var clearance: float = COLUMN_GAP_PX / scale_x + Fan.CONTAINER_SNAP_ALLOWANCE
+	var clearance: float = _column_clearance(scene)
 	var edges: Vector2 = _outer_card_extents(scene, count, card_size)
 	var left: float = key.x + clearance
 	var right: float = key.y - clearance

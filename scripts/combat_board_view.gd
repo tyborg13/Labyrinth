@@ -261,7 +261,10 @@ const RANGED_PREVIEW_ACCENT_WIDTH: float = 1.8
 const RANGED_PREVIEW_OUTLINE_ALPHA: float = 0.28
 const RANGED_PREVIEW_SECONDARY_ALPHA: float = 0.26
 const RANGED_PREVIEW_ACCENT_ALPHA: float = 0.82
-const COLLISION_MARKER_ICON_RATIO: float = 0.44
+const COLLISION_MARKER_PLACEMENT = preload("res://scripts/collision_marker_placement.gd")
+# Equals ControllerNavigation.CURSOR_DEADZONE. Preloading that script would pull the menus into the board.
+const CONTROLLER_CURSOR_DEADZONE: float = 0.24
+const COLLISION_MARKER_ICON_RATIO: float = 0.22
 const COLLISION_MARKER_FILL: Color = Color(0.17, 0.06, 0.04, 0.94)
 const COLLISION_MARKER_RING: Color = Color("ef8b62")
 const MOVE_RISK_CHIP_FONT_SIZE: int = 10
@@ -987,6 +990,10 @@ var _strike_trail_layer: Node2D
 var _hero_strike_trail: RefCounted = HeroStrikeTrail.new()
 var _fixed_visual_rects := FixedVisualRects.new()
 var _enemy_strike_trail: RefCounted = EnemyStrikeTrail.new()
+var _move_text_pointer_position: Vector2 = Vector2.INF
+var _move_text_sticks: Dictionary = {}
+var _live_enemy_number_keys: Dictionary = {}
+var _closed_enemy_move_text_keys: Dictionary = {}
 var _floating_text_layout_cache: Dictionary = {}
 var _floating_text_last_layout: Array[Dictionary]
 var _label_ink: RefCounted
@@ -1104,7 +1111,9 @@ func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		focus_mode = Control.FOCUS_NONE
 		set_process(false)
+		set_process_input(false)
 		return
+	_move_text_pointer_position = get_viewport().get_mouse_position()
 	plate_visibility.attach_to(self)
 	add_to_group(preload("res://scripts/settings_store.gd").BOARD_HEALTH_GROUP)
 	plate_visibility.changed.connect(_plate_visibility_changed)
@@ -4055,6 +4064,13 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 				_submission_reuses_effect_plan = false
 				break
 	_batching_submission_redraws = true
+	if not _is_dynamic_render_layer and (
+		presentation_changes.has("floating_texts")
+		or (combat_render_changes.has("enemies") and (
+			not _closed_enemy_move_text_keys.is_empty() or not (presentation.get("floating_texts", []) as Array).is_empty()
+		))
+	):
+		_sync_enemy_move_text_feedback()
 	var lob_rows_changed: bool = previous_lob_rows != _hud_health_rects_source_snapshot.get("lob_row_inputs", {})
 	if group_ui_changed or hud_threat_rows_changed or lob_rows_changed: _queue_render_layer_redraw(_hud_render_layer)
 	_update_cursor_shape()
@@ -4525,6 +4541,9 @@ func _queue_presentation_change_redraws(
 		_queue_impact_scene_redraws()
 	if unit_movement_changed:
 		_queue_moving_actor_redraws(moving_actor_keys, previous_unit_render_tiles, previous_unit_obstruction_entries)
+		if not _submission_redraws.has(_effects_render_layer) and COLLISION_MARKER_PLACEMENT.needs_redraw(self):
+			effects_changed = true
+			retain_focus_effects = false
 	if foreground_changed:
 		_queue_render_layer_redraw(_foreground_render_layer)
 	if damage_preview_changed:
@@ -4630,6 +4649,7 @@ func _queue_combat_state_change_redraws(
 	if units_changed:
 		_queue_moving_actor_redraws(moving_actor_keys, previous_unit_render_tiles, previous_unit_obstruction_entries)
 		_queue_render_layer_redraw(_foreground_render_layer)
+		if COLLISION_MARKER_PLACEMENT.needs_redraw(self): _queue_render_layer_redraw(_effects_render_layer)
 		if not attack_tiles.is_empty():
 			_queue_render_layer_redraw(_overlay_render_layer)
 		_queue_render_layer_redraw(_hud_render_layer)
@@ -5017,6 +5037,31 @@ func _entries_for_tile(index: Dictionary, entries: Array, tile_key: String, tile
 			matching.append(entry_var)
 	return matching
 
+func _input(event: InputEvent) -> void:
+	# Observe the viewport event before GUI or RunScene consumers can claim it.
+	var reopens: bool = false
+	if event is InputEventMouseMotion:
+		reopens = event.relative != Vector2.ZERO or event.position != _move_text_pointer_position
+		_move_text_pointer_position = event.position
+	elif event is InputEventMouseButton or event is InputEventGesture:
+		_move_text_pointer_position = event.position
+	elif event is InputEventJoypadMotion and event.axis <= JOY_AXIS_RIGHT_Y:
+		# Judge the whole stick, as combat navigation does, so a diagonal under the per-axis deadzone still counts.
+		var stick_id: String = "%d:%d" % [event.device, int(event.axis) >> 1]
+		var stick: Vector2 = _move_text_sticks.get(stick_id, Vector2.ZERO)
+		if int(event.axis) % 2 == 0: stick.x = event.axis_value
+		else: stick.y = event.axis_value
+		_move_text_sticks[stick_id] = stick
+	if _closed_enemy_move_text_keys.is_empty(): return
+	if event is InputEventPanGesture or event is InputEventMagnifyGesture:
+		reopens = true
+	elif event is InputEventKey or event is InputEventJoypadButton:
+		reopens = event.pressed
+	elif event is InputEventJoypadMotion:
+		var moved: Vector2 = _move_text_sticks.get("%d:%d" % [event.device, int(event.axis) >> 1], Vector2(event.axis_value, 0.0))
+		reopens = moved.length() > CONTROLLER_CURSOR_DEADZONE
+	if reopens: _reopen_enemy_move_text()
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion or event is InputEventGesture: _pointer_over_board = true
 	if event is InputEventMagnifyGesture:
@@ -5343,6 +5388,7 @@ func _flush_hover_hud_redraw() -> void:
 		_hud_render_layer.set("_hud_health_rects_cache", _hud_health_rects_cache)
 	if hud_changed and is_instance_valid(_effects_render_layer):
 		_effects_render_layer.set("_hud_health_rects_cache", _hud_health_rects_cache)
+	if hud_changed: _refresh_snare_chips(true)
 	if hud_changed or _hover_plate_redraw_pending: _queue_render_layer_redraw(_hud_render_layer)
 	if started > 0: _record_submission_performance_phase("deferred_hover_hud", started)
 
@@ -5400,6 +5446,11 @@ func _door_tooltips_in_combat() -> bool:
 func _get_tooltip(at_position: Vector2) -> String:
 	if not _tooltips_enabled or _pointer_tooltips_suppressed:
 		return ""
+	var tooltip_sources: Array = _retained_render_layers().duplicate(false)
+	for record: Dictionary in _aim_focus.canvases.values():
+		if is_instance_valid(record.canvas) and record.canvas.visible and record.hud: tooltip_sources.append(record.canvas)
+	tooltip_sources.reverse()
+	tooltip_sources.append(self)
 	var status_tooltip: String = plate_visibility.tooltip_at(at_position)
 	if not status_tooltip.is_empty(): return status_tooltip
 	# Owner 2026-11-12: hovering a unit inspects the unit (plate, intent, rail);
@@ -5411,16 +5462,16 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var live_loot_tooltip: String = "" if on_unit else _loot_tooltip_at_position(at_position, pointer_tile)
 	if not live_loot_tooltip.is_empty():
 		return live_loot_tooltip
-	var tooltip_sources: Array = _retained_render_layers().duplicate(false)
-	for record: Dictionary in _aim_focus.canvases.values():
-		if is_instance_valid(record.canvas) and record.canvas.visible and record.hud: tooltip_sources.append(record.canvas)
-	tooltip_sources.reverse()
-	tooltip_sources.append(self)
 	for source_var: Variant in tooltip_sources:
 		var source: Control = source_var as Control
 		var regions: Array = source.get("_tooltip_regions") as Array
 		for index: int in range(regions.size() - 1, -1, -1):
 			var region: Dictionary = regions[index]
+			if region.get("loop_term") == "collision":
+				# The nearest visible disc answers (fel-58); plates, loot and higher layers keep priority.
+				var collision_tooltip: String = COLLISION_MARKER_PLACEMENT.tooltip_at(tooltip_sources, at_position)
+				if not collision_tooltip.is_empty(): return collision_tooltip
+				continue
 			var rect: Rect2 = region.get("rect", Rect2())
 			if rect.has_point(at_position):
 				var tile_region: Dictionary = (source.get("_tile_tooltip_regions") as Dictionary).get(index, {})
@@ -11064,6 +11115,21 @@ func _retain_terrain_health_bar_sources(next_state: Dictionary, shown: Dictionar
 		if BoardSurfaceRules.terrain_is_live(terrain): sources[_terrain_key(terrain)] = terrain.duplicate(true)
 	_terrain_health_bar_sources = sources
 
+# One stateless engine for the dying-unit sight query (a death checks it every frame).
+static var _dying_sight_engine: RefCounted = null
+
+func _unit_is_dying(unit: Dictionary) -> bool:
+	return bool(unit.get("death_animation", false)) and not bool(unit.get("arrival_animation", false))
+
+func _dying_unit_is_visible(unit: Dictionary) -> bool:
+	if str(unit.get("role", "")) != "enemy" or not presentation.has("visible_enemy_ids"):
+		return _board_tile_is_visible_to_player(unit.get("pos", Vector2i(-1, -1)))
+	if (presentation["visible_enemy_ids"] as Array).has(int(unit.get("id", -1))): return true
+	# The submitted ID list comes from the living roster. Test the death
+	# snapshot, which still carries pre-death HP, with the same sight rules.
+	if _dying_sight_engine == null: _dying_sight_engine = preload("res://scripts/combat_engine.gd").new()
+	return _dying_sight_engine.is_enemy_visible_to_player(combat_state, unit)
+
 func _health_bar_draw_entries(units: Array[Dictionary]) -> Array[Dictionary]:
 	var entries: Array[Dictionary]
 	var layouts_by_key: Dictionary = {}
@@ -11074,6 +11140,7 @@ func _health_bar_draw_entries(units: Array[Dictionary]) -> Array[Dictionary]:
 		if str(layout.get("kind", "")) == "enemy": layouts_by_key[str(layout["actor_key"])] = layout["layout"]
 	for unit: Dictionary in units:
 		if str(unit.get("role", "")) == "npc" or _unit_is_preview_echo(unit) or not _umbra_actor_clip_for_unit(unit).is_empty(): continue
+		if _unit_is_dying(unit) and not _dying_unit_is_visible(unit): continue
 		if bool(unit.get("boss_bar", false)) or (bool(unit.get("death_animation", false)) and bool(_enemy_render_definition(str(unit.get("type", ""))).get("boss_bar", false))): continue
 		var key: String = str(unit.get("key", ""))
 		var rect: Rect2 = _hud_health_rects_cache[key] if _hud_health_rects_cache.has(key) else _unit_health_bar_rect(unit, _unit_center(unit))
@@ -11180,6 +11247,8 @@ func _draw_health_bar(unit: Dictionary, rect: Rect2, bar_alpha: float = 1.0) -> 
 	if frame_texture != null:
 		draw_texture_rect(frame_texture, rect, false, Color(1.0, 1.0, 1.0, bar_alpha))
 	if bool(unit.get("death_animation", false)):
+		if font != null and _unit_is_dying(unit):
+			_draw_health_bar_text(unit, content_rect, {}, font)
 		return
 	var defer_preview_overlay: bool = _health_bar_defers_damage_preview(preview)
 	if _damage_preview_shows_lost_hp(preview) and not defer_preview_overlay:
@@ -11228,13 +11297,16 @@ func _draw_unit_damage_preview_overlays(units_to_draw: Array[Dictionary]) -> voi
 		_draw_health_bar_text(unit, content_rect, preview, font)
 
 func _draw_health_bar_text(unit: Dictionary, rect: Rect2, preview: Dictionary, font: Font) -> void:
-	if _plate_opacity(unit) <= 0.0: return
-	var display_hp: int = _health_bar_fill_hp(unit, preview)
+	var dying: bool = _unit_is_dying(unit)
+	var opacity: float = _plate_opacity(unit)
+	if dying: opacity *= _health_bar_owner_alpha(unit)
+	if opacity <= 0.0: return
+	var display_hp: int = 0 if dying else _health_bar_fill_hp(unit, preview)
 	var text_baseline: Vector2 = rect.position + Vector2(0.0, rect.size.y - 2.0)
 	var hp_text: String = "%d/%d" % [display_hp, int(unit.get("max_hp", 1))]
 	var text_color: Color = Color("fff4dc") if preview.is_empty() else Color("ffe1ae")
-	var alpha: float = PreviewPulse.alpha(presentation) if HudForecast.field_is_preview(unit, "hp", preview) else 1.0
-	alpha *= _plate_opacity(unit)
+	var alpha: float = PreviewPulse.alpha(presentation) if not dying and HudForecast.field_is_preview(unit, "hp", preview) else 1.0
+	alpha *= opacity
 	text_color.a *= alpha
 	for offset: Vector2 in [
 		Vector2(-1.0, 0.0),
@@ -11354,33 +11426,43 @@ func _unit_is_preview_lethal(unit: Dictionary) -> bool:
 	return bool(_unit_damage_preview(unit).get("lethal", false))
 
 func _draw_collision_markers() -> void:
-	# Forecast contact point of a stopped Push/Pull: the collision icon sits on
-	# the shared edge between the target and whatever stops it.
-	for marker_var: Variant in presentation.get("collision_markers", []):
+	var markers: Array = presentation.get("collision_markers", [])
+	if markers.is_empty(): return
+	# Card, Gust and isolated effects can paint on separate canvases. Share
+	# placement on the board that owns their actors and rest projections.
+	var board: Control = _render_instrumentation_owner as Control if is_instance_valid(_render_instrumentation_owner) else self
+	var icon_size: float = clampf(_tile_width() * COLLISION_MARKER_ICON_RATIO, 24.0, 40.0)
+	var radius: float = icon_size * 0.62
+	var placement: RefCounted
+	var disc_centers := PackedVector2Array()
+	for marker_var: Variant in markers:
 		if typeof(marker_var) != TYPE_DICTIONARY:
 			continue
 		var marker: Dictionary = marker_var as Dictionary
 		var tile: Vector2i = marker.get("tile", Vector2i(-1, -1))
-		var blocked: Vector2i = marker.get("blocked_tile", Vector2i(-1, -1))
+		var blocked: Vector2i = marker.get("blocked_tile", COLLISION_MARKER_PLACEMENT.INVALID_TILE)
 		if tile.x < 0 or not _board_tile_is_visible_to_player(tile):
 			continue
-		# Lean onto the blocker so the landing ghost stays readable.
-		var contact: Vector2 = _tile_center(tile).lerp(_tile_center(blocked), 0.58) if blocked.x > -900 else _tile_center(tile)
-		var icon_size: float = clampf(_tile_width() * COLLISION_MARKER_ICON_RATIO, 34.0, 60.0)
-		var radius: float = icon_size * 0.62
-		var center: Vector2 = contact - Vector2(0.0, _tile_height() * 0.44)
-		var rect := Rect2(center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size)
+		if placement == null:
+			placement = COLLISION_MARKER_PLACEMENT.for_board(board)
+			placement.prepare(board, icon_size)
+			disc_centers = placement.disc_centers(board, icon_size, radius)
+		var placed: Dictionary = placement.placement_for_marker(board, marker, tile, blocked, icon_size, radius)
+		var rect: Rect2 = placed["rect"]
+		var center: Vector2 = rect.get_center()
 		# Danger medallion in the movement-risk chip palette: an opaque backing and
 		# ember ring keep the icon legible over any floor, unit or prop.
-		draw_circle(center + Vector2(0.0, 2.0), radius + 3.0, Color(0.0, 0.0, 0.0, 0.42))
+		draw_circle(center + Vector2(0.0, 2.0), radius + 2.0, Color(0.0, 0.0, 0.0, 0.40))
 		draw_circle(center, radius, COLLISION_MARKER_FILL)
-		draw_arc(center, radius - 1.0, 0.0, TAU, 40, COLLISION_MARKER_RING, 2.5, true)
+		draw_arc(center, radius - 1.0, 0.0, TAU, 32, COLLISION_MARKER_RING, 2.0, true)
 		var damage: int = int(marker.get("damage", 0))
 		# Expose can make the two parties' damage differ (pla-01).
 		var blocker_damage: int = int(marker.get("blocker_damage", damage))
 		var tooltip: String = "Collision: %d damage to the target." % damage if str(marker.get("blocker_kind", "")) == "wall" else "Collision: %d damage to the target and to what stops it." % damage if blocker_damage == damage else "Collision: %d damage to the target and %d to what stops it." % [damage, blocker_damage]
 		if not str(marker.get("tooltip_override", "")).is_empty(): tooltip = str(marker["tooltip_override"])
-		_draw_keyword_icon("collision", rect, tooltip, Color.WHITE, false, "collision")
+		_draw_keyword_icon("collision", rect)
+		_register_tooltip(rect, tooltip, "collision")
+		_tooltip_regions[-1]["collision_radius"] = radius
 		var font: Font = get_theme_default_font()
 		if damage > 0 and font != null:
 			# Per-party collision damage, like a card token's value.
@@ -11388,8 +11470,12 @@ func _draw_collision_markers() -> void:
 			var font_size: int = int(round(clampf(icon_size * 0.42, 15.0, 24.0)))
 			var text_width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
 			var baseline := Vector2(center.x + radius * 0.52, center.y + radius * 0.98)
+			var number_rect := Rect2(baseline - Vector2(0.0, float(font_size)), Vector2(text_width + 4.0, float(font_size) + 4.0))
+			if disc_centers.size() > 1:
+				number_rect = COLLISION_MARKER_PLACEMENT.EdgeGroup.clear_number(number_rect, center, disc_centers, radius)
+				baseline = number_rect.position + Vector2(0.0, float(font_size))
 			_draw_outlined_string(font, baseline, text, text_width + 4.0, font_size, COLLISION_MARKER_RING.lightened(0.45), Color(0.06, 0.02, 0.01, 0.98), 2.0)
-			_register_tooltip(Rect2(baseline - Vector2(0.0, float(font_size)), Vector2(text_width + 4.0, float(font_size) + 4.0)), tooltip, "collision")
+			_register_tooltip(number_rect, tooltip, "collision")
 
 func _draw_lethal_preview_icons(units_to_draw: Array[Dictionary]) -> void:
 	for unit: Dictionary in units_to_draw:
@@ -11602,6 +11688,61 @@ func _draw_enemy_intent(unit: Dictionary, center: Vector2, health_rect: Rect2) -
 		layout["offset"] = (layout.get("offset", Vector2.ZERO) as Vector2) + applied_offset
 	_draw_enemy_intent_layout(layout, font)
 
+# Keep the contour reservations and tooltip hit regions. Only the expanded
+# intent ink is withheld, including on the separate retained intent canvas.
+func _sync_enemy_move_text_feedback() -> void:
+	var entries: Array = presentation.get("floating_texts", [])
+	_live_enemy_number_keys.clear()
+	if entries.is_empty() and _closed_enemy_move_text_keys.is_empty(): return
+	var living: Dictionary = {}
+	for enemy: Dictionary in combat_state.get("enemies", []):
+		if int(enemy.get("hp", 0)) > 0: living["enemy_%d" % int(enemy.get("id", -1))] = true
+	for key: String in _closed_enemy_move_text_keys.keys():
+		if not living.has(key): _closed_enemy_move_text_keys.erase(key)
+	if living.is_empty(): return
+	var repaint: Dictionary = {}
+	for entry_var: Variant in entries:
+		if _floating_text_tile(entry_var).x < 0: continue
+		var entry: Dictionary = entry_var
+		var key: String = str(entry.get("reaction_actor_key", ""))
+		if key.is_empty(): key = str(entry.get("unit_anchor_key", ""))
+		if not living.has(key): continue
+		_live_enemy_number_keys[key] = true
+		if _closed_enemy_move_text_keys.has(key): continue
+		_closed_enemy_move_text_keys[key] = true
+		repaint[key] = true
+	_redraw_enemy_move_text(repaint)
+
+func _reopen_enemy_move_text() -> void:
+	var repaint: Dictionary = {}
+	for key: String in _closed_enemy_move_text_keys.keys():
+		if _live_enemy_number_keys.has(key): continue
+		_closed_enemy_move_text_keys.erase(key)
+		repaint[key] = true
+	_redraw_enemy_move_text(repaint)
+
+func reset_enemy_move_text_feedback() -> void:
+	# A loaded run can reuse the current board and the same encounter IDs.
+	var repaint: Dictionary = _closed_enemy_move_text_keys
+	_closed_enemy_move_text_keys = {}
+	_live_enemy_number_keys.clear()
+	_redraw_enemy_move_text(repaint)
+
+func _redraw_enemy_move_text(keys: Dictionary) -> void:
+	if keys.is_empty(): return
+	if is_instance_valid(_hud_render_layer) and _hud_render_layer._hud_direct_ops != null:
+		# Normal rendering routes expanded text separately from the rest of the HUD.
+		for record: Dictionary in _aim_focus.canvases.values():
+			if not bool(record.get("hud", false)) or not keys.has(record["unit"].get("key", "")): continue
+			if not is_instance_valid(record.get("canvas")): continue
+			var canvas: Control = record["canvas"]
+			if not canvas.visible or canvas._render_slice_ops.is_empty(): continue
+			if canvas._render_slice_ops[0][0] == "_draw_enemy_intent_layout": canvas.queue_redraw()
+	elif is_instance_valid(_hud_render_layer):
+		_queue_render_layer_redraw(_hud_render_layer)
+	else:
+		queue_redraw()
+
 func _draw_enemy_intent_layout(layout: Dictionary, font: Font) -> void:
 	if font == null:
 		return
@@ -11610,6 +11751,8 @@ func _draw_enemy_intent_layout(layout: Dictionary, font: Font) -> void:
 		return
 	_tooltip_loop_source = layout.get("loop_source", {})
 	_tooltip_loop_actor_key = str(layout.get("actor_key", ""))
+	var owner: Control = _render_instrumentation_owner if is_instance_valid(_render_instrumentation_owner) else self
+	var paint: bool = not owner._closed_enemy_move_text_keys.has(_tooltip_loop_actor_key)
 	var rows: Array = layout.get("rows", [])
 	var intent_name: String = str(layout.get("intent_name", ""))
 	var border: Color = layout.get("border", Color("d8b96f"))
@@ -11617,11 +11760,11 @@ func _draw_enemy_intent_layout(layout: Dictionary, font: Font) -> void:
 	var line_index: int = 0
 	if not intent_name.is_empty() and not _has_burst_trait_rows(rows):
 		var title_rect: Rect2 = line_rects[line_index] as Rect2
-		_draw_enemy_intent_title(title_rect, intent_name, border, font, align_right)
+		_draw_enemy_intent_title(title_rect, intent_name, border, font, align_right, paint)
 		line_index += 1
 	for row_index: int in range(rows.size()):
 		if row_index == BurstTraitText.title_index(rows) and _has_burst_trait_rows(rows) and not intent_name.is_empty():
-			_draw_enemy_intent_title(line_rects[line_index], intent_name, border, font, align_right)
+			_draw_enemy_intent_title(line_rects[line_index], intent_name, border, font, align_right, paint)
 			line_index += 1
 		if line_index >= line_rects.size():
 			break
@@ -11633,7 +11776,8 @@ func _draw_enemy_intent_layout(layout: Dictionary, font: Font) -> void:
 			INTENT_POPUP_ROW_FONT_SIZE,
 			Color("f7ecd4"),
 			font,
-			true
+			true,
+			paint
 		)
 		line_index += 1
 	_tooltip_loop_source = {}
@@ -11648,10 +11792,11 @@ func _enemy_intent_rect_for_line_count(center: Vector2, health_rect: Rect2, line
 		Vector2(popup_width, label_height)
 	)
 
-func _draw_enemy_intent_title(rect: Rect2, title: String, border: Color, font: Font, align_right: bool) -> void:
+func _draw_enemy_intent_title(rect: Rect2, title: String, border: Color, font: Font, align_right: bool, paint: bool = true) -> void:
 	if title.is_empty() or font == null:
 		return
 	preload("res://scripts/tooltip_loop_context.gd").register_title(self, rect, title, _tooltip_loop_source)
+	if not paint: return
 	var display_font: Font = UiTypography.display_font()
 	if display_font == null:
 		display_font = font
@@ -11671,7 +11816,7 @@ func _draw_outlined_string(font: Font, baseline: Vector2, text: String, width: f
 		draw_string(font, baseline + direction * outline_size, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, outline)
 	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, fill)
 
-func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size: int, text_color: Color, font: Font, embossed: bool = false) -> void:
+func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size: int, text_color: Color, font: Font, embossed: bool = false, paint: bool = true) -> void:
 	# Patterns can be taller than icons. Measure and center the entire row using
 	# the same bounds used by collision placement; never draw above the row.
 	var row_height: float = _token_row_height(tokens, icon_size)
@@ -11684,22 +11829,23 @@ func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size
 		if str(token.get("kind", "")) == "aoe_pattern":
 			var pattern_size: Vector2 = _aoe_token_size(token, icon_size)
 			var pattern_rect := Rect2(Vector2(cursor_x, origin.y + (icon_size - pattern_size.y) * 0.5), pattern_size)
-			_draw_aoe_token_pattern(token, pattern_rect, icon_size)
+			if paint: _draw_aoe_token_pattern(token, pattern_rect, icon_size)
 			_register_tooltip(pattern_rect, ActionIcons.token_tooltip(token))
 			cursor_x += pattern_size.x + 5.0
 			continue
 		if str(token.get("kind", "")) == "text":
-			var text_value: String = ActionIcons.token_value_text(token)
+			var text_value: String = _intent_token_visible_text(token)
 			if text_value.is_empty() or font == null:
 				continue
 			var text_width: float = maxf(font.get_string_size(text_value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x, 8.0)
 			var text_rect := Rect2(Vector2(cursor_x, origin.y), Vector2(text_width, icon_size))
-			var text_baseline := Vector2(cursor_x, origin.y + icon_size - 2.0)
-			if embossed:
-				draw_string(font, text_baseline + INTENT_CONTOUR_SHADOW_OFFSET, text_value, HORIZONTAL_ALIGNMENT_LEFT, text_width, font_size, Color(0.015, 0.01, 0.015, 0.86))
-				_draw_outlined_string(font, text_baseline, text_value, text_width, font_size, _token_value_color(token, text_color), Color(0.025, 0.015, 0.02, 0.98), INTENT_CONTOUR_ACTION_OUTLINE_SIZE)
-			else:
-				draw_string(font, text_baseline, text_value, HORIZONTAL_ALIGNMENT_LEFT, text_width, font_size, _token_value_color(token, text_color))
+			if paint:
+				var text_baseline := Vector2(cursor_x, origin.y + icon_size - 2.0)
+				if embossed:
+					draw_string(font, text_baseline + INTENT_CONTOUR_SHADOW_OFFSET, text_value, HORIZONTAL_ALIGNMENT_LEFT, text_width, font_size, Color(0.015, 0.01, 0.015, 0.86))
+					_draw_outlined_string(font, text_baseline, text_value, text_width, font_size, _token_value_color(token, text_color), Color(0.025, 0.015, 0.02, 0.98), INTENT_CONTOUR_ACTION_OUTLINE_SIZE)
+				else:
+					draw_string(font, text_baseline, text_value, HORIZONTAL_ALIGNMENT_LEFT, text_width, font_size, _token_value_color(token, text_color))
 			_register_tooltip(text_rect, ActionIcons.token_tooltip(token))
 			cursor_x += text_width + 6.0
 			continue
@@ -11710,28 +11856,32 @@ func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size
 		var condition_tint: Color = Color.WHITE
 		if token.has("condition_active") and not bool(token.get("condition_active", false)):
 			condition_tint = Color(0.42, 0.39, 0.36, 0.64)
-		_draw_keyword_icon(icon_key, icon_rect, tooltip, condition_tint, embossed, term)
+		if paint:
+			_draw_keyword_icon(icon_key, icon_rect, tooltip, condition_tint, embossed, term)
+		elif not tooltip.is_empty():
+			_register_tooltip(icon_rect, tooltip, term)
 		if ActionIcons.token_is_modified(token) and font != null:
-			_draw_token_modifier_marker(icon_rect, tooltip, font, term)
+			_draw_token_modifier_marker(icon_rect, tooltip, font, term, paint)
 		cursor_x += icon_size + 3.0
-		var value_text: String = ActionIcons.token_value_text(token)
+		var value_text: String = _intent_token_visible_text(token)
 		if not value_text.is_empty() and font != null:
 			var value_width: float = maxf(font.get_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x, 8.0)
 			var value_rect := Rect2(Vector2(cursor_x, origin.y), Vector2(value_width, icon_size))
-			var value_baseline := Vector2(cursor_x, origin.y + icon_size - 2.0)
-			if embossed:
-				draw_string(font, value_baseline + INTENT_CONTOUR_SHADOW_OFFSET, value_text, HORIZONTAL_ALIGNMENT_LEFT, value_width, font_size, Color(0.015, 0.01, 0.015, 0.86))
-				_draw_outlined_string(font, value_baseline, value_text, value_width, font_size, _token_value_color(token, text_color), Color(0.025, 0.015, 0.02, 0.98), INTENT_CONTOUR_ACTION_OUTLINE_SIZE)
-			else:
-				draw_string(font, value_baseline, value_text, HORIZONTAL_ALIGNMENT_LEFT, value_width, font_size, _token_value_color(token, text_color))
+			if paint:
+				var value_baseline := Vector2(cursor_x, origin.y + icon_size - 2.0)
+				if embossed:
+					draw_string(font, value_baseline + INTENT_CONTOUR_SHADOW_OFFSET, value_text, HORIZONTAL_ALIGNMENT_LEFT, value_width, font_size, Color(0.015, 0.01, 0.015, 0.86))
+					_draw_outlined_string(font, value_baseline, value_text, value_width, font_size, _token_value_color(token, text_color), Color(0.025, 0.015, 0.02, 0.98), INTENT_CONTOUR_ACTION_OUTLINE_SIZE)
+				else:
+					draw_string(font, value_baseline, value_text, HORIZONTAL_ALIGNMENT_LEFT, value_width, font_size, _token_value_color(token, text_color))
 			_register_tooltip(value_rect, tooltip, term)
 			cursor_x += value_width + 6.0
 		else:
 			cursor_x += 5.0
 
-func _draw_token_modifier_marker(icon_rect: Rect2, tooltip: String, font: Font, term: String) -> void:
+func _draw_token_modifier_marker(icon_rect: Rect2, tooltip: String, font: Font, term: String, paint: bool = true) -> void:
 	var marker_rect := Rect2(icon_rect.position + Vector2(icon_rect.size.x - 7.0, -3.0), Vector2(10.0, 10.0))
-	draw_string(font, marker_rect.position + Vector2(0.0, 8.0), "+", HORIZONTAL_ALIGNMENT_CENTER, marker_rect.size.x, 10, Color("78c46a"))
+	if paint: draw_string(font, marker_rect.position + Vector2(0.0, 8.0), "+", HORIZONTAL_ALIGNMENT_CENTER, marker_rect.size.x, 10, Color("78c46a"))
 	_register_tooltip(marker_rect.grow(2.0), tooltip, term)
 
 func _enemy_intent_popup_width(intent: Dictionary, rows: Array, font: Font) -> float:
@@ -11740,11 +11890,23 @@ func _enemy_intent_popup_width(intent: Dictionary, rows: Array, font: Font) -> f
 	if not intent_name.is_empty() and font != null:
 		var title_width: float = font.get_string_size(intent_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, INTENT_POPUP_TITLE_FONT_SIZE).x
 		popup_width = maxf(popup_width, ceilf(title_width) + INTENT_POPUP_PADDING_X * 2.0 + 4.0)
-	for row_var: Variant in rows:
+	for row_var: Variant in _rows_below_intent_title(rows, intent_name):
 		if typeof(row_var) != TYPE_ARRAY:
 			continue
 		popup_width = maxf(popup_width, _token_row_width(row_var as Array, INTENT_POPUP_ICON_SIZE, INTENT_POPUP_ROW_FONT_SIZE, font) + INTENT_POPUP_PADDING_X * 2.0)
 	return popup_width
+
+func _rows_below_intent_title(rows: Array, title: String) -> Array:
+	# Keep the token value for tooltip amounts and plain-text summaries.
+	return rows.map(func(row: Variant) -> Variant:
+		if not row is Array: return row
+		return row.map(func(token: Variant) -> Variant:
+			if token is Dictionary and ActionIcons.move_title_replaces_token_word(title, token):
+				return token.merged({"hide_intent_title_word": true})
+			return token))
+
+func _intent_token_visible_text(token: Dictionary) -> String:
+	return "" if token.get("hide_intent_title_word", false) else ActionIcons.token_value_text(token)
 
 func _token_row_width(tokens: Array, icon_size: float, font_size: int, font: Font) -> float:
 	var width: float = 0.0
@@ -11755,12 +11917,12 @@ func _token_row_width(tokens: Array, icon_size: float, font_size: int, font: Fon
 			width += _aoe_token_size(token_var as Dictionary, icon_size).x + 5.0
 			continue
 		if str((token_var as Dictionary).get("kind", "")) == "text":
-			var text_value: String = ActionIcons.token_value_text(token_var as Dictionary)
+			var text_value: String = _intent_token_visible_text(token_var as Dictionary)
 			if not text_value.is_empty() and font != null:
 				width += maxf(font.get_string_size(text_value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x, 8.0) + 6.0
 			continue
 		width += icon_size + 3.0
-		var value_text: String = ActionIcons.token_value_text(token_var as Dictionary)
+		var value_text: String = _intent_token_visible_text(token_var as Dictionary)
 		if not value_text.is_empty() and font != null:
 			width += maxf(font.get_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x, 8.0) + 6.0
 		else:
@@ -11910,9 +12072,9 @@ func _enemy_hud_layout(unit: Dictionary, center: Vector2, occupied_rects: Array,
 	var rows: Array = []
 	var intent_name: String = ""
 	var border: Color = Color("d8b96f")
-	if not intent.is_empty() and _enemy_intent_expanded(unit):
-		rows = _enemy_intent_rows_for_display(unit, intent)
+	if _enemy_floating_intent_visible(unit, intent):
 		intent_name = _intent_display_name(intent)
+		rows = _rows_below_intent_title(_enemy_intent_rows_for_display(unit, intent), intent_name)
 		border = _intent_color(intent)
 	var contour: Dictionary = _enemy_intent_contour_layout(unit, center, rows, intent_name, occupied_rects, font, contour_context)
 	_reserve_intent_lines(contour, contour_context)
@@ -12073,9 +12235,9 @@ func _boss_intent_layout(unit: Dictionary, center: Vector2, occupied_rects: Arra
 	var rows: Array = []
 	var intent_name: String = ""
 	var border: Color = Color("d8b96f")
-	if not intent.is_empty() and _enemy_intent_expanded(unit):
-		rows = _enemy_intent_rows_for_display(unit, intent)
+	if _enemy_floating_intent_visible(unit, intent):
 		intent_name = _intent_display_name(intent)
+		rows = _rows_below_intent_title(_enemy_intent_rows_for_display(unit, intent), intent_name)
 		border = _intent_color(intent)
 	var contour: Dictionary = _enemy_intent_contour_layout(unit, center, rows, intent_name, occupied_rects, font, contour_context)
 	_reserve_intent_lines(contour, contour_context)
@@ -12086,6 +12248,7 @@ func _boss_intent_layout(unit: Dictionary, center: Vector2, occupied_rects: Arra
 			occupied.append(line_rect_var as Rect2)
 	return {
 		"health_rect": Rect2(),
+		"actor_key": _enemy_hud_actor_key(unit),
 		"intent_rect": intent_rect,
 		"line_rects": contour.get("line_rects", []),
 		"rows": rows,
@@ -12103,6 +12266,10 @@ func _enemy_hud_actor_key(unit: Dictionary) -> String:
 	if actor_key.is_empty() and str(unit.get("role", "enemy")) == "enemy":
 		actor_key = "enemy_%d" % int(unit.get("id", -1))
 	return actor_key
+
+func _enemy_floating_intent_visible(unit: Dictionary, intent: Dictionary) -> bool:
+	# The door chip already displays the Sealbinder's countdown on the board.
+	return not intent.is_empty() and str(intent.get("id", "")) != "snare_seal" and _enemy_intent_expanded(unit)
 
 func _enemy_intent_rows_for_display(unit: Dictionary, intent: Dictionary) -> Array:
 	if _enemy_intent_expanded(unit):
@@ -13807,15 +13974,16 @@ func _draw_floating_text_popup(popup: Dictionary) -> int:
 	RenderingServer.canvas_item_add_set_transform(canvas, Transform2D.IDENTITY)
 	return submissions + outline_offsets.size() + 1
 
+func _floating_text_tile(entry: Variant) -> Vector2i:
+	return entry.get("tile", Vector2i(-1, -1)) if typeof(entry) == TYPE_DICTIONARY else Vector2i(-1, -1)
+
 func _floating_text_screen_layout(default_font: Font) -> Array[Dictionary]:
 	var popups: Array[Dictionary]
 	for entry_var: Variant in presentation.get("floating_texts", []):
-		if typeof(entry_var) != TYPE_DICTIONARY:
-			continue
-		var entry: Dictionary = entry_var
-		var tile: Vector2i = entry.get("tile", Vector2i(-1, -1))
+		var tile: Vector2i = _floating_text_tile(entry_var)
 		if tile.x < 0:
 			continue
+		var entry: Dictionary = entry_var
 		var font: Font = UiTypography.display_font() if FloatingCombatText.is_damage_entry(entry) else default_font
 		if font == null:
 			font = default_font
@@ -13928,7 +14096,9 @@ func _floating_text_screen_layout(default_font: Font) -> Array[Dictionary]:
 		popup["font_scale"] = font_scale
 		popup["layout_scale"] = layout_scale
 		popup["envelope"] = envelope
-		if bool(popup["automatic_anchor"]) and (FloatingCombatText.is_damage_entry(entry) or not str(entry.get("unit_anchor_key", "")).is_empty()) and actor_center_by_tile.has(tile):
+		# Kindle opts into the actor lane with its anchor id. Ownership alone
+		# does not change the layout of resource or status feedback.
+		if bool(popup["automatic_anchor"]) and (FloatingCombatText.is_damage_entry(entry) or not str(entry.get("anchor_id", "")).is_empty()) and actor_center_by_tile.has(tile):
 			var centers := Rect2(rendered_rect.get_center(), Vector2.ZERO)
 			if not bool(popup["reduced_motion"]):
 				# Bound centers across font settling and the full authored arc, so
@@ -18861,37 +19031,47 @@ func _snare_door_sealed(tile: Vector2i) -> bool:
 
 # The Wind chip's HUD skin/label, attached to the board's canvas and theme.
 # Use the medallion's actual painted bounds, including its outer ring.
-func _refresh_snare_chips() -> void:
+func _refresh_snare_chips(placement_only: bool = false) -> void:
 	if not is_inside_tree(): return
 	var holder: Control = get_node_or_null("SnareSealChips")
 	if holder == null:
-		if not SnareRules.active(combat_state): return
+		if placement_only or not SnareRules.active(combat_state): return
 		holder = Control.new()
 		holder.name = "SnareSealChips"
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(holder)
-	for child: Control in holder.get_children(): child.hide()
+	if not placement_only:
+		for child: Control in holder.get_children(): child.hide()
 	if not SnareRules.active(combat_state): return
 	_ensure_board_layout_cache()
 	var board_scale: float = _navigation_zoom / _default_navigation_zoom_for_viewport()
 	for exit: Dictionary in combat_state["objective"]["exits"]:
 		if str(exit["role"]) != "sealing" or bool(exit.get("sealed", false)) or bool(exit.get("kept_open", false)): continue
 		if _unselected_escape_door(exit["door_tile"]): continue
-		var key: String = "Door%d" % int(exit["sealbinder_id"])
+		var sealbinder_id: int = int(exit["sealbinder_id"])
+		var key: String = "Door%d" % sealbinder_id
 		var chip: PanelContainer = holder.get_node_or_null(key)
+		if placement_only and (chip == null or not chip.visible): continue
 		if chip == null:
 			chip = SnareSealChip.new()
 			chip.name = key
 			holder.add_child(chip)
-		(chip.get_node("Title") as Label).text = "Seals · %d" % maxi(0, int(exit["seal_after_player_turns"]) - int(combat_state["objective"]["player_turns_completed"]))
-		chip.reset_size()
-		chip.scale = Vector2.ONE * board_scale
+		if not placement_only:
+			(chip.get_node("Title") as Label).text = "Seals · %d" % maxi(0, int(exit["seal_after_player_turns"]) - int(combat_state["objective"]["player_turns_completed"]))
+			chip.reset_size()
+			chip.scale = Vector2.ONE * board_scale
 		var door_rect: Rect2 = _door_rect_for_tile(exit["door_tile"], combat_state["grid"])
 		var texture: Texture2D = _door_texture_for_tile(combat_state["grid"], exit["door_tile"])
 		if texture != null: door_rect = _prop_draw_rect(texture, door_rect)
 		var medallion: Rect2 = _door_icon_visual_rect(texture, door_rect)
-		chip.position = Vector2(medallion.get_center().x - chip.size.x * board_scale * 0.5, medallion.position.y - (chip.size.y + SNARE_CHIP_MEDALLION_GAP) * board_scale)
-		chip.show()
+		# Anchor to the slot even while the bar is hidden, so the chip stays under the pointer.
+		var anchor_y: float = medallion.position.y
+		var actor_key: String = "enemy_%d" % sealbinder_id
+		var health_rect: Rect2 = _hud_health_rects_cache.get(actor_key, Rect2())
+		if health_rect.has_area():
+			anchor_y = minf(anchor_y, health_rect.position.y)
+		chip.position = Vector2(medallion.get_center().x - chip.size.x * board_scale * 0.5, anchor_y - (chip.size.y + SNARE_CHIP_MEDALLION_GAP) * board_scale)
+		if not placement_only: chip.show()
 
 func _door_destination_medallion_visible(tile: Vector2i) -> bool:
 	return not _snare_door_sealed(tile)

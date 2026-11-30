@@ -1,0 +1,12 @@
+{
+  "min_images": 6,
+  "expected_sizes": ["1920x1080", "2000x1080", "2048x1080"],
+  "required_images": [
+    {"pattern": "resize_draw_before.png", "width": 1920, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "resize_draw_00.png", "width": 2000, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "resize_draw_01.png", "width": 2048, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "resize_draw_02.png", "width": 2048, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "resize_draw_03.png", "width": 2048, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "resize_draw_04.png", "width": 2048, "height": 1080, "regions": [{"rect": [480, 835, 960, 230], "min_luma_range": 20, "min_luma_stdev": 3}]}
+  ]
+}
