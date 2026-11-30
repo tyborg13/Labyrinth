@@ -2739,9 +2739,9 @@
     },
     {
       "anatomy": "quadruped",
-      "art_scale": 1.76,
+      "art_scale": 2.02,
       "assembly": {
-        "density_parts_pixel_sha256": "b9e0820ea5856ebfc0cacb1d384dbad3780e56328f5b2e59d587b8e08ad65d38",
+        "density_parts_pixel_sha256": "9204b51eefd0722e4b0ad00866c542fd79de3c98bb7b5758fbc09f0cbe3febe4",
         "native_rest_pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f",
         "registered_source_pixel_sha256": "5d0f639ed0fd8a658ba10dfbd30d7d2f09acf375072e389b42ad1f487b1ae714"
       },
@@ -2749,10 +2749,10 @@
       "entry_kind": "kit",
       "exceptions": [
         {
-          "approval": "dragon-paintings-3",
+          "approval": "vyraketh-back-rig",
           "metric": "height_drawn",
-          "reason": "The 226\u2013255 band is for single-tile units. Vyraketh occupies 2\u00d72 and the brief supplies a separate fight-size reference.",
-          "value": 343.2
+          "reason": "The 226\u2013255 band is for single-tile units. Vyraketh occupies 2\u00d72; the owner's vyraketh-back-rig verdict asks for him to be a bit bigger relative to the hero, and the director's size ladder puts him at about 1.8\u00d7 the hero.",
+          "value": 393.9
         }
       ],
       "facing": "front",
@@ -2780,12 +2780,12 @@
         }
       },
       "metrics": {
-        "art_scale": 1.76,
+        "art_scale": 2.02,
         "chroma": 0.1875279184367351,
         "edge_light_share": 0.029227557411273485,
         "feature_px": 5.4084553144949705,
         "height": 195,
-        "height_drawn": 343.2,
+        "height_drawn": 393.9,
         "lateral_axis": 15.787007234372311,
         "orphan_share": 0.024737666777455963,
         "regions": 720,
@@ -2839,28 +2839,31 @@
     },
     {
       "anatomy": "",
-      "art_scale": 1.76,
+      "art_scale": 2.02,
       "boss": true,
       "entry_kind": "legacy",
       "id": "vyraketh",
       "kind": "creature",
       "metrics": {
-        "chroma": 0.3284754128280208,
-        "feature_px": 4.524115436406073,
-        "height": 214,
-        "height_drawn": 376.64,
-        "orphan_share": 0.1706179308582018,
-        "regions": 1328,
-        "run_length": 1.5099664590321036,
-        "symmetry": 0.5879924510497759,
-        "thin_abs": 0.03929215260660024,
-        "thin_rel": 0.1053677200985983,
-        "value": 0.20202289733817813,
-        "width": 231
+        "chroma": 0.18929792216956196,
+        "edge_light_share": 0.031994554118447927,
+        "feature_px": 4.947964525052344,
+        "height": 188,
+        "height_drawn": 379.76,
+        "orphan_share": 0.09060814779219392,
+        "regions": 765,
+        "run_length": 2.703377598152425,
+        "symmetry": 0.5117122255265409,
+        "thin_abs": 0.011586310000533895,
+        "thin_rel": 0.07619200170858031,
+        "value": 0.17464283657827484,
+        "width": 184
       },
       "path": "assets/units/vyraketh_cutout/rear/rest.png",
-      "pixel_sha256": "edb2363074c1bc899ea6ddb85d2f435af1a420b9c2345f119306393081c59da7",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "25c26d8454e6e9d11e6b99ce1f1594756d767e8f15e00e997bea3360ebf28023",
+      "size_class": "outside_reference_bands",
+      "review_state": "candidate_pending_owner_and_judge",
+      "candidate_path": "spec/art_identity/adoptions/vyraketh/rear/candidate_entries.json"
     },
     {
       "anatomy": "",

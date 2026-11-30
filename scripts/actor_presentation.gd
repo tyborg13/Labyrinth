@@ -17,6 +17,7 @@ const GROUND_CONTACT: Dictionary = {
 	},
 	"vyraketh": {
 		"front": {"from": Vector2(57.000000, 220.000000), "to": Vector2(172.562500, 220.687500), "half_width": 22.058600, "alpha": 0.62},
+		"rear": {"from": Vector2(186.231707, 182.231707), "to": Vector2(54.141509, 218.254717), "half_width": 31.535265, "alpha": 0.62},
 	},
 	"vaeloryx": {
 		"front": {"from": Vector2(74.214286, 223.357143), "to": Vector2(158.633333, 224.300000), "half_width": 28.553651, "alpha": 0.62},
@@ -68,7 +69,7 @@ const PROFILES: Dictionary = {
 	"grave_surgeon": {"front": Vector2(163.5, 207.0), "rear": Vector2(166.5, 200.0), "height": Vector2(180.0000, 173.0000)},
 	"frostglass_lancer": {"front": Vector2(117.50000000, 239.00000000), "rear": Vector2(122.50000000, 237.50000000), "height": Vector2(218.00000000, 217.50000000)},
 	"tharokh": {"front": Vector2(111.850047, 219.731668), "rear": Vector2(133.954401, 192.001113), "height": Vector2(144.731668, 117.001113)},
-	"vyraketh": {"front": Vector2(107.023681, 220.218653), "rear": Vector2(102.0, 168.0), "height": Vector2(169.218653, 137.0000)},
+	"vyraketh": {"front": Vector2(107.023681, 220.218653), "rear": Vector2(137.259484, 202.792821), "height": Vector2(169.218653, 144.792821)},
 	"vaeloryx": {"front": Vector2(119.953947, 225.011766), "rear": Vector2(127.5, 227.0), "height": Vector2(106.011766, 206.0000)},
 	"iskaldra": {"front": Vector2(111.415795, 204.532954), "rear": Vector2(144.282995, 184.814361), "height": Vector2(182.532954, 168.814361), "art_scale": 1.78},
 	"noctyrax": {"front": Vector2(109.073945, 224.749977), "rear": Vector2(160.0, 190.0), "height": Vector2(139.749977, 187.0000)},

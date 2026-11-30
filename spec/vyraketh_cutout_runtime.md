@@ -4,6 +4,34 @@ Current travel cadence, floor registration and room fitting are specified in [Ac
 
 Generated proof paths cited below are retained in the [external roster evidence archive](enemy_cutout_roster_integration.md#evidence-archive-and-compact-history). Editable source cases remain in this repository.
 
+## Rear adoption staging, 2026-11-29
+
+The rear candidate uses the director’s diagonal back from `vyraketh-back-3`
+(v1210). The repaint re-registers the tail and spade on the existing graph
+and retains the established floor registration.
+The editable `v05` case forks the deployed `v04` front and retains its
+clip table. The rear art gate reproduces the approved 193×188 source paint
+on the 255×255 canvas with the single recorded CIE Lab tone step. The
+production front and rear share the catalog art scale.
+
+The four planted rear soles set the floor registration. Each rear claw
+keeps its painted orientation and the limb solver preserves the measured
+bind bend. The rear layout derives lift and idle bob from the painted body
+height, and derives stride from the paired fore/hind reach and the mirrored
+limb-chain lengths. Live travel fits complete planted cycles to the existing
+tile clock. The rear roar caps neck rotation at 0.20 rad at the collar’s
+measured limit and keeps the existing phase. The encounter opening still
+submits its authored camera direction. Explicit rear presentation uses
+the rear rig for the same roar phase.
+
+Rear board clearance, intent coverage and texture shadows project the new
+rest through the registered rear rectangle. The capsule uses the outermost
+pair of paw contacts and includes the other contacts with an 8 source-pixel
+margin. The existing glow and particle keys use the new painted cracks.
+
+See the [drr-19 report](../tools/drr19/result.md) for source provenance,
+measured proof and the pending owner-side renderer rebake and inspection.
+
 ## Front adoption staging, 2026-11-28
 
 The drr-06 stage installs the director’s approved fang-edited front. The
@@ -137,3 +165,19 @@ cd /Users/borgerding/.codex/worktrees/3345/Labyrinth && python3 tools/inspection
 For the low breath followed by marked-tile detonation, use the same command with `--run-id vyraketh-fire-inspection`, `--manifest /private/tmp/vyraketh-fire-inspection.json`, `--enemy-intents kindle_ground`, and a summary describing Kindle Ground and Crownfire. For the separate wing downstroke, use `vyraketh-cinderfall-inspection` and `--enemy-intents cinderfall`. Each command regenerates and independently verifies its pre-action save before launching.
 
 Publication remains pending user inspection and explicit approval of the reviewed commit.
+
+## Rear foot registration and board size, 2026-11-30
+
+Vyraketh uses art scale 2.02 for both facings. The live draw rect projects
+the painted sole centroid onto the footprint centre at either scale, so
+the legacy catalog offset stays 14. The rear left hind foot uses the
+director's masked repaint. Its ankle pivot is (52, 206). The measured
+rear floor anchor is (137.259484, 202.792821), and the rear contact capsule
+uses that foot's updated sole. The rig's root pivot, other joints and action
+clocks retain their authored values.
+
+Round 1 restores the baseline action rectangle. The existing 8 source-pixel
+margin contains the full sampled union. The rehearsal checks the boss health
+overlay as a hard limit and counts painted overlap with the transient action
+caption separately. See the [drr-24 report](../tools/drr24/result.md) for the
+encounter results and native capture commands.

@@ -363,7 +363,7 @@
     "vyraketh": {
       "art_offset_y": 14,
       "art_path": "res://assets/art/enemies/vyraketh.png",
-      "art_scale": 1.76
+      "art_scale": 2.02
     },
     "warden": {
       "art_path": "res://assets/units/stone_warden_cutout/front/rest.png",
@@ -4610,32 +4610,39 @@
     "assets/units/vyraketh_cutout/front/torso.png": "cd8c4481033a6ad11903f34d607614b2284561ca",
     "assets/units/vyraketh_cutout/front/wing_far.png": "58b73d45186df87918adb16e3fd87045174d48e7",
     "assets/units/vyraketh_cutout/front/wing_near.png": "6f65fbc506b863f03acf0bb3aad757a0c184a705",
-    "assets/units/vyraketh_cutout/rear.json": "8101e914b7485de6a3be7f5f00053d836ccfb491",
-    "assets/units/vyraketh_cutout/rear/cap_fore_far.png": "f896c78074316bd267816f8c065804512a60dfc2",
-    "assets/units/vyraketh_cutout/rear/cap_fore_near.png": "2dd0c9792820f16286b49ddece21606582b1e257",
-    "assets/units/vyraketh_cutout/rear/cap_hind_far.png": "f896c78074316bd267816f8c065804512a60dfc2",
-    "assets/units/vyraketh_cutout/rear/cap_hind_near.png": "f896c78074316bd267816f8c065804512a60dfc2",
-    "assets/units/vyraketh_cutout/rear/claw_fore_far.png": "b314df82d056f5a55cdc54324eac3a2d426cc22e",
-    "assets/units/vyraketh_cutout/rear/claw_fore_near.png": "eead0f961c22cb8b148ba8ee877e6396c360b3a5",
-    "assets/units/vyraketh_cutout/rear/claw_hind_far.png": "b9fea706fb43b5196dde38f3cbeefba419809c72",
-    "assets/units/vyraketh_cutout/rear/claw_hind_near.png": "74769489f175ba816eeebe594c84a8bbae75f603",
-    "assets/units/vyraketh_cutout/rear/fore_far.png": "95b765da5e63c835a6a29d15c86337d9985ce45f",
-    "assets/units/vyraketh_cutout/rear/fore_near.png": "b41bc531e2ef5bc228798cf508ff626aa7670ba3",
-    "assets/units/vyraketh_cutout/rear/head.png": "a3a6cb3038eede992f5ff6cce824fd4e0e22afe3",
-    "assets/units/vyraketh_cutout/rear/hind_far.png": "49ee94d8dac427f502dc9676edff6562c9413e39",
-    "assets/units/vyraketh_cutout/rear/hind_near.png": "d57f659ff60d351c43af19ff6988f24963e7582d",
-    "assets/units/vyraketh_cutout/rear/jaw.png": "fcd7609283350db046e16c51853ec01571b1a233",
-    "assets/units/vyraketh_cutout/rear/mouth_lining.png": "53a9409807e3dbd71aa6e9d9db6604f77001b74c",
-    "assets/units/vyraketh_cutout/rear/neck.png": "55ccf50779d16211c4708dfd1ca00db63ae4fb99",
-    "assets/units/vyraketh_cutout/rear/rest.png": "bdbf239dea0ff1be9a34e6b6771c756f29bde7fe",
-    "assets/units/vyraketh_cutout/rear/socket_fore_far.png": "c45248ea88355acabced107da6e23eacfee7052c",
-    "assets/units/vyraketh_cutout/rear/socket_fore_near.png": "c42ede9f612f6882d87c47caa3b29d53e4004175",
-    "assets/units/vyraketh_cutout/rear/socket_hind_far.png": "c45248ea88355acabced107da6e23eacfee7052c",
-    "assets/units/vyraketh_cutout/rear/socket_hind_near.png": "c45248ea88355acabced107da6e23eacfee7052c",
-    "assets/units/vyraketh_cutout/rear/tail.png": "3ad84a17646a7e983456e6675f3f386d5db326a7",
-    "assets/units/vyraketh_cutout/rear/torso.png": "c4c0f83a495b2958785706ac3b569aa282afce69",
-    "assets/units/vyraketh_cutout/rear/wing_far.png": "1265d0a4fef94a3a217e3cb745f9311bcbdced40",
-    "assets/units/vyraketh_cutout/rear/wing_near.png": "66ec78a5ba2e072c8b80b2b125b4483434ce0309",
+    "assets/units/vyraketh_cutout/rear.json": "a8e39a37e503f7be99405a7366beda7a1cd4b13e",
+    "assets/units/vyraketh_cutout/rear/cap_fore_far.png": "9ffd41bf387ca916c2bd63388392c2e52f73b1a8",
+    "assets/units/vyraketh_cutout/rear/cap_fore_near.png": "b266f176a0a64390c62732f9385e07ca12511f5d",
+    "assets/units/vyraketh_cutout/rear/cap_hind_far.png": "fec375e6fa81a915df083a77dcea33517f6e9d6e",
+    "assets/units/vyraketh_cutout/rear/cap_hind_near.png": "16d2a9b13140753e1cadc6d10fc4215d06d3fe45",
+    "assets/units/vyraketh_cutout/rear/claw_fore_far.png": "1bb8ccc84df0f30ff5a1acf5d7850870165d3914",
+    "assets/units/vyraketh_cutout/rear/claw_fore_near.png": "b3980ced50b6c317415f1da31e5d353e71d23121",
+    "assets/units/vyraketh_cutout/rear/claw_hind_far.png": "77ead7a524c89f6641b0ff41a2344e1ea83e18a8",
+    "assets/units/vyraketh_cutout/rear/claw_hind_near.png": "f629d2741f432d406415ccba1e4a97e67c133586",
+    "assets/units/vyraketh_cutout/rear/fore_far.png": "d4d0752d766532715ed675b8acadbbc406245ac8",
+    "assets/units/vyraketh_cutout/rear/fore_near.png": "cc0f841c7a991a2be8e7037d0c68d295a3443c34",
+    "assets/units/vyraketh_cutout/rear/head.png": "9b59a07a144e9158021360924c7b7b0e76a45cc4",
+    "assets/units/vyraketh_cutout/rear/hind_far.png": "a9dac8bf533ff829d017e8016fd9b3b5dea88d2b",
+    "assets/units/vyraketh_cutout/rear/hind_near.png": "2c2772442ff3477c89f6d9cb09e013d0754f5337",
+    "assets/units/vyraketh_cutout/rear/jaw.png": "f4b9b2def5a86bc182409811a93c812e2a00191e",
+    "assets/units/vyraketh_cutout/rear/mouth_lining.png": "8f8b65a2e67be8b22b1b42143701c53eb57d7baf",
+    "assets/units/vyraketh_cutout/rear/neck.png": "25157625035f266db8b06c146a5b815a0c81fc09",
+    "assets/units/vyraketh_cutout/rear/rest.png": "b788ad0d0ce436625f6a3ccf756aa1df8ff63d10",
+    "assets/units/vyraketh_cutout/rear/socket_fore_far.png": "255b34b7c999c8356981333806d1d72b48d34593",
+    "assets/units/vyraketh_cutout/rear/socket_fore_near.png": "4d66f13b16d37651b0535db6c56abfda381ce4bf",
+    "assets/units/vyraketh_cutout/rear/socket_head.png": "0b6a1c8b0ca7ff6d8a9b1c1885258b258ed39ba0",
+    "assets/units/vyraketh_cutout/rear/socket_hind_far.png": "67d34454d926a16e3a3a6b5e0d7e5b1462ff3b73",
+    "assets/units/vyraketh_cutout/rear/socket_hind_near.png": "af6a53214100e791cf3d179b2659cac52754f6d5",
+    "assets/units/vyraketh_cutout/rear/socket_neck.png": "0bd5121bb97a3abd3f72b661e1528bcf4d9837e2",
+    "assets/units/vyraketh_cutout/rear/socket_tail.png": "7ba46c7af8b4a2432e5365e6bc0d4a0a5bdca1de",
+    "assets/units/vyraketh_cutout/rear/socket_tail_tip.png": "3b7f83034d669205f24696d81582d36c76f63baa",
+    "assets/units/vyraketh_cutout/rear/socket_wing_far.png": "683d2ce5efab1c68ec3d644a81a37061ad3daac8",
+    "assets/units/vyraketh_cutout/rear/socket_wing_near.png": "ebd31f6bf385bd4a7f0bf6e0d0e941da70efafe3",
+    "assets/units/vyraketh_cutout/rear/tail.png": "1853b6323bf118a4636a1d32792f3adb5f145b8f",
+    "assets/units/vyraketh_cutout/rear/tail_spade.png": "bf74e5778f8ced92fd5ba512de6fcf8b14574aea",
+    "assets/units/vyraketh_cutout/rear/torso.png": "bb308f258fe5b82ca7260fe15eb2cbf06fbb24be",
+    "assets/units/vyraketh_cutout/rear/wing_far.png": "e138fd2847bf5e04c8a9ce8e3d2518259ceb2a34",
+    "assets/units/vyraketh_cutout/rear/wing_near.png": "ddc58547503257b1dd160d8129f55a110dd22cff",
     "assets/units/wick_shade.png": "a87dc095515ac0eb245539697d733a4e13c4c087",
     "assets/units/zekarion_cutout/front.json": "bcd6f8c2f0973781847f63891e14b91e11d7293e",
     "assets/units/zekarion_cutout/front/cap_head.png": "4994b69e81c034dd8b03a07b2a4ba06a94d722c6",
@@ -4845,6 +4852,20 @@
           178.28768973861878
         ],
         "half_width": 33.60432536145794,
+        "alpha": 0.62
+      }
+    },
+    "vyraketh": {
+      "rear": {
+        "from": [
+          186.231707,
+          182.231707
+        ],
+        "to": [
+          54.141509,
+          218.254717
+        ],
+        "half_width": 31.535265,
         "alpha": 0.62
       }
     }
@@ -50383,200 +50404,200 @@
       "alpha_bounds": [
         0,
         0,
-        14,
-        14
+        16,
+        13
       ],
       "size": [
-        14,
-        14
+        16,
+        13
       ]
     },
     "assets/units/vyraketh_cutout/rear/cap_fore_near.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        14
+        16,
+        13
       ],
       "size": [
-        14,
-        14
+        16,
+        13
       ]
     },
     "assets/units/vyraketh_cutout/rear/cap_hind_far.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        14
+        19,
+        17
       ],
       "size": [
-        14,
-        14
+        19,
+        17
       ]
     },
     "assets/units/vyraketh_cutout/rear/cap_hind_near.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        14
+        22,
+        16
       ],
       "size": [
-        14,
-        14
+        22,
+        16
       ]
     },
     "assets/units/vyraketh_cutout/rear/claw_fore_far.png": {
       "alpha_bounds": [
         0,
         0,
-        27,
-        30
+        24,
+        16
       ],
       "size": [
-        27,
-        30
+        24,
+        16
       ]
     },
     "assets/units/vyraketh_cutout/rear/claw_fore_near.png": {
       "alpha_bounds": [
         0,
         0,
-        22,
-        17
+        23,
+        14
       ],
       "size": [
-        22,
-        17
+        23,
+        14
       ]
     },
     "assets/units/vyraketh_cutout/rear/claw_hind_far.png": {
       "alpha_bounds": [
         0,
         0,
-        29,
-        26
+        32,
+        15
       ],
       "size": [
-        29,
-        26
+        32,
+        15
       ]
     },
     "assets/units/vyraketh_cutout/rear/claw_hind_near.png": {
       "alpha_bounds": [
         0,
         0,
-        41,
-        30
+        40,
+        16
       ],
       "size": [
-        41,
-        30
+        40,
+        16
       ]
     },
     "assets/units/vyraketh_cutout/rear/fore_far.png": {
       "alpha_bounds": [
         0,
         0,
-        30,
-        24
+        14,
+        35
       ],
       "size": [
-        30,
-        24
+        14,
+        35
       ]
     },
     "assets/units/vyraketh_cutout/rear/fore_near.png": {
       "alpha_bounds": [
         0,
         0,
-        17,
-        22
+        22,
+        46
       ],
       "size": [
-        17,
-        22
+        22,
+        46
       ]
     },
     "assets/units/vyraketh_cutout/rear/head.png": {
       "alpha_bounds": [
         0,
         0,
-        64,
-        47
+        66,
+        42
       ],
       "size": [
-        64,
-        47
+        66,
+        42
       ]
     },
     "assets/units/vyraketh_cutout/rear/hind_far.png": {
       "alpha_bounds": [
         0,
         0,
-        43,
-        63
+        60,
+        69
       ],
       "size": [
-        43,
-        63
+        60,
+        69
       ]
     },
     "assets/units/vyraketh_cutout/rear/hind_near.png": {
       "alpha_bounds": [
         0,
         0,
-        37,
-        46
+        50,
+        55
       ],
       "size": [
-        37,
-        46
+        50,
+        55
       ]
     },
     "assets/units/vyraketh_cutout/rear/jaw.png": {
       "alpha_bounds": [
         0,
         0,
-        13,
-        11
+        23,
+        13
       ],
       "size": [
-        13,
-        11
+        23,
+        13
       ]
     },
     "assets/units/vyraketh_cutout/rear/mouth_lining.png": {
       "alpha_bounds": [
         0,
         0,
-        8,
-        10
+        22,
+        9
       ],
       "size": [
-        8,
-        10
+        22,
+        9
       ]
     },
     "assets/units/vyraketh_cutout/rear/neck.png": {
       "alpha_bounds": [
         0,
         0,
-        45,
-        59
+        40,
+        27
       ],
       "size": [
-        45,
-        59
+        40,
+        27
       ]
     },
     "assets/units/vyraketh_cutout/rear/rest.png": {
       "alpha_bounds": [
-        12,
-        31,
-        243,
-        245
+        41,
+        58,
+        225,
+        246
       ],
       "size": [
         255,
@@ -50587,96 +50608,180 @@
       "alpha_bounds": [
         0,
         0,
-        14,
-        12
+        19,
+        21
       ],
       "size": [
-        14,
-        12
+        19,
+        21
       ]
     },
     "assets/units/vyraketh_cutout/rear/socket_fore_near.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        12
+        20,
+        21
       ],
       "size": [
-        14,
-        12
+        20,
+        21
+      ]
+    },
+    "assets/units/vyraketh_cutout/rear/socket_head.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        51,
+        31
+      ],
+      "size": [
+        51,
+        31
       ]
     },
     "assets/units/vyraketh_cutout/rear/socket_hind_far.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        12
+        26,
+        22
       ],
       "size": [
-        14,
-        12
+        26,
+        22
       ]
     },
     "assets/units/vyraketh_cutout/rear/socket_hind_near.png": {
       "alpha_bounds": [
         0,
         0,
-        14,
-        12
+        31,
+        27
       ],
       "size": [
-        14,
-        12
+        31,
+        27
+      ]
+    },
+    "assets/units/vyraketh_cutout/rear/socket_neck.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        36,
+        27
+      ],
+      "size": [
+        36,
+        27
+      ]
+    },
+    "assets/units/vyraketh_cutout/rear/socket_tail.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        25,
+        30
+      ],
+      "size": [
+        25,
+        30
+      ]
+    },
+    "assets/units/vyraketh_cutout/rear/socket_tail_tip.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        18,
+        14
+      ],
+      "size": [
+        18,
+        14
+      ]
+    },
+    "assets/units/vyraketh_cutout/rear/socket_wing_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        24,
+        21
+      ],
+      "size": [
+        24,
+        21
+      ]
+    },
+    "assets/units/vyraketh_cutout/rear/socket_wing_near.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        23,
+        27
+      ],
+      "size": [
+        23,
+        27
       ]
     },
     "assets/units/vyraketh_cutout/rear/tail.png": {
       "alpha_bounds": [
         0,
         0,
-        170,
-        87
+        37,
+        86
       ],
       "size": [
-        170,
-        87
+        37,
+        86
+      ]
+    },
+    "assets/units/vyraketh_cutout/rear/tail_spade.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        41,
+        22
+      ],
+      "size": [
+        41,
+        22
       ]
     },
     "assets/units/vyraketh_cutout/rear/torso.png": {
       "alpha_bounds": [
         0,
         0,
-        73,
-        90
+        83,
+        45
       ],
       "size": [
-        73,
-        90
+        83,
+        45
       ]
     },
     "assets/units/vyraketh_cutout/rear/wing_far.png": {
       "alpha_bounds": [
         0,
         0,
-        91,
-        156
+        88,
+        82
       ],
       "size": [
-        91,
-        156
+        88,
+        82
       ]
     },
     "assets/units/vyraketh_cutout/rear/wing_near.png": {
       "alpha_bounds": [
         0,
         0,
-        126,
-        147
+        62,
+        97
       ],
       "size": [
-        126,
-        147
+        62,
+        97
       ]
     },
     "assets/units/wick_shade.png": {
@@ -53142,11 +53247,11 @@
       ],
       "height": [
         169.218653,
-        137.0
+        144.792821
       ],
       "rear": [
-        102.0,
-        168.0
+        137.259484,
+        202.792821
       ]
     },
     "warden": {

@@ -2166,14 +2166,21 @@
         "assets/units/vyraketh_cutout/rear/neck.png",
         "assets/units/vyraketh_cutout/rear/socket_fore_far.png",
         "assets/units/vyraketh_cutout/rear/socket_fore_near.png",
+        "assets/units/vyraketh_cutout/rear/socket_head.png",
         "assets/units/vyraketh_cutout/rear/socket_hind_far.png",
         "assets/units/vyraketh_cutout/rear/socket_hind_near.png",
+        "assets/units/vyraketh_cutout/rear/socket_neck.png",
+        "assets/units/vyraketh_cutout/rear/socket_tail.png",
+        "assets/units/vyraketh_cutout/rear/socket_tail_tip.png",
+        "assets/units/vyraketh_cutout/rear/socket_wing_far.png",
+        "assets/units/vyraketh_cutout/rear/socket_wing_near.png",
         "assets/units/vyraketh_cutout/rear/tail.png",
+        "assets/units/vyraketh_cutout/rear/tail_spade.png",
         "assets/units/vyraketh_cutout/rear/torso.png",
         "assets/units/vyraketh_cutout/rear/wing_far.png",
         "assets/units/vyraketh_cutout/rear/wing_near.png"
       ],
-      "r": 1.76,
+      "r": 2.02,
       "r_derivation": {
         "path": "data/enemies.json",
         "key": "vyraketh.art_scale",
@@ -2194,15 +2201,328 @@
           "measurement_path": "assets/units/vyraketh_cutout/front/rest.png",
           "orphan_share": 0.10198945918997199,
           "t": 1.2599472959498599,
-          "grid": 0.72,
+          "grid": 0.62,
           "mode": "clean"
         },
         "rear": {
           "measurement_path": "assets/units/vyraketh_cutout/rear/rest.png",
-          "orphan_share": 0.39382708160265834,
-          "t": 1.5,
-          "grid": 0.85,
-          "mode": "clean"
+          "orphan_share": 0.09060814779219392,
+          "t": 1.2030407389609696,
+          "grid": 0.6,
+          "mode": "clean",
+          "art_scale": 2.02
+        }
+      },
+      "source_partitions": {
+        "assets/units/vyraketh_cutout/rear/socket_wing_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            115,
+            106
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_wing_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            155,
+            111
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_neck.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            132,
+            107
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_head.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            132,
+            88
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_tail.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            88,
+            151
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_tail_tip.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            96,
+            224
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/mouth_lining.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            170,
+            96
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_fore_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            163,
+            135
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            151,
+            136
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            71,
+            143
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/socket_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            118,
+            148
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/cap_fore_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            171,
+            164
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/cap_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            157,
+            174
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/cap_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            41,
+            197
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/cap_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            123,
+            199
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/wing_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            47,
+            58
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/fore_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            170,
+            141
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/claw_fore_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            173,
+            168
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            151,
+            136
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/claw_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            157,
+            179
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            42,
+            141
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/claw_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            41,
+            205
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/torso.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            83,
+            120
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            109,
+            153
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/claw_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            123,
+            205
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/tail.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            76,
+            150
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/tail_spade.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            101,
+            224
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/neck.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            132,
+            100
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/head.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            127,
+            68
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/jaw.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            169,
+            95
+          ]
+        },
+        "assets/units/vyraketh_cutout/rear/wing_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+            "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+          },
+          "source_offset": [
+            163,
+            69
+          ]
         }
       }
     },

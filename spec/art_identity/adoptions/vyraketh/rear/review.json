@@ -1,0 +1,344 @@
+{
+  "front": {
+    "height": {
+      "value": 195,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 179,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 393.9,
+      "band": [
+        226,
+        255
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "The 226\u2013255 band is for single-tile units. Vyraketh occupies 2\u00d72; the owner's vyraketh-back-rig verdict asks for him to be a bit bigger relative to the hero, and the director's size ladder puts him at about 1.8\u00d7 the hero."
+    },
+    "symmetry": {
+      "value": 0.5649928908179301,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.012392573951854113,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.046009211338492895,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 5.4084553144949705,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 720,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.1875279184367351,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.17317634155129216,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.029227557411273485,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "orphan_share": {
+      "value": 0.024737666777455963,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 3.3627654478684335,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 15.787007234372311,
+      "band": [
+        8,
+        40
+      ],
+      "status": "PASS"
+    },
+    "art_scale": {
+      "value": 2.02,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear": {
+    "height": {
+      "value": 188,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 184,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 379.76,
+      "band": [
+        226,
+        255
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "The 226\u2013255 band is for single-tile units. Vyraketh occupies 2\u00d72; the owner's vyraketh-back-rig verdict asks for him to be a bit bigger relative to the hero, and the director's size ladder puts him at about 1.8\u00d7 the hero."
+    },
+    "symmetry": {
+      "value": 0.5117122255265409,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.011586310000533895,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.07619200170858031,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 4.947964525052344,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 765,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.18929792216956196,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.17464283657827484,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.031994554118447927,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "orphan_share": {
+      "value": 0.09060814779219392,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 2.703377598152425,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 152.17829646953135,
+      "band": null,
+      "status": "INFO"
+    },
+    "art_scale": {
+      "value": 2.02,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "preview": {
+    "height": {
+      "value": 188,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 185,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 379.76,
+      "band": [
+        226,
+        255
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "The 226\u2013255 band is for single-tile units. Vyraketh occupies 2\u00d72; the owner's vyraketh-back-rig verdict asks for him to be a bit bigger relative to the hero, and the director's size ladder puts him at about 1.8\u00d7 the hero."
+    },
+    "symmetry": {
+      "value": 0.509521484375,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.01336826907652,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.07609218758355163,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 4.8531326713207426,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 794,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.18957589559539126,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.17485650049121834,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.029351535836177476,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "orphan_share": {
+      "value": 0.08978129511790814,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 2.718563744730339,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    },
+    "art_scale": {
+      "value": 2.02,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": 1.0,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear_consistency": {
+    "chroma_delta": {
+      "value": 0.0019717874987496276,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    },
+    "value_delta": {
+      "value": 0.0015141014692715282,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    }
+  }
+}

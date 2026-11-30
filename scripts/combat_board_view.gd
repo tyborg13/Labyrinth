@@ -52,6 +52,9 @@ var _protagonist_renderer: Node
 var _illusion_renderers: Dictionary = {}
 const LightningWispCutout = preload("res://scripts/lightning_wisp_cutout/renderer.gd")
 const VyrakethCutout = preload("res://scripts/vyraketh_cutout/renderer.gd")
+const DRAGONS_WITH_PRODUCTION_REAR_REST := {
+	"vyraketh": [VyrakethCutout.REST_PATH, "res://assets/units/vyraketh_cutout/rear/rest.png"],
+}
 const ZekarionCutout = preload("res://scripts/zekarion_cutout/renderer.gd")
 const WardenCutout = preload("res://scripts/stone_warden_cutout/renderer.gd")
 const AcolyteCutout = preload("res://scripts/acolyte_cutout/renderer.gd")
@@ -12229,6 +12232,13 @@ func _enemy_hud_rear_renderer(unit: Dictionary) -> Node:
 	var renderer: Node = unit_cutout_renderer(unit)
 	return renderer if is_instance_valid(renderer) and renderer.get("facing") == "rear" else null
 
+func _production_rear_renderer(unit: Dictionary) -> Node:
+	var unit_type: String = str(unit.get("type", ""))
+	if not DRAGONS_WITH_PRODUCTION_REAR_REST.has(unit_type) or _unit_rear_textures.get(unit_type) == null:
+		return null
+	var renderer: Node = unit_cutout_renderer(unit)
+	return renderer if is_instance_valid(renderer) and renderer.get("facing") == "rear" else null
+
 func _zekarion_rear_hud_renderer(unit: Dictionary) -> Node:
 	if unit.get("type") != "zekarion" or _unit_rear_textures.get("zekarion") == null:
 		return null
@@ -12237,6 +12247,10 @@ func _zekarion_rear_hud_renderer(unit: Dictionary) -> Node:
 
 func _enemy_hud_actor_clear_rect(unit: Dictionary, center: Vector2) -> Rect2:
 	# A stable rest texture keeps clearance independent of animation phase.
+	var production_rear: Node = _production_rear_renderer(unit)
+	if production_rear != null:
+		return _enemy_hud_texture_clear_rect(_unit_rear_textures[unit["type"]],
+			_unit_draw_rect_for_center(unit, center), bool(production_rear.get("mirrored")))
 	var zekarion: Node = _zekarion_rear_hud_renderer(unit)
 	if zekarion != null:
 		return _enemy_hud_texture_clear_rect(_unit_rear_textures["zekarion"],
@@ -12253,6 +12267,10 @@ func _enemy_hud_actor_clear_rect(unit: Dictionary, center: Vector2) -> Rect2:
 			draw_rect.position = center - anchor * draw_rect.size / ActorPresentation.SOURCE_SIZE
 			return _enemy_hud_texture_clear_rect(texture, draw_rect, mirrored)
 	var texture: Texture2D = _unit_hud_anchor_texture(unit)
+	if unit.get("type") == "vyraketh":
+		var renderer: Node = unit_cutout_renderer(unit)
+		if is_instance_valid(renderer):
+			return _enemy_hud_texture_clear_rect(texture, _unit_draw_rect_for_center(unit, center), bool(renderer.get("mirrored")))
 	if unit.get("type") == "tharokh":
 		return _enemy_hud_texture_clear_rect(texture, _unit_draw_rect_for_center(unit, center))
 	return _enemy_hud_texture_clear_rect(texture, _unit_draw_rect_for_texture(unit, center, texture))
@@ -16181,9 +16199,12 @@ func _ensure_unit_assets_for_type(unit_type: String) -> void:
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(VeilboundAcolyteCutout.REST_PATH)
 		_queue_unit_shadow_source_data(unit_type)
 		return
-	if unit_type == "vyraketh":
-		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(VyrakethCutout.REST_PATH)
+	if DRAGONS_WITH_PRODUCTION_REAR_REST.has(unit_type):
+		var paths: Array = DRAGONS_WITH_PRODUCTION_REAR_REST[unit_type]
+		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(paths[0])
+		_unit_rear_textures[unit_type] = AssetLoader.load_texture_source_first(paths[1])
 		_queue_unit_shadow_source_data(unit_type)
+		_queue_unit_shadow_texture(_unit_rear_textures[unit_type], true)
 		return
 	if unit_type == "zekarion":
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(ZekarionCutout.REST_PATH)
@@ -16792,6 +16813,10 @@ func _unit_draw_rect_for_center(unit: Dictionary, center: Vector2) -> Rect2:
 	var unit_type: String = str(unit.get("type", ""))
 	var texture: Texture2D = _unit_textures.get(unit_type) if StaticEnemyFacing.handles(unit_type) else (_unit_hud_anchor_texture(unit) if _unit_uses_cutout(unit) else _texture_for_unit(unit))
 	var renderer: Node = unit_cutout_renderer(unit)
+	# Zekarion's live rect uses the neutral texture and the facing scale below.
+	# His baked rear texture already gets the facing scale in its texture rect.
+	if _production_rear_renderer(unit) != null:
+		texture = _unit_rear_textures[unit_type]
 	var registered: bool = ActorPresentation.has_profile(unit_type) and is_instance_valid(renderer)
 	var facing: String = str(renderer.get("facing")) if registered else "front"
 	var mirrored: bool = bool(renderer.get("mirrored")) if registered else false
@@ -17418,7 +17443,8 @@ func _draw_unit_shadow(unit: Dictionary, multiplier: PixelContactShadow = null) 
 	if shadow_alpha_scale <= 0.02:
 		return
 	_draw_unit_ground_contact(unit, shadow_alpha_scale, multiplier)
-	var texture: Texture2D = _unit_hud_anchor_texture(unit) if _unit_uses_cutout(unit) else _texture_for_unit(unit)
+	var production_rear: Node = _production_rear_renderer(unit)
+	var texture: Texture2D = _unit_shadow_texture(unit, production_rear)
 	if detailed_sections:
 		_record_render_section_time("unit_shadow_texture", phase_started_usec)
 		phase_started_usec = Time.get_ticks_usec()
@@ -17429,13 +17455,10 @@ func _draw_unit_shadow(unit: Dictionary, multiplier: PixelContactShadow = null) 
 			_record_render_section_time("unit_shadow_fallback", phase_started_usec)
 		return
 	var center: Vector2 = _unit_center(unit)
-	var draw_rect: Rect2 = _unit_draw_rect_for_texture(unit, center, texture)
-	var body_scale: float = _tharokh_board_scale(unit)
-	if body_scale != 1.0:
-		draw_rect.position = center + (draw_rect.position - center) * body_scale
-		draw_rect.size *= body_scale
+	var draw_rect: Rect2 = _unit_shadow_texture_rect(unit, center, texture, production_rear)
+	var mirrored: bool = production_rear != null and bool(production_rear.get("mirrored"))
 	var unit_type: String = str(unit.get("type", ""))
-	var shadow_geometry: Array = _unit_shadow_draw_geometry(texture, draw_rect, unit_type)
+	var shadow_geometry: Array = _unit_shadow_draw_geometry(texture, draw_rect, unit_type, mirrored)
 	if detailed_sections:
 		_record_render_section_time("unit_shadow_geometry", phase_started_usec)
 		phase_started_usec = Time.get_ticks_usec()
@@ -17445,7 +17468,7 @@ func _draw_unit_shadow(unit: Dictionary, multiplier: PixelContactShadow = null) 
 		if detailed_sections:
 			_record_render_section_time("unit_shadow_fallback", phase_started_usec)
 		return
-	var shadow_mesh: ArrayMesh = _unit_shadow_draw_mesh(texture, draw_rect, unit_type, shadow_geometry, true)
+	var shadow_mesh: ArrayMesh = _unit_shadow_draw_mesh(texture, draw_rect, unit_type, shadow_geometry, true, mirrored)
 	if detailed_sections:
 		_record_render_section_time("unit_shadow_mesh", phase_started_usec)
 		phase_started_usec = Time.get_ticks_usec()
@@ -17456,13 +17479,28 @@ func _draw_unit_shadow(unit: Dictionary, multiplier: PixelContactShadow = null) 
 			_record_render_section_time("unit_shadow_fallback", phase_started_usec)
 		return
 	var shadow_bounds: Rect2 = _unit_shadow_bounds_for_texture(texture)
-	var shadow_origin: Vector2 = _unit_shadow_foot_point(texture, draw_rect, shadow_bounds, unit_type)
+	var shadow_origin: Vector2 = center if production_rear != null else _unit_shadow_foot_point(texture, draw_rect, shadow_bounds, unit_type)
 	shadow_origin += Vector2(0.0, _tile_height() * UNIT_SHADOW_FOOT_OFFSET_Y_RATIO)
 	_draw_contact_pool(shadow_origin, _tile_width() * 0.48, _tile_height() * 0.34, 0.48 * shadow_alpha_scale, multiplier)
 	_keep_unit_shadow_mesh(shadow_mesh, multiplier)
 	canvas.draw_mesh(shadow_mesh, null, Transform2D(0.0, shadow_origin), Color(1.0, 1.0, 1.0, shadow_alpha_scale))
 	if detailed_sections:
 		_record_render_section_time("unit_shadow_submit", phase_started_usec)
+
+func _unit_shadow_texture(unit: Dictionary, production_rear: Node) -> Texture2D:
+	if production_rear != null:
+		return _unit_rear_textures[unit["type"]]
+	return _unit_hud_anchor_texture(unit) if _unit_uses_cutout(unit) else _texture_for_unit(unit)
+
+func _unit_shadow_texture_rect(unit: Dictionary, center: Vector2, texture: Texture2D, production_rear: Node) -> Rect2:
+	if production_rear != null:
+		return _unit_draw_rect_for_center(unit, center)
+	var draw_rect: Rect2 = _unit_draw_rect_for_texture(unit, center, texture)
+	var body_scale: float = _tharokh_board_scale(unit)
+	if body_scale != 1.0:
+		draw_rect.position = center + (draw_rect.position - center) * body_scale
+		draw_rect.size *= body_scale
+	return draw_rect
 
 func _keep_unit_shadow_mesh(mesh: ArrayMesh, multiplier: PixelContactShadow) -> void:
 	if multiplier == null:
@@ -17508,8 +17546,8 @@ func _record_unit_shadow_cache_metric(metric: String, unit_type: String) -> void
 	by_type[unit_type] = type_metrics
 	_unit_shadow_draw_cache_metrics["by_type"] = by_type
 
-func _unit_shadow_draw_mesh(texture: Texture2D, draw_rect: Rect2, unit_type: String, shadow_geometry: Array, shadow_geometry_validated: bool = false) -> ArrayMesh:
-	var cache_key: String = _unit_shadow_draw_cache_key(texture, draw_rect, unit_type)
+func _unit_shadow_draw_mesh(texture: Texture2D, draw_rect: Rect2, unit_type: String, shadow_geometry: Array, shadow_geometry_validated: bool = false, mirrored: bool = false) -> ArrayMesh:
+	var cache_key: String = _unit_shadow_draw_cache_key(texture, draw_rect, unit_type, mirrored)
 	if _unit_shadow_draw_mesh_cache.has(cache_key):
 		_record_unit_shadow_cache_metric("mesh_hit", unit_type)
 		return _unit_shadow_draw_mesh_cache.get(cache_key, null) as ArrayMesh
@@ -17615,14 +17653,15 @@ func _append_validated_shadow_polygon_to_mesh_arrays(
 	for index: int in triangulated:
 		indices.append(first_vertex + index)
 
-func _unit_shadow_draw_cache_key(texture: Texture2D, draw_rect: Rect2, unit_type: String) -> String:
+func _unit_shadow_draw_cache_key(texture: Texture2D, draw_rect: Rect2, unit_type: String, mirrored: bool = false) -> String:
 	# Shadow geometry is authored around the feet and translated at submission.
 	# Position is therefore not part of its identity: movement between tiles can
 	# reuse the same immutable mesh for a given sprite frame and draw size.
-	return _shadow_keys.resolve(texture, draw_rect.size, unit_type, _art_treatment_enabled)
+	var key: String = _shadow_keys.resolve(texture, draw_rect.size, unit_type, _art_treatment_enabled)
+	return key + "|mirrored" if mirrored else key
 
-func _unit_shadow_draw_geometry(texture: Texture2D, draw_rect: Rect2, unit_type: String) -> Array:
-	var cache_key: String = _unit_shadow_draw_cache_key(texture, draw_rect, unit_type)
+func _unit_shadow_draw_geometry(texture: Texture2D, draw_rect: Rect2, unit_type: String, mirrored: bool = false) -> Array:
+	var cache_key: String = _unit_shadow_draw_cache_key(texture, draw_rect, unit_type, mirrored)
 	if _unit_shadow_draw_geometry_cache.has(cache_key):
 		_record_unit_shadow_cache_metric("geometry_hit", unit_type)
 		return _unit_shadow_draw_geometry_cache.get(cache_key, []) as Array
@@ -17631,6 +17670,8 @@ func _unit_shadow_draw_geometry(texture: Texture2D, draw_rect: Rect2, unit_type:
 	var shadow_data_was_missing: bool = not _unit_shadow_polygon_cache.has(texture.get_instance_id())
 	var shadow_data_started_usec: int = Time.get_ticks_usec() if shadow_data_was_missing else 0
 	var shadow_data: Dictionary = _unit_shadow_data_for_texture(texture)
+	if mirrored:
+		shadow_data = StaticEnemyFacing.mirror_shadow_data(shadow_data, texture.get_width())
 	var shadow_polygons: Array[PackedVector2Array] = _packed_vector2_array_array(
 		shadow_data.get("polygons", [])
 	)

@@ -1,0 +1,65 @@
+{
+  "K": 4,
+  "anatomy": "quadruped",
+  "id": "vyraketh",
+  "job_id": "id-vyraketh-creature_rear",
+  "kind": "creature",
+  "kit_kind": "adoption",
+  "kit_version": "1de591e78d858beb0c5a888a27804ff7b90db8e2e72fe332bbc99c17d7ed70d2",
+  "peers": [
+    "burrow_grub_front",
+    "ember_tick_front"
+  ],
+  "receipt_path": "source.md",
+  "receipt_sha256": "39ed98dd3afadf7b9c3b7310171b92ef99e6eb1d3bf2dc4699482b151335d10f",
+  "reference_note": "Active canon for the sheet only. Owner supplied both protected raw paintings.",
+  "refs": [],
+  "size_class": "large",
+  "target_h": 160,
+  "view": "creature_rear",
+  "raw_steps": [
+    {
+      "kind": "composite_region",
+      "parameters": {
+        "box": [
+          40,
+          760,
+          331,
+          1015
+        ],
+        "resample": "LANCZOS"
+      },
+      "inputs": {
+        "raw": {
+          "path": "raw_inputs/rear.png",
+          "sha256": "7aa935c9bf3be84ba72d262588cd00c8dbabc7754f82eb4ea6bac2a8abeec71d"
+        },
+        "edit": {
+          "path": "raw_inputs/drg23_foot_edit.png",
+          "sha256": "3749c3c77f0b8beb080e9b60ee05da6fe36fef5753cc254d6a1975f278aa02b3"
+        },
+        "mask": {
+          "path": "raw_inputs/drg23_foot_mask.png",
+          "sha256": "d12751cc1422c5c7b0648fa1b128f290fe17ce9924eb1e7bfe7d8c5357879372"
+        }
+      },
+      "output_raw_pixel_sha256": "e15a5104d0ee9898a6f5cae1ca45f6a43199064bf2000dd78c8ad62228be91d7"
+    },
+    {
+      "kind": "tone_region",
+      "parameters": {
+        "space": "CIE Lab"
+      },
+      "inputs": {
+        "raw": {
+          "previous_output_pixel_sha256": "e15a5104d0ee9898a6f5cae1ca45f6a43199064bf2000dd78c8ad62228be91d7"
+        },
+        "config": {
+          "path": "raw_inputs/tone.json",
+          "sha256": "84a914c863cd1406c4cb303adca3c80454484c78c4cd042f20cc6bf46fece576"
+        }
+      },
+      "output_raw_pixel_sha256": "2144982e720ffd449cfd27d1a4ca946cc29a8f5355e58e1b6bfef65f0fd6f284"
+    }
+  ]
+}

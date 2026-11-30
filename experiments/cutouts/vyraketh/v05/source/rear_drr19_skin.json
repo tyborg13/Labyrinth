@@ -1,0 +1,517 @@
+{
+  "fore_near": {
+    "bones": [
+      "body",
+      "fore_near",
+      "bend_fore_near",
+      "claw_fore_near"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          163,
+          146
+        ],
+        "axis": [
+          -2,
+          21
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          161,
+          167
+        ],
+        "axis": [
+          4,
+          37
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          167,
+          183
+        ],
+        "axis": [
+          6,
+          16
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "socket_fore_near": {
+    "bones": [
+      "body",
+      "fore_near",
+      "bend_fore_near",
+      "claw_fore_near"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          163,
+          146
+        ],
+        "axis": [
+          -2,
+          21
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          161,
+          167
+        ],
+        "axis": [
+          4,
+          37
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          167,
+          183
+        ],
+        "axis": [
+          6,
+          16
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "fore_far": {
+    "bones": [
+      "body",
+      "fore_far",
+      "bend_fore_far",
+      "claw_fore_far"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          174,
+          146
+        ],
+        "axis": [
+          1,
+          14
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          175,
+          160
+        ],
+        "axis": [
+          9,
+          27
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          183,
+          173
+        ],
+        "axis": [
+          8,
+          13
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "socket_fore_far": {
+    "bones": [
+      "body",
+      "fore_far",
+      "bend_fore_far",
+      "claw_fore_far"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          174,
+          146
+        ],
+        "axis": [
+          1,
+          14
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          175,
+          160
+        ],
+        "axis": [
+          9,
+          27
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          183,
+          173
+        ],
+        "axis": [
+          8,
+          13
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "hind_near": {
+    "bones": [
+      "body",
+      "hind_near",
+      "bend_hind_near",
+      "claw_hind_near"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          136,
+          161
+        ],
+        "axis": [
+          -5,
+          27
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          131,
+          188
+        ],
+        "axis": [
+          1,
+          48
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          137,
+          209
+        ],
+        "axis": [
+          6,
+          21
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "socket_hind_near": {
+    "bones": [
+      "body",
+      "hind_near",
+      "bend_hind_near",
+      "claw_hind_near"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          136,
+          161
+        ],
+        "axis": [
+          -5,
+          27
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          131,
+          188
+        ],
+        "axis": [
+          1,
+          48
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          137,
+          209
+        ],
+        "axis": [
+          6,
+          21
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "hind_far": {
+    "bones": [
+      "body",
+      "hind_far",
+      "bend_hind_far",
+      "claw_hind_far"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          84,
+          151
+        ],
+        "axis": [
+          -17,
+          30
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          67,
+          181
+        ],
+        "axis": [
+          -31,
+          57
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          53,
+          208
+        ],
+        "axis": [
+          -14,
+          27
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "socket_hind_far": {
+    "bones": [
+      "body",
+      "hind_far",
+      "bend_hind_far",
+      "claw_hind_far"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          84,
+          151
+        ],
+        "axis": [
+          -17,
+          30
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          67,
+          181
+        ],
+        "axis": [
+          -31,
+          57
+        ],
+        "width": 12.0
+      },
+      {
+        "center": [
+          53,
+          208
+        ],
+        "axis": [
+          -14,
+          27
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "tail": {
+    "bones": [
+      "body",
+      "tail",
+      "tail_tip"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          101,
+          166
+        ],
+        "axis": [
+          -1,
+          1
+        ],
+        "width": 16.0
+      },
+      {
+        "center": [
+          103,
+          231
+        ],
+        "axis": [
+          1,
+          0
+        ],
+        "width": 10.0
+      }
+    ]
+  },
+  "socket_tail": {
+    "bones": [
+      "body",
+      "tail",
+      "tail_tip"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          101,
+          166
+        ],
+        "axis": [
+          -1,
+          1
+        ],
+        "width": 16.0
+      },
+      {
+        "center": [
+          103,
+          231
+        ],
+        "axis": [
+          1,
+          0
+        ],
+        "width": 10.0
+      }
+    ]
+  },
+  "neck": {
+    "bones": [
+      "body",
+      "neck"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          151,
+          123
+        ],
+        "axis": [
+          15,
+          -27
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "socket_neck": {
+    "bones": [
+      "body",
+      "neck"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          151,
+          123
+        ],
+        "axis": [
+          15,
+          -27
+        ],
+        "width": 8.0
+      }
+    ]
+  },
+  "socket_head": {
+    "bones": [
+      "neck",
+      "head"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          166,
+          104
+        ],
+        "axis": [
+          15,
+          -27
+        ],
+        "width": 22.0
+      }
+    ]
+  }
+}

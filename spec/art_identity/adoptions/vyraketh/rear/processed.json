@@ -1,0 +1,79 @@
+{
+  "K": 4,
+  "drawn_size": [
+    185,
+    188
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.8984375,
+  "metrics": {
+    "chroma": 0.18957589559539126,
+    "edge_light_share": 0.029351535836177476,
+    "feature_px": 4.8531326713207426,
+    "height": 188,
+    "height_drawn": 188.0,
+    "orphan_share": 0.08978129511790814,
+    "regions": 794,
+    "run_length": 2.718563744730339,
+    "symmetry": 0.509521484375,
+    "thin_abs": 0.01336826907652,
+    "thin_rel": 0.07609218758355163,
+    "value": 0.17485650049121834,
+    "width": 185
+  },
+  "pixel_sha256": "9059e5ccda6ef5eb374c29239c76cbc0246862157b9dbedcab95ed8d154c01ec",
+  "placement": [
+    36,
+    58
+  ],
+  "raw_pixel_sha256": "2144982e720ffd449cfd27d1a4ca946cc29a8f5355e58e1b6bfef65f0fd6f284",
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drg23_foot_edit.png",
+          "sha256": "3749c3c77f0b8beb080e9b60ee05da6fe36fef5753cc254d6a1975f278aa02b3"
+        },
+        "mask": {
+          "path": "raw_inputs/drg23_foot_mask.png",
+          "sha256": "d12751cc1422c5c7b0648fa1b128f290fe17ce9924eb1e7bfe7d8c5357879372"
+        },
+        "raw": {
+          "path": "raw_inputs/rear.png",
+          "sha256": "7aa935c9bf3be84ba72d262588cd00c8dbabc7754f82eb4ea6bac2a8abeec71d"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "e15a5104d0ee9898a6f5cae1ca45f6a43199064bf2000dd78c8ad62228be91d7",
+      "parameters": {
+        "box": [
+          40,
+          760,
+          331,
+          1015
+        ],
+        "resample": "LANCZOS"
+      }
+    },
+    {
+      "inputs": {
+        "config": {
+          "path": "raw_inputs/tone.json",
+          "sha256": "84a914c863cd1406c4cb303adca3c80454484c78c4cd042f20cc6bf46fece576"
+        },
+        "raw": {
+          "previous_output_pixel_sha256": "e15a5104d0ee9898a6f5cae1ca45f6a43199064bf2000dd78c8ad62228be91d7"
+        }
+      },
+      "kind": "tone_region",
+      "output_raw_pixel_sha256": "2144982e720ffd449cfd27d1a4ca946cc29a8f5355e58e1b6bfef65f0fd6f284",
+      "parameters": {
+        "space": "CIE Lab"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

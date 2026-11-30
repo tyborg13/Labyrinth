@@ -58,9 +58,11 @@
       "density_parts_pixel_sha256": "b8ea8894958d328507f1412ceb90f7bae57a66b4649bbf513b1a98f7e4059ef5",
       "native_rest_pixel_sha256": "ebaef81f9594c8251e4ac871481c8485b389591805f56ee6325e8b8d5155d0cc"
     },
-    "owner_approval": "TODO_DESIGN_zekarion_rear_owner_verdict",
+    "owner_approval": "2026-11-29 zekarion-back-6 inbox (back art) and 2026-11-30 zekarion-back-rig inbox (rig)",
     "judge": {
-      "verdict": "TODO_DESIGN_zekarion_rear_judge"
+      "date": "2026-11-29",
+      "note": "director judged the native rig reel (rear rest, turn, walk, attacks) before the zekarion-back-rig post: reads as the approved front walking away, horns sweep back as on the front, both wings attach at the shoulders",
+      "verdict": "PASS"
     },
     "exceptions": [
       {

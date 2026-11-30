@@ -22820,7 +22820,7 @@
     "source_pixel_sha256": "d30fa4a26639c1444ba283163f2ea61d0ec1d4b7058f1c0458c565f5b8a1432d",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/claw_fore_near.png": {
@@ -22828,7 +22828,7 @@
     "source_pixel_sha256": "6bc50af059fadfe79c52aa20d47798613a6c043700c5dd5b6a6afc36ade5bdae",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/claw_hind_far.png": {
@@ -22836,7 +22836,7 @@
     "source_pixel_sha256": "a1331318052d413edcfaca6c88f4937418e2a8040f2ab2778a5de2e6f98493cb",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/claw_hind_near.png": {
@@ -22844,7 +22844,7 @@
     "source_pixel_sha256": "65d6603ced9780790b7d56a2583f6bcbbffc64c63ca465f537f76803d9b82507",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/fore_far.png": {
@@ -22852,7 +22852,7 @@
     "source_pixel_sha256": "397be608a8ef8f59a8c41f1a650b472ceeb796a5729fb8af4b56cfc02d5bb93d",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/fore_near.png": {
@@ -22860,7 +22860,7 @@
     "source_pixel_sha256": "332a2376b2b60f51be76d8939c2f1ab539b40eb4eb4c6c2e70c43beb10e1eff7",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/head.png": {
@@ -22868,7 +22868,7 @@
     "source_pixel_sha256": "7e29318c061376a2e35217edd1602e784149296434031e37e81441401fbd8af4",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/hind_far.png": {
@@ -22876,7 +22876,7 @@
     "source_pixel_sha256": "56e6a44f08508908b65a7d2558a11e77b2d301b53a3c0f9156198f272559d397",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/hind_near.png": {
@@ -22884,7 +22884,7 @@
     "source_pixel_sha256": "74858fcca755d8f23a82b01629afc6bcef9c6cabee249787d18c5edcc7ddda0b",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/jaw.png": {
@@ -22892,7 +22892,7 @@
     "source_pixel_sha256": "c85d845f367003e173f76971ac3b68e214f13fd916a0ca9b7a53ab32dbeb5c0d",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/mouth_lining.png": {
@@ -22900,7 +22900,7 @@
     "source_pixel_sha256": "c65b10df2fe2f890293463c09dfbd878116f08b767661487ea2ada5f7cc8289f",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/neck.png": {
@@ -22908,21 +22908,21 @@
     "source_pixel_sha256": "508e4bf1ebdcf8b1d6b5a1a5cb8d94ff3bd87235b5efbdd2007500931911a265",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/rest.png": {
     "kind": "rest",
     "id": "vyraketh",
     "pixel_sha256": "48ce929ac6b4c5d3ddfb8becc313d45b7697c890860403b942861377873f6a5f",
-    "parts_pixel_sha256": "b9e0820ea5856ebfc0cacb1d384dbad3780e56328f5b2e59d587b8e08ad65d38"
+    "parts_pixel_sha256": "9204b51eefd0722e4b0ad00866c542fd79de3c98bb7b5758fbc09f0cbe3febe4"
   },
   "assets/units/vyraketh_cutout/front/socket_fore_far.png": {
     "pixel_sha256": "8b9d27c11cf50978c808fde803e33b973d95b9c4b81e74f5ba72e89368a028c6",
     "source_pixel_sha256": "8b9d27c11cf50978c808fde803e33b973d95b9c4b81e74f5ba72e89368a028c6",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/socket_fore_near.png": {
@@ -22930,7 +22930,7 @@
     "source_pixel_sha256": "4e9d2b09d6ada90ac271f39f25e0504f825aee697148542e06df4c3d90180f3b",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/socket_hind_far.png": {
@@ -22938,7 +22938,7 @@
     "source_pixel_sha256": "96c4f211b3b96c8ed11dda97fcbdcc5a4988fdf9b3cfda5b459f1420f374e8ca",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/socket_hind_near.png": {
@@ -22946,7 +22946,7 @@
     "source_pixel_sha256": "f46f14dd9c46e501553f144e2a7877dfe2b9959453a26dee88ef18bd6272eb71",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/socket_neck.png": {
@@ -22954,7 +22954,7 @@
     "source_pixel_sha256": "2821d201f6ac318715eed7a79a1cc81230f7046bd233960832554fa872339030",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/socket_tail.png": {
@@ -22962,7 +22962,7 @@
     "source_pixel_sha256": "a7b8d12bf6a28ee36501618beb4f2cc45070bbf367349e1d7bcb4231b558df51",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/socket_wing_far.png": {
@@ -22970,7 +22970,7 @@
     "source_pixel_sha256": "459c5fa0559db6f08352b79e9c2fab298d6a141e30390e1fcebcea73cc34093f",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/socket_wing_near.png": {
@@ -22978,7 +22978,7 @@
     "source_pixel_sha256": "a4cabc6bcd0828904ca1e5880747e495bb9a706a3f2f0b78357984c33af98e9c",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/tail.png": {
@@ -22986,7 +22986,7 @@
     "source_pixel_sha256": "789f0f606984393d45d87c2c33d84b9cdfef45ac9b984b1aa6964f31f931b297",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/tail_spade.png": {
@@ -22994,7 +22994,7 @@
     "source_pixel_sha256": "4a0a2253511a22b799550f54ccdec4ffc392c49bdc5f5777b14f2e873a4718e1",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/torso.png": {
@@ -23002,7 +23002,7 @@
     "source_pixel_sha256": "f552e9439c9c3078e91e78433eace0ed985c8426959dd34a621ff8e1f6a03f96",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/wing_far.png": {
@@ -23010,7 +23010,7 @@
     "source_pixel_sha256": "f2d80a0be08031597f013c13318aba0b8e62c6bbe198b7f2477dc71333f4d7a0",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/front/wing_near.png": {
@@ -23018,205 +23018,602 @@
     "source_pixel_sha256": "c4418de9e1686450b580081bcb163dfc7f3c934fdc6ac4227ceef6239bacf8fb",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.72,
+    "grid": 0.62,
     "facing": "front"
   },
   "assets/units/vyraketh_cutout/rear/cap_fore_far.png": {
-    "pixel_sha256": "8b732bd6cea97a266cd6e2608c865380090d6c0262d294a95663bf583bd2df49",
-    "source_pixel_sha256": "2ff51ff895952b9ce6fa8b627d3a6c4a0850aa2c49a2cf875596bea6c184bab3",
+    "pixel_sha256": "d1f4bb2959121eacf6b11e3fe8439b4c79fe4dbc05281cf9fdf53709d95c6f37",
+    "source_pixel_sha256": "d1f4bb2959121eacf6b11e3fe8439b4c79fe4dbc05281cf9fdf53709d95c6f37",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        171,
+        164
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/cap_fore_near.png": {
-    "pixel_sha256": "1151ed1314e6aa6dd3354d84c2bef931b271c68200c0b10ff7ab5c279f5f048e",
-    "source_pixel_sha256": "f0a1dd24fab6c68f829fea9f97ce76b9ba82ceacf1f55c31090ccc97618a32cf",
+    "pixel_sha256": "294ec9f87fb470dfd6e7494286fd2fdde97ffe6fbec55b1f1affb5cdcab170b9",
+    "source_pixel_sha256": "294ec9f87fb470dfd6e7494286fd2fdde97ffe6fbec55b1f1affb5cdcab170b9",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        157,
+        174
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/cap_hind_far.png": {
-    "pixel_sha256": "8b732bd6cea97a266cd6e2608c865380090d6c0262d294a95663bf583bd2df49",
-    "source_pixel_sha256": "2ff51ff895952b9ce6fa8b627d3a6c4a0850aa2c49a2cf875596bea6c184bab3",
+    "pixel_sha256": "fd4df64248d08b22843d157eecba8bb52ce3392198ba2dd1fa7e16f3258c717f",
+    "source_pixel_sha256": "fd4df64248d08b22843d157eecba8bb52ce3392198ba2dd1fa7e16f3258c717f",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        41,
+        197
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/cap_hind_near.png": {
-    "pixel_sha256": "8b732bd6cea97a266cd6e2608c865380090d6c0262d294a95663bf583bd2df49",
-    "source_pixel_sha256": "2ff51ff895952b9ce6fa8b627d3a6c4a0850aa2c49a2cf875596bea6c184bab3",
+    "pixel_sha256": "eb110c5b2169ad10a139f1bdb564532a679b8cf1ff11eae8f4f21be4f460aa5a",
+    "source_pixel_sha256": "eb110c5b2169ad10a139f1bdb564532a679b8cf1ff11eae8f4f21be4f460aa5a",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        123,
+        199
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/claw_fore_far.png": {
-    "pixel_sha256": "9aa41943bbac3a1d38368e5954c4038e9f02f8d42f77a20f5c72e3586dfc2af5",
-    "source_pixel_sha256": "506e2e2c128484e40e04277a4c6278c6bdb2a7a40efcdb2e107c3d1cd02cd786",
+    "pixel_sha256": "c8c34e6d6508a931af7d0af341092381191839fb9904b27c872e3bc759c4feb5",
+    "source_pixel_sha256": "c8c34e6d6508a931af7d0af341092381191839fb9904b27c872e3bc759c4feb5",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        173,
+        168
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/claw_fore_near.png": {
-    "pixel_sha256": "9ea01b9f2724b1b4314605c060dab2a5130e5dab7b1672ddb04962f887ba261f",
-    "source_pixel_sha256": "256011a0bf5c3b7107c2d04ecca1aa6057a93df49b11314354d0154ddb979000",
+    "pixel_sha256": "41a6969f0d6fdcf8cd4b5984d7876e29c1a4e4c84f35f4bb2e4878c0077be20a",
+    "source_pixel_sha256": "41a6969f0d6fdcf8cd4b5984d7876e29c1a4e4c84f35f4bb2e4878c0077be20a",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        157,
+        179
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/claw_hind_far.png": {
-    "pixel_sha256": "b25b0502b640f4c909f6ff83be6c9ca64d0ac490f8e43cf90ebacd1792c1fd05",
-    "source_pixel_sha256": "5db04a43459077cc1430711bc6d013c3fba66a2724473329e5bf73987c3d3246",
+    "pixel_sha256": "f7ccccdcd6851e677c295151830793c52b56c62dc38efea9c6556a860292e96f",
+    "source_pixel_sha256": "f7ccccdcd6851e677c295151830793c52b56c62dc38efea9c6556a860292e96f",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        41,
+        205
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/claw_hind_near.png": {
-    "pixel_sha256": "344188f4bd00ab61a577662a129cca215a46766398688f9b4442938bbfff08c8",
-    "source_pixel_sha256": "5dd4346b802fd371b201d461df85e1d2e331c8ac70a0833dfa050ce9f89a13a8",
+    "pixel_sha256": "dd09f518c86a78b377a18d46be65750e58761a4da9feb40bc90da279a74b7282",
+    "source_pixel_sha256": "dd09f518c86a78b377a18d46be65750e58761a4da9feb40bc90da279a74b7282",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        123,
+        205
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/fore_far.png": {
-    "pixel_sha256": "c8b39da2cd0f275ca4f3eb47502673f36c6c828fb66c976611352a7672b4812a",
-    "source_pixel_sha256": "59517755c208b18dc40a9f561bd382971acc40f07ad65363f93ebccc9c19688d",
+    "pixel_sha256": "a86f22537e7339001770971746586241c8522ec884ffe6d0ce72b6239d6c03cd",
+    "source_pixel_sha256": "a86f22537e7339001770971746586241c8522ec884ffe6d0ce72b6239d6c03cd",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        170,
+        141
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/fore_near.png": {
-    "pixel_sha256": "501d7551e461fa7b5d3fe58b87985ec37d17eda4d3ea64cc794aaed92b560381",
-    "source_pixel_sha256": "af909c7b7e0939846ce3b5dc758f8946d43ef8d1645c1f5546907f3136724b11",
+    "pixel_sha256": "3bb98ac3478ed1c110e95a7f6dfd06e86a31cdbe1f7b9702e665abafecbea659",
+    "source_pixel_sha256": "3bb98ac3478ed1c110e95a7f6dfd06e86a31cdbe1f7b9702e665abafecbea659",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        151,
+        136
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/head.png": {
-    "pixel_sha256": "5136896cc5e0b64432fedd1ca2eb77e7492929699de244e261a814256d1c646c",
-    "source_pixel_sha256": "8831524ac75eb676a39d0d4c3bc95b7e87302d006256dddddb51a2bfd5ed2ddb",
+    "pixel_sha256": "4bc47207e94625c54485b8ea76cffaef489e1a4516e2589c3a706e34c945e7e4",
+    "source_pixel_sha256": "4bc47207e94625c54485b8ea76cffaef489e1a4516e2589c3a706e34c945e7e4",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        127,
+        68
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/hind_far.png": {
-    "pixel_sha256": "576c59b4c15f42897d0db9f8e292b3b33fe7bddc59b5c8c894fbfb7616479ec2",
-    "source_pixel_sha256": "21803b51cae4dd7b191cd9208b328e9b1a15db3566ca32384ab551305e35c156",
+    "pixel_sha256": "57781aeaeffffa1e91071fe77b3fb6aeefbb81b0627c8307e11a93480f0663d9",
+    "source_pixel_sha256": "57781aeaeffffa1e91071fe77b3fb6aeefbb81b0627c8307e11a93480f0663d9",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        42,
+        141
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/hind_near.png": {
-    "pixel_sha256": "8ffa3ea8d6e242bd0e9bb35286ec6f069b244bd2d7542073181f01d60ae2b805",
-    "source_pixel_sha256": "cf3fadcd2267ba17b3beeadf103bd07af4d75e0bc116a69f8a0fbcaf39f22092",
+    "pixel_sha256": "8e4489d1d44800a7dff55369d8e19b8680c83e10bf71097be4d18fd425c4e574",
+    "source_pixel_sha256": "8e4489d1d44800a7dff55369d8e19b8680c83e10bf71097be4d18fd425c4e574",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        109,
+        153
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/jaw.png": {
-    "pixel_sha256": "828f88e8dd8795376a914a6a10b50e17903a1eb4976c00fe7d7f96ddf135ea0d",
-    "source_pixel_sha256": "b2201886e1e8ac2255847acfd1841be92103121f82612ba7a8818f5634c5553a",
+    "pixel_sha256": "36106c09ba53121c9492e1e7ab892d59d83669af79b6d9cf7ace3f091309933e",
+    "source_pixel_sha256": "36106c09ba53121c9492e1e7ab892d59d83669af79b6d9cf7ace3f091309933e",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        169,
+        95
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/mouth_lining.png": {
-    "pixel_sha256": "21e838bc75292bb46f017a47ba05a9ce96d0684c881800c2c2be8498f6eadab3",
-    "source_pixel_sha256": "a7092523003ca3494a78910c2e8104e27616ab137916d892e5eb40882234be81",
+    "pixel_sha256": "0c5ab001b23f802881398ffc42adcf8a540f622c718bfa76ee0c74fc4d7d4e07",
+    "source_pixel_sha256": "0c5ab001b23f802881398ffc42adcf8a540f622c718bfa76ee0c74fc4d7d4e07",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        170,
+        96
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/neck.png": {
-    "pixel_sha256": "62087ca2d1803195fec7e6b537c4b055c765bc72d44c09cad40fc581e5858aff",
-    "source_pixel_sha256": "9957fa27ba9553f628c2e35fa22686ba8523acf5dc8b3debd809685a8256d139",
+    "pixel_sha256": "7fb0acaf3b321390faeea63928142ce07db3e6e02d695ea814fead9a132b7cd0",
+    "source_pixel_sha256": "7fb0acaf3b321390faeea63928142ce07db3e6e02d695ea814fead9a132b7cd0",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        132,
+        100
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/rest.png": {
     "kind": "rest",
     "id": "vyraketh",
-    "pixel_sha256": "edb2363074c1bc899ea6ddb85d2f435af1a420b9c2345f119306393081c59da7",
-    "parts_pixel_sha256": "b9e0820ea5856ebfc0cacb1d384dbad3780e56328f5b2e59d587b8e08ad65d38"
+    "pixel_sha256": "25c26d8454e6e9d11e6b99ce1f1594756d767e8f15e00e997bea3360ebf28023",
+    "parts_pixel_sha256": "9204b51eefd0722e4b0ad00866c542fd79de3c98bb7b5758fbc09f0cbe3febe4"
   },
   "assets/units/vyraketh_cutout/rear/socket_fore_far.png": {
-    "pixel_sha256": "bf427d8aedb89b28530fb015294860ab96143a584f37d7e15094487fd8627a16",
-    "source_pixel_sha256": "bbb020a2fa195dd242fd02c63c03d60e58f199863d779314b15eab747e7a4169",
+    "pixel_sha256": "40a58995085b9ef5097bab09e345e25374a3e14beccab691789e738b5154c0a3",
+    "source_pixel_sha256": "40a58995085b9ef5097bab09e345e25374a3e14beccab691789e738b5154c0a3",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        163,
+        135
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/socket_fore_near.png": {
-    "pixel_sha256": "75a4cb278ed1207929142e4c912392de719457cf719e93085d5f569e2750cedd",
-    "source_pixel_sha256": "9dc941595290b18bfb6505f26bafc84b19af45f30397da52c47e94cb5078c68b",
+    "pixel_sha256": "b8192ff05789b4884aaada4336525cae95cd7950c821b78230221c65b811129a",
+    "source_pixel_sha256": "b8192ff05789b4884aaada4336525cae95cd7950c821b78230221c65b811129a",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        151,
+        136
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vyraketh_cutout/rear/socket_head.png": {
+    "pixel_sha256": "399f85ee307293a0caf17d51b30858c9c873fa4add49e60291e41952ead30afa",
+    "source_pixel_sha256": "399f85ee307293a0caf17d51b30858c9c873fa4add49e60291e41952ead30afa",
+    "id": "vyraketh",
+    "mode": "clean",
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        132,
+        88
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/socket_hind_far.png": {
-    "pixel_sha256": "bf427d8aedb89b28530fb015294860ab96143a584f37d7e15094487fd8627a16",
-    "source_pixel_sha256": "bbb020a2fa195dd242fd02c63c03d60e58f199863d779314b15eab747e7a4169",
+    "pixel_sha256": "14723a58b2c93604a7dd70b63f2b3594ef58a482ffaa107adb6ec0c89bd4dc44",
+    "source_pixel_sha256": "14723a58b2c93604a7dd70b63f2b3594ef58a482ffaa107adb6ec0c89bd4dc44",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        71,
+        143
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/socket_hind_near.png": {
-    "pixel_sha256": "bf427d8aedb89b28530fb015294860ab96143a584f37d7e15094487fd8627a16",
-    "source_pixel_sha256": "bbb020a2fa195dd242fd02c63c03d60e58f199863d779314b15eab747e7a4169",
+    "pixel_sha256": "00e2e5e40dd17fb5216cb24978674044f82e33f99b2bc35ac25f037d804938dd",
+    "source_pixel_sha256": "00e2e5e40dd17fb5216cb24978674044f82e33f99b2bc35ac25f037d804938dd",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        118,
+        148
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vyraketh_cutout/rear/socket_neck.png": {
+    "pixel_sha256": "68dc785d9c6778777e48611b95b5828256cb92baca1b72717740ca9c70dc245f",
+    "source_pixel_sha256": "68dc785d9c6778777e48611b95b5828256cb92baca1b72717740ca9c70dc245f",
+    "id": "vyraketh",
+    "mode": "clean",
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        132,
+        107
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vyraketh_cutout/rear/socket_tail.png": {
+    "pixel_sha256": "ccaa9311855aa97579b0ec9657906b65662cec0699d291feae52a9392396b1aa",
+    "source_pixel_sha256": "ccaa9311855aa97579b0ec9657906b65662cec0699d291feae52a9392396b1aa",
+    "id": "vyraketh",
+    "mode": "clean",
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        88,
+        151
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vyraketh_cutout/rear/socket_tail_tip.png": {
+    "pixel_sha256": "df18a4126e3a1e1fb65c5d51183fcbb694af30a32b65cc7f343c6d6d9326cc77",
+    "source_pixel_sha256": "df18a4126e3a1e1fb65c5d51183fcbb694af30a32b65cc7f343c6d6d9326cc77",
+    "id": "vyraketh",
+    "mode": "clean",
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        96,
+        224
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vyraketh_cutout/rear/socket_wing_far.png": {
+    "pixel_sha256": "9d616e9348d7027d609d51f0b0673514760c1aa9ca3181423aedf8350a86aa7b",
+    "source_pixel_sha256": "9d616e9348d7027d609d51f0b0673514760c1aa9ca3181423aedf8350a86aa7b",
+    "id": "vyraketh",
+    "mode": "clean",
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        115,
+        106
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vyraketh_cutout/rear/socket_wing_near.png": {
+    "pixel_sha256": "050910b1828440c8b7479ef9c5a7254c288fdda687b9bcff4341d9fc0b667351",
+    "source_pixel_sha256": "050910b1828440c8b7479ef9c5a7254c288fdda687b9bcff4341d9fc0b667351",
+    "id": "vyraketh",
+    "mode": "clean",
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        155,
+        111
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/tail.png": {
-    "pixel_sha256": "d59cb121a8e4502971b0b0240e452731282368d9e94e582d0463b67e0dbb5813",
-    "source_pixel_sha256": "64a7e5d15d8b86efc1afc1c1c38a6e4999c16265eb6cd24750a81568e3e20709",
+    "pixel_sha256": "2dc78757e4cef4413cb41872f4254db2374d49b5a1d75f458292a07bd98df3ca",
+    "source_pixel_sha256": "2dc78757e4cef4413cb41872f4254db2374d49b5a1d75f458292a07bd98df3ca",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        76,
+        150
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vyraketh_cutout/rear/tail_spade.png": {
+    "pixel_sha256": "787c7df26032702be658d9ff29766506dbd46b11bfe8b5b482a1b55802ff7019",
+    "source_pixel_sha256": "787c7df26032702be658d9ff29766506dbd46b11bfe8b5b482a1b55802ff7019",
+    "id": "vyraketh",
+    "mode": "clean",
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        101,
+        224
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/torso.png": {
-    "pixel_sha256": "a36709a309bac6f5f154b060a18fe7242f16caa5f7c3f29d46aad867f476c0dd",
-    "source_pixel_sha256": "ee7e1104089ca7a314323b90007a67d2986e325ca390e8f53367244af9300149",
+    "pixel_sha256": "8c823b3bb110227e2339cdfe6f1067b91fc800966a9e61a1d4b44c29d063f76c",
+    "source_pixel_sha256": "8c823b3bb110227e2339cdfe6f1067b91fc800966a9e61a1d4b44c29d063f76c",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        83,
+        120
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/wing_far.png": {
-    "pixel_sha256": "49f86e6180de7a5bb548807626514f23d00a0d895a0a848803a738a103c4b002",
-    "source_pixel_sha256": "047ce149777df0a8465f1f9223184a9c2bb9d52b46a686f641505030a6eeae9c",
+    "pixel_sha256": "b41c9fd1c48d799084b01eaf7a5135d4ee8dee017223996c556e40fc14bdf6d7",
+    "source_pixel_sha256": "b41c9fd1c48d799084b01eaf7a5135d4ee8dee017223996c556e40fc14bdf6d7",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        47,
+        58
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vyraketh_cutout/rear/wing_near.png": {
-    "pixel_sha256": "6134deacdc433b50dc7b2f0bd6f06b13e0ede324543d776e7263e6ba4640ba56",
-    "source_pixel_sha256": "9d93e8feba8cf7675fc818442b95b00b0f934c01c1af276e53a509d55ceebd59",
+    "pixel_sha256": "69db92604cdd8a8ffcfb6df8235d9f805d252f5daf0f9e3f94bc70e83a0081f8",
+    "source_pixel_sha256": "69db92604cdd8a8ffcfb6df8235d9f805d252f5daf0f9e3f94bc70e83a0081f8",
     "id": "vyraketh",
     "mode": "clean",
-    "grid": 0.85,
+    "grid": 0.6,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vyraketh/rear/source_partition_mask.png",
+        "sha256": "58ef8cd25d1c803f89f1055170d04b8e67b1eb0dcba50de8143656e1f5f2ab8c"
+      },
+      "source_offset": [
+        163,
+        69
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/zekarion_cutout/front/cap_head.png": {

@@ -1065,7 +1065,7 @@
     "reward_embers": 80,
     "accent": "#e76432",
     "art_path": "res://assets/art/enemies/vyraketh.png",
-    "art_scale": 1.76,
+    "art_scale": 2.02,
     "art_offset_y": 14,
     "idle_sheet_columns": 4,
     "idle_sheet_rows": 4,

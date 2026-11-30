@@ -1,0 +1,20 @@
+{
+  "K": 4,
+  "anatomy": "quadruped",
+  "id": "vyraketh",
+  "job_id": "id-vyraketh-creature_rear",
+  "kind": "creature",
+  "kit_kind": "adoption",
+  "kit_version": "58c14ba55fbe0534cce5e23727c23164e62560d00bf2c9c70afc90c062a424c2",
+  "peers": [
+    "burrow_grub_front",
+    "ember_tick_front"
+  ],
+  "receipt_path": "source.md",
+  "receipt_sha256": "7cb0a06e9cc20b4c69daefa868db13f593c4b4f3d853e13392dea1e08fa0e4d1",
+  "reference_note": "Active canon for the sheet only. Owner supplied both protected raw paintings.",
+  "refs": [],
+  "size_class": "large",
+  "target_h": 160,
+  "view": "creature_front"
+}

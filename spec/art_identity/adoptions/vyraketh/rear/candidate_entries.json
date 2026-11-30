@@ -1,0 +1,45 @@
+[
+  {
+    "id": "vyraketh",
+    "job_id": "id-vyraketh-creature_rear",
+    "facing": "rear",
+    "art_scale": 2.02,
+    "boss": true,
+    "anatomy": "quadruped",
+    "kind": "creature",
+    "size_class": "large",
+    "entry_kind": "kit",
+    "path": "assets/units/vyraketh_cutout/rear/rest.png",
+    "pixel_sha256": "25c26d8454e6e9d11e6b99ce1f1594756d767e8f15e00e997bea3360ebf28023",
+    "kit_version": "1de591e78d858beb0c5a888a27804ff7b90db8e2e72fe332bbc99c17d7ed70d2",
+    "kit_path": "spec/art_identity/adoptions/vyraketh/rear/kit.json",
+    "kit_sha256": "3e54e6ef4646be61b33ac6869e8ff241753fd7e22e6b836b1284744c18221f60",
+    "receipt_path": "spec/art_identity/adoptions/vyraketh/rear/source.md",
+    "receipt_sha256": "39ed98dd3afadf7b9c3b7310171b92ef99e6eb1d3bf2dc4699482b151335d10f",
+    "sheet_path": "spec/art_identity/adoptions/vyraketh/rear/review.png",
+    "sheet_sha256": "fa4bbf0bb9f62e3ac91698e9002eb8072e0143e06f04433270a4b04356ca1027",
+    "source_path": "spec/art_identity/adoptions/vyraketh/rear/processed.png",
+    "source_pixel_sha256": "9059e5ccda6ef5eb374c29239c76cbc0246862157b9dbedcab95ed8d154c01ec",
+    "processed_record_sha256": "7327dcc68bdad3015f56b0dc378a43d9fca6add9c61ce629936cc09e25b0ed6a",
+    "ref_pixel_sha256": {},
+    "post_steps": [],
+    "assembly": {
+      "registered_source_pixel_sha256": "25c26d8454e6e9d11e6b99ce1f1594756d767e8f15e00e997bea3360ebf28023",
+      "density_parts_pixel_sha256": "9204b51eefd0722e4b0ad00866c542fd79de3c98bb7b5758fbc09f0cbe3febe4",
+      "native_rest_pixel_sha256": "25c26d8454e6e9d11e6b99ce1f1594756d767e8f15e00e997bea3360ebf28023"
+    },
+    "owner_approval": "TODO_DESIGN_vyraketh_rear_owner_verdict",
+    "judge": {
+      "verdict": "TODO_DESIGN_vyraketh_rear_judge"
+    },
+    "exceptions": [
+      {
+        "metric": "height_drawn",
+        "value": 379.76,
+        "reason": "The 226\u2013255 band is for single-tile units. Vyraketh occupies 2\u00d72; the owner's vyraketh-back-rig verdict asks for him to be a bit bigger relative to the hero, and the director's size ladder puts him at about 1.8\u00d7 the hero.",
+        "approval": "vyraketh-back-rig"
+      }
+    ],
+    "raw_pixel_sha256": "2144982e720ffd449cfd27d1a4ca946cc29a8f5355e58e1b6bfef65f0fd6f284"
+  }
+]
