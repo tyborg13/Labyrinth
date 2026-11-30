@@ -11,14 +11,14 @@
     "anatomy": "quadruped",
     "kind": "creature",
     "size_class": "large",
-    "art_scale": 1.86,
+    "art_scale": 2.93,
     "boss": true,
     "exceptions": [
       {
         "metric": "height_drawn",
-        "value": 299.46000000000004,
-        "reason": "The 226\u2013255 band is for single-tile units. The approved 2\u00d72 boss uses the fight-size sheet at its existing art scale.",
-        "approval": "dragon-fangs"
+        "value": 471.73,
+        "reason": "The 226\u2013255 band is for single-tile units. Noctyrax occupies 2\u00d72; the owner's noctyrax-back-rig verdict asks for the final boss to be bigger and more imposing, and the director's size ladder puts him at about 2.2\u00d7 the hero.",
+        "approval": "noctyrax-back-rig"
       },
       {
         "metric": "edge_light_share",
@@ -46,7 +46,7 @@
     "sheet_sha256": "43b77bbfec59701a1e4a6f1a99b0a77d07f3ea045916120860c2f8a832f1197a",
     "assembly": {
       "registered_source_pixel_sha256": "9cf357949ad028eb37f34e45c564e92b816ccdcd1bb4ee4edb44fc11949c28d6",
-      "density_parts_pixel_sha256": "3487cf1f39d66f31f484ae99b9718876997c6a910f35699a2b0ac7bb2cdbd24b",
+      "density_parts_pixel_sha256": "18bc554794a704852a91b46ac356f4cfd9d831dd5244c129f06ef64c710f11ea",
       "native_rest_pixel_sha256": "d5b672b4adc069f30594adf29c05f3b878b720dfb6fd14724062d97462916a9c"
     },
     "landmarks": {
@@ -64,7 +64,7 @@
     "metrics": {
       "height": 161,
       "width": 162,
-      "height_drawn": 299.46000000000004,
+      "height_drawn": 471.73,
       "symmetry": 0.5966444740346205,
       "thin_abs": 0.010539657127609847,
       "thin_rel": 0.04882929757854715,
@@ -76,7 +76,7 @@
       "orphan_share": 0.05590020679074111,
       "run_length": 3.0813977389516958,
       "lateral_axis": 21.25050550713324,
-      "art_scale": 1.86
+      "art_scale": 2.93
     },
     "owner_verdicts": [
       {

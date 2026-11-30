@@ -1,0 +1,228 @@
+{
+  "front": {
+    "height": {
+      "value": 161,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 162,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 299.46000000000004,
+      "band": [
+        226,
+        255
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "The 226\u2013255 band is for single-tile units. The approved 2\u00d72 boss uses the fight-size sheet at its existing art scale."
+    },
+    "symmetry": {
+      "value": 0.5966444740346205,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.010539657127609847,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.04882929757854715,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 5.197192589351563,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 555,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.047426625910186634,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.16337634737705367,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.0931899641577061,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits."
+    },
+    "orphan_share": {
+      "value": 0.05590020679074111,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 3.0813977389516958,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 21.25050550713324,
+      "band": [
+        8,
+        40
+      ],
+      "status": "PASS"
+    },
+    "art_scale": {
+      "value": 1.86,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear": {
+    "height": {
+      "value": 198,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 175,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 329.40600000000006,
+      "band": [
+        226,
+        255
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "Noctyrax occupies 2\u00d72 tiles. The brief specifies the front-relative height cap for this boss."
+    },
+    "symmetry": {
+      "value": 0.5284529828109201,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.006761039509824651,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.033805197549123145,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 5.76822396694725,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 569,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.054933031737943436,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.17097182320213106,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.0338409475465313,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "orphan_share": {
+      "value": 0.12972744559476018,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 2.8349805330937405,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 1.7114800642630854,
+      "band": null,
+      "status": "INFO"
+    },
+    "art_scale": {
+      "value": 1.663666666666667,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear_consistency": {
+    "chroma_delta": {
+      "value": 0.005346007781996967,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    },
+    "value_delta": {
+      "value": 0.005640613654753629,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    }
+  }
+}

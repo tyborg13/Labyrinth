@@ -1,0 +1,53 @@
+{
+  "K": 4,
+  "drawn_size": [
+    175,
+    198
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.0,
+  "metrics": {
+    "chroma": 0.054933031737943436,
+    "edge_light_share": 0.0338409475465313,
+    "feature_px": 5.76822396694725,
+    "height": 198,
+    "height_drawn": 198.0,
+    "orphan_share": 0.12972744559476018,
+    "regions": 569,
+    "run_length": 2.8349805330937405,
+    "symmetry": 0.5284529828109201,
+    "thin_abs": 0.006761039509824651,
+    "thin_rel": 0.033805197549123145,
+    "value": 0.17097182320213106,
+    "width": 175
+  },
+  "pixel_sha256": "9c1ccf907dc7c5d1132b0baa2197aa9a835e6019e6d7209312e2fab39e36c3bc",
+  "placement": [
+    41,
+    48
+  ],
+  "raw_pixel_sha256": "372b4675457a68038ff8e5723c2239cb5dedbe5aa884b4483aa5a3ec13944421",
+  "raw_steps": [
+    {
+      "inputs": {
+        "config": {
+          "path": "raw_inputs/tone_t1.json",
+          "sha256": "ffa92e84374e4e09b62d08db657f98fdeda54d4e75d6d6c341529efb11bb9b89"
+        },
+        "raw": {
+          "path": "raw_inputs/rear.png",
+          "sha256": "308c045daf801f1e2cd118b54bbc112ef6c5d4d7c539994315ba6f7a4d0cf782"
+        }
+      },
+      "kind": "tone_region",
+      "output_raw_pixel_sha256": "372b4675457a68038ff8e5723c2239cb5dedbe5aa884b4483aa5a3ec13944421",
+      "parameters": {
+        "space": "CIE Lab"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

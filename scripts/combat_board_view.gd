@@ -52,9 +52,6 @@ var _protagonist_renderer: Node
 var _illusion_renderers: Dictionary = {}
 const LightningWispCutout = preload("res://scripts/lightning_wisp_cutout/renderer.gd")
 const VyrakethCutout = preload("res://scripts/vyraketh_cutout/renderer.gd")
-const DRAGONS_WITH_PRODUCTION_REAR_REST := {
-	"vyraketh": [VyrakethCutout.REST_PATH, "res://assets/units/vyraketh_cutout/rear/rest.png"],
-}
 const ZekarionCutout = preload("res://scripts/zekarion_cutout/renderer.gd")
 const WardenCutout = preload("res://scripts/stone_warden_cutout/renderer.gd")
 const AcolyteCutout = preload("res://scripts/acolyte_cutout/renderer.gd")
@@ -329,11 +326,13 @@ const UNIT_ART_HUD_CLEARANCE: float = 4.0
 const HUD_STACK_GAP: float = 0.0
 const ENEMY_HUD_VIEWPORT_MARGIN: float = 6.0
 const ENEMY_HUD_ACTOR_CLEARANCE: float = 4.0
+const DRAGONS_WITH_PRODUCTION_REAR_REST := {
+	"noctyrax": [NoctyraxCutout.REST_PATH, "res://assets/units/noctyrax_cutout/rear/rest.png"],
+	"vyraketh": [VyrakethCutout.REST_PATH, "res://assets/units/vyraketh_cutout/rear/rest.png"],
+}
 # Preferred rear title shoulders from before the front refit, in source pixels.
-# Noctyrax's shipped title used the cached alpha bounds at that revision.
 const DRAGON_REAR_INTENT_SHOULDERS := {
 	"tharokh": {"anchor": Vector2(104.5, 229.75), "bounds": Rect2(29, 75, 199, 171)},
-	"noctyrax": {"anchor": Vector2(110.25, 230.5), "bounds": Rect2(7, 6, 243, 244)},
 }
 const ENEMY_HUD_SIDE_GAP: float = 4.0
 const ENEMY_HUD_REPOSITION_OVERLAP_AREA: float = 1.0
@@ -16180,10 +16179,12 @@ func _ensure_unit_assets_for_type(unit_type: String) -> void:
 	if unit_type == "lightning_wisp":
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(LightningWispCutout.REST_PATH)
 		return
-	if unit_type == "noctyrax":
-		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(NoctyraxCutout.REST_PATH)
-		_unit_rear_textures[unit_type] = AssetLoader.load_texture_source_first("res://assets/units/noctyrax_cutout/rear/rest.png")
+	if DRAGONS_WITH_PRODUCTION_REAR_REST.has(unit_type):
+		var rests: Array = DRAGONS_WITH_PRODUCTION_REAR_REST[unit_type]
+		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(rests[0])
+		_unit_rear_textures[unit_type] = AssetLoader.load_texture_source_first(rests[1])
 		_queue_unit_shadow_source_data(unit_type)
+		_queue_unit_shadow_texture(_unit_rear_textures[unit_type], true)
 		_unit_assets_loaded[unit_type] = true
 		return
 	if unit_type == "tharokh":
@@ -16198,13 +16199,6 @@ func _ensure_unit_assets_for_type(unit_type: String) -> void:
 	if unit_type == "veilbound_acolyte":
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(VeilboundAcolyteCutout.REST_PATH)
 		_queue_unit_shadow_source_data(unit_type)
-		return
-	if DRAGONS_WITH_PRODUCTION_REAR_REST.has(unit_type):
-		var paths: Array = DRAGONS_WITH_PRODUCTION_REAR_REST[unit_type]
-		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(paths[0])
-		_unit_rear_textures[unit_type] = AssetLoader.load_texture_source_first(paths[1])
-		_queue_unit_shadow_source_data(unit_type)
-		_queue_unit_shadow_texture(_unit_rear_textures[unit_type], true)
 		return
 	if unit_type == "zekarion":
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(ZekarionCutout.REST_PATH)
@@ -16813,9 +16807,10 @@ func _unit_draw_rect_for_center(unit: Dictionary, center: Vector2) -> Rect2:
 	var unit_type: String = str(unit.get("type", ""))
 	var texture: Texture2D = _unit_textures.get(unit_type) if StaticEnemyFacing.handles(unit_type) else (_unit_hud_anchor_texture(unit) if _unit_uses_cutout(unit) else _texture_for_unit(unit))
 	var renderer: Node = unit_cutout_renderer(unit)
-	# Zekarion's live rect uses the neutral texture and the facing scale below.
-	# His baked rear texture already gets the facing scale in its texture rect.
-	if _production_rear_renderer(unit) != null:
+	# Generic rear rests get their facing scale in the baked texture rect.
+	# Zekarion's live rect still starts from the neutral texture.
+	var production_rear: Node = _production_rear_renderer(unit)
+	if production_rear != null:
 		texture = _unit_rear_textures[unit_type]
 	var registered: bool = ActorPresentation.has_profile(unit_type) and is_instance_valid(renderer)
 	var facing: String = str(renderer.get("facing")) if registered else "front"
@@ -16834,7 +16829,8 @@ func _unit_draw_rect_for_center(unit: Dictionary, center: Vector2) -> Rect2:
 		return cached[10]
 	var rect: Rect2 = _unit_draw_rect_for_texture(unit, center, texture)
 	if registered:
-		rect.size *= board_scale
+		if production_rear == null:
+			rect.size *= board_scale
 		var source_anchor: Vector2 = ActorPresentation.floor_anchor(unit_type, facing, mirrored)
 		rect.position = center - source_anchor * rect.size / 255.0
 	if not actor_key.is_empty():
@@ -16872,6 +16868,10 @@ func _unit_draw_rect_for_texture(unit: Dictionary, center: Vector2, texture: Tex
 		return frame_rect
 	var draw_rect: Rect2 = _scaled_unit_rect(_fitted_unit_rect(texture, frame_rect), _unit_art_scale(unit))
 	var unit_type: String = str(unit.get("type", ""))
+	if DRAGONS_WITH_PRODUCTION_REAR_REST.has(unit_type) and texture == _unit_rear_textures.get(unit_type):
+		draw_rect.size *= ActorPresentation.facing_scale_factor(unit_type, "rear")
+		draw_rect.position = center - ActorPresentation.floor_anchor(unit_type, "rear") * draw_rect.size / ActorPresentation.SOURCE_SIZE
+		return draw_rect
 	if unit_type == "zekarion" and str(texture.get_meta("asset_source_path", texture.resource_path)) == ZekarionCutout.REAR_REST_PATH:
 		draw_rect.size *= ActorPresentation.facing_scale_factor(unit_type, "rear")
 	if ActorPresentation.has_profile(unit_type):
@@ -17670,6 +17670,7 @@ func _unit_shadow_draw_geometry(texture: Texture2D, draw_rect: Rect2, unit_type:
 	var shadow_data_was_missing: bool = not _unit_shadow_polygon_cache.has(texture.get_instance_id())
 	var shadow_data_started_usec: int = Time.get_ticks_usec() if shadow_data_was_missing else 0
 	var shadow_data: Dictionary = _unit_shadow_data_for_texture(texture)
+	# Reflect the silhouette before projection so the light casts the same way.
 	if mirrored:
 		shadow_data = StaticEnemyFacing.mirror_shadow_data(shadow_data, texture.get_width())
 	var shadow_polygons: Array[PackedVector2Array] = _packed_vector2_array_array(

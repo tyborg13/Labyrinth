@@ -34,11 +34,72 @@ board projection shortfall, the missing breath and Eclipse source-effect routing
 remaining real-renderer proof. The original integration and verification
 below are retained as historical evidence.
 
+## 2026-11-29 rear candidate (drr-18)
+
+The [v04 fork](../experiments/cutouts/noctyrax/v04) retains the v03 front
+closure and authored clip table. The [rear adoption kit](art_identity/adoptions/noctyrax/rear/kit.json)
+replays the supplied diagonal painting and its single CIE Lab tone step.
+Registration retains its 255 px canvas. The 22-joint graph binds the four
+rigid claws, horns, wing membranes and tail blade. The visible spine
+plates belong to rigid body or neck paint. Neck overlaps, legs and the
+curved tail deform through shared weight fields. Concealed overlaps copy
+opaque texels from the same rear painting.
+
+The certified production front draws 161 source pixels high. The rear
+draws 198, so its production rectangle takes a rear-only scale ratio of
+`1.10 × 161 / 198` around the four painted sole contacts. The centroid
+projects to the same half-tile centre as the front. The rear contact
+capsule spans the farthest sole pair at alpha 0.62. Its half-width is
+the largest perpendicular contact distance plus 8 source pixels.
+
+The authored rear uses the v03 phase and timing tables. Idle scales the
+front bob by the measured torso-height ratio. The rear gait measures its
+own reach and preserves the 65% stance fraction. The renderer fits whole
+rear cycles to each resolved tile using the active draw scale. The
+existing live action clocks and reaction blending continue to govern
+route and result timing. Rear claw preparation and death buckle stay
+within the painted forelimbs' measured mesh ranges.
+
+The new rear rest supplies HUD clearance, coverage and texture shadows in
+both reflections. The directional rig still supplies board animation,
+reduced motion, destination previews, echoes and the death dissolve.
+Umbral wisps and glow use the existing effect and the active rear parts.
+
+[Adoption and proof](../tools/drr18/result.md) records the digest replay,
+poses, encounter receipts and commands for the renderer. The rear rests
+are staged from the exact source bind. The native bake, rear art verdict
+and combined density check remain open. The density tool currently
+binds front and rear parts to one digest, which also belongs to the
+protected front certificate.
+
+## 2026-11-30 paired board-size candidate (drr-23)
+
+The front draw scale is 2.93. The established 0.894444444444 rear
+multiplier and both production floor registrations apply at the new size.
+The legacy `art_offset_y` remains 10 because the registered board draw
+uses the front fitted bind root and rear painted sole centroid. The front
+painted centroid was already offset from the fitted root at the base
+revision.
+
+The source action envelope comes from both production rigs at 60 Hz,
+reflected around each production registration with the rear multiplier included.
+The room fitter adds its existing 8 source pixel margin. Like Tharokh's
+renderer, Noctyrax converts the travel clock at his baseline board
+scale, 1.86. The existing phase fit uses the current draw scale to
+complete whole planted gait cycles on each tile segment.
+
+The [round-1 implementation proof](../tools/drr23/result.md#round-1)
+records the approved production refit. The Last Eclipse clears the boss
+header at all 32 reachable origins. The hero and both acolytes keep their
+anchors, draw rectangles and texture shadows in board units. Their HUD
+bars and clearance still use fixed screen pixels. The rear resting
+foreclaw crosses the 2×2 footprint edge in both reflections at this scale.
+
 ## Design and acceptance
 
 Noctyrax's combat-board silhouette should communicate its facing and distinguish a claw rake, aimed breath, radial coil and Last Eclipse gathering/release. The existing boss bar, intent text, target tiles and turn-clock portrait continue to answer the player's tactical questions. Movement, cards and Pass remain available through the established pointer, keyboard and controller paths. Proof targets the real board at 1920×1080 and 100% UI scale, including reduced motion, multiple actors, all four supported facings, completed player movement and death.
 
-This is presentation work. The authoritative definition remains `data/enemies.json`: 72 HP, initiative 14, 120 embers, 2×2 footprint, boss bar and 1.86 art scale with the existing 10px vertical offset. The encounter's veilbound acolytes, statuses, surfaces, targeting and pathing remain unchanged. No balance or analytics boundaries change.
+This is presentation work. The authoritative definition remains `data/enemies.json`: 72 HP, initiative 14, 120 embers, 2×2 footprint, boss bar and the board scale in the dated candidate note above. The encounter's veilbound acolytes, statuses, surfaces, targeting and pathing remain unchanged. No balance or analytics boundaries change.
 
 ## Authoring
 

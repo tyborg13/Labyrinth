@@ -17,11 +17,13 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 	var t: float = clampf(phase,0.0,1.0)
 	var rear: bool = facing == "rear"
 	var front_ratio: float = _front_ratio(layout, facing)
+	var rear_limits: Dictionary = layout.get("rear_motion_limits", {}) if rear else {}
 	var sign_x: float = 1.0 if rear else -1.0
 	if clip == "idle":
 		# One breathing phase drives the chest and limb roots. Each shoulder
 		# stays attached while its leg flexes to a fixed, rigid planted claw.
-		var bob := Vector2(0,-1.5*(0.5-0.5*cos(TAU*t))) * front_ratio
+		var idle_ratio: float = float(layout.get("front_height_ratio", 1.0)) * float(layout["rear_body_ratio"]) if rear and layout.has("rear_body_ratio") else front_ratio
+		var bob := Vector2(0,-1.5*(0.5-0.5*cos(TAU*t))) * idle_ratio
 		pose["body"]["position"] += bob
 		if layout.has("front_height_ratio") and not rear:
 			# The tail blade rests on the same painted floor point throughout idle.
@@ -53,7 +55,7 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 	elif clip == "claw":
 		# Lift and draw the near claw back, then rake forward and across.
 		pose["body"]["position"] += Vector2(sign_x*(-3.0*prep+4.0*release),-2.0*prep+1.5*release)
-		claw_target += Vector2(sign_x*(-10.0*prep+20.0*release),-22.0*prep-7.0*release)
+		claw_target += Vector2(sign_x*(-10.0*prep+20.0*release),-22.0*prep-7.0*release) * float(rear_limits.get("claw_reach_ratio", 1.0))
 		pose["neck"]["rotation"] = sign_x*(-0.05*prep+0.06*release)
 		pose["wing_near"]["rotation"] = sign_x*0.065*prep
 	elif clip == "breath":
@@ -91,7 +93,7 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 		# The chest gives way, followed by a drooping neck and closing wings.
 		var buckle: float = _curve(t, PackedVector2Array([Vector2(0,0),Vector2(0.18,0.12),Vector2(0.64,1),Vector2(1,1)]))
 		var settle: float = _curve(t, PackedVector2Array([Vector2(0,0),Vector2(0.30,0),Vector2(0.86,1),Vector2(1,1)]))
-		pose["body"]["position"] += Vector2(sign_x * 2.0, 14.0) * buckle
+		pose["body"]["position"] += Vector2(sign_x * 2.0, float(rear_limits.get("death_buckle_px", 14.0))) * buckle
 		pose["neck"]["rotation"] = sign_x * 0.18 * settle
 		pose["head"]["rotation"] = sign_x * 0.045 * settle
 		pose["wing_near"]["rotation"] = sign_x * 0.13 * settle
@@ -118,12 +120,16 @@ static func _front_ratio(layout: Dictionary, facing: String) -> float:
 static func walk_cycle_info(layout: Dictionary, facing: String) -> Dictionary:
 	var direction: Vector2 = (Vector2(1,-0.5) if facing == "rear" else Vector2(-1,0.5)).normalized()
 	var stride: float = AUTHORED_FRONT_STRIDE * _front_ratio(layout, facing) if facing == "front" and layout.has("front_height_ratio") else STRIDE
+	if facing == "rear" and layout.has("rear_stride_px"):
+		stride = float(layout["rear_stride_px"])
 	return {"direction":direction,"stride_px":stride,"stance_fraction":STANCE,"travel_per_cycle":direction*stride/STANCE,"foot_lift_px":5.0 * _front_ratio(layout, facing)}
 
 static func walk_foot_state(phase: float, foot: String, layout: Dictionary, facing: String, walk_travel: float = 0.0) -> Dictionary:
 	var info: Dictionary = walk_cycle_info(layout,facing)
 	# Diagonal pairs form a measured low crawl. Each claw has a full support interval.
 	var offset: float = 0.5 if foot in ["claw_fore_far","claw_hind_near"] else 0.0
+	if facing == "rear" and layout.has("rear_stride_px"):
+		return _front_walk_foot(phase, foot, layout, info, 0.5 - offset, walk_travel)
 	if facing == "front" and layout.has("front_height_ratio"):
 		return _front_walk_foot(phase, foot, layout, info, offset, walk_travel)
 	var t: float = fposmod(phase+offset,1.0)
@@ -159,7 +165,7 @@ static func _solve_limb(pose: Dictionary, layout: Dictionary, side: String, targ
 	var parent: Transform2D = _world(pose,layout,_parent(layout,upper))
 	var hip: Vector2 = _world(pose,layout,upper).origin
 	var knee: Vector2 = bind_knee+(hip-bind_hip)*0.5+(target-bind_foot)*0.5+Vector2(-sign_x*lift*0.25,-lift*0.25)
-	if layout.has("front_height_ratio"):
+	if layout.has("front_height_ratio") or layout.has("rear_stride_px"):
 		var bind_normal: Vector2 = (bind_foot - bind_hip).normalized().orthogonal()
 		var normal: Vector2 = (target - hip).normalized().orthogonal()
 		var bind_bend: float = (bind_knee - bind_hip).dot(bind_normal)

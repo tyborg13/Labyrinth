@@ -2013,9 +2013,9 @@
     },
     {
       "anatomy": "quadruped",
-      "art_scale": 1.86,
+      "art_scale": 2.93,
       "assembly": {
-        "density_parts_pixel_sha256": "3487cf1f39d66f31f484ae99b9718876997c6a910f35699a2b0ac7bb2cdbd24b",
+        "density_parts_pixel_sha256": "18bc554794a704852a91b46ac356f4cfd9d831dd5244c129f06ef64c710f11ea",
         "native_rest_pixel_sha256": "d5b672b4adc069f30594adf29c05f3b878b720dfb6fd14724062d97462916a9c",
         "registered_source_pixel_sha256": "9cf357949ad028eb37f34e45c564e92b816ccdcd1bb4ee4edb44fc11949c28d6"
       },
@@ -2023,10 +2023,10 @@
       "entry_kind": "kit",
       "exceptions": [
         {
-          "approval": "dragon-fangs",
+          "approval": "noctyrax-back-rig",
           "metric": "height_drawn",
-          "reason": "The 226\u2013255 band is for single-tile units. The approved 2\u00d72 boss uses the fight-size sheet at its existing art scale.",
-          "value": 299.46000000000004
+          "reason": "The 226\u2013255 band is for single-tile units. Noctyrax occupies 2\u00d72; the owner's noctyrax-back-rig verdict asks for the final boss to be bigger and more imposing, and the director's size ladder puts him at about 2.2\u00d7 the hero.",
+          "value": 471.73
         },
         {
           "approval": "dragon-fangs",
@@ -2060,12 +2060,12 @@
         }
       },
       "metrics": {
-        "art_scale": 1.86,
+        "art_scale": 2.93,
         "chroma": 0.047426625910186634,
         "edge_light_share": 0.0931899641577061,
         "feature_px": 5.197192589351563,
         "height": 161,
-        "height_drawn": 299.46000000000004,
+        "height_drawn": 471.73,
         "lateral_axis": 21.25050550713324,
         "orphan_share": 0.05590020679074111,
         "regions": 555,
@@ -2114,28 +2114,30 @@
     },
     {
       "anatomy": "",
-      "art_scale": 1.86,
+      "art_scale": 2.6207222222222226,
       "boss": true,
       "entry_kind": "legacy",
       "id": "noctyrax",
       "kind": "creature",
       "metrics": {
-        "chroma": 0.058805923395537446,
-        "feature_px": 4.669768593391928,
-        "height": 240,
-        "height_drawn": 446.40000000000003,
-        "orphan_share": 0.08563971367289454,
-        "regions": 1573,
-        "run_length": 1.7973964824816508,
-        "symmetry": 0.6205690518952642,
-        "thin_abs": 0.031047752317649113,
-        "thin_rel": 0.11751501370182493,
-        "value": 0.1630542062944938,
-        "width": 238
+        "chroma": 0.054933031737943436,
+        "edge_light_share": 0.0338409475465313,
+        "feature_px": 5.76822396694725,
+        "height": 198,
+        "height_drawn": 518.9030000000001,
+        "orphan_share": 0.12972744559476018,
+        "regions": 569,
+        "run_length": 2.8349805330937405,
+        "symmetry": 0.5284529828109201,
+        "thin_abs": 0.006761039509824651,
+        "thin_rel": 0.033805197549123145,
+        "value": 0.17097182320213106,
+        "width": 175
       },
       "path": "assets/units/noctyrax_cutout/rear/rest.png",
-      "pixel_sha256": "6cd5270d4d97c2f98c9f7bff110183bd5e2372525994d2d336ce32ddf70ea56d",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "9c1ccf907dc7c5d1132b0baa2197aa9a835e6019e6d7209312e2fab39e36c3bc",
+      "size_class": "outside_reference_bands",
+      "facing": "rear"
     },
     {
       "anatomy": "biped",

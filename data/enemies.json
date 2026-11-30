@@ -1476,7 +1476,7 @@
     "reward_embers": 120,
     "accent": "#a56bd6",
     "art_path": "res://assets/art/enemies/noctyrax.png",
-    "art_scale": 1.86,
+    "art_scale": 2.93,
     "art_offset_y": 10,
     "idle_sheet_columns": 4,
     "idle_sheet_rows": 4,

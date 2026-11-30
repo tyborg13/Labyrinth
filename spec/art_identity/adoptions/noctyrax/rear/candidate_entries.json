@@ -1,0 +1,44 @@
+[
+  {
+    "id": "noctyrax",
+    "job_id": "id-noctyrax-creature_rear",
+    "facing": "rear",
+    "art_scale": 1.663666666666667,
+    "boss": true,
+    "anatomy": "quadruped",
+    "kind": "creature",
+    "size_class": "large",
+    "entry_kind": "kit",
+    "path": "assets/units/noctyrax_cutout/rear/rest.png",
+    "pixel_sha256": "9c1ccf907dc7c5d1132b0baa2197aa9a835e6019e6d7209312e2fab39e36c3bc",
+    "kit_version": "d8083d0067e7ea58afaa0e94ee2b55a383c8ab8f3fbf7642d313999a82bb0cd2",
+    "kit_path": "spec/art_identity/adoptions/noctyrax/rear/kit.json",
+    "kit_sha256": "c1c02f9a8de93e8571b3a04fa955498d0f43c8c5df209565cd2b63183b196f14",
+    "receipt_path": "spec/art_identity/adoptions/noctyrax/rear/source.md",
+    "receipt_sha256": "d088852b2472b97e692b8db2650c6191dbc0e09d1a10cf96f2ff1d3a4e1893c3",
+    "sheet_path": "spec/art_identity/adoptions/noctyrax/rear/review.png",
+    "sheet_sha256": "6e04839a7b941cc3b27705b3475b6ed2fab0f096023be393e93be07c7388f7f7",
+    "source_path": "spec/art_identity/adoptions/noctyrax/rear/processed.png",
+    "source_pixel_sha256": "9c1ccf907dc7c5d1132b0baa2197aa9a835e6019e6d7209312e2fab39e36c3bc",
+    "processed_record_sha256": "c2f9a6f9aae627449b7a7aab1a4ac0b8b5c17b2be35c380965675aed3b2e5866",
+    "ref_pixel_sha256": {},
+    "post_steps": [],
+    "assembly": {
+      "registered_source_pixel_sha256": "9c1ccf907dc7c5d1132b0baa2197aa9a835e6019e6d7209312e2fab39e36c3bc",
+      "density_parts_pixel_sha256": "18bc554794a704852a91b46ac356f4cfd9d831dd5244c129f06ef64c710f11ea",
+      "native_rest_pixel_sha256": "9c1ccf907dc7c5d1132b0baa2197aa9a835e6019e6d7209312e2fab39e36c3bc"
+    },
+    "owner_approval": "TODO_DESIGN_noctyrax_rear_owner_verdict",
+    "judge": {
+      "verdict": "TODO_DESIGN_noctyrax_rear_judge"
+    },
+    "exceptions": [
+      {
+        "metric": "height_drawn",
+        "value": 518.9030000000001,
+        "reason": "Noctyrax occupies 2\u00d72 tiles. The brief specifies the front-relative height cap for this boss."
+      }
+    ],
+    "raw_pixel_sha256": "372b4675457a68038ff8e5723c2239cb5dedbe5aa884b4483aa5a3ec13944421"
+  }
+]

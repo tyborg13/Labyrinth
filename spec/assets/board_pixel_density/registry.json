@@ -1836,18 +1836,30 @@
         "assets/units/noctyrax_cutout/rear/fore_far.png",
         "assets/units/noctyrax_cutout/rear/fore_near.png",
         "assets/units/noctyrax_cutout/rear/head.png",
-        "assets/units/noctyrax_cutout/rear/hidden_fore_near.png",
-        "assets/units/noctyrax_cutout/rear/hidden_wing_far.png",
-        "assets/units/noctyrax_cutout/rear/hidden_wing_near.png",
         "assets/units/noctyrax_cutout/rear/hind_far.png",
         "assets/units/noctyrax_cutout/rear/hind_near.png",
         "assets/units/noctyrax_cutout/rear/neck.png",
+        "assets/units/noctyrax_cutout/rear/socket_claw_fore_far.png",
+        "assets/units/noctyrax_cutout/rear/socket_claw_fore_near.png",
+        "assets/units/noctyrax_cutout/rear/socket_claw_hind_far.png",
+        "assets/units/noctyrax_cutout/rear/socket_claw_hind_near.png",
+        "assets/units/noctyrax_cutout/rear/socket_fore_far.png",
+        "assets/units/noctyrax_cutout/rear/socket_fore_near.png",
+        "assets/units/noctyrax_cutout/rear/socket_head.png",
+        "assets/units/noctyrax_cutout/rear/socket_hind_far.png",
+        "assets/units/noctyrax_cutout/rear/socket_hind_near.png",
+        "assets/units/noctyrax_cutout/rear/socket_neck.png",
+        "assets/units/noctyrax_cutout/rear/socket_tail.png",
+        "assets/units/noctyrax_cutout/rear/socket_tail_tip.png",
+        "assets/units/noctyrax_cutout/rear/socket_wing_far.png",
+        "assets/units/noctyrax_cutout/rear/socket_wing_near.png",
         "assets/units/noctyrax_cutout/rear/tail.png",
+        "assets/units/noctyrax_cutout/rear/tail_tip.png",
         "assets/units/noctyrax_cutout/rear/torso.png",
         "assets/units/noctyrax_cutout/rear/wing_far.png",
         "assets/units/noctyrax_cutout/rear/wing_near.png"
       ],
-      "r": 1.86,
+      "r": 2.93,
       "r_derivation": {
         "path": "data/enemies.json",
         "key": "noctyrax.art_scale",
@@ -1873,10 +1885,303 @@
         },
         "rear": {
           "measurement_path": "assets/units/noctyrax_cutout/rear/rest.png",
-          "orphan_share": 0.2480554048117425,
-          "t": 1.5,
-          "grid": 0.81,
-          "mode": "clean"
+          "orphan_share": 0.12972744559476018,
+          "t": 1.3986372279738009,
+          "grid": 0.84,
+          "mode": "clean",
+          "art_scale": 2.6207222222222226
+        }
+      },
+      "source_partitions": {
+        "assets/units/noctyrax_cutout/rear/socket_wing_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            111,
+            103
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_wing_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            142,
+            105
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_neck.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            126,
+            101
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_head.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            146,
+            70
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_tail.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            61,
+            153
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_tail_tip.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            78,
+            227
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_fore_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            130,
+            146
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            149,
+            133
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            69,
+            174
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            100,
+            169
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_claw_fore_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            135,
+            166
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_claw_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            157,
+            161
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_claw_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            68,
+            195
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/socket_claw_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            104,
+            206
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/wing_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            41,
+            48
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            70,
+            177
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/claw_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            69,
+            199
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/fore_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            129,
+            151
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/claw_fore_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            138,
+            167
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/torso.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            60,
+            74
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/tail.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            44,
+            157
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/tail_tip.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            81,
+            229
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            99,
+            175
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/claw_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            102,
+            206
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            146,
+            136
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/claw_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            157,
+            165
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/neck.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            130,
+            81
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/head.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            137,
+            57
+          ]
+        },
+        "assets/units/noctyrax_cutout/rear/wing_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/noctyrax/rear/source_partition_mask.png",
+            "sha256": "aca35b6f52e689fa5b001e499484417abe30a78a707824bd12678fb338bd2aaf"
+          },
+          "source_offset": [
+            143,
+            74
+          ]
         }
       }
     },
