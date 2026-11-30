@@ -258,13 +258,20 @@ def rest_paths(entry: dict) -> list[str]:
     return sorted(paths)
 
 
-def parts_digest(entry: dict) -> str:
+def parts_digest(entry: dict, facing: str | None = None) -> str:
     """Bind a rebake to the current decoded paint, including its path identities."""
     records = []
     for path in sorted(entry["paths"]):
+        if facing is not None and Path(path).parent.name != facing:
+            continue
         with Image.open(repo_path(path)) as image:
             records.append(path + "\0" + pixel_digest(image) + "\n")
     return hashlib.sha256("".join(records).encode("utf-8")).hexdigest()
+
+
+def rest_parts_digest(entry: dict, path: str) -> str:
+    facing = next((name for name, paths in entry.get("rest_paths", {}).items() if path in paths), None)
+    return parts_digest(entry, facing if entry.get("rest_parts_by_facing") else None)
 
 
 def paint_errors(entries: list[dict], manifest: dict) -> list[str]:
@@ -277,26 +284,32 @@ def paint_errors(entries: list[dict], manifest: dict) -> list[str]:
     return stale
 
 
+def rest_error(entry: dict, path: str, manifest: dict) -> str:
+    record = manifest.get(path)
+    if not record or record.get("kind") != "rest" or record.get("id") != entry["id"]:
+        return "no rebake record; run --record-rests after native rebake"
+    if not repo_path(path).is_file():
+        return "rest image missing"
+    with Image.open(repo_path(path)) as image:
+        if pixel_digest(image) != record.get("pixel_sha256"):
+            return "rest pixels changed since recorded rebake"
+    current_parts = rest_parts_digest(entry, path)
+    legacy = entry.get("legacy_rest_parts", {}).get(path)
+    if legacy:
+        # The certified token stays historical. Its facing's paint must
+        # independently match the protected source digest.
+        if current_parts != legacy["facing_sha256"] or record.get("parts_pixel_sha256") != legacy["recorded_sha256"]:
+            return "frozen rest assembly binding changed"
+    elif current_parts != record.get("parts_pixel_sha256"):
+        return "rig part pixels changed since recorded rebake"
+    return ""
+
+
 def rest_errors(entries: list[dict], manifest: dict) -> list[str]:
     stale = []
     for entry in entries:
-        paths = rest_paths(entry)
-        if not paths:
-            continue
-        current_parts = parts_digest(entry)
-        for path in paths:
-            record = manifest.get(path)
-            reason = ""
-            if not record or record.get("kind") != "rest" or record.get("id") != entry["id"]:
-                reason = "no rebake record; run --record-rests after native rebake"
-            elif not repo_path(path).is_file():
-                reason = "rest image missing"
-            else:
-                with Image.open(repo_path(path)) as image:
-                    if pixel_digest(image) != record.get("pixel_sha256"):
-                        reason = "rest pixels changed since recorded rebake"
-                if not reason and current_parts != record.get("parts_pixel_sha256"):
-                    reason = "rig part pixels changed since recorded rebake"
+        for path in rest_paths(entry):
+            reason = rest_error(entry, path, manifest)
             if reason:
                 stale.append(f"rest rebake needed: {path}: {reason}")
     return stale
@@ -312,11 +325,17 @@ def record_rests(entries: list[dict], manifest: dict) -> None:
         paths = rest_paths(entry)
         if not paths:
             continue
-        current_parts = parts_digest(entry)
         for path in paths:
+            legacy = entry.get("legacy_rest_parts", {}).get(path)
+            if legacy:
+                # A rear rebake cannot re-certify a frozen front.
+                reason = rest_error(entry, path, manifest)
+                if reason:
+                    raise ValueError(f"frozen rest binding changed: {path}: {reason}")
+                continue
             with Image.open(repo_path(path)) as image:
                 records[path] = {"kind": "rest", "id": entry["id"],
-                                 "pixel_sha256": pixel_digest(image), "parts_pixel_sha256": current_parts}
+                                 "pixel_sha256": pixel_digest(image), "parts_pixel_sha256": rest_parts_digest(entry, path)}
     manifest.update(records)
     MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
     print(f"RECORDED-RESTS {len(records)} file(s)")

@@ -76,6 +76,7 @@ func _run() -> void:
 	# descent's starter kit, progression level, Health and encounter rolls intact.
 	if not require(Store.save_data(Tutorial.complete_tutorial(Store.default_data())), "Write returning-player tutorial receipt"): return
 	driver = RouteInput.new(self, not dry_run)
+	install_input_filter()
 	root.notify_mouse_entered()
 	if dry_run: process_frame.connect(func() -> void: RenderingServer.frame_post_draw.emit())
 	create_timer(CHOREOGRAPHY_WATCHDOG_SECONDS).timeout.connect(func() -> void: require(false, "Route watchdog expired"))
@@ -166,7 +167,7 @@ func _run() -> void:
 			if button.text == "Save and Quit" and driver.usable(button): return button
 		return null
 	if not await until(func() -> bool: return save_quit.call() != null, "Save and Quit in the game menu"): return
-	await driver.click(driver.point(save_quit.call()))
+	await driver.click_control(save_quit.call())
 	if not await until(func() -> bool: return is_instance_valid(current_scene) and current_scene.name == "MainMenu", "Return to main menu"): return
 	witness("returned_to_menu")
 	await hold()
@@ -174,6 +175,9 @@ func _run() -> void:
 	await frames(LAYOUT_FRAMES)
 	if not require(dry_run or stills_saved.size() == CHAPTERS.size(), "Every chapter has a native still"): return
 	finish()
+
+func install_input_filter() -> void:
+	driver.install_filter()
 
 func frames(count: int) -> void:
 	for _frame: int in range(count):
@@ -200,6 +204,7 @@ func until(predicate: Callable, detail: String, budget: int = ACTION_TIMEOUT_FRA
 func require(condition: bool, detail: String) -> bool:
 	if not condition and not failed:
 		failed = true
+		if driver != null: driver.diagnostics.report(frame_count(), scene if is_instance_valid(scene) else null)
 		push_error("CAP09 ROUTE: " + detail)
 		finish()
 	return condition
@@ -265,8 +270,14 @@ func mode() -> String:
 
 func click_named(parent: Node, node_name: String) -> void:
 	var target: Control = parent.find_child(node_name, true, false) as Control
-	if require(driver.usable(target), "Input target " + node_name):
-		await driver.click(driver.point(target))
+	if require_click_target(driver.usable(target), target, "Input target " + node_name):
+		await driver.click_control(target)
+
+func require_click_target(condition: bool, target: Control, detail: String) -> bool:
+	if not condition:
+		var point: Variant = driver.point(target) if is_instance_valid(target) else null
+		driver.diagnostics.remember(point, target, detail)
+	return require(condition, detail)
 
 func settle_narration() -> void:
 	while not failed and bool(scene.get("_dialogue_active")):
@@ -274,21 +285,26 @@ func settle_narration() -> void:
 		var choices: Control = scene.get("_dialogue_choice_bar")
 		if bool(scene.get("_dialogue_text_complete")) and choices != null and choices.is_visible_in_tree() and choices.get_child_count() > 0:
 			var button: Control = choices.get_child(0) as Control
-			if not require(driver.usable(button), "Dialogue continuation button"): return
-			await driver.click(driver.point(button))
+			if not require_click_target(driver.usable(button), button, "Dialogue continuation button"): return
+			await driver.click_control(button)
 		else:
-			await driver.click(overlay.get_global_transform_with_canvas() * Vector2(16, 16))
+			await driver.click(overlay.get_global_transform_with_canvas() * Vector2(16, 16), MOUSE_BUTTON_LEFT, overlay)
 		await frames(LAYOUT_FRAMES)
 
 # fim-04: new gear opens "Equip it?" over travel. Keep in Pack leaves the route's gear as it was before the panel.
 func keep_new_gear() -> void:
 	while not failed and is_instance_valid(scene.get("_equip_prompt")):
 		var prompt: Control = scene.get("_equip_prompt")
-		if not await until(func() -> bool: return not is_instance_valid(prompt) or (bool(prompt.call("input_live")) and driver.usable(prompt.get("keep_button"))), "Equip prompt ready"): return
+		var prompt_id: int = prompt.get_instance_id()
+		if not await until(equip_prompt_ready.bind(prompt_id), "Equip prompt ready"): return
 		if not is_instance_valid(prompt): continue
 		witness("equip_prompt_keep")
-		await driver.click(driver.point(prompt.get("keep_button")))
-		if not await until(func() -> bool: return not is_instance_valid(prompt) or scene.get("_equip_prompt") != prompt, "Equip prompt closed"): return
+		await driver.click_control(prompt.get("keep_button"))
+		if not await until(func() -> bool: return not is_instance_id_valid(prompt_id) or scene.get("_equip_prompt") != instance_from_id(prompt_id), "Equip prompt closed"): return
+
+func equip_prompt_ready(prompt_id: int) -> bool:
+	var prompt: Control = instance_from_id(prompt_id) as Control
+	return prompt == null or (bool(prompt.call("input_live")) and driver.usable(prompt.get("keep_button")))
 
 func open_map() -> Control:
 	await keep_new_gear()
@@ -296,8 +312,8 @@ func open_map() -> Control:
 	var scrim: Control = scene.get("_large_map_scrim")
 	if not scrim.visible:
 		var button: Control = scene.get("_section_map_hud_button")
-		if not require(driver.usable(button), "Visible map button in %s" % mode()): return null
-		await driver.click(driver.point(button))
+		if not require_click_target(driver.usable(button), button, "Visible map button in %s" % mode()): return null
+		await driver.click_control(button)
 	if not await until(func() -> bool: return scrim.visible or is_instance_valid(scene.get("_equip_prompt")), "Map opened"): return null
 	if not scrim.visible: return await open_map()
 	await frames(LAYOUT_FRAMES)
@@ -311,14 +327,14 @@ func enter_room(destination: Vector2i) -> void:
 	var map := await open_map()
 	if map == null: return
 	var node: Control = map.get("node_buttons").get(destination)
-	if not require(driver.usable(node) and bool(map.call("can_activate_room", destination)), "Available route node %s from %s" % [str(destination), str(run_state().get("current_room"))]): return
+	if not require_click_target(driver.usable(node) and bool(map.call("can_activate_room", destination)), node, "Available route node %s from %s" % [str(destination), str(run_state().get("current_room"))]): return
 	var destinations: Array[Vector2i] = TypedArrays.vector2i([destination])
 	var rects: Dictionary = map.call("selectable_room_global_rects", destinations)
-	if not require(rects.has(destination), "On-screen route node %s" % str(destination)): return
+	if not require_click_target(rects.has(destination), node, "On-screen route node %s" % str(destination)): return
 	# The route checks screens, not balance: the connecting fights' simple policy
 	# must reach Tharokh whatever the starter deck's strength.
 	run_state()["player_hp"] = run_state()["player_max_hp"]
-	await driver.click((rects[destination] as Rect2).get_center())
+	await driver.click((rects[destination] as Rect2).get_center(), MOUSE_BUTTON_LEFT, node)
 	await until(func() -> bool: return run_state().get("current_room") == destination, "Travel to %s" % str(destination))
 	await frames(LAYOUT_FRAMES)
 
@@ -356,9 +372,9 @@ func claim_reward(inspect: bool) -> void:
 			await hold()
 	var recover: Control = scene.find_child("RewardRecoverButton", true, false) as Control
 	if driver.usable(recover):
-		await driver.click(driver.point(recover))
+		await driver.click_control(recover)
 	else:
-		await driver.click(driver.point(row.get_child(0).get_node("CardScaleFrame").get_child(0)))
+		await driver.click_control(row.get_child(0).get_node("CardScaleFrame").get_child(0))
 	await until(func() -> bool: return mode() not in ["reward", "escape"] and not bool(scene.get("_animation_lock")), "Reward selection returned to travel")
 
 func resolve_event(inspect: bool) -> void:
@@ -385,13 +401,13 @@ func resolve_event(inspect: bool) -> void:
 		await still(2)
 		break
 	if not require(chosen != null and (not inspect or witnesses.back().begins_with("event_reward_hover ")), "Available event choice and requested preview"): return
-	await driver.click(driver.point(chosen))
+	await driver.click_control(chosen)
 	if not await until(func() -> bool: return mode() != "event" or driver.usable(view.get("continue_button")), "Event result"): return
 	if mode() == "event":
 		var continue_button: Button = view.get("continue_button")
 		await until(func() -> bool: return not bool(view.get("_busy")), "Event result input unlocked")
 		if failed: return
-		await driver.click(driver.point(continue_button))
+		await driver.click_control(continue_button)
 		await until(func() -> bool: return mode() != "event", "Event closed")
 	if not failed and mode() in ["reward", "treasure"]:
 		await resolve_surface()
@@ -449,4 +465,4 @@ func take_room_choice(key: String, value: String, detail: String) -> void:
 				return child
 		return null
 	if not await until(func() -> bool: return option.call() != null, detail): return
-	await driver.click(driver.point(option.call()))
+	await driver.click_control(option.call())

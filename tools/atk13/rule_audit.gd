@@ -8,6 +8,7 @@ const Rules = preload("res://scripts/battlefield_rules/dispatcher.gd")
 const Commit = preload("res://scripts/battlefield_rules/committed.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
 const View = preload("res://scripts/battlefield_rule_view.gd")
+const ShadowstepTruth = preload("res://tools/qa154/shadowstep_truth.gd")
 const Bot = preload("res://tools/encounter_bot.gd")
 const Store = preload("res://scripts/analytics_store.gd")
 const PROOF_SAMPLES: int = 3
@@ -30,6 +31,15 @@ var records: Array[Dictionary]
 var proof_witnesses: Dictionary
 var proof_output: String
 
+class ForecastObserver extends "res://scripts/hero_facing_combat.gd":
+	var fatigue_hp_loss: int = 0
+
+	func _draw_cards_in_place(state: Dictionary, count: int) -> Dictionary:
+		var before: int = int(state.get("run_stats", {}).get(RUN_STAT_DAMAGE_RECEIVED, 0))
+		var after: Dictionary = super._draw_cards_in_place(state, count)
+		fatigue_hp_loss += maxi(0, int(after.get("run_stats", {}).get(RUN_STAT_DAMAGE_RECEIVED, 0)) - before)
+		return after
+
 func _initialize() -> void:
 	preload("res://scripts/parallel_runtime.gd").apply_from_environment()
 	var output: String = Cases.Sweep.option(OS.get_cmdline_user_args(), "--output", "/private/tmp/labyrinth_codex/area-02/truth.json")
@@ -51,6 +61,8 @@ func _initialize() -> void:
 
 func _fight(id: String, sample: Dictionary, output: String) -> void:
 	var engine := Observer.new()
+	# b03efbc55 made Fade use the hero's visible facing, so Pass requires a live-facing oracle.
+	var forecast_observer := ForecastObserver.new()
 	var state: Dictionary = engine.create_combat(int(sample["seed"]), sample["layout"], {"hp": PROOF_HEALTH, "max_hp": PROOF_HEALTH, "deck_cards": Bot.deck_presets()["3"], "equipped_equipment": Bot.Game.starting_equipped_equipment(), "relics": []})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(sample["seed"])
@@ -63,24 +75,19 @@ func _fight(id: String, sample: Dictionary, output: String) -> void:
 		state["player_turn_time_spent"] = PROOF_CANTOR_SPENT_TIME if id == "storm_cantor" else PROOF_SPENT_TIME
 		var pass_state: Dictionary = state.duplicate(true)
 		var summary: Dictionary = _forecast(pass_state)
-		var steps: Array[Dictionary]
 		proof_witnesses.clear()
 		engine.impacts.clear()
-		engine.fatigue_hp_loss = 0
-		var skipped: int = 0
-		while true:
-			state = engine.finish_player_activation_with_rule_steps(state, Commit.callback(engine), steps)
-			var advanced: Dictionary = Commit.advance_to_player(engine, state)
-			steps.append_array(advanced["steps"])
-			state = advanced["state"]
-			if engine.combat_outcome(state) != "" or not bool(state.get("player_turn_restrictions", {}).get("frozen", false)): break
-			skipped += 1
-			if skipped >= PROOF_FROZEN_SPAN_LIMIT:
-				failures.append("%s seed=%d: committed Freeze span exceeded %d" % [id, sample["seed"], PROOF_FROZEN_SPAN_LIMIT])
-				break
+		# Keep the historical beat samples. Replay the same Pass state under
+		# the scene's live engine so the Health comparison uses its actual rules.
+		var sampled: Dictionary = _committed_pass(engine, state)
+		state = sampled["state"]
+		forecast_observer.fatigue_hp_loss = 0
+		var committed: Dictionary = _committed_pass(forecast_observer, pass_state)
+		if sampled["capped"] or committed["capped"]:
+			failures.append("%s seed=%d: committed Freeze span exceeded %d" % [id, sample["seed"], PROOF_FROZEN_SPAN_LIMIT])
 		coverage[id]["passes"] += 1
-		_check_forecast(engine, id, sample, pass_state, state, summary, steps)
-		for step: Dictionary in steps:
+		_check_forecast(forecast_observer, id, sample, pass_state, committed["state"], summary, committed["steps"])
+		for step: Dictionary in sampled["steps"]:
 			if not bool(step.get("battlefield_rule_step", false)): continue
 			_check_beat(engine, id, sample, pass_state, step)
 		# Persist only the first qualifying native witness, without staging actors.
@@ -98,6 +105,18 @@ func _fight(id: String, sample: Dictionary, output: String) -> void:
 				file.store_string(var_to_str(run)); file.close()
 				file = FileAccess.open(folder.path_join("combat_state.txt"), FileAccess.WRITE)
 				file.store_string(var_to_str(pass_state)); file.close()
+
+func _committed_pass(engine: RefCounted, source: Dictionary) -> Dictionary:
+	var state: Dictionary = source
+	var steps: Array[Dictionary]
+	for activation: int in range(PROOF_FROZEN_SPAN_LIMIT):
+		state = Commit.finish_player_activation_with_rule_steps(engine, state, steps)
+		var advanced: Dictionary = Commit.advance_to_player(engine, state)
+		steps.append_array(advanced["steps"])
+		state = advanced["state"]
+		if engine.combat_outcome(state) != "" or not bool(state.get("player_turn_restrictions", {}).get("frozen", false)):
+			return {"state": state, "steps": steps, "capped": false}
+	return {"state": state, "steps": steps, "capped": true}
 
 func _forecast(state: Dictionary) -> Dictionary:
 	scene.set("_combat_state", state)
@@ -130,7 +149,7 @@ func _check_forecast(engine: RefCounted, id: String, sample: Dictionary, before:
 	if mismatch:
 		coverage[id]["forecast_mismatches"] += 1
 		failures.append("%s seed=%d clock=%d forecast health=%d hp=%d actual loss=%d hp=%d safe=%s hurt=%s hidden=%s" % [id, sample["seed"], before.get("initiative_clock", 0), shown, summary.get("projected_hp", -1), loss, actual_hp, safe, hurt, hidden])
-		if coverage[id]["forecast_mismatches"] == 1: _exception_repro(id + "-pass", sample, before, before, after, TypedArrays.dictionaries([{"summary": summary, "rows": rows}]))
+		_exception_repro(id + "-pass", sample, before, before, after, TypedArrays.dictionaries([{"summary": summary, "rows": rows}]))
 	passes.append({"instance": id, "seed": sample["seed"], "clock": before.get("initiative_clock", 0), "shown_loss": shown, "realized_loss": loss, "shown_hp": summary.get("projected_hp", -1), "realized_hp": actual_hp, "safe": safe, "actual_hurt": hurt, "hidden": hidden, "mismatch": mismatch})
 
 func _check_beat(engine: RefCounted, id: String, sample: Dictionary, passed: Dictionary, step: Dictionary) -> void:
@@ -249,7 +268,7 @@ func _sentence_tiles(engine: RefCounted, state: Dictionary, instance: Dictionary
 					var tile: Vector2i = origin + axis
 					if Surface.can_place(state, tile) and Surface.element_at(state, tile) != "fire" and not tiles.has(tile): tiles.append(tile)
 		"upheaval": tiles.assign(instance.get("marks", []))
-		"shadowstep": tiles.assign(RuleTruth.shadowstep(engine, state, instance))
+		"shadowstep": tiles.assign(ShadowstepTruth.landings(engine, state, instance))
 	return tiles
 
 func _exception_repro(id: String, sample: Dictionary, passed: Dictionary, before: Dictionary, after: Dictionary, exceptions: Array[Dictionary]) -> void:

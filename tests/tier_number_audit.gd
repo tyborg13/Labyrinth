@@ -323,7 +323,9 @@ func _lob(state: Dictionary) -> void:
 			_compare("Lob intent chip", str(center), Chips.build(engine, state, state)["badges"][0]["number"], str(amount))
 		var action: Dictionary = enemy["intent"]["actions"][0]
 		_require(amount > 4, "Lob fixture resolves a tier-boosted hit")
-		_compare("Lob tooltip", str(center), board.enemy_intent_tooltip(engine._enemy_key(enemy)).contains("%d %s" % [amount, "in the center" if center == HERO else "around it"]), true)
+		# 2d766d929 prints Lob damage as central and adjacent tile clauses.
+		var template: String = "Deal %d damage on the central tile" if center == HERO else "and %d damage on each adjacent tile, then leave Fire."
+		_compare("Lob tooltip", str(center), board.enemy_intent_tooltip(engine._enemy_key(enemy)).contains(template % amount), true)
 		_require(int(action["center_damage" if center == HERO else "arm_damage"]) == amount, "Lob announced action matches each contact")
 
 func _board_enemy(enemy: Dictionary) -> Dictionary:

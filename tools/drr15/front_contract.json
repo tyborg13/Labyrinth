@@ -1,0 +1,1 @@
+{"min_images": 1, "expected_sizes": ["512x512"], "required_images": [{"pattern": "front.png", "width": 512, "height": 512}]}

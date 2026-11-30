@@ -54,6 +54,11 @@ size it is drawn instead of painting large and shrinking. Then adopt it through 
 Metrics are measured on the production PNG; `size` uses canvas px × `art_scale`. Bands live in
 [`art_identity/bands.json`](art_identity/bands.json) and were calibrated on canon (min/max shown there).
 
+A dragon's rear rest at its board scale may be at most 1.10 times the drawn
+height of its front rest and must stay inside its height band. Apply the
+rear scale around the exact four-sole centroid so the footprint anchor
+stays fixed through the turn.
+
 | Metric | Definition | Default band |
 | --- | --- | --- |
 | `symmetry` | Best IoU of the alpha mask with its mirror over horizontal shifts of ±25% width | creature ≤ 0.86 |

@@ -17,24 +17,27 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 	for name: String in layout["joints"]:
 		pose[name] = {"position": _point(layout, name) - _point(layout, _parent(layout, name)), "rotation": 0.0, "scale": Vector2.ONE, "skew": 0.0}
 	var rear: bool = facing == "rear"
+	var rear_registered: bool = rear and layout.has("rear_stride_px")
+	var strike_bone: String = str(layout["rear_strike_bone"]) if rear_registered else "claw_near"
 	var front_ratio: float = _front_ratio(layout, facing)
 	var sx: float = -1.0 if rear else 1.0
 	var t: float = clampf(phase, 0.0, 1.0)
 	if clip == "idle":
 		# Lift the complete trunk and its hind-leg roots in one phase, then
 		# solve the four grounded supports. Root-bound hips used to split away.
-		var bob := Vector2(0, -1.2 * front_ratio * (0.5 - 0.5 * cos(TAU * t)))
+		var body_ratio: float = float(layout["rear_body_ratio"]) if rear_registered else front_ratio
+		var bob := Vector2(0, -1.2 * body_ratio * (0.5 - 0.5 * cos(TAU * t)))
 		pose["torso"]["position"] += bob
 		pose["thigh_near"]["position"] += bob
 		pose["thigh_far"]["position"] += bob
-		if not _retargeted_front(layout, facing):
+		if not rear_registered and not _retargeted_front(layout, facing):
 			pose["tail_base"]["position"] += bob
 		for foot: String in FEET:
-			_solve_leg(pose, layout, foot, _point(layout, foot), 0.0, 0.0, rear, _retargeted_front(layout, facing))
+			_solve_leg(pose, layout, foot, _point(layout, foot), 0.0, 0.0, rear, rear_registered or _retargeted_front(layout, facing))
 		return pose
 	if clip == "rest":
 		return pose
-	var claw_target: Vector2 = _point(layout, "claw_near")
+	var claw_target: Vector2 = _point(layout, strike_bone)
 	var claw_angle: float = 0.0
 	if clip == "roar":
 		var gather: float = _curve(t, PackedVector2Array([Vector2(0, 0), Vector2(0.21, 1), Vector2(0.27, 0), Vector2(1, 0)]))
@@ -50,7 +53,7 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 		# Hind roots and the tail are root-bound, as in coordinated idle.
 		pose["thigh_near"]["position"] += torso_move
 		pose["thigh_far"]["position"] += torso_move
-		if not _retargeted_front(layout, facing):
+		if not rear_registered and not _retargeted_front(layout, facing):
 			pose["tail_base"]["position"] += torso_move
 		for bone: String in roar_clamps:
 			if pose.has(bone):
@@ -68,7 +71,7 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 		match clip:
 			"claw":
 				pose["torso"]["position"] += Vector2(sx*(3.0*prep-4.0*release), -2.0*prep+release)
-				claw_target += Vector2(sx*(10.0*prep-26.0*release), -23.0*prep+3.0*release)
+				claw_target += Vector2(sx*(10.0*prep-26.0*release), -23.0*prep+3.0*release) * float(layout.get("rear_strike_reach_ratio", 1.0))
 				claw_angle = sx*(-0.25*prep+0.18*release)
 				pose["neck"]["rotation"] = sx*(0.06*prep-0.06*release)
 				pose["wing_near"]["rotation"] = -0.10*prep+0.07*release
@@ -106,19 +109,27 @@ static func sample_pose(clip: String, phase: float, layout: Dictionary, facing: 
 		# The final bowed neck is held for the existing shadow dissolve.
 		var buckle: float = _curve(t, PackedVector2Array([Vector2(0,0),Vector2(0.18,0.12),Vector2(0.64,1),Vector2(1,1)]))
 		var settle: float = _curve(t, PackedVector2Array([Vector2(0,0),Vector2(0.30,0),Vector2(0.86,1),Vector2(1,1)]))
-		pose["torso"]["position"] += Vector2(-sx * 3.0, 15.0) * buckle
+		pose["torso"]["position"] += Vector2(-sx * 3.0, 15.0) * buckle * float(layout.get("rear_collapse_reach_ratio", 1.0))
 		pose["neck"]["rotation"] = -sx * (0.13 * buckle + 0.09 * settle)
 		pose["head"]["rotation"] = -sx * 0.045 * settle
 		pose["wing_near"]["rotation"] = 0.15 * settle
 		pose["wing_far"]["rotation"] = -0.11 * settle
+	if rear_registered:
+		# The body's right and left sides trade near/far labels at the turn.
+		var near_rotation: float = pose["wing_near"]["rotation"]
+		pose["wing_near"]["rotation"] = -float(pose["wing_far"]["rotation"])
+		pose["wing_far"]["rotation"] = -near_rotation
+		if layout.get("rear_jaw") == "rides_head":
+			pose["jaw"]["rotation"] = 0.0
 	for foot: String in FEET:
-		var target: Vector2 = claw_target if foot == "claw_near" else _point(layout, foot)
+		var target: Vector2 = claw_target if foot == strike_bone else _point(layout, foot)
 		var lift: float = 0.0
 		if clip == "walk":
 			var state: Dictionary = walk_foot_state(t, foot, layout, facing, walk_travel)
 			target = state["target"]
 			lift = state["lift_px"]
-		_solve_leg(pose, layout, foot, target, lift, claw_angle if foot == "claw_near" else 0.0, rear, _retargeted_front(layout, facing))
+		_solve_leg(pose, layout, foot, target, lift, claw_angle if foot == strike_bone else 0.0,
+			rear, rear_registered or _retargeted_front(layout, facing))
 	if _retargeted_front(layout, facing):
 		var tail_parent: Transform2D = _world(pose, layout, "tail_mid")
 		_store(pose, "tail_tip", tail_parent.affine_inverse() * Transform2D(0.0, _point(layout, "tail_tip")))
@@ -134,13 +145,16 @@ static func walk_cycle_info(layout: Dictionary, facing: String) -> Dictionary:
 	var direction: Vector2 = (Vector2(1,-0.5) if facing == "rear" else Vector2(-1,0.5)).normalized()
 	var ratio: float = _front_ratio(layout, facing)
 	var stride: float = FRONT_STRIDE * ratio if _retargeted_front(layout, facing) else STRIDE
+	if facing == "rear" and layout.has("rear_stride_px"):
+		stride = float(layout["rear_stride_px"])
+		ratio = float(layout["rear_body_ratio"])
 	return {"direction": direction, "stride_px": stride, "stance_fraction": STANCE,
 		"travel_per_cycle": direction * stride / STANCE, "foot_lift_px": FRONT_SWING_LIFT * ratio}
 
 static func walk_foot_state(phase: float, foot: String, layout: Dictionary, facing: String, walk_travel: float = 0.0) -> Dictionary:
 	var info: Dictionary = walk_cycle_info(layout, facing)
 	var diagonal: bool = foot in ["claw_far", "foot_near"]
-	if _retargeted_front(layout, facing):
+	if _retargeted_front(layout, facing) or (facing == "rear" and layout.has("rear_stride_px")):
 		# Opposite corners swing together. Both pairs return to the painted
 		# stance at the cycle boundary, with slide-free planted intervals.
 		var cycle: float = fposmod(phase, 1.0)

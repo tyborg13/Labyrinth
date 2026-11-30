@@ -68,12 +68,11 @@ func run(session: SceneTree) -> void:
 	var prop_alpha: float = reveal.prop_alpha("pillar", tile)
 	_expect(is_equal_approx(prop_alpha, 0.30), "occ-02 pillar reaches 30 percent")
 	if not screen.is_empty():
-		var data: Texture2D = screen["ink"].get_shader_parameter("content_factors")
 		var blockers: Array = screen["blockers"]
 		var column: int = blockers.find_custom(func(mask: Dictionary) -> bool:
 			return mask["tile"] == tile and mask["category"] == "pillar")
-		var bound_alpha: float = data.get_image().get_pixel(column, 1).r if column >= 0 else -1.0
-		_expect(is_equal_approx(bound_alpha, prop_alpha), "checker reveal multiplier %.3f matches %.3f" % [bound_alpha, prop_alpha])
+		_check_content_factor_binding(screen, column, prop_alpha)
+		if column >= 0: _check_content_factor_cutoff(overlay, screen["ink"], blockers[column], prop_alpha)
 
 	var without_trap: Dictionary = board.combat_state.duplicate(true)
 	without_trap["traps"].clear()
@@ -122,6 +121,39 @@ func run(session: SceneTree) -> void:
 	await session.close_fixture()
 	print("FEL13 FOCUSED %s checks=%d failures=%d" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	session.quit(0 if failures == 0 else 1)
+
+func _check_content_factor_cutoff(overlay: Node, source_ink: ShaderMaterial, blocker: Dictionary, prop_alpha: float) -> void:
+	for width: int in [Overlay.UNIFORM_ROWS, Overlay.UNIFORM_ROWS + 1]:
+		var blockers: Array = []
+		blockers.resize(width)
+		blockers.fill(blocker)
+		var ink := ShaderMaterial.new()
+		ink.shader = source_ink.shader
+		var floor_ink := ShaderMaterial.new()
+		floor_ink.shader = source_ink.shader
+		var screen: Dictionary = {"ink": ink, "floor_ink": floor_ink, "subjects": [], "blockers": blockers,
+			"pixel_items": {}, "object_items": {}}
+		overlay._bind_content_factors(screen)
+		_check_content_factor_binding(screen, width - 1, prop_alpha)
+
+func _check_content_factor_binding(screen: Dictionary, column: int, prop_alpha: float) -> void:
+	var ink: ShaderMaterial = screen["ink"]
+	var width: int = maxi(screen["subjects"].size(), screen["blockers"].size())
+	var direct = ink.get_shader_parameter("content_factors_are_uniform")
+	_expect(direct == (width <= Overlay.UNIFORM_ROWS), "checker selects the correct path for %d factor rows" % width)
+	var bound_alpha: float = -1.0
+	var valid: bool = false
+	if direct == true:
+		var pairs = ink.get_shader_parameter("content_factor_values")
+		valid = pairs is PackedVector2Array and pairs.size() == width
+		if valid and column >= 0: bound_alpha = pairs[column].y
+	elif direct == false:
+		var texture := ink.get_shader_parameter("content_factors") as Texture2D
+		var data: Image = texture.get_image() if texture != null else null
+		valid = data != null and data.get_size() == Vector2i(width, 2)
+		if valid and column >= 0: bound_alpha = data.get_pixel(column, 1).r
+	_expect(valid, "checker binds the selected factor data for %d rows" % width)
+	_expect(is_equal_approx(bound_alpha, prop_alpha), "checker reveal multiplier %.3f matches %.3f" % [bound_alpha, prop_alpha])
 
 func _check_pixel_metric() -> void:
 	var grid := Vector4(5, 7, 2, 2)

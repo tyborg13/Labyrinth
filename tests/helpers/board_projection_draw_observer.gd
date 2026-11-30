@@ -21,17 +21,17 @@ func _unit_texture_draw_rect(unit: Dictionary, center: Vector2, body_scale: floa
 		submitted_body = rect
 	return rect
 
-func _draw_contact_pool(center: Vector2, width: float, height: float, alpha: float) -> void:
+func _draw_contact_pool(center: Vector2, width: float, height: float, alpha: float, multiplier: PixelContactShadow = null) -> void:
 	if _drawing_body:
 		var extent := Vector2(width, height)
 		submitted_shadow = Rect2(center - extent * 0.5, extent)
-	super._draw_contact_pool(center, width, height, alpha)
+	super._draw_contact_pool(center, width, height, alpha, multiplier)
 
-func _draw_iso_ground_shadow(center: Vector2, width: float, height: float, skew: float, alpha: float) -> void:
+func _draw_iso_ground_shadow(center: Vector2, width: float, height: float, skew: float, alpha: float, multiplier: PixelContactShadow = null) -> void:
 	if _drawing_body:
 		var extent := Vector2(width, height)
 		submitted_shadow = Rect2(center - extent * 0.5, extent)
-	super._draw_iso_ground_shadow(center, width, height, skew, alpha)
+	super._draw_iso_ground_shadow(center, width, height, skew, alpha, multiplier)
 
 func _draw_health_bar(unit: Dictionary, rect: Rect2, bar_alpha: float = 1.0) -> void:
 	submitted_health[str(unit.get("key", ""))] = rect

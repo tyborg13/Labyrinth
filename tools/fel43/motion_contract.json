@@ -1,0 +1,27 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 2,
+  "motion_frames": {
+    "normal_idle": 60,
+    "hero_walk_3": 54,
+    "hero_melee": 36,
+    "hero_ranged": 36,
+    "enemy_turn_two_movers": 36,
+    "depth4_idle": 60,
+    "dragon_move": 18,
+    "hero_melee_first": 36,
+    "hero_melee_repeat": 36,
+    "hero_ranged_first": 36,
+    "hero_ranged_repeat": 36,
+    "enemy_melee_first": 36,
+    "enemy_melee_repeat": 36,
+    "enemy_ranged_first": 36,
+    "enemy_ranged_repeat": 36,
+    "enemy_turn_three_attackers_first": 108,
+    "enemy_turn_three_attackers_repeat": 108
+  },
+  "required_images": [
+    {"pattern": "fel43-enemy_turn.png", "regions": [{"rect": [240, 160, 1440, 640], "min_luma_range": 24, "min_luma_stdev": 4}]},
+    {"pattern": "fel43-dragon_move.png", "regions": [{"rect": [240, 160, 1440, 640], "min_luma_range": 24, "min_luma_stdev": 4}]}
+  ]
+}

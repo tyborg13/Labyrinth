@@ -1,6 +1,7 @@
 extends "res://scripts/protagonist_cutout/rig.gd"
 
 const SemanticMotion = preload("motion.gd")
+const Continuations = preload("humanoid_continuations.gd")
 const Pixels = preload("pixel_presentation.gd")
 var character_id: String = "shale_bloomer"
 var case_directory: String = ""
@@ -16,6 +17,13 @@ func _notification(what: int) -> void:
 func _before_rig_load() -> void:
 	preload("construction.gd").ensure_source(_layout_path(facing))
 	cap_bones.clear()
+	if has_meta(Continuations.RECIPIENTS): remove_meta(Continuations.RECIPIENTS)
+	if has_meta(&"_continuation_proof_prepared"): remove_meta(&"_continuation_proof_prepared")
+
+func _after_rig_load() -> void:
+	Continuations.prepare(self)
+	for path: String in layout.get("glow_textures", {}).values():
+		if not _glow_textures.has(path): _glow_textures[path] = _texture(path)
 
 func _build_mesh(data: Dictionary, mesh_name: String, source_key: String) -> void:
 	if not data.get("rigid_source_alignment", false):

@@ -4661,29 +4661,25 @@
     "assets/units/zekarion_cutout/front/torso.png": "794b6d20824411f6c0f5210b48aefe8bb70bc92b",
     "assets/units/zekarion_cutout/front/wing_far.png": "3cab0a87dcf7ff355412ab0819713128ee239897",
     "assets/units/zekarion_cutout/front/wing_near.png": "dd3ce34bda70bdeb9bd2a449f7f439922df543a2",
-    "assets/units/zekarion_cutout/rear.json": "d9e8e3baa51104eb792627a27f032f69c08ed559",
-    "assets/units/zekarion_cutout/rear/cap_head.png": "788a8146f720d32ca58ffc39d089cf1e4899d75b",
-    "assets/units/zekarion_cutout/rear/cap_jaw.png": "62f7a6d91cad257c426ce672517f4bd417395448",
-    "assets/units/zekarion_cutout/rear/cap_upper_far.png": "de1b56e042aafcb85ce992b97e3cf899df11eafb",
-    "assets/units/zekarion_cutout/rear/cap_upper_near.png": "4cd91332a1cafe67acf97b307b38352211b18dd8",
-    "assets/units/zekarion_cutout/rear/cap_wing_far.png": "644cbadeda83c51e1de57ea5db320eec162f5b6f",
-    "assets/units/zekarion_cutout/rear/cap_wing_near.png": "4af5a8abe81ce746151814ab2788970c85c853ea",
-    "assets/units/zekarion_cutout/rear/claw_far.png": "951de3835aa2f48af57e7692757f7f4ec4758dc7",
-    "assets/units/zekarion_cutout/rear/claw_near.png": "8db5ef77695a8ce1c592cdf19b918518daf3da8c",
-    "assets/units/zekarion_cutout/rear/foot_far.png": "a2df1cac9aa2cbeeb3eb866cd4d0df2b6deb143a",
-    "assets/units/zekarion_cutout/rear/foot_near.png": "867f87c8e164b3b194b96df0cb6fd72ec3d6a0a6",
-    "assets/units/zekarion_cutout/rear/foreleg_far.png": "6c5519d1a707d1c49adaecaf7eb7a45ce0e3cf28",
-    "assets/units/zekarion_cutout/rear/foreleg_near.png": "10415d99990d39f67073d3fbcac5c5adb8216f8c",
-    "assets/units/zekarion_cutout/rear/head.png": "32ff1385e011727750e4f6f996ef784753a9a74f",
-    "assets/units/zekarion_cutout/rear/hindleg_far.png": "17964625997c5eae38242f4b51f7cdecb964474b",
-    "assets/units/zekarion_cutout/rear/hindleg_near.png": "6c14ff59d4ca0039c0d7cf7e72646b05433c33af",
-    "assets/units/zekarion_cutout/rear/jaw.png": "1fb255fd844110a0165defcaaa9b92d7ed935ed2",
-    "assets/units/zekarion_cutout/rear/neck.png": "67886d6e8eaacc3fc36c06dd59bece7b665e6dcc",
-    "assets/units/zekarion_cutout/rear/rest.png": "eb427554e4f7fcbda6979b79ec1a9f9d0df7629e",
-    "assets/units/zekarion_cutout/rear/tail.png": "7538173ba38995c2d379f8548542e76776ad8fd3",
-    "assets/units/zekarion_cutout/rear/torso.png": "b0ca415c3bedde5247c1456c628af2b5beaae079",
-    "assets/units/zekarion_cutout/rear/wing_far.png": "d3b98ba9066117a646fe6f9a8c1d8265ac161a0c",
-    "assets/units/zekarion_cutout/rear/wing_near.png": "5ed55f58b582370619de9cf21a3a9328c6c69e95",
+    "assets/units/zekarion_cutout/rear.json": "92a3df397ee0c98c6112ace6a7fbbfc7a86c0576",
+    "assets/units/zekarion_cutout/rear/cap_head.png": "a0a9a44fb948b07a7717353a7b490c4180aa73b0",
+    "assets/units/zekarion_cutout/rear/cap_wing_far.png": "ca990d3bcf49ebcd7ad65f841ebc6198605a46cd",
+    "assets/units/zekarion_cutout/rear/cap_wing_near.png": "57eabbcd937d1ea0b5e48b9ecae8456f67f53d8b",
+    "assets/units/zekarion_cutout/rear/claw_far.png": "cee4580cbcad40ecbc158a217188cfbd73b72503",
+    "assets/units/zekarion_cutout/rear/claw_near.png": "40b1ee475745174f501b4220fdf9b5f078838d59",
+    "assets/units/zekarion_cutout/rear/foot_far.png": "b5010c2d89ed4a4439128dad0e76d4f8be103793",
+    "assets/units/zekarion_cutout/rear/foot_near.png": "2e658a3d9fdecce98109ef4303eddf16dc73ee94",
+    "assets/units/zekarion_cutout/rear/foreleg_far.png": "46833c04c1ac41b8bffc8885b1af08cc32ed5bb6",
+    "assets/units/zekarion_cutout/rear/foreleg_near.png": "ae25523dc182f56f57f3c090a5bf0605ecb45c68",
+    "assets/units/zekarion_cutout/rear/head.png": "da97bd50eebded9ec7430570337f77984bcb3854",
+    "assets/units/zekarion_cutout/rear/hindleg_far.png": "805aca7a2917f60b079b369542f22c4c343b1afb",
+    "assets/units/zekarion_cutout/rear/hindleg_near.png": "e6425bc4d7a9e0b21f252799123c6a5a10bbad48",
+    "assets/units/zekarion_cutout/rear/neck.png": "fd3462dd915b163554d4491231e9c24cec3a3b8b",
+    "assets/units/zekarion_cutout/rear/rest.png": "767bb4901b7348e43522bc6c8ff2621c083710cf",
+    "assets/units/zekarion_cutout/rear/tail.png": "4db5e46e15f058d5181bb3e2f33fb429dd020be0",
+    "assets/units/zekarion_cutout/rear/torso.png": "22d5dfbbf7a9ba3fef770011a40d9970a8e32403",
+    "assets/units/zekarion_cutout/rear/wing_far.png": "84d292c4f2d7626ae094a772de8f99572b6ae441",
+    "assets/units/zekarion_cutout/rear/wing_near.png": "3e714e8d045c5762204949e4be98dbd0038f8898",
     "data/ground_fx_atlas.json": "cdf52384ef0f6c2a939637178eea539e803a6f46",
     "fonts/LabyrinthCrumble-Display.tres": "ea21187a1ef307643ae0796d48805b7bb12a6a6e",
     "fonts/LabyrinthCrumble-Display.ttf": "8c31bd454de33506b0086750dc8383e4ed0c952b",
@@ -4816,7 +4812,14 @@
     "assets/units/tharokh_cutout/rear/neck_under_head.png": "73ef1cf9766ac85b663037dca46486f840b7d210",
     "assets/units/tharokh_cutout/rear/tail_tip.png": "e082db25ec6e12de37a8bf27bc46145f8452b021",
     "assets/units/tharokh_cutout/rear/wing_under_fore_far.png": "5df56d112c500609658a7f9cab68923c7625f1af",
-    "assets/units/tharokh_cutout/rear/wing_under_fore_near.png": "50b98bc7247aebad7d0a52815e8c22418af5e121"
+    "assets/units/tharokh_cutout/rear/wing_under_fore_near.png": "50b98bc7247aebad7d0a52815e8c22418af5e121",
+    "assets/units/zekarion_cutout/rear/cap_foreleg_far.png": "350003d810badf9b5b1f414de75555f67e69f4a2",
+    "assets/units/zekarion_cutout/rear/cap_foreleg_near.png": "daa07553a55141d1bd7a0da0bd82f6406442cdf2",
+    "assets/units/zekarion_cutout/rear/cap_hindleg_far.png": "3f31bf4fd0aa8ff0b9643b936abb82966b344a9f",
+    "assets/units/zekarion_cutout/rear/cap_hindleg_near.png": "2b01439e1c340f38b5726d6db31d76c8c0106d09",
+    "assets/units/zekarion_cutout/rear/cap_neck_base.png": "742eee98e7f5f545c32bd6eadef04afe1a123dda",
+    "assets/units/zekarion_cutout/rear/cap_tail_base.png": "7af732cd43aa6bcb0536bdf1c89ede1300636043",
+    "assets/units/zekarion_cutout/rear/tail_tip.png": "2225733e5c1644d3f5be42080f0c6009896fcec6"
   },
   "ground_contact": {
     "burrow_grub": {
@@ -50965,267 +50968,219 @@
       ]
     },
     "assets/units/zekarion_cutout/rear/cap_head.png": {
+      "size": [
+        14,
+        16
+      ],
       "alpha_bounds": [
         0,
         0,
-        3,
-        3
-      ],
-      "size": [
-        3,
-        3
-      ]
-    },
-    "assets/units/zekarion_cutout/rear/cap_jaw.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        7,
-        4
-      ],
-      "size": [
-        7,
-        4
-      ]
-    },
-    "assets/units/zekarion_cutout/rear/cap_upper_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        8,
-        17
-      ],
-      "size": [
-        8,
-        17
-      ]
-    },
-    "assets/units/zekarion_cutout/rear/cap_upper_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        8,
-        8
-      ],
-      "size": [
-        8,
-        8
+        14,
+        16
       ]
     },
     "assets/units/zekarion_cutout/rear/cap_wing_far.png": {
+      "size": [
+        24,
+        27
+      ],
       "alpha_bounds": [
         0,
         0,
-        4,
-        6
-      ],
-      "size": [
-        4,
-        6
+        24,
+        27
       ]
     },
     "assets/units/zekarion_cutout/rear/cap_wing_near.png": {
+      "size": [
+        22,
+        23
+      ],
       "alpha_bounds": [
         0,
         0,
-        12,
-        15
-      ],
-      "size": [
-        12,
-        15
+        22,
+        23
       ]
     },
     "assets/units/zekarion_cutout/rear/claw_far.png": {
+      "size": [
+        17,
+        10
+      ],
       "alpha_bounds": [
         0,
         0,
-        26,
-        27
-      ],
-      "size": [
-        26,
-        27
+        17,
+        10
       ]
     },
     "assets/units/zekarion_cutout/rear/claw_near.png": {
+      "size": [
+        28,
+        17
+      ],
       "alpha_bounds": [
         0,
         0,
-        37,
-        21
-      ],
-      "size": [
-        37,
-        21
+        28,
+        17
       ]
     },
     "assets/units/zekarion_cutout/rear/foot_far.png": {
+      "size": [
+        31,
+        16
+      ],
       "alpha_bounds": [
         0,
         0,
-        27,
-        26
-      ],
-      "size": [
-        27,
-        26
+        31,
+        16
       ]
     },
     "assets/units/zekarion_cutout/rear/foot_near.png": {
+      "size": [
+        35,
+        19
+      ],
       "alpha_bounds": [
         0,
         0,
-        48,
-        20
-      ],
-      "size": [
-        48,
-        20
+        35,
+        19
       ]
     },
     "assets/units/zekarion_cutout/rear/foreleg_far.png": {
+      "size": [
+        5,
+        8
+      ],
       "alpha_bounds": [
         0,
         0,
-        48,
-        35
-      ],
-      "size": [
-        48,
-        35
+        5,
+        8
       ]
     },
     "assets/units/zekarion_cutout/rear/foreleg_near.png": {
+      "size": [
+        23,
+        42
+      ],
       "alpha_bounds": [
         0,
         0,
-        45,
-        41
-      ],
-      "size": [
-        45,
-        41
+        23,
+        42
       ]
     },
     "assets/units/zekarion_cutout/rear/head.png": {
+      "size": [
+        65,
+        45
+      ],
       "alpha_bounds": [
         0,
         0,
-        72,
-        60
-      ],
-      "size": [
-        72,
-        60
+        65,
+        45
       ]
     },
     "assets/units/zekarion_cutout/rear/hindleg_far.png": {
+      "size": [
+        36,
+        40
+      ],
       "alpha_bounds": [
         0,
         0,
-        37,
-        37
-      ],
-      "size": [
-        37,
-        37
+        36,
+        40
       ]
     },
     "assets/units/zekarion_cutout/rear/hindleg_near.png": {
+      "size": [
+        40,
+        76
+      ],
       "alpha_bounds": [
         0,
         0,
-        49,
-        60
-      ],
-      "size": [
-        49,
-        60
-      ]
-    },
-    "assets/units/zekarion_cutout/rear/jaw.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        14,
-        14
-      ],
-      "size": [
-        14,
-        14
+        40,
+        76
       ]
     },
     "assets/units/zekarion_cutout/rear/neck.png": {
+      "size": [
+        53,
+        60
+      ],
       "alpha_bounds": [
         0,
         0,
-        71,
-        70
-      ],
-      "size": [
-        71,
-        70
+        53,
+        60
       ]
     },
     "assets/units/zekarion_cutout/rear/rest.png": {
-      "alpha_bounds": [
-        13,
-        8,
-        246,
-        240
-      ],
       "size": [
         255,
         255
+      ],
+      "alpha_bounds": [
+        18,
+        40,
+        239,
+        246
       ]
     },
     "assets/units/zekarion_cutout/rear/tail.png": {
+      "size": [
+        65,
+        93
+      ],
       "alpha_bounds": [
         0,
         0,
-        164,
-        118
-      ],
-      "size": [
-        164,
-        118
+        65,
+        93
       ]
     },
     "assets/units/zekarion_cutout/rear/torso.png": {
+      "size": [
+        82,
+        46
+      ],
       "alpha_bounds": [
         0,
         0,
-        75,
-        43
-      ],
-      "size": [
-        75,
-        43
+        82,
+        46
       ]
     },
     "assets/units/zekarion_cutout/rear/wing_far.png": {
+      "size": [
+        108,
+        95
+      ],
       "alpha_bounds": [
         0,
         0,
-        115,
-        165
-      ],
-      "size": [
-        115,
-        165
+        108,
+        95
       ]
     },
     "assets/units/zekarion_cutout/rear/wing_near.png": {
+      "size": [
+        105,
+        98
+      ],
       "alpha_bounds": [
         0,
         0,
-        90,
-        156
-      ],
-      "size": [
-        90,
-        156
+        105,
+        98
       ]
     },
     "assets/units/last_lamplighter_cutout/humanoid_v2/rear/hidden_arm_near.png": {
@@ -52611,6 +52566,90 @@
         12,
         6
       ]
+    },
+    "assets/units/zekarion_cutout/rear/cap_foreleg_far.png": {
+      "size": [
+        22,
+        40
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        22,
+        40
+      ]
+    },
+    "assets/units/zekarion_cutout/rear/cap_foreleg_near.png": {
+      "size": [
+        18,
+        24
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        18,
+        24
+      ]
+    },
+    "assets/units/zekarion_cutout/rear/cap_hindleg_far.png": {
+      "size": [
+        23,
+        38
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        21,
+        34
+      ]
+    },
+    "assets/units/zekarion_cutout/rear/cap_hindleg_near.png": {
+      "size": [
+        31,
+        28
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        31,
+        28
+      ]
+    },
+    "assets/units/zekarion_cutout/rear/cap_neck_base.png": {
+      "size": [
+        34,
+        22
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        34,
+        22
+      ]
+    },
+    "assets/units/zekarion_cutout/rear/cap_tail_base.png": {
+      "size": [
+        24,
+        24
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        24,
+        24
+      ]
+    },
+    "assets/units/zekarion_cutout/rear/tail_tip.png": {
+      "size": [
+        24,
+        16
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        24,
+        16
+      ]
     }
   },
   "mirror_sole": {
@@ -53145,11 +53184,11 @@
       ],
       "height": [
         142.16226,
-        170.0
+        159.687286
       ],
       "rear": [
-        152.75,
-        178.0
+        113.737434,
+        199.687286
       ]
     }
   },

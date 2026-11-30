@@ -8,6 +8,7 @@ const Rig = preload("res://scripts/zekarion_cutout/rig.gd")
 const EnemyFacing = preload("res://scripts/enemy_cutout_facing.gd")
 const Motion = preload("res://scripts/zekarion_cutout/motion.gd")
 const REST_PATH: String = "res://assets/units/zekarion_cutout/front/rest.png"
+const REAR_REST_PATH: String = "res://assets/units/zekarion_cutout/rear/rest.png"
 const SOURCE_SIZE := Vector2(255, 255)
 const SOURCE_OFFSET := Vector2(128, 128)
 const CANVAS_SIZE := Vector2i(512, 512)
@@ -121,8 +122,8 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 		clip = "roar"
 		phase = clampf(phase, 0.0, 1.0)
 	elif clip == "walk":
-		if facing == "front":
-			phase = _front_walk_phase(phase, delta, motion)
+		if facing == "front" or (rigs.has("rear") and (rigs["rear"].get("layout") as Dictionary).has("rear_stride_px")):
+			phase = _registered_walk_phase(phase, delta, motion)
 		phase = fposmod(phase, 1.0)
 	elif clip == "attack":
 		if phase >= 1.0:
@@ -136,8 +137,8 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 		_idle_seconds = 0.0
 	_apply_pose()
 
-func _front_walk_phase(legacy_phase: float, delta: Vector2i, motion: Dictionary) -> float:
-	if not rigs.has("front"):
+func _registered_walk_phase(legacy_phase: float, delta: Vector2i, motion: Dictionary) -> float:
+	if not rigs.has(facing):
 		return legacy_phase
 	if motion.has("tile_progress"):
 		var source_travel: Vector2 = motion["source_travel"]
@@ -154,12 +155,13 @@ func _front_walk_phase(legacy_phase: float, delta: Vector2i, motion: Dictionary)
 	if tile_distance <= 0.0:
 		return legacy_phase
 	_fit_walk_travel(tile_distance)
-	return legacy_phase * _authored_walk_cycle_distance() / _front_walk_travel
+	return legacy_phase * _authored_walk_cycle_distance() / (
+		_front_walk_travel * ActorPresentation.facing_scale_factor("zekarion", facing))
 
 func _fit_walk_travel(tile_distance: float) -> int:
-	var cycle: Dictionary = Motion.walk_cycle_info(rigs["front"].get("layout"), "front")
+	var cycle: Dictionary = Motion.walk_cycle_info(rigs[facing].get("layout"), facing)
 	var cycles_per_tile: int = maxi(1, ceili(tile_distance / (cycle["travel_per_cycle"] as Vector2).length()))
-	_front_walk_travel = tile_distance / cycles_per_tile
+	_front_walk_travel = tile_distance / (cycles_per_tile * ActorPresentation.facing_scale_factor("zekarion", facing))
 	return cycles_per_tile
 
 func _process(delta: float) -> void:
@@ -188,7 +190,7 @@ func _apply_pose() -> void:
 			rig.scale = Vector2(-1, 1) if mirrored else Vector2.ONE
 			if shown_clip == "roar":
 				rig.call("_apply_sampled_pose", Motion.sample_pose("roar", shown_phase, rig.get("layout"), facing, reduced_motion), true)
-			elif shown_clip == "walk" and facing == "front" and _front_walk_travel > 0.0:
+			elif shown_clip == "walk" and _front_walk_travel > 0.0:
 				rig.call("_apply_sampled_pose", Motion.sample_pose("walk", shown_phase, rig.get("layout"), facing,
 					reduced_motion, Motion.ROAR_CLAMPS, _front_walk_travel), true)
 			else:
@@ -208,9 +210,9 @@ func snapshot() -> Dictionary:
 func socket_source_point(socket_name: String) -> Vector2:
 	var rig: Node2D = rigs.get(facing) as Node2D
 	if not is_instance_valid(rig): return Vector2.ZERO
-	var bone_name: String = "head" if socket_name == "maw" else "claw_near"
-	var bone: Bone2D = rig.get("bones")[bone_name]
 	var layout: Dictionary = rig.get("layout")
+	var bone_name: String = "head" if socket_name == "maw" else str(layout.get("rear_strike_bone", "claw_near"))
+	var bone: Bone2D = rig.get("bones")[bone_name]
 	var registered: Array = layout["landmarks"][socket_name]
 	var bind: Array = layout["joints"][bone_name]["position"]
 	var local := Vector2(float(registered[0])-float(bind[0]),float(registered[1])-float(bind[1]))

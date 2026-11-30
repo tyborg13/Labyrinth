@@ -41,10 +41,13 @@ func hand_point(index: int) -> Vector2:
 	return rect.intersection(route.root.get_visible_rect()).get_center()
 
 func select_mouse(index: int) -> bool:
-	if not route.require(index >= 0 and route.driver.usable(scene().call("_hand_card_control", index)), "Hand card for selection"): return false
+	var card: Control = scene().call("_hand_card_control", index)
+	if not route.require_click_target(index >= 0 and route.driver.usable(card), card, "Hand card for selection %d" % index): return false
 	route.driver.motion(hand_point(index))
 	await route.frames(route.LAYOUT_FRAMES)
-	await route.driver.click(hand_point(index))
+	card = scene().call("_hand_card_control", index)
+	if not route.require_click_target(route.driver.usable(card), card, "Hand card for click %d" % index): return false
+	await route.driver.click(hand_point(index), MOUSE_BUTTON_LEFT, card)
 	return route.require(selected() == index, "Mouse selected hand card %s (actual %s)" % [index, selected()])
 
 func aim(tile: Vector2i) -> void:
@@ -57,10 +60,10 @@ func aim(tile: Vector2i) -> void:
 	await route.frames(route.LAYOUT_FRAMES)
 
 func click_tile(tile: Vector2i) -> void:
-	await route.driver.click(tile_point(tile))
+	await route.driver.click(tile_point(tile), MOUSE_BUTTON_LEFT, board())
 
 func cancel_mouse() -> void:
-	await route.driver.click(tile_point(hero()), MOUSE_BUTTON_RIGHT)
+	await route.driver.click(tile_point(hero()), MOUSE_BUTTON_RIGHT, board())
 	route.require(selected() < 0, "Mouse deselected the card")
 
 func opening() -> void:

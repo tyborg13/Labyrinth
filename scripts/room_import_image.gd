@@ -11,7 +11,7 @@ const PNG_PREFIX: String = "PNG "
 const DATA_OFFSET: int = 36
 const STREAM_OR_MIPMAP_FLAGS: int = (1 << 22) | (1 << 23)
 
-static func decode(path: String) -> Image:
+static func decode(path: String, include_monochrome: bool = false) -> Image:
 	var config := ConfigFile.new()
 	if config.load(path + ".import") != OK or config.get_value("remap", "type", "") != "CompressedTexture2D": return null
 	for key: String in config.get_section_keys("remap"):
@@ -29,7 +29,8 @@ static func decode(path: String) -> Image:
 	var image_size := Vector2i(file.get_16(), file.get_16())
 	if size != image_size or file.get_32() != 0: return null
 	var format: int = file.get_32()
-	if format != Image.FORMAT_RGB8 and format != Image.FORMAT_RGBA8: return null
+	if format != Image.FORMAT_RGB8 and format != Image.FORMAT_RGBA8:
+		if not include_monochrome or format not in [Image.FORMAT_L8, Image.FORMAT_LA8, Image.FORMAT_R8, Image.FORMAT_RG8]: return null
 	var length: int = file.get_32()
 	if length <= 0 or length != file.get_length() - file.get_position(): return null
 	if encoding == PNG:

@@ -182,6 +182,7 @@ func _update(key: String) -> void:
 		rim.position = rect.get_center()
 		rim.scale = rect.size / Vector2(texture.get_size())
 		manager.call("configure_rim", rim.material, texture, rect)
+		manager.call("bind_body_holes", rim, draw)
 		entry["signature"] = signature
 		updates += 1
 	refresh_alpha(key)

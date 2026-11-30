@@ -1,0 +1,48 @@
+{
+  "min_images": 8,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "review-preview.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "review-hit-rest.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "review-dragon_spire.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "review-door.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "review-dark-origin.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "review-moving.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "review-dissolve.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "review-hover.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

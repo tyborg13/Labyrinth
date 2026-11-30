@@ -864,6 +864,9 @@ var _terrain_health_bar_sources: Dictionary = {}
 var _hud_health_rects_source_snapshot: Dictionary = {}
 var _hud_layout_entries_cache: Array = []
 var _hud_layout_cache_by_signature: Dictionary = {}
+var _intent_contour_solutions: Dictionary = {}
+var _intent_pair_plan: Dictionary = {}
+var _intent_classic_chip_plan: Dictionary = {}
 var _hud_layout_cache_order: Array = []
 var _enemy_hud_side_by_actor: Dictionary = {}
 var _foreground_obstruction_candidates_cache: Array = []
@@ -2255,6 +2258,7 @@ func _create_dynamic_render_layer() -> void:
 	_foreground_render_layer = _create_retained_render_layer("ForegroundRenderLayer", RENDER_LAYER_FOREGROUND)
 	_occlusion_silhouettes = preload("res://scripts/board_occlusion_silhouettes.gd").new()
 	_occlusion_silhouettes.attach(self)
+	_occlusion_silhouettes.attach_unit_attacks()
 	_effects_telegraph_render_layer = _create_retained_render_layer("EffectsTelegraphs", RENDER_LAYER_TELEGRAPHS)
 	_effects_render_layer = _create_retained_render_layer("EffectsRenderLayer", RENDER_LAYER_EFFECTS)
 	_hud_render_layer = _create_retained_render_layer("HudRenderLayer", RENDER_LAYER_HUD)
@@ -3963,7 +3967,7 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 	# retained bindings, including obstacle-only submissions.
 	# Contextual intent expansion can reuse the warmed layout's inspected-actor
 	# key. A current-only solve here drops the release label in Deep Umbra.
-	if prepare_hover_hud or (layout_changed and geometry_changed) or presentation_changes.has("hud_obstacle_global_rects") or presentation_changes.has("burst_intent_obstacle_global_rect"):
+	if prepare_hover_hud or (layout_changed and geometry_changed) or presentation_changes.has("hud_obstacle_global_rects") or presentation_changes.has("intent_hand_obstacle_global_rect") or presentation_changes.has("burst_intent_obstacle_global_rect"):
 		preload("res://scripts/board_hover_hud_warmup.gd").prepare(self)
 	var retained_sync_fields: Array = []
 	# Layout/framing changes request all bindings through the empty field list.
@@ -4399,7 +4403,7 @@ func _queue_presentation_change_redraws(
 				_queue_render_layer_redraw(_ground_render_layer)
 			"expand_enemy_intents", "expanded_enemy_actor_keys", "show_all_enemy_intents":
 				hud_changed = true
-			"hud_obstacle_global_rects", "boss_header_global_rect", "boss_health_frame_global_rect":
+			"hud_obstacle_global_rects", "intent_hand_obstacle_global_rect", "boss_header_global_rect", "boss_health_frame_global_rect":
 				hud_changed = true
 			"impact_actor_keys", "impact_decals", "impact_progress", "impact_strength", "combat_feel_flash", "combat_feel_flash_actor_keys":
 				impact_floor_changed = true
@@ -10835,6 +10839,7 @@ func _hud_layout_source(hud_units: Array[Dictionary]) -> Dictionary:
 		"expand_enemy_intents": presentation.get("expand_enemy_intents", false),
 		"show_all_enemy_intents": presentation.get("show_all_enemy_intents", false),
 		"hud_obstacle_global_rects": presentation.get("hud_obstacle_global_rects", []),
+		"intent_hand_obstacle_global_rect": presentation.get("intent_hand_obstacle_global_rect", Rect2()),
 		"burst_intent_obstacle_global_rect": presentation.get("burst_intent_obstacle_global_rect", Rect2()),
 		"group_reserved_ui": _status_plate_layout.Groups.screen_reservations(self),
 		"unit_draw_tiles": presentation.get("unit_draw_tiles", {}),
@@ -10866,6 +10871,7 @@ func _hud_defense_layout_inputs(hud_units: Array[Dictionary]) -> Array:
 
 func _refresh_moving_hud_geometry(moving_actor_keys: Dictionary) -> bool:
 	if moving_actor_keys.is_empty() or _hud_layout_entries_cache.is_empty(): return false
+	if _hud_layout_entries_cache[0].has("reservation_index"): return false
 	var hud_units: Array[Dictionary] = _hud_layout_units()
 	_status_plate_layout.fixed_order_rects = IntentBadges.fixed_order_rects(self, hud_units)
 	var moving_started: int = Time.get_ticks_usec() if _submission_performance_instrumentation_enabled else 0
@@ -10876,11 +10882,12 @@ func _refresh_moving_hud_geometry(moving_actor_keys: Dictionary) -> bool:
 	var next_entries: Array = _hud_layout_entries_cache.duplicate(false)
 	var next_health_rects: Dictionary = _hud_health_rects_cache.duplicate(false)
 	var font: Font = get_theme_default_font()
+	var contour_context: Dictionary = {"solutions": _intent_contour_solutions}
 	# Expanded callouts depend on other actors' art and groups, even when their
 	# own group was untouched. Reproject these in the full solver's order, using
 	# the reused group plan; never add an interpolation sample to the deep LRU.
 	var expanded: bool = _all_enemy_intents_expanded() or not _hud_hover_actor_key(hud_units).is_empty() or not (presentation.get("expanded_enemy_actor_keys", []) as Array).is_empty()
-	var reserved: Array[Rect2] = TypedArrays.rects(_enemy_hud_reserved_rects(hud_units, font) if expanded else _status_plate_layout.fixed_order_rects.duplicate())
+	var reserved: Array[Rect2] = TypedArrays.rects(_enemy_hud_reserved_rects(hud_units, font, contour_context) if expanded else _status_plate_layout.fixed_order_rects.duplicate())
 	for entry_index: int in range(next_entries.size()):
 		var entry_var: Variant = next_entries[entry_index]
 		if typeof(entry_var) != TYPE_DICTIONARY:
@@ -10891,6 +10898,7 @@ func _refresh_moving_hud_geometry(moving_actor_keys: Dictionary) -> bool:
 		var expanded_unit: bool = expanded and _enemy_intent_expanded(unit)
 		if not affected.has(actor_key) and not expanded_unit:
 			if expanded:
+				_reserve_intent_lines(entry.get("layout", {}), contour_context)
 				for rect: Rect2 in entry.get("layout", {}).get("occupied_rects", []):
 					if not reserved.has(rect): reserved.append(rect)
 			continue
@@ -10900,6 +10908,7 @@ func _refresh_moving_hud_geometry(moving_actor_keys: Dictionary) -> bool:
 		var placed: Rect2 = _status_plate_layout.cached_group(actor_key).get("frame", Rect2())
 		if center == entry.get("center", Vector2.INF) and placed == entry.get("health_rect", Rect2()) and not expanded_unit:
 			if expanded:
+				_reserve_intent_lines(entry.get("layout", {}), contour_context)
 				for rect: Rect2 in entry.get("layout", {}).get("occupied_rects", []):
 					if not reserved.has(rect): reserved.append(rect)
 			continue
@@ -10909,7 +10918,7 @@ func _refresh_moving_hud_geometry(moving_actor_keys: Dictionary) -> bool:
 			"npc":
 				pass
 			"enemy":
-				var layout: Dictionary = _enemy_hud_layout(unit, center, reserved, font)
+				var layout: Dictionary = _enemy_hud_layout(unit, center, reserved, font, contour_context)
 				var health_rect: Rect2 = layout.get("health_rect", Rect2()) as Rect2
 				next_entry["health_rect"] = health_rect
 				next_entry["layout"] = layout
@@ -10964,50 +10973,63 @@ func _hud_layout_units() -> Array[Dictionary]:
 	return result
 
 func _clear_hud_layout_signature_cache() -> void:
+	_intent_contour_solutions.clear()
+	_intent_pair_plan.clear()
+	_intent_classic_chip_plan.clear()
 	_hud_layout_cache_by_signature.clear()
 	_hud_layout_cache_order.clear()
 
 func _build_hud_layout_data(units_to_draw: Array[Dictionary]) -> Dictionary:
-	_status_plate_layout.fixed_order_rects = IntentBadges.fixed_order_rects(self, units_to_draw)
+	var order_rects: Dictionary = IntentBadges.fixed_order_by_key(self, units_to_draw)
+	_status_plate_layout.fixed_order_rects = TypedArrays.rects(order_rects.values())
 	_status_plate_layout.prepare_groups(self, units_to_draw)
-	_status_plate_layout.protect_hero(units_to_draw, IntentBadges.fixed_order_by_key(self, units_to_draw), _tile_width() * 0.5, IntentBadges.MEDALLION_DIAMETER)
+	_status_plate_layout.protect_hero(units_to_draw, order_rects, _tile_width() * 0.5, IntentBadges.MEDALLION_DIAMETER)
 	var performance_phase_started: int = Time.get_ticks_usec() if _submission_performance_instrumentation_enabled else 0
+	var font: Font = get_theme_default_font()
+	var contour_context: Dictionary = {"solutions": _intent_contour_solutions}
+	var initial: Array[Rect2] = _enemy_hud_reserved_rects(units_to_draw, font, contour_context)
+	performance_phase_started = _record_submission_performance_phase("hud_build_reserved", performance_phase_started)
+	var built: Dictionary = _build_hud_intent_entries(units_to_draw, initial.duplicate(), font, contour_context)
+	var reservations = preload("res://scripts/board_intent_reservation.gd")
+	built = reservations.refine(self, units_to_draw, initial, font, contour_context, built)
+	built = reservations.protect_classic_chip_homes(self, units_to_draw, initial, font, contour_context, built)
+	_record_submission_performance_phase("hud_build_units", performance_phase_started)
+	return built
+
+func _build_hud_intent_entries(units_to_draw: Array[Dictionary], reserved_rects: Array[Rect2], font: Font, contour_context: Dictionary) -> Dictionary:
 	var health_rects: Dictionary = {}
 	var entries: Array = []
-	var font: Font = get_theme_default_font()
-	var reserved_rects: Array[Rect2] = _enemy_hud_reserved_rects(units_to_draw, font)
-	performance_phase_started = _record_submission_performance_phase("hud_build_reserved", performance_phase_started)
 	for unit: Dictionary in units_to_draw:
 		if bool(unit.get("death_animation", false)):
 			continue
 		var role: String = str(unit.get("role", ""))
 		if _unit_is_preview_echo(unit):
 			continue
-		var center: Vector2 = _unit_center(unit)
 		var actor_key: String = str(unit.get("key", ""))
+		var center: Vector2 = contour_context["centers"][actor_key]
 		if role == "npc":
 			entries.append({"actor_key": actor_key, "kind": "npc", "center": center})
 			continue
 		if bool(unit.get("boss_bar", false)):
-			var boss_layout: Dictionary = _boss_intent_layout(unit, center, reserved_rects, font)
+			var boss_layout: Dictionary = _boss_intent_layout(unit, center, reserved_rects, font, contour_context)
 			entries.append({"actor_key": actor_key, "kind": "boss", "center": center, "layout": boss_layout})
 			for rect_var: Variant in boss_layout.get("occupied_rects", []):
 				if typeof(rect_var) == TYPE_RECT2 and not reserved_rects.has(rect_var):
 					reserved_rects.append(rect_var)
 			continue
-		var health_rect: Rect2 = _status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, center))["frame"]
+		var health_rect: Rect2
 		if role == "enemy":
-			var enemy_layout: Dictionary = _enemy_hud_layout(unit, center, reserved_rects, font)
-			health_rect = enemy_layout.get("health_rect", health_rect)
+			var enemy_layout: Dictionary = _enemy_hud_layout(unit, center, reserved_rects, font, contour_context)
+			health_rect = enemy_layout["health_rect"]
 			entries.append({"actor_key": actor_key, "kind": "enemy", "center": center, "health_rect": health_rect, "layout": enemy_layout})
 			for rect_var: Variant in enemy_layout.get("occupied_rects", []):
 				if typeof(rect_var) == TYPE_RECT2 and not reserved_rects.has(rect_var):
 					reserved_rects.append(rect_var)
 		else:
+			health_rect = _status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, center))["frame"]
 			entries.append({"actor_key": actor_key, "kind": "unit", "center": center, "health_rect": health_rect})
 		if not actor_key.is_empty():
 			health_rects[actor_key] = health_rect
-	_record_submission_performance_phase("hud_build_units", performance_phase_started)
 	return {"entries": entries, "health_rects": health_rects}
 
 # An NPC's name on the board is the dialogue panel's speaker label: same cut, size, colour and outline, no box.
@@ -11589,21 +11611,22 @@ func _draw_enemy_intent_layout(layout: Dictionary, font: Font) -> void:
 	var rows: Array = layout.get("rows", [])
 	var intent_name: String = str(layout.get("intent_name", ""))
 	var border: Color = layout.get("border", Color("d8b96f"))
+	var align_right: bool = layout.get("side", "") == "left"
 	var line_index: int = 0
 	if not intent_name.is_empty() and not _has_burst_trait_rows(rows):
 		var title_rect: Rect2 = line_rects[line_index] as Rect2
-		_draw_enemy_intent_title(title_rect, intent_name, border, font)
+		_draw_enemy_intent_title(title_rect, intent_name, border, font, align_right)
 		line_index += 1
 	for row_index: int in range(rows.size()):
 		if row_index == BurstTraitText.title_index(rows) and _has_burst_trait_rows(rows) and not intent_name.is_empty():
-			_draw_enemy_intent_title(line_rects[line_index], intent_name, border, font)
+			_draw_enemy_intent_title(line_rects[line_index], intent_name, border, font, align_right)
 			line_index += 1
 		if line_index >= line_rects.size():
 			break
 		var row_rect: Rect2 = line_rects[line_index] as Rect2
 		_draw_token_row(
 			rows[row_index] as Array,
-			row_rect.position + Vector2(2.0, 2.0),
+			row_rect.position + Vector2(6.0 if align_right else 2.0, 2.0),
 			INTENT_POPUP_ICON_SIZE,
 			INTENT_POPUP_ROW_FONT_SIZE,
 			Color("f7ecd4"),
@@ -11623,14 +11646,14 @@ func _enemy_intent_rect_for_line_count(center: Vector2, health_rect: Rect2, line
 		Vector2(popup_width, label_height)
 	)
 
-func _draw_enemy_intent_title(rect: Rect2, title: String, border: Color, font: Font) -> void:
+func _draw_enemy_intent_title(rect: Rect2, title: String, border: Color, font: Font, align_right: bool) -> void:
 	if title.is_empty() or font == null:
 		return
 	preload("res://scripts/tooltip_loop_context.gd").register_title(self, rect, title, _tooltip_loop_source)
 	var display_font: Font = UiTypography.display_font()
 	if display_font == null:
 		display_font = font
-	var baseline: Vector2 = rect.position + Vector2(2.0, 32.0)
+	var baseline: Vector2 = rect.position + Vector2(8.0 if align_right else 2.0, 32.0)
 	var accent_width: float = minf(rect.size.x * 0.58, 74.0)
 	# The accent belongs behind the wordmark so descenders such as the G in
 	# "Lunge" remain intact instead of being crossed by the line.
@@ -11852,20 +11875,35 @@ func _fixed_hud_collision_rects(units_to_draw: Array[Dictionary], _font: Font) -
 				rects.append_array(_health_bar_collision_rects(unit, _unit_health_bar_rect(unit, center)))
 	return rects
 
-func _enemy_hud_reserved_rects(units_to_draw: Array[Dictionary], font: Font) -> Array[Rect2]:
+func _enemy_hud_reserved_rects(units_to_draw: Array[Dictionary], font: Font, contour_context: Dictionary = {}) -> Array[Rect2]:
 	var rects: Array[Rect2] = _fixed_hud_collision_rects(units_to_draw, font)
+	var centers := {}
+	var art_rects := {}
+	var groups := {}
 	for unit: Dictionary in units_to_draw:
 		if bool(unit.get("death_animation", false)) or _unit_is_preview_echo(unit):
 			continue
-		var art_rect: Rect2 = _enemy_hud_actor_clear_rect(unit, _unit_center(unit))
+		var key: String = unit.get("key", "")
+		var center: Vector2 = _unit_center(unit)
+		var art_rect: Rect2 = _enemy_hud_actor_clear_rect(unit, center)
+		centers[key] = center
+		art_rects[key] = art_rect
 		if art_rect.size.x > 0.0 and art_rect.size.y > 0.0:
 			rects.append(art_rect)
 		if str(unit.get("role", "")) == "enemy" and not bool(unit.get("boss_bar", false)):
-			rects.append_array(_status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, _unit_center(unit)))["group_rects"])
+			var group: Dictionary = _status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, center))
+			groups[key] = group
+			rects.append_array(group["group_rects"])
+	contour_context["centers"] = centers
+	contour_context["art_rects"] = art_rects
+	contour_context["groups"] = groups
 	return rects
 
-func _enemy_hud_layout(unit: Dictionary, center: Vector2, occupied_rects: Array, font: Font = null) -> Dictionary:
-	var health_rect: Rect2 = _status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, center))["frame"]
+func _enemy_hud_layout(unit: Dictionary, center: Vector2, occupied_rects: Array, font: Font = null, contour_context: Dictionary = {}) -> Dictionary:
+	var group: Dictionary = contour_context.get("groups", {}).get(unit.get("key", ""), {})
+	if group.is_empty():
+		group = _status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, center))
+	var health_rect: Rect2 = group["frame"]
 	var intent: Dictionary = unit.get("intent", {})
 	var rows: Array = []
 	var intent_name: String = ""
@@ -11874,9 +11912,14 @@ func _enemy_hud_layout(unit: Dictionary, center: Vector2, occupied_rects: Array,
 		rows = _enemy_intent_rows_for_display(unit, intent)
 		intent_name = _intent_display_name(intent)
 		border = _intent_color(intent)
-	var contour: Dictionary = _enemy_intent_contour_layout(unit, center, rows, intent_name, occupied_rects, font)
+	var contour: Dictionary = _enemy_intent_contour_layout(unit, center, rows, intent_name, occupied_rects, font, contour_context)
+	_reserve_intent_lines(contour, contour_context)
 	var intent_rect: Rect2 = contour.get("bounds", Rect2()) as Rect2
-	var occupied: Array[Rect2] = _health_bar_collision_rects(unit, health_rect)
+	var occupied: Array[Rect2]
+	occupied.append(health_rect)
+	occupied.append_array(group["status_rects"])
+	occupied.append_array(group["defense_rects"])
+	occupied.append_array(group["pip_rects"])
 	for line_rect_var: Variant in contour.get("line_rects", []):
 		if typeof(line_rect_var) == TYPE_RECT2:
 			occupied.append(line_rect_var as Rect2)
@@ -11895,14 +11938,17 @@ func _enemy_hud_layout(unit: Dictionary, center: Vector2, occupied_rects: Array,
 		"health_offset": Vector2.ZERO,
 		"intent_offset": contour.get("offset", Vector2.ZERO),
 		"side": str(contour.get("side", "")),
+		"tier": contour.get("tier", 0),
+		"cost": contour.get("cost", (contour.get("offset", Vector2.ZERO) as Vector2).length()),
 		"connector": {},
 		"occupied_rects": occupied
 	}
 
-func _enemy_intent_contour_layout(unit: Dictionary, center: Vector2, rows: Array, intent_name: String, occupied_rects: Array, font: Font) -> Dictionary:
+func _enemy_intent_contour_layout(unit: Dictionary, center: Vector2, rows: Array, intent_name: String, occupied_rects: Array, font: Font, contour_context: Dictionary = {}) -> Dictionary:
 	if font == null or (rows.is_empty() and intent_name.is_empty()):
 		return {"bounds": Rect2(), "line_rects": [], "side": "", "offset": Vector2.ZERO}
-	var actor_rect: Rect2 = _enemy_hud_actor_clear_rect(unit, center)
+	var actor_rect: Rect2 = contour_context.get("art_rects", {}).get(unit.get("key", ""), Rect2())
+	if not actor_rect.has_area(): actor_rect = _enemy_hud_actor_clear_rect(unit, center)
 	var external_obstacles: Array[Rect2]
 	for obstacle_var: Variant in occupied_rects:
 		if typeof(obstacle_var) != TYPE_RECT2:
@@ -11914,6 +11960,10 @@ func _enemy_intent_contour_layout(unit: Dictionary, center: Vector2, rows: Array
 	if _has_burst_trait_rows(rows):
 		var rail: Rect2 = presentation.get("burst_intent_obstacle_global_rect", Rect2())
 		if rail.has_area(): external_obstacles.append(get_global_transform_with_canvas().affine_inverse() * rail)
+	# In ordinary rooms only contours reserve the hand. Boss rooms already
+	# supply this rectangle along with the header and action banner.
+	var hand: Rect2 = presentation.get("intent_hand_obstacle_global_rect", Rect2())
+	if hand.has_area(): external_obstacles.append(get_global_transform_with_canvas().affine_inverse() * hand)
 	var shoulder: Rect2 = actor_rect
 	if _enemy_hud_rear_renderer(unit) != null:
 		# The rear silhouette supplies clearance for the board. The title and
@@ -11923,59 +11973,41 @@ func _enemy_intent_contour_layout(unit: Dictionary, center: Vector2, rows: Array
 		var draw_size: Vector2 = _unit_draw_rect_for_texture(unit, center, texture).size * _tharokh_board_scale(unit)
 		var origin: Vector2 = center - (legacy["anchor"] as Vector2) * draw_size / ActorPresentation.SOURCE_SIZE
 		var scale_px: Vector2 = draw_size / ActorPresentation.SOURCE_SIZE
-		var bounds: Rect2 = legacy["bounds"]
-		shoulder = Rect2(origin + bounds.position * scale_px, bounds.size * scale_px).grow(ENEMY_HUD_ACTOR_CLEARANCE)
-	var line_rects: Array[Rect2] = _enemy_intent_contour_line_rects(shoulder, rows, intent_name, font, "right")
-	var bounds: Rect2 = _rects_bounds(line_rects)
+		var legacy_bounds: Rect2 = legacy["bounds"]
+		shoulder = Rect2(origin + legacy_bounds.position * scale_px, legacy_bounds.size * scale_px).grow(ENEMY_HUD_ACTOR_CLEARANCE)
+	var right: Array[Rect2] = _enemy_intent_contour_line_rects(shoulder, rows, intent_name, font, "right")
 	var viewport_bounds: Rect2 = _enemy_hud_viewport_bounds()
-	var x_offset: float = (
-		clampf(bounds.position.x, viewport_bounds.position.x, maxf(viewport_bounds.position.x, viewport_bounds.end.x - bounds.size.x))
-		- bounds.position.x
-	)
-	var min_y_offset: float = viewport_bounds.position.y - bounds.position.y
-	var max_y_offset: float = viewport_bounds.end.y - bounds.end.y
-	var base_y_offset: float = clampf(0.0, min_y_offset, max_y_offset)
-	var y_offsets: Array[float]
-	for y_step_var: Variant in ENEMY_HUD_OFFSET_Y_STEPS:
-		var y_offset: float = clampf(base_y_offset + float(y_step_var), min_y_offset, max_y_offset)
-		if not y_offsets.has(y_offset):
-			y_offsets.append(y_offset)
-	var contour_step: float = bounds.size.y + 8.0
-	for y_offset: float in [
-		clampf(base_y_offset - contour_step, min_y_offset, max_y_offset),
-		clampf(base_y_offset + contour_step, min_y_offset, max_y_offset)
-	]:
-		if not y_offsets.has(y_offset):
-			y_offsets.append(y_offset)
-	# Include exact clear positions around fixed overlays, including the boss bar.
-	# Small actors near the top can need more clearance than a regular nudge.
-	for obstacle: Rect2 in external_obstacles:
-		if obstacle.end.x < bounds.position.x + x_offset or obstacle.position.x > bounds.end.x + x_offset:
-			continue
-		for offset: float in [obstacle.end.y + 8.0 - bounds.position.y, obstacle.position.y - 8.0 - bounds.end.y]:
-			var candidate: float = clampf(offset, min_y_offset, max_y_offset)
-			if not y_offsets.has(candidate):
-				y_offsets.append(candidate)
-	var x_offsets: Array[float] = TypedArrays.floats([x_offset])
-	# Boss-room overlays reserve the header and hand. If their remaining vertical
-	# band cannot fit all intents, allow a modest sideways shift too.
-	if not (presentation.get("hud_obstacle_global_rects", []) as Array).is_empty():
-		for shift: float in [-120.0, 120.0, -240.0, 240.0, -360.0, 360.0]:
-			var candidate: float = clampf(bounds.position.x + shift, viewport_bounds.position.x, maxf(viewport_bounds.position.x, viewport_bounds.end.x - bounds.size.x)) - bounds.position.x
-			if not x_offsets.has(candidate): x_offsets.append(candidate)
-	var best: Dictionary = {}
-	for candidate_x: float in x_offsets:
-		for y_offset: float in y_offsets:
-			var offset := Vector2(candidate_x, y_offset)
-			# The score is nonnegative. Bound losing candidates before allocating
-			# their shifted contours, preserving candidate order and strict ties.
-			var score: float = _enemy_hud_layout_score_for_offset(line_rects, external_obstacles, viewport_bounds, offset, float(best.get("score", INF)))
-			if best.is_empty() or score < float(best.get("score", INF)):
-				var shifted_rects: Array[Rect2] = _offset_rects(line_rects, offset)
-				best = {"score": score, "side": "right", "line_rects": shifted_rects, "bounds": _rects_bounds(shifted_rects), "offset": offset}
-	if best.is_empty():
-		return {"bounds": Rect2(), "line_rects": [], "side": "", "offset": Vector2.ZERO}
-	return preload("res://scripts/board_intent_clearance.gd").finish(self, unit, line_rects, external_obstacles, viewport_bounds, best)
+	var clearance = preload("res://scripts/board_intent_clearance.gd")
+	if _zekarion_rear_hud_renderer(unit) != null:
+		# Keep the front HUD's vertical nudge around obstacles as the preferred
+		# offset from the rear shoulder, then collision-check the rear contour.
+		return _enemy_intent_contour_with_front_offset(unit, center, rows, intent_name, font, right, external_obstacles, viewport_bounds)
+	var context: Dictionary = clearance.context(self, unit, external_obstacles)
+	var right_bounds: Rect2 = _rects_bounds(right)
+	if clearance.clear_at(self, unit, right, right_bounds, external_obstacles, viewport_bounds, context, Vector2.ZERO):
+		return {"side": "right", "line_rects": right, "bounds": right_bounds, "offset": Vector2.ZERO}
+	var left: Array[Rect2] = _enemy_intent_contour_line_rects(shoulder, rows, intent_name, font, "left")
+	var has_boss_overlay: bool = not (presentation.get("hud_obstacle_global_rects", []) as Array).is_empty()
+	return clearance.solve(self, unit, actor_rect, right, left, external_obstacles, viewport_bounds, context, has_boss_overlay, contour_context)
+
+func _enemy_intent_contour_with_front_offset(unit: Dictionary, center: Vector2, rows: Array, intent_name: String, font: Font, rear_lines: Array[Rect2], obstacles: Array[Rect2], viewport_bounds: Rect2) -> Dictionary:
+	var clearance = preload("res://scripts/board_intent_clearance.gd")
+	var has_boss_overlay: bool = not (presentation.get("hud_obstacle_global_rects", []) as Array).is_empty()
+	var texture: Texture2D = _unit_hud_anchor_texture(unit)
+	var front_shoulder: Rect2 = _enemy_hud_texture_clear_rect(texture, _unit_draw_rect_for_texture(unit, center, texture))
+	var front_lines: Array[Rect2] = _enemy_intent_contour_line_rects(front_shoulder, rows, intent_name, font, "right")
+	var front: Dictionary = clearance.fallback(self, unit, front_lines, obstacles, viewport_bounds, has_boss_overlay)
+	var rear_offset := Vector2(0.0, (front["offset"] as Vector2).y)
+	var shifted: Array[Rect2] = _offset_rects(rear_lines, rear_offset)
+	var result: Dictionary = clearance.fallback(self, unit, shifted, obstacles, viewport_bounds, has_boss_overlay)
+	result["offset"] = (result["offset"] as Vector2) + rear_offset
+	return result
+
+func _reserve_intent_lines(contour: Dictionary, contour_context: Dictionary) -> void:
+	var prior: Dictionary = contour_context.get("lines", {})
+	for line: Rect2 in contour.get("line_rects", []):
+		prior[line] = true
+	contour_context["lines"] = prior
 
 func _enemy_intent_contour_line_rects(actor_rect: Rect2, rows: Array, intent_name: String, font: Font, side: String) -> Array[Rect2]:
 	var rects: Array[Rect2]
@@ -12006,9 +12038,9 @@ func _enemy_intent_contour_line_rects(actor_rect: Rect2, rows: Array, intent_nam
 			continue
 		var row_width: float = ceilf(_token_row_width(row_var as Array, INTENT_POPUP_ICON_SIZE, INTENT_POPUP_ROW_FONT_SIZE, font)) + 8.0
 		var stagger: float = float(line_index) * INTENT_CONTOUR_LINE_STAGGER
-		var row_x: float = actor_rect.end.x - 2.0 + stagger if side == "right" else actor_rect.position.x - row_width + 2.0 - stagger
+		var row_x: float = actor_rect.end.x - 2.0 + stagger if side == "right" else actor_rect.position.x + INTENT_CONTOUR_SHOULDER_INSET - row_width
 		var row_height: float = maxf(INTENT_CONTOUR_ROW_HEIGHT, ceilf(_token_row_height(row_var as Array, INTENT_POPUP_ICON_SIZE)) + 6.0)
-		if not (row_var as Array).is_empty() and bool(row_var[0].get("burst_rules", false)):
+		if side == "right" and not (row_var as Array).is_empty() and bool(row_var[0].get("burst_rules", false)):
 			# Match the title's first glyph, after its icon and shared 3 px gap.
 			row_x = rects[0].position.x + INTENT_POPUP_ICON_SIZE + 3.0
 		rects.append(Rect2(Vector2(row_x, line_y), Vector2(row_width, row_height)))
@@ -12034,7 +12066,7 @@ func _enemy_hud_placement_obstacles(occupied_rects: Array, actor_clear_rect: Rec
 	placement_obstacles.append(actor_clear_rect)
 	return placement_obstacles
 
-func _boss_intent_layout(unit: Dictionary, center: Vector2, occupied_rects: Array, font: Font = null) -> Dictionary:
+func _boss_intent_layout(unit: Dictionary, center: Vector2, occupied_rects: Array, font: Font = null, contour_context: Dictionary = {}) -> Dictionary:
 	var intent: Dictionary = unit.get("intent", {})
 	var rows: Array = []
 	var intent_name: String = ""
@@ -12043,7 +12075,8 @@ func _boss_intent_layout(unit: Dictionary, center: Vector2, occupied_rects: Arra
 		rows = _enemy_intent_rows_for_display(unit, intent)
 		intent_name = _intent_display_name(intent)
 		border = _intent_color(intent)
-	var contour: Dictionary = _enemy_intent_contour_layout(unit, center, rows, intent_name, occupied_rects, font)
+	var contour: Dictionary = _enemy_intent_contour_layout(unit, center, rows, intent_name, occupied_rects, font, contour_context)
+	_reserve_intent_lines(contour, contour_context)
 	var intent_rect: Rect2 = contour.get("bounds", Rect2()) as Rect2
 	var occupied: Array[Rect2]
 	for line_rect_var: Variant in contour.get("line_rects", []):
@@ -12058,6 +12091,8 @@ func _boss_intent_layout(unit: Dictionary, center: Vector2, occupied_rects: Arra
 		"border": border,
 		"offset": contour.get("offset", Vector2.ZERO),
 		"side": str(contour.get("side", "")),
+		"tier": contour.get("tier", 0),
+		"cost": contour.get("cost", (contour.get("offset", Vector2.ZERO) as Vector2).length()),
 		"occupied_rects": occupied
 	}
 
@@ -12194,8 +12229,18 @@ func _enemy_hud_rear_renderer(unit: Dictionary) -> Node:
 	var renderer: Node = unit_cutout_renderer(unit)
 	return renderer if is_instance_valid(renderer) and renderer.get("facing") == "rear" else null
 
+func _zekarion_rear_hud_renderer(unit: Dictionary) -> Node:
+	if unit.get("type") != "zekarion" or _unit_rear_textures.get("zekarion") == null:
+		return null
+	var renderer: Node = _zekarion_renderer_for_unit(unit)
+	return renderer if is_instance_valid(renderer) and renderer.get("facing") == "rear" else null
+
 func _enemy_hud_actor_clear_rect(unit: Dictionary, center: Vector2) -> Rect2:
 	# A stable rest texture keeps clearance independent of animation phase.
+	var zekarion: Node = _zekarion_rear_hud_renderer(unit)
+	if zekarion != null:
+		return _enemy_hud_texture_clear_rect(_unit_rear_textures["zekarion"],
+			_unit_draw_rect_for_center(unit, center), zekarion.get("mirrored"))
 	var rear: Node = _enemy_hud_rear_renderer(unit)
 	if rear != null:
 		var unit_type: String = unit["type"]
@@ -15657,7 +15702,7 @@ func _load_board_prop_assets() -> void:
 		"pillar": pillar_texture,
 		"wall": wall_row_texture,
 		"wall_row": wall_row_texture,
-		"wall_col": AssetLoader.flip_texture_h(wall_row_texture),
+		"wall_col": BoardOcclusionSources.flipped_wall_texture(wall_row_texture),
 		"door": door_texture,
 		"door_row": door_texture,
 		"door_col": AssetLoader.flip_texture_h(door_texture),
@@ -16142,6 +16187,7 @@ func _ensure_unit_assets_for_type(unit_type: String) -> void:
 		return
 	if unit_type == "zekarion":
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(ZekarionCutout.REST_PATH)
+		_unit_rear_textures[unit_type] = AssetLoader.load_texture_source_first(ZekarionCutout.REAR_REST_PATH)
 		_queue_unit_shadow_source_data(unit_type)
 		return
 	if unit_type == "warden":
@@ -16751,7 +16797,7 @@ func _unit_draw_rect_for_center(unit: Dictionary, center: Vector2) -> Rect2:
 	var mirrored: bool = bool(renderer.get("mirrored")) if registered else false
 	var actor_key: String = str(unit.get("key", ""))
 	var frame_size: Vector2 = _unit_frame_rect(center).size
-	var board_scale: float = float(renderer.get("board_scale")) if registered and unit_type == "tharokh" else 1.0
+	var board_scale: float = float(renderer.get("board_scale")) if registered and unit_type == "tharokh" else ActorPresentation.facing_scale_factor(unit_type, facing)
 	var art_scale: float = _unit_art_scale(unit) * board_scale
 	var art_offset: Vector2 = _unit_art_offset(unit)
 	var cached: Array = _unit_draw_rect_cache.get(actor_key, [])
@@ -16801,6 +16847,8 @@ func _unit_draw_rect_for_texture(unit: Dictionary, center: Vector2, texture: Tex
 		return frame_rect
 	var draw_rect: Rect2 = _scaled_unit_rect(_fitted_unit_rect(texture, frame_rect), _unit_art_scale(unit))
 	var unit_type: String = str(unit.get("type", ""))
+	if unit_type == "zekarion" and str(texture.get_meta("asset_source_path", texture.resource_path)) == ZekarionCutout.REAR_REST_PATH:
+		draw_rect.size *= ActorPresentation.facing_scale_factor(unit_type, "rear")
 	if ActorPresentation.has_profile(unit_type):
 		# Baked rest art, shadows and obstruction geometry share one neutral
 		# registration. The live padded texture selects its own facing above.

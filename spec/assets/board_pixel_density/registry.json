@@ -2237,10 +2237,13 @@
         "assets/units/zekarion_cutout/front/torso.png",
         "assets/units/zekarion_cutout/front/wing_far.png",
         "assets/units/zekarion_cutout/front/wing_near.png",
+        "assets/units/zekarion_cutout/rear/cap_foreleg_far.png",
+        "assets/units/zekarion_cutout/rear/cap_foreleg_near.png",
         "assets/units/zekarion_cutout/rear/cap_head.png",
-        "assets/units/zekarion_cutout/rear/cap_jaw.png",
-        "assets/units/zekarion_cutout/rear/cap_upper_far.png",
-        "assets/units/zekarion_cutout/rear/cap_upper_near.png",
+        "assets/units/zekarion_cutout/rear/cap_hindleg_far.png",
+        "assets/units/zekarion_cutout/rear/cap_hindleg_near.png",
+        "assets/units/zekarion_cutout/rear/cap_neck_base.png",
+        "assets/units/zekarion_cutout/rear/cap_tail_base.png",
         "assets/units/zekarion_cutout/rear/cap_wing_far.png",
         "assets/units/zekarion_cutout/rear/cap_wing_near.png",
         "assets/units/zekarion_cutout/rear/claw_far.png",
@@ -2252,9 +2255,9 @@
         "assets/units/zekarion_cutout/rear/head.png",
         "assets/units/zekarion_cutout/rear/hindleg_far.png",
         "assets/units/zekarion_cutout/rear/hindleg_near.png",
-        "assets/units/zekarion_cutout/rear/jaw.png",
         "assets/units/zekarion_cutout/rear/neck.png",
         "assets/units/zekarion_cutout/rear/tail.png",
+        "assets/units/zekarion_cutout/rear/tail_tip.png",
         "assets/units/zekarion_cutout/rear/torso.png",
         "assets/units/zekarion_cutout/rear/wing_far.png",
         "assets/units/zekarion_cutout/rear/wing_near.png"
@@ -2285,10 +2288,260 @@
         },
         "rear": {
           "measurement_path": "assets/units/zekarion_cutout/rear/rest.png",
-          "orphan_share": 0.42679921828532585,
+          "orphan_share": 0.2101878576130437,
           "t": 1.5,
-          "grid": 0.78,
-          "mode": "clean"
+          "grid": 0.65,
+          "mode": "clean",
+          "art_scale": 2.3088
+        }
+      },
+      "source_partitions": {
+        "assets/units/zekarion_cutout/rear/cap_foreleg_far.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            108,
+            138
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/cap_wing_far.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            124,
+            107
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/cap_wing_near.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            108,
+            105
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/cap_neck_base.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            109,
+            111
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/cap_head.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            143,
+            67
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/cap_foreleg_near.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            131,
+            135
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/cap_hindleg_far.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            75,
+            156
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/cap_hindleg_near.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            92,
+            140
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/cap_tail_base.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            77,
+            143
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/foreleg_far.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            124,
+            163
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/claw_far.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            116,
+            171
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/hindleg_far.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            57,
+            168
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/foot_far.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            57,
+            200
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/torso.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            58,
+            123
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/wing_far.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            131,
+            56
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/neck.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            109,
+            72
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/head.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            113,
+            40
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/foreleg_near.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            130,
+            134
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/claw_near.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            142,
+            167
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/hindleg_near.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            89,
+            139
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/foot_near.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            94,
+            206
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/wing_near.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            18,
+            40
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/tail.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            33,
+            143
+          ]
+        },
+        "assets/units/zekarion_cutout/rear/tail_tip.png": {
+          "mask": {
+            "path": "spec/assets/board_pixel_density/sources/assets/units/zekarion_cutout/rear/drr15_source_mask.png",
+            "sha256": "f3697917d39f48920c9815c1a88adf4ef3502a041b3aae0a742579fbed9e63ea"
+          },
+          "source_offset": [
+            60,
+            230
+          ]
+        }
+      },
+      "rest_parts_by_facing": true,
+      "legacy_rest_parts": {
+        "assets/units/zekarion_cutout/front/rest.png": {
+          "recorded_sha256": "3c0e6394aae24b5bd7b58bf373f2b2fa02e3693ea53054d4de1c4c0e3db841ec",
+          "facing_sha256": "caab5553807773a6d16f55ea071afca784a0ec9805e7d3041c659c626ba597da"
         }
       }
     },

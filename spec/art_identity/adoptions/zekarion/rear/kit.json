@@ -1,0 +1,28 @@
+{
+  "K": 4,
+  "anatomy": "quadruped",
+  "id": "zekarion",
+  "job_id": "id-zekarion-creature_rear",
+  "kind": "creature",
+  "kit_kind": "adoption",
+  "kit_version": "a78ad63d3581af5b6b0eab20721b7cb7c06a44148117b4ffb03c3efce868810c",
+  "peers": [
+    "burrow_grub_front",
+    "ember_tick_front"
+  ],
+  "receipt_path": "source.md",
+  "receipt_sha256": "783bf2684ccdd64e37ad10f757bbd965c687f5d46ab224ab79a52a38344ce22f",
+  "reference_note": "Active canon for the sheet only. Owner supplied both protected raw paintings.",
+  "refs": [],
+  "size_class": "large",
+  "target_h": 160,
+  "view": "creature_rear",
+  "raw_input": {
+    "path": "raw_inputs/rear.png",
+    "sha256": "2e1f2e342b4ca1d08b71abcd16074bdcba70b2890a3a248ef76247fe9e10b154"
+  },
+  "match_reference": {
+    "path": "match_front.png",
+    "pixel_sha256": "6d9ac4b1828dda6cedbd0d7225043cb2c7167a7a237d18c90d9b4732b4e889a1"
+  }
+}

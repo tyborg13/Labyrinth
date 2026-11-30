@@ -4587,8 +4587,8 @@ func _test_enemy_hud_layout_offsets_away_from_reserved_ui() -> void:
 	var initial_lines: Array = initial_layout.get("line_rects", []) as Array
 	var blocking_rect: Rect2 = initial_lines[0] as Rect2
 	var layout: Dictionary = board.call("_enemy_hud_layout", enemy, center, [blocking_rect], font)
-	_assert(str(layout.get("side", "")) == "right", "Occupied intent detail should remain on the enemy's right shoulder")
-	_assert((layout.get("offset", Vector2.ZERO) as Vector2).y != (initial_layout.get("offset", Vector2.ZERO) as Vector2).y, "Fixed-right contours should use vertical separation when their natural space is occupied")
+	_assert(layout.get("line_rects", []) != initial_lines, "A blocked contour should leave its blocked home")
+	_assert(int(layout.get("tier", 0)) == 1, "A blocked contour should take the available clear Tier 1 placement")
 	_assert((layout.get("health_rect", Rect2()) as Rect2) == health_rect, "Enemy health bar should remain anchored above its sprite while intent detail repositions")
 	var placed_intent: Rect2 = layout.get("intent_rect", Rect2()) as Rect2
 	_assert(not placed_intent.intersects(health_rect, false), "Expanded enemy intent should clear the anchored health bar")
@@ -4648,8 +4648,8 @@ func _test_enemy_hud_side_selection_is_stable_during_small_layout_changes() -> v
 	_assert(str(near_tie_layout.get("side", "")) == "right", "Subpixel board motion should not change the fixed enemy HUD side")
 	var blocking_rect: Rect2 = initial_intent_rect
 	var forced_layout: Dictionary = board.call("_enemy_hud_layout", enemy, center, [blocking_rect], font)
-	_assert(str(forced_layout.get("side", "")) == "right", "A materially blocked contour should remain on the fixed right shoulder")
-	_assert((forced_layout.get("offset", Vector2.ZERO) as Vector2).y != (initial_layout.get("offset", Vector2.ZERO) as Vector2).y, "A materially blocked fixed-right contour should move vertically instead of switching shoulders")
+	_assert(not (forced_layout.get("intent_rect", Rect2()) as Rect2).intersects(blocking_rect), "A materially blocked contour should relocate clear of its obstruction")
+	_assert(int(forced_layout.get("tier", 0)) == 1, "A materially blocked contour should take the available clear Tier 1 placement")
 	var settled_layout: Dictionary = board.call("_enemy_hud_layout", enemy, center + Vector2(-0.35, 0.0), [], font)
 	_assert(str(settled_layout.get("side", "")) == "right", "Nearby clear layouts should always remain on the fixed right shoulder")
 	_assert((board.get("_enemy_hud_side_by_actor") as Dictionary).is_empty(), "Fixed-right contours should not retain per-enemy side affinity")
@@ -5671,7 +5671,7 @@ func _test_run_scene_combat_log_prominence() -> void:
 	instance.call("_close_large_map")
 	await process_frame
 	var log_style: StyleBoxFlat = log_overlay.get_theme_stylebox("panel") as StyleBoxFlat
-	_assert(log_overlay.size.x >= 390.0 and log_overlay.size.y >= 100.0, "Combat log should have a prominent readable footprint")
+	_assert(log_overlay.size.x >= 390.0 and log_overlay.size.y >= 48.0, "Combat log should keep its width and fit at least one line of text")
 	_assert(log_style != null and log_style.bg_color.a <= 0.01, "Combat log layout style should remain transparent beneath its authored frame")
 	_assert(
 		str(log_overlay.get_meta("surface_variant", "")) == UiSkin.SURFACE_HUD

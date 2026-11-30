@@ -1,0 +1,41 @@
+{
+  "min_images": 10,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {
+      "pattern": "grimoire_1.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [1500, 950, 398, 110], "min_luma_range": 25}]
+    },
+    {
+      "pattern": "notice_plus_grimoire.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [1500, 950, 398, 110], "min_luma_range": 25}]
+    },
+    {
+      "pattern": "combat_2.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [1250, 620, 648, 112], "min_luma_range": 25}]
+    },
+    {
+      "pattern": "combat_long_rail.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [1250, 620, 648, 112], "min_luma_range": 25}]
+    },
+    {
+      "pattern": "campfire.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [1500, 657, 398, 112], "min_luma_range": 25}]
+    },
+    {"pattern": "grimoire_1_crop.png"},
+    {"pattern": "notice_plus_grimoire_crop.png"},
+    {"pattern": "combat_2_crop.png"},
+    {"pattern": "combat_long_rail_crop.png"},
+    {"pattern": "campfire_crop.png"}
+  ]
+}

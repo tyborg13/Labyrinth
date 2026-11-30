@@ -1,0 +1,266 @@
+{
+  "foreleg_far": {
+    "name": "foreleg_far",
+    "bones": [
+      "torso",
+      "upper_far",
+      "lower_far",
+      "claw_far"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          119,
+          144
+        ],
+        "axis": [
+          -7,
+          14
+        ],
+        "width": 31.304951684997057
+      },
+      {
+        "center": [
+          112,
+          158
+        ],
+        "axis": [
+          3,
+          29
+        ],
+        "width": 61.22499489587565
+      },
+      {
+        "center": [
+          118.2,
+          167.3
+        ],
+        "axis": [
+          10,
+          15
+        ],
+        "width": 28.844410203711917
+      }
+    ]
+  },
+  "foreleg_near": {
+    "name": "foreleg_near",
+    "bones": [
+      "torso",
+      "upper_near",
+      "lower_near",
+      "claw_near"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          141,
+          148
+        ],
+        "axis": [
+          2,
+          16
+        ],
+        "width": 16.1245154965971
+      },
+      {
+        "center": [
+          143,
+          164
+        ],
+        "axis": [
+          11,
+          26
+        ],
+        "width": 19.761831898890343
+      },
+      {
+        "center": [
+          148.58,
+          170.2
+        ],
+        "axis": [
+          9,
+          10
+        ],
+        "width": 10.762899237658969
+      }
+    ]
+  },
+  "hindleg_far": {
+    "name": "hindleg_far",
+    "bones": [
+      "torso",
+      "thigh_far",
+      "shin_far",
+      "foot_far"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          89,
+          158
+        ],
+        "axis": [
+          -18,
+          25
+        ],
+        "width": 30.805843601498726
+      },
+      {
+        "center": [
+          71,
+          183
+        ],
+        "axis": [
+          -19,
+          47
+        ],
+        "width": 35.48661719578241
+      },
+      {
+        "center": [
+          70.38,
+          196.64
+        ],
+        "axis": [
+          -1,
+          22
+        ],
+        "width": 17.618172436436193
+      }
+    ]
+  },
+  "hindleg_near": {
+    "name": "hindleg_near",
+    "bones": [
+      "torso",
+      "thigh_near",
+      "shin_near",
+      "foot_near"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          113,
+          154
+        ],
+        "axis": [
+          -11,
+          29
+        ],
+        "width": 31.016124838541646
+      },
+      {
+        "center": [
+          102,
+          183
+        ],
+        "axis": [
+          -6,
+          60
+        ],
+        "width": 42.209477608707736
+      },
+      {
+        "center": [
+          105.1,
+          202.22
+        ],
+        "axis": [
+          5,
+          31
+        ],
+        "width": 25.120509548972134
+      }
+    ]
+  },
+  "neck": {
+    "name": "neck",
+    "bones": [
+      "torso",
+      "neck"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          132,
+          114
+        ],
+        "axis": [
+          20,
+          -45
+        ],
+        "width": 14
+      }
+    ]
+  },
+  "tail": {
+    "name": "tail",
+    "bones": [
+      "torso",
+      "tail_base",
+      "tail_mid",
+      "tail_tip"
+    ],
+    "grid": [
+      2,
+      1
+    ],
+    "bands": [
+      {
+        "center": [
+          89,
+          153
+        ],
+        "axis": [
+          -51,
+          53
+        ],
+        "width": 20
+      },
+      {
+        "center": [
+          38,
+          198
+        ],
+        "axis": [
+          0,
+          1
+        ],
+        "width": 22
+      },
+      {
+        "center": [
+          56,
+          226
+        ],
+        "axis": [
+          1,
+          0
+        ],
+        "width": 16
+      }
+    ]
+  }
+}

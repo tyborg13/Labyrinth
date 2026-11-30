@@ -1,0 +1,43 @@
+{
+  "min_images": 7,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "r2-throw.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "r2-lunge-on.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "r2-lunge-off.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "r2-dissolve-before.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "r2-dissolve-start.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "r2-aim-rest.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "r2-aim-active.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

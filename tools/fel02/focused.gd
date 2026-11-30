@@ -8,6 +8,8 @@ const SAMPLE := "res://tools/fel01/samples/01-s0-seed15-0-0_2-t2"
 const TEST_MASK_SIZE := Vector2i(8, 4)
 const GRID_TEST_PAN := Vector2(17, 11)
 const SWORD_OCCLUDER_TILE := Vector2i(4, 6)
+const FILL_ROW_COLUMNS := 3
+const FILL_OPACITY_COLUMN := 2
 
 var _checks: int = 0
 
@@ -47,6 +49,7 @@ func _capture_phases(scene: Node, id: String, tile: Vector2i) -> bool:
 	overlay.sync_coverage()
 	_check_hero_gear(board, overlay)
 	_check_shader_bindings(overlay, reveal, false)
+	_check_fill_binding_cutoff(overlay)
 	await _point(_tile_center(board, tile))
 	await _settle()
 	_check(_fade_is_settled(reveal, tile), id + " pointer reveal settles")
@@ -219,22 +222,71 @@ func _check_shader_bindings(overlay: Node, reveal: Node, expect_fade: bool) -> v
 		var key: String = source["key"]
 		var sprite: Sprite2D = entry["sprite"]
 		var ink: ShaderMaterial = sprite.material
-		var texture: Texture2D = ink.get_shader_parameter("fill_objects")
-		_check(texture != null and int(ink.get_shader_parameter("fill_count")) == blockers.size(), key + " binds each mask to the rim shader")
-		if texture == null: continue
-		var data: Image = texture.get_image()
+		var opacities: PackedFloat32Array = _bound_fill_opacities(ink, blockers.size(), key)
+		if opacities.is_empty(): continue
+		var parameter: StringName = _fill_parameter(blockers.size())
+		var binding = ink.get_shader_parameter(parameter)
 		for row: int in range(blockers.size()):
 			var blocker: Dictionary = blockers[row]
 			var alpha: float = reveal.prop_alpha(blocker["category"], blocker["tile"])
-			var mask_opacity: float = data.get_pixel(2, row).r
+			var mask_opacity: float = opacities[row]
 			_check(is_equal_approx(mask_opacity, alpha), key + " fill tracks real object reveal alpha")
 			if mask_opacity < 1.0: faded += 1
 		overlay.set_unit_alpha_multiplier(key, 0.5)
 		var expected: float = Silhouettes.UNIT_FILL_ALPHA * 0.5 * reveal.unit_alpha(key)
 		_check(is_equal_approx(float(ink.get_shader_parameter("fill_alpha")), expected), key + " fill uses the rim alpha multiplier")
 		overlay.set_unit_alpha_multiplier(key, 1.0)
-		_check(ink.get_shader_parameter("fill_objects") == texture, key + " unchanged object masks are retained")
+		_check(ink.get_shader_parameter(parameter) == binding, key + " unchanged object masks are retained")
 	_check((faded > 0) == expect_fade, "fill metadata reflects the settled focus state")
+
+
+func _check_fill_binding_cutoff(overlay: Node) -> void:
+	for entry: Dictionary in overlay.get("entries").values():
+		if entry.get("fill_blockers", []).is_empty(): continue
+		var sprite: Sprite2D = entry["sprite"]
+		for count: int in [Silhouettes.UNIFORM_ROWS, Silhouettes.UNIFORM_ROWS + 1]:
+			var ink := ShaderMaterial.new()
+			ink.shader = (sprite.material as ShaderMaterial).shader
+			ink.set_shader_parameter("fill_count", count)
+			var rows := PackedVector4Array()
+			var expected := PackedFloat32Array()
+			for row: int in count:
+				var opacity: float = float(row + 1) / count
+				rows.append(Vector4.ZERO)
+				rows.append(Vector4.ZERO)
+				rows.append(Vector4(opacity, 0.0, 0.0, 0.0))
+				expected.append(opacity)
+			Silhouettes._bind_paint_rows({}, ink, &"fill_objects", rows, FILL_ROW_COLUMNS)
+			_check(_bound_fill_opacities(ink, count, "cutoff") == expected,
+				"cutoff preserves all %d rim opacity rows" % count)
+		return
+	_check(false, "fixture provides a rim shader for the cutoff check")
+
+
+static func _fill_parameter(count: int) -> StringName:
+	# The shader selects its representation using fill_count.
+	return &"fill_objects_values" if count <= Silhouettes.UNIFORM_ROWS else &"fill_objects"
+
+
+func _bound_fill_opacities(ink: ShaderMaterial, expected_count: int, key: String) -> PackedFloat32Array:
+	var count = ink.get_shader_parameter("fill_count")
+	_check(count == expected_count, key + " binds each mask to the rim shader")
+	var opacities := PackedFloat32Array()
+	if count != expected_count: return opacities
+	var parameter: StringName = _fill_parameter(count)
+	var binding = ink.get_shader_parameter(parameter)
+	var valid: bool
+	if parameter == &"fill_objects_values":
+		valid = binding is PackedVector4Array and binding.size() == count * FILL_ROW_COLUMNS
+		if valid:
+			for row: int in count: opacities.append(binding[row * FILL_ROW_COLUMNS + FILL_OPACITY_COLUMN].x)
+	else:
+		var data: Image = binding.get_image() if binding is Texture2D else null
+		valid = data != null and data.get_size() == Vector2i(FILL_ROW_COLUMNS, count)
+		if valid:
+			for row: int in count: opacities.append(data.get_pixel(FILL_OPACITY_COLUMN, row).r)
+	_check(valid, "%s binds %s for %d rows" % [key, parameter, count])
+	return opacities
 
 
 func _check(condition: bool, message: String) -> void:

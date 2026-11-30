@@ -23,6 +23,7 @@ const GROUND_CONTACT: Dictionary = {
 	},
 	"zekarion": {
 		"front": {"from": Vector2(61.142857, 234.000000), "to": Vector2(171.500000, 234.500000), "half_width": 22.124612, "alpha": 0.62},
+		"rear": {"from": Vector2(154.158537, 182.109756), "to": Vector2(70.107143, 214.232143), "half_width": 30.136155, "alpha": 0.62},
 	},
 	"iskaldra": {
 		"front": {"from": Vector2(178.836842, 220.489474), "to": Vector2(35.518868, 201.122642), "half_width": 24.161150, "alpha": 0.62},
@@ -71,7 +72,7 @@ const PROFILES: Dictionary = {
 	"vaeloryx": {"front": Vector2(119.953947, 225.011766), "rear": Vector2(127.5, 227.0), "height": Vector2(106.011766, 206.0000)},
 	"iskaldra": {"front": Vector2(111.415795, 204.532954), "rear": Vector2(144.282995, 184.814361), "height": Vector2(182.532954, 168.814361), "art_scale": 1.78},
 	"noctyrax": {"front": Vector2(109.073945, 224.749977), "rear": Vector2(160.0, 190.0), "height": Vector2(139.749977, 187.0000)},
-	"zekarion": {"front": Vector2(114.318472, 233.320302), "rear": Vector2(152.75, 178.0), "height": Vector2(142.16226, 170.0000), "art_scale": 2.96},
+	"zekarion": {"front": Vector2(114.318472, 233.320302), "rear": Vector2(113.737434, 199.687286), "height": Vector2(142.16226, 159.687286), "art_scale": 2.96, "rear_scale_factor": 0.78},
 	"veilbound_acolyte": {"front": Vector2(140.0, 229.0), "rear": Vector2(134.5, 230.0), "height": Vector2(210.0000, 211.0000)},
 	"lightning_wisp": {"front": Vector2(131.00000000, 270.71935182), "rear": Vector2(124.00000000, 279.71935182), "height": Vector2(192.71935182, 197.71935182)},
 }
@@ -87,6 +88,9 @@ static func floor_anchor(unit_type: String, facing: String = "front", mirrored: 
 
 static func art_scale(unit_type: String, fallback: float = 1.0) -> float:
 	return float((PROFILES.get(unit_type, {}) as Dictionary).get("art_scale", fallback))
+
+static func facing_scale_factor(unit_type: String, facing: String) -> float:
+	return float(PROFILES.get(unit_type, {}).get("rear_scale_factor", 1.0)) if facing == "rear" else 1.0
 
 static func height_above_floor(unit_type: String, facing: String = "") -> float:
 	var heights: Vector2 = PROFILES.get(unit_type, {}).get("height", Vector2.ZERO)

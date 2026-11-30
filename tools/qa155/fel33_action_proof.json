@@ -1,0 +1,9 @@
+{
+  "min_images": 3,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "action-before.png", "width": 1920, "height": 1080},
+    {"pattern": "action-during.png", "width": 1920, "height": 1080},
+    {"pattern": "action-after.png", "width": 1920, "height": 1080}
+  ]
+}

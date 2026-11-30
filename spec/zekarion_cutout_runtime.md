@@ -97,3 +97,101 @@ neighbour. The board, pre-battle and Grimoire inherit the new art through
 their existing paths. Body FX stays held for the paired rear adoption.
 The [drr-07 result](../tools/drr07/result.md) records native adoption steps,
 staged proof, and remaining design and inspection items.
+
+## 2026-11-29 rear candidate (drr-15)
+
+The editable `experiments/cutouts/zekarion/v04` case stages the director's
+`zekarion-back-5` painting. The front closure and clip table come from
+v03. The protected raw replays through the art-identity gate at K=4 and
+matches the director's processed digest. A uniform nearest-neighbour
+registration fits the four painted rear paws in the 2×2 inset at the
+existing 2.96 board art scale. The two projected sole spans are 0.600000
+and 1.120690 times the front. Their proportions cannot simultaneously
+meet the ±5% target under one uniform scale.
+
+The rear keeps 22 joints, a rigid skull, wing membranes and paws,
+and a rigid tail tip. The visible neck plates rotate with the neck.
+The concealed collar and shoulders carry the skinned blends. All
+concealed paint is copied from the registered rear master. The view
+shows no separable jaw, so the jaw follows the skull. The rear maw
+socket sits at the far edge of the head and follows its transform.
+Storm Claw uses the mirrored foreclaw. Pose reach uses the new leg
+geometry and existing action phases.
+
+The rear walk uses a 16.438103 source-pixel nominal stride, 64% stance
+and complete diagonal support cycles over the existing distance clock.
+The idle bob scales by the 0.955218 body-height ratio. The rear floor
+anchor is (118.090465, 172.304171). The root-following contact capsule
+uses the farthest sole pair, a half-width of 24.737322 source pixels
+and alpha 0.62. The shared texture-shadow draw still selects the front
+rest under either facing. A rear cache entry is available for the
+rear rest and intent geometry.
+
+The unchanged body-FX key selects seven pixels at each rear horn tip.
+Particles use the same per-part source and clip transforms as the front.
+The death sequence uses the posed rear texture for the existing dissolve
+and retains the body-FX shutdown. The
+[drr-15 report](../tools/drr15/result.md) tracks native readback and
+owner inspection.
+
+## 2026-11-29 rear wing revision (drr-15 round 1)
+
+The owner approved `zekarion-back-6` for rigging. It replaces the candidate
+rear in v04 with both wings attached at the shoulders. The left wing is
+the whole near wing. The right wing's upper attachment sits under the
+neck. Each wing remains one rigid sprite on its shoulder joint. The
+socket caps borrow opaque pixels from the same registered master, and
+the right wing and its cap draw below the neck.
+
+The rear gate canvas goes straight into registration at the approved
+1:1 processed-pixel scale. The 2.96 board art scale and centroid
+registration place the rear's measured four-sole centroid on the
+footprint centre. The sole spans are informational. At the locked scale,
+the near foreclaw and far hind foot cross the 3 px floor inset at rest.
+The round 1 report links the projected paw-mask witnesses.
+
+As on Tharokh, the rear paws drive the ground-contact capsule, the rear
+rest has a rebuilt cache entry, and the shared textured shadow uses the
+front rest. The board-clip verdict, native rest bake and art-gate
+certification remain pending.
+[Round 1 evidence](../tools/drr15/result_1.md).
+
+## 2026-11-29 rear scale and walk ribbon (drr-15 round 2)
+
+The rear uses the owner's 0.78 fallback factor, for art scale 2.3088.
+The factor switches with the rest painting and the whole live rig. The
+unscaled source centroid remains (113.737434, 199.687286). The rear contact
+capsule and the paw masks use the same board factor. The textured shadow
+continues to use the front rest. The authored walk clock retains the same
+number of cycles per tile and uses the scaled rear's source distance to
+keep planted paws fixed on the board.
+
+The resolving movement ribbon uses lavender path paint. During the rear
+walk it appeared through the gap between the hind legs. Zekarion omits
+that ribbon while resolving rear travel. The forecast path still uses
+the board's existing presentation. The depth-20 walk proof checks the
+original path polygon against the round 1 witness and counts path
+submissions during live rear travel.
+
+The density replay preserves exact back-6 texels inside the approved
+source alpha. The flat-region audit uses the gate-processed approved raw
+as its source reference and samples every rear frame. See the round 2
+report for the measured inset spill, art-gate height exception, and owner
+capture commands.
+[Round 2 evidence](../tools/drr15/result_2.md).
+
+## 2026-11-29 evening rear HUD and movement ribbon (drr-15 round 3)
+
+The resolving path ribbon is visible in all four directions. The flat-paint
+probe samples the rig's own alpha coverage, so the ribbon and floor
+highlights do not enter its paint measurements.
+
+The rear intent HUD uses the scaled live rear rect, the rear rest mask,
+and the reflection flag. Its preferred vertical offset carries over the
+front solver's obstacle nudge. The rear contour checks its own collisions
+before placement.
+
+The owner accepted rear scale 2.3088, the measured near foreclaw spill,
+and the absolute gate height exception. The rear density receipt now binds
+rear parts. The frozen front certificate keeps its original combined token
+and verifies the approved front parts separately.

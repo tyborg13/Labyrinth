@@ -60,36 +60,8 @@ func _before_draw() -> void:
 	# All private canvas writes come through pose/gear writers and already
 	# request UPDATE_ONCE. Board flash/dissolve/tint is outside this World2D.
 	if _viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED: return
-	if _bindings_dirty: _bind_nodes()
-	_unsafe = false
-	var inputs: Array = []
-	for field: String in VIEWPORT_FIELDS: inputs.append(_viewport.get(field))
-	inputs.append(_viewport.world_2d.get_instance_id())
-	for group: Dictionary in _groups:
-		var rig: Node = group["root"]
-		if not is_instance_valid(rig):
-			invalidate_geometry()
-			return
-		if not rig is Node2D:
-			_unsafe = true
-			continue
-		inputs.append(rig.visible)
-		if not rig.visible: continue
-		if bool(group["unsafe"]): _unsafe = true
-		for item: Node2D in group["items"]:
-			if not is_instance_valid(item):
-				invalidate_geometry()
-				return
-			# Hidden bones still skin visible meshes parented outside the bone.
-			# Never prune a hidden bone (or its descendants) from this signature.
-			inputs.append_array([item.transform, item.visible, item.modulate, item.self_modulate, item.show_behind_parent, item.top_level, item.clip_children, item.light_mask, item.visibility_layer, item.z_index, item.z_as_relative, item.y_sort_enabled, item.texture_filter, item.texture_repeat, item.use_parent_material])
-			if item.material != null or (item is Skeleton2D and item.get("modification_stack") != null): _unsafe = true
-		for paint: Node2D in group["paint"]:
-			for field: String in _paint_fields(paint.get_class()):
-				var value: Variant = paint.get(field)
-				if value is Resource: _append_texture(value, inputs)
-				else: inputs.append(value)
-	if _unsafe:
+	var inputs: Array = raster_inputs()
+	if inputs.is_empty():
 		# Unknown shaders (TIME/globals/samplers), textures or custom draw/process
 		# code must render continuously, even when the sampled pose is held.
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -101,6 +73,41 @@ func _before_draw() -> void:
 		# no var_to_bytes alignment padding in the equality decision.
 		_last_inputs = inputs
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+## A complete stamp for private authored canvases. Other raster consumers
+## fall back to their full input inspection for custom paint.
+func raster_inputs() -> Array:
+	if not enabled or not is_instance_valid(_viewport): return []
+	if _bindings_dirty: _bind_nodes()
+	_unsafe = false
+	var inputs: Array = []
+	for field: String in VIEWPORT_FIELDS: inputs.append(_viewport.get(field))
+	inputs.append(_viewport.world_2d.get_instance_id())
+	for group: Dictionary in _groups:
+		var rig: Node = group["root"]
+		if not is_instance_valid(rig):
+			invalidate_geometry()
+			return []
+		if not rig is Node2D: return []
+		inputs.append(rig.visible)
+		if not rig.visible: continue
+		if bool(group["unsafe"]): return []
+		for item: Node2D in group["items"]:
+			if not is_instance_valid(item):
+				invalidate_geometry()
+				return []
+			# Hidden bones still skin visible meshes parented outside the bone.
+			# Never prune a hidden bone (or its descendants) from this signature.
+			inputs.append_array([item.transform, item.visible, item.modulate, item.self_modulate, item.show_behind_parent, item.top_level, item.clip_children, item.light_mask, item.visibility_layer, item.z_index, item.z_as_relative, item.y_sort_enabled, item.texture_filter, item.texture_repeat, item.use_parent_material])
+			if item.material != null or (item is Skeleton2D and item.get("modification_stack") != null): return []
+		for paint: Node2D in group["paint"]:
+			for field: String in _paint_fields(paint.get_class()):
+				var value: Variant = paint.get(field)
+				if value is Resource:
+					_append_texture(value, inputs)
+					if _unsafe: return []
+				else: inputs.append(value)
+	return inputs
 
 func _bind_nodes() -> void:
 	_groups.clear()

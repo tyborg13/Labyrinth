@@ -6550,6 +6550,7 @@ func _build_dialogue_overlay() -> void:
 	var view := DialogueBoxView.new()
 	view.build(self)
 	_notice_placement.bind_notice(log_overlay)
+	_notice_placement.bind_rail(_turn_order_anchor, _turn_order_bar, _enemy_intent_toggle_button)
 	view.painted_band_top_changed.connect(_notice_placement.set_band_top)
 	_dialogue_overlay = view
 	_dialogue_dialog = view.panel
@@ -18178,6 +18179,7 @@ func _refresh_stage_view_with_state(accepted_display_state: Dictionary = {}, han
 	presentation["status_safe_global_rect"] = _board_status_safe_global_rect()
 	var boss_unit: Dictionary = _boss_unit_for_health_overlay(display_state)
 	presentation["hud_obstacle_global_rects"] = _board_hud_obstacles(boss_unit)
+	presentation["intent_hand_obstacle_global_rect"] = _board_intent_hand_obstacle() if run_mode == "combat" and boss_unit.is_empty() else Rect2()
 	presentation["burst_intent_obstacle_global_rect"] = _turn_order_panel.get_global_rect() if _turn_order_panel != null and _turn_order_panel.is_visible_in_tree() else Rect2()
 	presentation["boss_header_global_rect"] = _boss_health_overlay.get_global_rect() if _boss_health_overlay != null and not boss_unit.is_empty() else Rect2()
 	presentation["boss_health_frame_global_rect"] = _boss_health_frame.get_global_rect() if _boss_health_frame != null and not boss_unit.is_empty() else Rect2()
@@ -27592,6 +27594,7 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 	rendered_presentation["status_typography_role"] = _board_status_typography_role()
 	var boss_unit: Dictionary = _boss_unit_for_health_overlay(display_state)
 	rendered_presentation["hud_obstacle_global_rects"] = _board_hud_obstacles(boss_unit)
+	rendered_presentation["intent_hand_obstacle_global_rect"] = _board_intent_hand_obstacle() if run_mode == "combat" and boss_unit.is_empty() else Rect2()
 	rendered_presentation["burst_intent_obstacle_global_rect"] = _turn_order_panel.get_global_rect() if _turn_order_panel != null and _turn_order_panel.is_visible_in_tree() else Rect2()
 	rendered_presentation["boss_header_global_rect"] = _boss_health_overlay.get_global_rect() if _boss_health_overlay != null and not boss_unit.is_empty() else Rect2()
 	rendered_presentation["boss_health_frame_global_rect"] = _boss_health_frame.get_global_rect() if _boss_health_frame != null and not boss_unit.is_empty() else Rect2()
@@ -28574,15 +28577,19 @@ func _board_hud_obstacles(boss: Dictionary) -> Array[Rect2]:
 			var band_width: float = maxf(action_banner.size.x, ACTION_BANNER_RESERVE_WIDTH)
 			var band := Rect2(Vector2(stage_root.get_global_rect().get_center().x - band_width * 0.5, _boss_health_overlay.get_global_rect().end.y + 4.0), Vector2(band_width, ACTION_BANNER_HEIGHT))
 			rects.append(band.grow(4.0))
-		# Before the cards are laid out the hand has no visual top (INF); an
-		# infinite reservation would turn every HUD placement score into NaN.
-		var hand_top: float = _hand_visual_top()
-		if hand_scroll != null and hand_scroll.is_visible_in_tree() and is_finite(hand_top):
-			var hand_rect: Rect2 = hand_scroll.get_global_rect()
-			hand_rect.position.y = hand_top - 12.0
-			hand_rect.size.y = get_viewport_rect().end.y - hand_rect.position.y
-			rects.append(hand_rect)
+		var hand_rect: Rect2 = _board_intent_hand_obstacle()
+		if hand_rect.has_area(): rects.append(hand_rect)
 	return rects
+
+func _board_intent_hand_obstacle() -> Rect2:
+	# Until cards have a visual top, there is no hand band to reserve.
+	var hand_top: float = _hand_visual_top()
+	if hand_scroll == null or not hand_scroll.is_visible_in_tree() or not is_finite(hand_top):
+		return Rect2()
+	var hand_rect: Rect2 = hand_scroll.get_global_rect()
+	hand_rect.position.y = hand_top - 12.0
+	hand_rect.size.y = get_viewport_rect().end.y - hand_rect.position.y
+	return hand_rect
 
 func _board_status_safe_global_rect() -> Rect2:
 	# CombatBoard deliberately borrows 56px beneath the header. Keep the compact

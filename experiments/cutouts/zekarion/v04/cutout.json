@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "character_id": "zekarion",
+  "source_size": [
+    255,
+    255
+  ],
+  "canvas_size": [
+    512,
+    512
+  ],
+  "source_offset": [
+    128,
+    128
+  ],
+  "default_facing": "front",
+  "layouts": {
+    "front": "layouts/front.json",
+    "rear": "layouts/rear.json"
+  },
+  "motion": "motion.gd",
+  "clips": {
+    "idle": {
+      "frames": 24,
+      "duration": 1.8,
+      "loop": true,
+      "preview_cycles": 2
+    },
+    "walk": {
+      "frames": 58,
+      "duration": 0.96,
+      "loop": true,
+      "preview_cycles": 2,
+      "travel": "motion"
+    },
+    "claw": {
+      "frames": 54,
+      "duration": 0.9,
+      "loop": false,
+      "phase_curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.315,
+          0.3
+        ],
+        [
+          0.378,
+          0.42
+        ],
+        [
+          0.42,
+          0.55
+        ],
+        [
+          0.594,
+          0.68
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "breath": {
+      "frames": 78,
+      "duration": 1.3,
+      "loop": false,
+      "phase_curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.08666666666666667,
+          0.3
+        ],
+        [
+          0.11333333333333333,
+          0.42
+        ],
+        [
+          0.13333333333333333,
+          0.55
+        ],
+        [
+          0.26666666666666666,
+          0.68
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "charge": {
+      "frames": 66,
+      "duration": 1.1,
+      "loop": false,
+      "phase_curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.28500000000000003,
+          0.3
+        ],
+        [
+          0.342,
+          0.42
+        ],
+        [
+          0.38,
+          0.55
+        ],
+        [
+          0.5660000000000001,
+          0.68
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "call": {
+      "frames": 66,
+      "duration": 1.1,
+      "loop": false,
+      "phase_curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.375,
+          0.3
+        ],
+        [
+          0.45,
+          0.42
+        ],
+        [
+          0.5,
+          0.55
+        ],
+        [
+          0.65,
+          0.68
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "roar": {
+      "frames": 114,
+      "duration": 1.9,
+      "loop": false
+    },
+    "hit": {
+      "frames": 23,
+      "duration": 0.36,
+      "loop": false
+    },
+    "death": {
+      "frames": 40,
+      "duration": 0.64232,
+      "loop": false
+    }
+  },
+  "rigid_bones": [
+    "claw_far",
+    "claw_near",
+    "foot_far",
+    "foot_near",
+    "head",
+    "jaw",
+    "tail_tip",
+    "wing_far",
+    "wing_near"
+  ],
+  "contact_feet": [
+    "claw_far",
+    "claw_near",
+    "foot_far",
+    "foot_near"
+  ],
+  "sources": [
+    "recipes/front_drr07_skin.json",
+    "source/front_drr07_fit.json",
+    "source/front_drr07_ownership.json",
+    "source/front_drr07_registered.png",
+    "source/production_motion.gd",
+    "source/rear_drr15_registered.png",
+    "source/rear_drr15_ownership.json",
+    "recipes/rear_drr15_skin.json"
+  ],
+  "source_baseline": {
+    "kind": "case_fork",
+    "character_id": "zekarion",
+    "files": {
+      "assets/front/cap_head.png": "800f93801ea3381fc182743a3d63da01dbda830986322a7ec1294fe3fb014240",
+      "assets/front/cap_hind_far.png": "be495bfd33cae09a5ba765538d35ed5e8ef04a27306ff69686e93c9d05bb9f20",
+      "assets/front/cap_hind_near.png": "36f267e936d4f33670814e52e6f86fb2725cb27f97a790dad1544123e7cc171c",
+      "assets/front/cap_jaw.png": "e7443b5ac78dd68bfd5b41ea75c362c03fbf7df3af37579581255c9c62632fb0",
+      "assets/front/cap_tail_base.png": "ac93fb2056553e69190ab724e56118b638b24c3406aad8ce22ca88a9b6b0afa6",
+      "assets/front/cap_tail_tip.png": "0fd377f6922a11967e521ac6bdc219372cd973d0cf060ed6c0752e289b6977b1",
+      "assets/front/cap_upper_far.png": "c2cb82695504e580681b45e6d04f0a860ee6e58e4ddb0406906344158387332d",
+      "assets/front/cap_upper_near.png": "29a253715cbeaf07f96872aa70a881578afe0259d0dac738ba54f0c8d360f938",
+      "assets/front/cap_wing_far.png": "bf28920123898508d5ededd14de4a5d1619ec013c6fb25f5def91d9fa21b9059",
+      "assets/front/cap_wing_near.png": "3d778a3d0d4e832d522b54d1cc2f187aa8dab00363cb1216ad586ec9617f0188",
+      "assets/front/claw_far.png": "7b39ba3be6970560a641f8232316e9b124785998ddcb305b399f59d1daaa2cad",
+      "assets/front/claw_near.png": "e4d85bbd43eb9b7c348943a8df6b4e3a5d2347a593b7b9001d02ed4afebe737d",
+      "assets/front/foot_far.png": "31264b5ac03affa3300c97f13a8dc8c742fa18874d3bfdee30103c93d1f2aa50",
+      "assets/front/foot_near.png": "e3edab2191ecf1718b16baf7eba8e79ee81c79142c836080e05b6ad2369ebc4d",
+      "assets/front/foreleg_far.png": "63d41da4191b37132ecd2e2fc36540f4570141c95aafa5c7aeb552e479072f2a",
+      "assets/front/foreleg_near.png": "d582108b4d1cb34d8bb065e8d05efaeab4d24fae92570c6b3804854923e76296",
+      "assets/front/head.png": "d9f96a39c5d4a0b6bedac1aa886f452fe84c1efbd092e2ad38d2a240f0a44031",
+      "assets/front/hindleg_far.png": "0ffd2a7a828af7d7b148a72e1dc246a4aa90485b9ba5d392fe8aee1f782b4046",
+      "assets/front/hindleg_near.png": "7eb17021799d53f5e340bd4f174407f35ca1a718570e0782dc204bde1fd1fa36",
+      "assets/front/jaw.png": "6ba9ef59936ef1109d3b35a51986a6fca4f4e7616e39d51e9aca919ca461cf88",
+      "assets/front/neck.png": "7848b62a2d5b5eaa667c553055532aecf85c372edac67d8b767b87b97b6b3b68",
+      "assets/front/rest.png": "b2120b4871afa424eaf4c8e63ccf2c5968f3cb2395631cd5675e2a772a760818",
+      "assets/front/tail.png": "cac2901ed99d1f970744683f7f98e0437553bc088470818647e998878bc1962a",
+      "assets/front/tail_tip.png": "7aa667bbe0bac6e18af7fc9a9aeb7cf95c7e1ba5e7e5740337ec538e7f8c24fd",
+      "assets/front/torso.png": "d00532813434ca5f4d123c0d021ff9692381b6bcd27966c58d314944d734ea05",
+      "assets/front/wing_far.png": "8face696a5b5be0d4a7e084586c26c93efa863dbe69ef4ec6fe07bae5b25a808",
+      "assets/front/wing_near.png": "92dd678694aa0ddd43a19759961f32748325904a513cc5ee24df43784f36a085",
+      "assets/rear/cap_head.png": "b0cd81547acbae73533fd0266d3daaa0400260d997d0e442a81c2f75a611e3db",
+      "assets/rear/cap_jaw.png": "85f3c202b2d8c00a090c9525ab4018ab3c7cbfa691e9fa28e3ee46fc1d58380c",
+      "assets/rear/cap_upper_far.png": "1ecebb10fe8e66f51e4c2a0a80ada89da49cbcbca74686559bb2c6cd99e2b5f3",
+      "assets/rear/cap_upper_near.png": "8c46ae948e7cdc0a9701403de15d5a5e4605cf262e67009b2131f40464f98eb5",
+      "assets/rear/cap_wing_far.png": "006df4f3bd9c890b111406b8027e62fbe925ec11b5772276f39a0707cfb6f67b",
+      "assets/rear/cap_wing_near.png": "e382a3fb533e3cf7b96683cc5c9ae47ec107bf7ccf40e6088752f689d9d4785b",
+      "assets/rear/claw_far.png": "73f1adb2605e48cb1f75aee916ab3cf9b326f1cc7770f4e08a1ba8af2f6bf6b6",
+      "assets/rear/claw_near.png": "783bd0bf164c094dd61cf6506b1cbae3291ec9b9b53ee4452d4466b763178d58",
+      "assets/rear/foot_far.png": "ea6747c39ac57a4da1424f81a84b21c8d469036728675eb995ec72c1530565e8",
+      "assets/rear/foot_near.png": "18d651d068560ff96ae5ad4d7fe0c390c206ed34a8f13366569eab06526f750d",
+      "assets/rear/foreleg_far.png": "ec080bbae0cce3d174d07fc696de4e4409be6ea098ed9bf4213d7caf4f5c8412",
+      "assets/rear/foreleg_near.png": "0b28c432f723d84b7d9162e1c085a2c3ea169e3ea29bd1c8ff54f19aa3fbcf80",
+      "assets/rear/head.png": "1c2427518d8782e50183efc7d0ef3e57f23ad6de27381a2a1c03918b93a1a070",
+      "assets/rear/hindleg_far.png": "194f32ab379dfd623a86dbdc6a0a16faad3fafdb852c380986166ba6c560d1f3",
+      "assets/rear/hindleg_near.png": "aec2aa8223e626b2317199a9fc198ef8db311796db59bafcd542f4afc06fb24a",
+      "assets/rear/jaw.png": "94535c637e00154b4121fc81479eb7083b71b986834d6b482a358fe303f2caa8",
+      "assets/rear/neck.png": "238398bc322dc52ce14234ecfafb8c29cc5d6b073f6112d1f9d4dbe3d402eed3",
+      "assets/rear/rest.png": "490775cd2d1b39e514b4cd34bc2f9486d8df5de0b58105e35af03bf094bf7f20",
+      "assets/rear/tail.png": "ea97e4d933cc3ffd7c48d4531dafda1fc3422480f812e6c9641a4df98e5ad214",
+      "assets/rear/torso.png": "97f72de53f706ef0452027f6da4058522b493d326678f533052b294a13348204",
+      "assets/rear/wing_far.png": "24ddc4562cdb6714fbac2e376edeab7bcc5cc6c9cff63c75a1eb4c154b1c4fa4",
+      "assets/rear/wing_near.png": "8cecd49de45a660648012a2bc8a3b5b87d46f6ea0a6dd76bec267e17ac62c7d5",
+      "cutout.json": "065778f0687e5a73d8e0b83cadf9247bbbaadf67d6e34d0844e8dc461dca2cc8",
+      "layouts/front.json": "a19da376809951ce3d5172b0fec2200ba889173c5b18c95ef6cdad86ad994be4",
+      "layouts/rear.json": "513f7b7cc876b23b7c94f5b416ad9e5eb959d6fcaa413449f13ee8226282be62",
+      "motion.gd": "eb6ae95aaf4e19bec83764665a0b6b30879a286867aa7253cfa6f748cc202bc1",
+      "recipes/front_drr07_skin.json": "dd3bc8f5df58ceca5a8111c22e40a087f7fec4dd929ed9c5932cdbfb9af470f0",
+      "source/front_drr07_fit.json": "9eb47b540ecc4b3ea9ac47b77947fd8938a8c1e5cacfd2e40f881fa78d7780b2",
+      "source/front_drr07_ownership.json": "6f6e82d32a9247e81ac45b0657beb232caab98ef68d78626b4f5c52264f7a196",
+      "source/front_drr07_registered.png": "b2120b4871afa424eaf4c8e63ccf2c5968f3cb2395631cd5675e2a772a760818",
+      "source/production_motion.gd": "ec611cc0ad9da2cde6af83fa6e62046ec219bc3bef2de4e747c4669a4a669162"
+    }
+  }
+}

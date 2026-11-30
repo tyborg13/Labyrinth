@@ -1,0 +1,78 @@
+[
+  {
+    "id": "zekarion",
+    "job_id": "id-zekarion-creature_rear",
+    "facing": "rear",
+    "art_scale": 2.3088,
+    "boss": true,
+    "anatomy": "quadruped",
+    "kind": "creature",
+    "size_class": "large",
+    "entry_kind": "kit",
+    "path": "assets/units/zekarion_cutout/rear/rest.png",
+    "pixel_sha256": "ebaef81f9594c8251e4ac871481c8485b389591805f56ee6325e8b8d5155d0cc",
+    "kit_version": "a78ad63d3581af5b6b0eab20721b7cb7c06a44148117b4ffb03c3efce868810c",
+    "kit_path": "spec/art_identity/adoptions/zekarion/rear/kit.json",
+    "kit_sha256": "035747ac4212130ec76d827fda30342d557aaf70bceb4488e691a491b1d53748",
+    "receipt_path": "spec/art_identity/adoptions/zekarion/rear/source.md",
+    "receipt_sha256": "783bf2684ccdd64e37ad10f757bbd965c687f5d46ab224ab79a52a38344ce22f",
+    "sheet_path": "spec/art_identity/adoptions/zekarion/rear/review.png",
+    "sheet_sha256": "d2729d3462f0b335c0bad37386782b088f78903bd7408289d9e6863149e852e7",
+    "source_path": "spec/art_identity/adoptions/zekarion/rear/processed.png",
+    "source_pixel_sha256": "ebaef81f9594c8251e4ac871481c8485b389591805f56ee6325e8b8d5155d0cc",
+    "processed_record_sha256": "0863b43162a7c002e61d9d2a0483ade4bd32b785ea653eb015fb015a68e5d3bd",
+    "raw_sha256": "2e1f2e342b4ca1d08b71abcd16074bdcba70b2890a3a248ef76247fe9e10b154",
+    "ref_pixel_sha256": {},
+    "post_steps": [
+      {
+        "match_reference": {
+          "path": "match_front.png",
+          "pixel_sha256": "6d9ac4b1828dda6cedbd0d7225043cb2c7167a7a237d18c90d9b4732b4e889a1"
+        },
+        "parameters": {
+          "accent_hue_bin_deg": 15,
+          "accent_hue_bin_min_share": 0.05,
+          "accent_hue_chroma_floor": 30,
+          "accent_hue_window_deg": 25,
+          "accent_lightness": 80,
+          "accent_margin": 15,
+          "accent_percentile": 90,
+          "allow_protected_share": false,
+          "exclude_green_from_protection": true,
+          "green_residue_margin": 20,
+          "max_protected_body_share": 0.25,
+          "space": "CIE Lab",
+          "std_floor": 1e-06
+        },
+        "pre_step_pixel_sha256": "b5f74c3c2f0b320b89c5520c0e85b0c54e931ac7e60af43cb7d471d487f4bebb",
+        "protected_body_share": {
+          "front": 0.00010909884355225835,
+          "rear": 0.00025651549353580957
+        },
+        "reference_pixel_sha256": "6d9ac4b1828dda6cedbd0d7225043cb2c7167a7a237d18c90d9b4732b4e889a1",
+        "step": "palette_match"
+      }
+    ],
+    "assembly": {
+      "registered_source_pixel_sha256": "ebaef81f9594c8251e4ac871481c8485b389591805f56ee6325e8b8d5155d0cc",
+      "density_parts_pixel_sha256": "b8ea8894958d328507f1412ceb90f7bae57a66b4649bbf513b1a98f7e4059ef5",
+      "native_rest_pixel_sha256": "ebaef81f9594c8251e4ac871481c8485b389591805f56ee6325e8b8d5155d0cc"
+    },
+    "owner_approval": "TODO_DESIGN_zekarion_rear_owner_verdict",
+    "judge": {
+      "verdict": "TODO_DESIGN_zekarion_rear_judge"
+    },
+    "exceptions": [
+      {
+        "metric": "height_drawn",
+        "value": 475.61280000000005,
+        "reason": "The round 2 rear scale range and protected front scale do not reach the absolute gate band."
+      },
+      {
+        "metric": "edge_light_share",
+        "value": 0.182896379525593,
+        "reason": "The director supplied the paler silhouette edges and protected the paint."
+      }
+    ]
+  }
+]

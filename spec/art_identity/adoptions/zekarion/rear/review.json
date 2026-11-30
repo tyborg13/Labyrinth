@@ -1,0 +1,348 @@
+{
+  "front": {
+    "height": {
+      "value": 155,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 155,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 458.8,
+      "band": [
+        226,
+        255
+      ],
+      "status": "FAIL",
+      "exception_reason": "The round 2 rear scale range and protected front scale do not reach the absolute gate band."
+    },
+    "symmetry": {
+      "value": 0.544732104054138,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.025862068965517238,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.12284482758620685,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "FAIL",
+      "exception_reason": "The supplied paint keeps the pointed wing tears, horns and tail taper."
+    },
+    "feature_px": {
+      "value": 4.90839155857677,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 520,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.03733503618561089,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.26290385552049683,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.2914798206278027,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "FAIL",
+      "exception_reason": "The director supplied the paler silhouette edges and protected the paint."
+    },
+    "orphan_share": {
+      "value": 0.10584291187739464,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 2.343872778297474,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 16.448117726535,
+      "band": [
+        8,
+        40
+      ],
+      "status": "PASS"
+    },
+    "art_scale": {
+      "value": 2.96,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear": {
+    "height": {
+      "value": 206,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 221,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 475.61280000000005,
+      "band": [
+        226,
+        255
+      ],
+      "status": "FAIL",
+      "exception_reason": "The round 2 rear scale range and protected front scale do not reach the absolute gate band."
+    },
+    "symmetry": {
+      "value": 0.4954088498377266,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.017215189873417747,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.0964556962025317,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 5.350064336603542,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 690,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.037914122611069745,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.260330791362621,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.182896379525593,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "FAIL",
+      "exception_reason": "The director supplied the paler silhouette edges and protected the paint."
+    },
+    "orphan_share": {
+      "value": 0.2101878576130437,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 2.0010131712259374,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 5.105959223254643,
+      "band": null,
+      "status": "INFO"
+    },
+    "art_scale": {
+      "value": 2.3088,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "preview": {
+    "height": {
+      "value": 206,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 221,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 475.61280000000005,
+      "band": [
+        226,
+        255
+      ],
+      "status": "FAIL",
+      "exception_reason": "The round 2 rear scale range and protected front scale do not reach the absolute gate band."
+    },
+    "symmetry": {
+      "value": 0.4954088498377266,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.017215189873417747,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.0964556962025317,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 5.350064336603542,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 690,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.037914122611069745,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.260330791362621,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.182896379525593,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "FAIL",
+      "exception_reason": "The director supplied the paler silhouette edges and protected the paint."
+    },
+    "orphan_share": {
+      "value": 0.2101878576130437,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 2.0010131712259374,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": null,
+      "band": null,
+      "status": "INFO"
+    },
+    "art_scale": {
+      "value": 2.3088,
+      "band": null,
+      "status": "INFO"
+    },
+    "fit_scale": {
+      "value": 1.0,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear_consistency": {
+    "chroma_delta": {
+      "value": 0.0017275068157001153,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    },
+    "value_delta": {
+      "value": 0.00015861063297706313,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    }
+  }
+}
