@@ -371,6 +371,8 @@ static func player_badges(state: Dictionary) -> Array[Dictionary]:
 		total_damage += damage
 		if bool(buff.get("card_scoped", false)):
 			lines.append("Your next card this turn deals %d more damage." % damage)
+		elif not bool(buff.get("pierce", false)) and int(buff.get("chain", 0)) <= 0 and str(buff.get("element", "")) in ["", "none"]:
+			lines.append("Your next attack this turn deals %d more." % damage)
 		else:
 			lines.append(PanelText.next_attack_sentence(damage, bool(buff.get("pierce", false)), int(buff.get("chain", 0)), str(buff.get("element", ""))))
 	badges.append({

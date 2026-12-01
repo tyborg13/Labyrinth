@@ -389,8 +389,11 @@ func _test_grimoire_data_and_unlocks(default_progression: Dictionary) -> void:
 	_assert(entries.has(GrimoireLibrary.equipment_card_entry_id("lantern_shot")), "Equipment-provided Lantern Shot should have a Grimoire card entry")
 	for light_card_id: String in ["guiding_flare", "dawnstep", "prism_sight", "storm_beacon", "glowstone_ward", "daybreak"]:
 		_assert(entries.has(GrimoireLibrary.magick_entry_id(light_card_id)), "Light Magick has a Grimoire card entry: %s" % light_card_id)
-	for keyword: String in ["surface", "surface_fire", "surface_ice", "surface_electrified", "surface_rubble", "burst", "surface_relocate"]:
+	for keyword: String in ["surface_fire", "surface_ice", "surface_electrified", "surface_rubble", "burst"]:
 		_assert(entries.has("keyword:%s" % keyword), "Grimoire includes the distinct %s mechanic" % keyword)
+	# vrb-02 decision 5 replaces the generic ground pages with card sentences.
+	for keyword: String in ["surface", "surface_relocate"]:
+		_assert(not entries.has("keyword:%s" % keyword), "Grimoire omits the retired %s mechanic" % keyword)
 	for retired_topic: String in ["combat:intensity", "keyword:burn", "keyword:poison", "keyword:bleed", "keyword:sunder", "keyword:chilled", "keyword:freeze", "keyword:petrify", "keyword:radiance", "keyword:truesight", "keyword:dispel_umbra", "keyword:surface_consume", "keyword:quicken", "keyword:next_attack"]:
 		_assert(not entries.has(retired_topic), "Retired rules must not remain discoverable")
 	var defaults: Array[String] = GrimoireLibrary.default_entry_ids()
@@ -428,7 +431,7 @@ func _test_grimoire_data_and_unlocks(default_progression: Dictionary) -> void:
 	_assert(crawler_entries.has("enemy:crawler"), "Seeing a crawler should unlock its creature entry")
 	_assert(not crawler_entries.has("keyword:bleed"), "Crawler intents omit the retired Bleed topic")
 	var zekarion_entries: Array[String] = GrimoireLibrary.entry_ids_for_enemy_types(["zekarion"])
-	_assert(zekarion_entries.has("combat:lightning_strikes"), "Zekarion lightning strikes should unlock a mechanic entry")
+	_assert(zekarion_entries.has("keyword:marked") and not zekarion_entries.has("combat:lightning_strikes"), "Zekarion lightning strikes unlock the shared Marked entry")
 	_assert(zekarion_entries.has("combat:summons"), "Zekarion summons should unlock a mechanic entry")
 	_assert(zekarion_entries.has("enemy:lightning_wisp"), "Summon intents should unlock their minion creature entry")
 	var combat_loot_entries: Array[String] = GrimoireLibrary.entry_ids_for_combat_state({
@@ -4826,12 +4829,12 @@ func _test_keyword_icon_library_surfaces_tooltips() -> void:
 	_assert(cost_rows.size() == 1, "Card costs should render as one leading action row")
 	var cost_row: Array = cost_rows[0] as Array
 	_assert(str((cost_row[0] as Dictionary).get("icon", "")) == "exhaust", "Exhausting cards should use the exhaust cost icon")
-	_assert(str((cost_row[1] as Dictionary).get("icon", "")) == "health_cost", "Health costs should use the health-cost token")
+	_assert((cost_row[1] as Dictionary).get("icon") == "health" and ActionIcons.token_tooltip(cost_row[1]) == "Health\nLose 1 Health.", "Health costs use the shared Health token with the exact loss sentence")
 	var consume_cost_rows: Array = ActionIcons.cost_rows_for_card(GameData.card_def("crimson_draught"))
-	_assert(consume_cost_rows.size() == 1 and str(((consume_cost_rows[0] as Array)[0] as Dictionary).get("icon", "")) == "consume", "Consumable item cards should show a one-use cost icon")
+	_assert(consume_cost_rows.size() == 1 and consume_cost_rows[0][0].get("icon") == "item" and ActionIcons.token_value_text(consume_cost_rows[0][0]).is_empty(), "Consumable item cards show the icon-only Item marker")
 	_assert(not ActionIcons.tooltip("burn").contains("card"), "Burn status tooltip should not describe card exhaust costs")
 	_assert(ActionIcons.tooltip("exhaust") == "Exhaust\nThis card leaves your deck until the end of combat.", "Exhaust cost tooltip should describe card removal")
-	_assert(ActionIcons.tooltip("consume") == "Consume\nThis item leaves your deck for the rest of the run once played.", "Consume cost tooltip should describe one-time item use")
+	_assert(ActionIcons.tooltip("item") == "Item\nA one-use card from your item slots; gone for the run once used.", "Item tooltip describes one-time item use")
 	var tooltip_panel: PanelContainer = UiTooltipPanel.make_text(ActionIcons.tooltip("poison"))
 	_assert(
 		tooltip_panel.get_node_or_null(UiSkin.PANEL_INSET_ORNAMENT_NAME) != null

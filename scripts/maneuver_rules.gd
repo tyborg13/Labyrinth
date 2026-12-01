@@ -17,6 +17,7 @@ const Surfaces = preload("res://scripts/board_surface_rules.gd")
 const Paths = preload("res://scripts/path_utils.gd")
 const DragonBosses = preload("res://scripts/dragon_boss_library.gd")
 const ActionIcons = preload("res://scripts/action_icon_library.gd")
+const PanelText = preload("res://scripts/card_panel_text.gd")
 const FloatingText = preload("res://scripts/floating_combat_text.gd")
 
 const INVALID: Vector2i = Vector2i(-1, -1)
@@ -31,13 +32,13 @@ const FLAG_ORDER: Array = [FLAG_NO_MOVE, FLAG_ANCHORED, FLAG_ICE_SKATE, FLAG_FIR
 ## Badge icons resolve through ActionIcons.SELF_FLAG_ICON_KEYS, the same
 ## identity the card rows and action steps use (spec/icon_identity_policy.md).
 const FLAG_INFO: Dictionary = {
-	"ice_skate": {"label": "Skate", "expires": "activation", "fill": "24506a", "border": "b9f3ff",
+	"ice_skate": {"label": "", "expires": "activation", "fill": "24506a", "border": "b9f3ff",
 		"description": "This turn Ice costs you no Movement and doesn't Expose you."},
 	"no_move": {"label": "Immobilize", "expires": "activation", "fill": "4a3a22", "border": "e1c27a",
 		"description": "You can't Move, Blink or Swap for the rest of this turn."},
 	"anchored": {"label": "Anchored", "expires": "next_turn", "fill": "2f3d33", "border": "9fd9b4",
 		"description": "Until your next turn, you can't be pushed or pulled."},
-	"fire_immune_turn": {"label": "Fireproof", "expires": "activation", "fill": "5a2a1c", "border": "ffb38a",
+	"fire_immune_turn": {"label": "", "expires": "activation", "fill": "5a2a1c", "border": "ffb38a",
 		"description": "Fire doesn't damage you this turn."}
 }
 const CLEANSE_LABELS: Dictionary = {"immobilize": "Immobilize", "shock": "Shock"}
@@ -60,11 +61,15 @@ static func has_flag(state: Dictionary, flag: String) -> bool:
 	return flags(state).has(flag)
 
 static func flag_label(flag: String) -> String:
-	return str((FLAG_INFO.get(flag, {}) as Dictionary).get("label", flag.capitalize()))
+	var info: Dictionary = FLAG_INFO.get(flag, {})
+	var label: String = str(info.get("label", flag.capitalize()))
+	return str(info.get("description", "")).trim_suffix(".") if label.is_empty() else label
 
 static func flag_tooltip(flag: String) -> String:
 	var info: Dictionary = FLAG_INFO.get(flag, {}) as Dictionary
-	return "%s\n%s" % [str(info.get("label", flag)), str(info.get("description", ""))]
+	var label: String = str(info.get("label", flag))
+	var detail: String = str(info.get("description", ""))
+	return detail if label.is_empty() else "%s\n%s" % [label, detail]
 
 static func gain_flag(state: Dictionary, action: Dictionary, source_name: String = "") -> void:
 	var flag: String = str(action.get("flag", ""))
@@ -760,12 +765,12 @@ static func presentation_text(before_state: Dictionary, after_state: Dictionary,
 		"self_flag":
 			return flag_label(str(action.get("flag", "")))
 		"cleanse":
-			var removed: Array = []
+			var removed := PackedStringArray()
 			for event: Dictionary in _events_since(before_state, after_state):
 				if str(event.get("kind", "")) == CLEANSE_EVENT:
 					for status_var: Variant in event.get("statuses", []):
 						removed.append(str(CLEANSE_LABELS.get(str(status_var), str(status_var))))
-			return "Cleansed %s" % _joined(removed) if not removed.is_empty() else "Nothing to cleanse"
+			return "Removed %s" % PanelText.join_names(removed) if not removed.is_empty() else "Nothing to remove"
 		"convert_block_to_stoneskin":
 			return "No Block"
 		"mantle":

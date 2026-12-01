@@ -107,7 +107,7 @@
     ],
     "keyword:empower": [
       "Pay the Empower cost as you play this card to gain the Empower bonus.",
-      "Charge a card with the seal in the upper right, E, or the controller's right stick. A charged card glows until you play that card or your turn ends. Pay the Empower cost after the card resolves. Extra Time delays your next turn. Block does not prevent a Health cost. An Exhaust cost removes this card for the rest of combat."
+      "Charge a card with the seal in the upper right, E, or the controller's right stick. A charged card glows until you play that card or your turn ends. Pay the Empower cost after the card resolves. Extra Time delays your next turn. Block does not prevent Health lost to an Empower cost. An Exhaust cost removes this card for the rest of combat."
     ],
     "keyword:stagger": [
       "Delay the target's next turn by X Time.",
@@ -180,7 +180,7 @@
     ],
     "combat:hollow_gale": [
       "Hollow Gale damages you and your Illusions on Marked tiles, then Pushes you 1 tile away from Vaeloryx.",
-      "After each Vaeloryx turn, Gust Pushes each unit 1 tile, then turns a quarter clockwise. Vaeloryx retreats before Eye of the Storm. Leave the area or move closer to take less damage."
+      "After each Vaeloryx turn, Gust Pushes each unit 1 tile, then turns a quarter clockwise. Vaeloryx moves away before Eye of the Storm. Leave the area or move closer to take less damage."
     ],
     "combat:area_force": [
       "An area Push or Pull moves each enemy in the area in a straight line away from or toward the source. The source is you or the tile the card names. An enemy at the source of a Pull stays in place.",
@@ -314,7 +314,7 @@
       "Air cards Push, Pull and move units."
     ],
     "keyword:element_earth": [
-      "Earth cards leave Rubble, raise terrain and give Stoneskin."
+      "Earth cards leave Rubble, raise Outcrops and give Stoneskin."
     ],
     "keyword:skill_point": [
       "Earned by leveling up and spent on skills.",
@@ -336,8 +336,7 @@
       "Walk up to your Movement without spending a Card Play or Time. At the start of your turn, refill your Movement. Base Movement is 2."
     ],
     "keyword:item": [
-      "A one-use card from your item slots.",
-      "An Item from either of your 2 slots joins your deck and has Consume."
+      "A one-use card from your item slots; gone for the run once used."
     ],
     "combat:surface_techniques": [
       "Burst destroys ground and deals damage.",

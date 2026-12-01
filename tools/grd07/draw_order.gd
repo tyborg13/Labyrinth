@@ -12,7 +12,7 @@ const LEGACY_LAYERS: Dictionary = {
 const LEGACY_PLANES: Dictionary = {
 	"fire": ["tile_local_floor_stamp", "raised_screen_space_particles_and_tongues"],
 	"ice": ["tile_local_plate_geometry_with_thickness", "screen_space_shimmer"],
-	"rubble": ["tile_local_floor_stamp", "raised_tile_local_chunk_geometry"],
+	"rubble": ["painted_tile_local_surface"],
 	"electrified": ["tile_local_ribbon_meshes", "screen_space_glow_quads"],
 	"stormcoal": ["tile_local_fire_and_electrified", "raised_fire_and_screen_space_glow_quads"],
 	"plain": [],
@@ -69,7 +69,9 @@ static func unit_record(board: Control, unit: Dictionary, ground: String, mode: 
 			polygon.append(Fixture.xy(point))
 		polygons.append(polygon)
 	var plane: Array = LEGACY_PLANES[ground] if pixel == null else []
-	if flags != 0:
+	if flags == PixelGround.Field.RUBBLE:
+		plane = ["painted_tile_local_surface"]
+	elif flags != 0:
 		plane = ["board_density_texels", "ordered_dither_region_boundary", "depth_sorted_atlas_elements"]
 	var floor_canvas: CanvasItem = board.get("_static_render_cache_texture")
 	assert(floor_canvas.is_visible_in_tree() and not _draws_after(floor_canvas, actor))
@@ -84,7 +86,7 @@ static func unit_record(board: Control, unit: Dictionary, ground: String, mode: 
 		"body": _canvas(board, actor), "body_texture_rect_px": placement["rect_px"], "body_placement": placement,
 		"floor": _canvas(board, floor_canvas), "floor_plane": "isometric_tile_diamond", "ground_layers": layers,
 		"ground_plane": plane, "ground_projection": projection, "pixel_tile_flags": flags if pixel != null else null,
-		"surface_uses_region_mask": flags != 0,
+		"surface_uses_region_mask": (flags & 3) != 0,
 		"ground_layers_draw_above_any_part": any_ground_above,
 		"shadow_and_contact": _shadow(board, actor, unit, multiply),
 	}
@@ -206,11 +208,6 @@ static func _depth_elements(board: Control, pixel: PixelGround, body: CanvasItem
 		if key.has("rim_glint"):
 			glints += 1
 			assert(after)
-		elif key.has(tile):
-			if ground == "rubble" and key[2] == 0:
-				var foot: Vector2 = body.call("_unit_center", unit)
-				var motif: Rect2 = stamp.get("rect")
-				assert(after and motif.has_point(foot), "The centered front motif must overlap the footprint anchor")
 		elif is_reflection:
 			reflections += 1
 			assert(not after)
@@ -236,8 +233,14 @@ static func _depth_elements(board: Control, pixel: PixelGround, body: CanvasItem
 			"canvas": _canvas(board, stamp), "draws_after_body": after, "reflection": false,
 			"rows": Fixture.xy(rows), "rect_px": Fixture.rect_pixels(rect)})
 	if ground == "rubble":
-		assert(result.any(func(stamp: Dictionary) -> bool: return stamp["draws_after_body"]))
-		assert(result.any(func(stamp: Dictionary) -> bool: return not stamp["draws_after_body"]))
+		var painting: Node2D = pixel.rubble.paintings[tile]
+		assert(painting.is_visible_in_tree() and _draws_after(painting, pixel._floor))
+		assert(_draws_after(body, painting), "Rubble paint must sit behind the feet")
+		var stretch: Transform2D = board.get_viewport().get_stretch_transform()
+		var local: Rect2 = Surface.rubble_rect(board._tile_center(tile), board._tile_width())
+		var rect: Rect2 = stretch * painting.get_global_transform_with_canvas() * local
+		result.append({"key": "RubblePainting", "kind": PixelGround.Field.RUBBLE, "canvas": _canvas(board, painting),
+			"draws_after_body": false, "reflection": false, "rect_px": Fixture.rect_pixels(rect)})
 	assert(glints == int(ground == "ice"))
 	assert(reflections == int(ground == "ice"))
 	return result
@@ -265,11 +268,15 @@ static func merged_region(board: Control, tiles: Array[Vector2i], ground: String
 			var record: Color = pixel.field.image.get_pixelv(address)
 			var flags: int = _pixel_flags(ground)
 			assert(int(record.r) == flags)
+			var neighbors: int = int(record.b if ground == "rubble" else record.g)
 			for i: int in PixelGround.Field.NEIGHBORS.size():
 				var adjacent: Vector2i = tile + PixelGround.Field.NEIGHBORS[i]
-				assert(bool(int(record.g) & (1 << i)) == tiles.has(adjacent))
+				assert(bool(neighbors & (1 << i)) == tiles.has(adjacent))
 				if tiles.has(adjacent): paths.append(Fixture.xy(adjacent))
-			assert(is_equal_approx(pixel.region_inset(tile, flags), pixel.region_inset(tiles[0], flags)))
+			if ground == "rubble":
+				assert(pixel.rubble.paintings.has(tile))
+			else:
+				assert(is_equal_approx(pixel.region_inset(tile, flags), pixel.region_inset(tiles[0], flags)))
 		records.append({"tile": Fixture.xy(tile), "same_kind_neighbors": paths})
 	return {"ground": ground, "tiles": records}
 

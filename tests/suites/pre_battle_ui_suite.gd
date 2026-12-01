@@ -150,15 +150,15 @@ static func _test_known_move_icon_precedence(host: Node, expect: Callable) -> vo
 		[{"actions": [{"type": "move_toward", "range": 3}, {"type": "melee", "damage": 3}]}, "melee"],
 		[{"actions": [{"type": "move_toward", "range": 2}, {"type": "ranged", "damage": 3}]}, "ranged"],
 		[{"actions": [{"type": "move_away", "range": 2}, {"type": "block", "amount": 4}]}, "block"],
-		[{"actions": [{"type": "move_toward", "range": 2}, {"type": "heal_ally", "amount": 4}]}, "heal_ally"],
+		[{"actions": [{"type": "move_toward", "range": 2}, {"type": "heal_ally", "amount": 4}]}, "heal"],
 		[{"actions": [{"type": "move_toward", "range": 2}]}, "move"],
-		[{"actions": [{"type": "lightning_strikes", "damage": 4, "count": 3}]}, "lightning_strikes"],
+		[{"actions": [{"type": "lightning_strikes", "damage": 4, "count": 3}]}, "marked"],
 		[{"actions": [{"type": "summon_minions", "count": 2}]}, "summon_minions"],
-		[{"actions": [{"type": "raise_terrain", "count": 4}]}, "raise_terrain"],
+		[{"actions": [{"type": "raise_terrain", "count": 4}]}, "outcrop"],
 		[{"actions": [{"type": "terrain_burst", "damage": 8}]}, "burst"],
-		[{"actions": [{"type": "cinder_marks", "count": 5}]}, "cinder_marks"],
-		[{"actions": [{"type": "detonate_cinders"}]}, "detonate_cinders"],
-		[{"actions": [{"type": "gale_force", "damage": 6}]}, "gale_force"],
+		[{"actions": [{"type": "cinder_marks", "count": 5}]}, "marked"],
+		[{"actions": [{"type": "detonate_cinders"}]}, "burst"],
+		[{"actions": [{"type": "gale_force", "damage": 6}]}, "push"],
 		[{"actions": [{"type": "frost_armor", "amount": 2}]}, "frost_armor"],
 		[{"actions": [{"type": "umbra_eclipse", "duration": 2}]}, "umbra_eclipse"]
 	]
@@ -401,8 +401,8 @@ static func _labels_text(node: Node) -> String:
 static func _test_stage_tag_icons(host: Node, expect: Callable) -> void:
 	var roster_expectations: Array = [
 		["acolyte", "Heal", "heal"],
-		["warden", "Guard Ally", "guard_ally"],
-		["zekarion", "Lightning Strikes", "lightning_strikes"]
+		["warden", "Block", "block"],
+		["zekarion", "Marked", "marked"]
 	]
 	for expectation_var: Variant in roster_expectations:
 		var expectation: Array = expectation_var as Array
@@ -412,15 +412,15 @@ static func _test_stage_tag_icons(host: Node, expect: Callable) -> void:
 		card.free()
 	var action_expectations: Array = [
 		[{"type": "heal_self"}, "Heal", "heal"],
-		[{"type": "heal_ally"}, "Heal Ally", "heal_ally"],
-		[{"type": "guard_ally"}, "Guard Ally", "guard_ally"],
+		[{"type": "heal_ally"}, "Heal", "heal"],
+		[{"type": "guard_ally"}, "Block", "block"],
 		[{"type": "block"}, "Block", "block"],
-		[{"type": "lightning_strikes"}, "Lightning Strikes", "lightning_strikes"],
+		[{"type": "lightning_strikes"}, "Marked", "marked"],
 		[{"type": "terrain_burst"}, "Burst", "burst"],
-		[{"type": "terrain_burst", "guardian_kind": "crag_outcrop"}, "Groundsplit", "terrain_burst"],
-		[{"type": "raise_terrain"}, "Raise Terrain", "raise_terrain"],
-		[{"type": "detonate_cinders"}, "Crownfire", "detonate_cinders"],
-		[{"type": "cinder_marks"}, "Cinder Marks", "cinder_marks"],
+		[{"type": "terrain_burst", "guardian_kind": "crag_outcrop"}, "Burst", "burst"],
+		[{"type": "raise_terrain"}, "Outcrop", "outcrop"],
+		[{"type": "detonate_cinders"}, "Burst", "burst"],
+		[{"type": "cinder_marks"}, "Marked", "marked"],
 		[{"type": "melee", "pierce": true}, "Pierce", "pierce"],
 		[{"type": "split"}, "Split", ""],
 		[{"type": "move_toward"}, "Inspect known moves", ""]

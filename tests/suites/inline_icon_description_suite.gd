@@ -12,13 +12,15 @@ const ICONLESS_SKILLS: Array[String] = [
 	"deferred_choice",
 	"discerning_eye",
 	"layaway",
+	"makeshift_tool",
 	"open_arsenal",
 	"salvager",
 ]
 
 # txt-20 keeps these two approved descriptions in plain prose.
 const ICONLESS_RELICS: Array[String] = ["overflow_censer", "funeral_bell"]
-const MIN_SKILL_ICON_COUNT: int = 47
+# vrb-02 r1 replaces Makeshift Tool's Consume icon with the word-only Item term.
+const SKILL_ICON_COUNT: int = 46
 # The first mention carries the concept. Repeated nouns, the source Blink
 # verb, and the ordinary ground-moving verb stay in the approved prose.
 const SKILL_PLAIN_PHRASES: Dictionary = {
@@ -114,6 +116,10 @@ static func run(expect: Callable) -> void:
 	var vrb01: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/vrb01_relic_copy.json"))
 	for relic_id: String in vrb01:
 		approved[relic_id]["description"] = vrb01[relic_id]
+	var vrb02: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/vrb02_glossary.json"))
+	# vrb-03 fix 9 pins these exact replacements in the shared approval fixture.
+	for relic_id: String in vrb02["relic_copy"]:
+		approved[relic_id]["description"] = vrb02["relic_copy"][relic_id]
 	var relic_icon_count: int = 0
 	for relic_id: String in GameData.relic_ids():
 		var description: String = str(GameData.relic_def(relic_id).get("description", ""))
@@ -133,8 +139,9 @@ static func run(expect: Callable) -> void:
 			iconless_skills.append(skill_id)
 		_audit_description(expect, skill_id, description)
 	iconless_skills.sort()
+	expect.call(SkillTreeLibrary.description("makeshift_tool") == vrb02["makeshift_definition"], "Makeshift Tool keeps the approved sentence and Item term")
 	expect.call(iconless_skills == ICONLESS_SKILLS, "Only abilities without an exact card-action concept should remain text-only: %s" % str(iconless_skills))
-	expect.call(skill_icon_count >= MIN_SKILL_ICON_COUNT, "The full ability audit should retain broad inline-icon coverage")
+	expect.call(skill_icon_count == SKILL_ICON_COUNT, "The full ability audit retains exactly %d icons" % SKILL_ICON_COUNT)
 
 	_test_concept_tokens(expect)
 	_test_token_syntax(expect)
@@ -179,7 +186,9 @@ static func _test_concept_tokens(expect: Callable) -> void:
 	expect.call(InlineIconText.concept_keys(markup) == ["health", "illusion", "movement"], "Every explicit token retains its semantic key")
 	expect.call(InlineIconText.has_icons("@kw(movement)"), "Word-only markup takes the rich-text path")
 	expect.call(InlineIconText.invalid_icon_keys("@term(no_such_term) @kw(no_such_keyword)") == ["no_such_term", "no_such_keyword"], "Unknown term and keyword keys fail validation")
-	expect.call(InlineIconText.invalid_icon_keys("@kw(turns) @kw(item) @kw(outcrop)").is_empty(), "Text-only glossary entries need no invented icons")
+	# vrb-02 decision 5 retires Turns. Movement remains a text-only entry.
+	var word_only: String = "@kw(movement) @kw(item) @kw(outcrop)"
+	expect.call(InlineIconText.invalid_icon_keys(word_only).is_empty() and InlineIconText.icon_keys(word_only).is_empty(), "Text-only glossary markup resolves without inventing icons")
 	var glossary = preload("res://scripts/glossary.gd")
 	var saved: Dictionary = glossary._entries["health"].duplicate(true)
 	glossary._entries["health"]["name"] = "debug live name"

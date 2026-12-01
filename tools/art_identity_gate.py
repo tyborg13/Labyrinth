@@ -1184,13 +1184,24 @@ def validate_palette_skip(step: dict) -> None:
         raise ValueError("palette_match empty-body skip record invalid")
 
 
-def verify_job_recipe(kit_path: Path, root: Path = ROOT, require_inputs: bool = False) -> list:
+def job_processed_path(kit_path: Path, kit: dict, take: str | None) -> Path:
+    if take is None:
+        return kit_path.parent / "processed.png"
+    if (kit.get("view") != "object_plinth" or kit.get("kit_kind")
+            or any(key in kit for key in ("raw_steps", "processed_post_steps", "match_reference"))
+            or not isinstance(take, str) or not re.fullmatch(r"[1-9][0-9]*[a-z]?", take)):
+        raise ValueError("invalid numbered take for standard object job")
+    return kit_path.parent / f"processed_{take}.png"
+
+
+def verify_job_recipe(kit_path: Path, root: Path = ROOT, require_inputs: bool = False,
+                      *, take: str | None = None) -> list:
     """Read-only certification shared by registry checks and unregistered-job proof."""
     kit = read_json(kit_path)
     verify_revision(kit, kit_path, root)
     if revision_binding(kit) and prompt_kit_version(kit, (kit_path.parent / kit["prompt_path"]).read_bytes()) != kit.get("kit_version"):
         raise ValueError("revision prompt chain kit_version does not reproduce")
-    source = kit_path.parent / "processed.png"
+    source = job_processed_path(kit_path, kit, take)
     processed = read_json(source.with_suffix(".json"))
     if kit.get("raw_steps", [{}])[-1].get("kind") in ("lancer_rear_v2", "gaoler_arm_rr44"):
         raw = replay_raw_steps(kit_path, root=root)
@@ -1543,9 +1554,15 @@ def validate_kit_entry(entry: dict, root: Path, bands: dict, metadata: dict) -> 
     if metadata:
         actual["art_scale"] = metadata["art_scale"]
         actual["boss"] = metadata["boss"]
-    source = repo_path(root, entry.get("source_path", str(kit_path.parent.resolve().relative_to(root.resolve())) + "/processed.png"))
-    if source.resolve() != (kit_path.parent / "processed.png").resolve():
+    take = entry.get("numbered_take")
+    approved_source = job_processed_path(kit_path, kit, take)
+    source = repo_path(root, entry.get("source_path", approved_source.relative_to(root.resolve()).as_posix()))
+    if source != approved_source:
         failures.append("source path is not the job processed sprite")
+    if take is not None and (
+            not entry.get("raw_path") or repo_path(root, entry["raw_path"]) != kit_path.parent / f"raw_{take}.png"
+            or repo_path(root, entry["sheet_path"]) != kit_path.parent / f"sheet_{take}.png"):
+        failures.append("numbered take must bind its own raw file and review sheet")
     source_digest = pixel_digest(rgba(source))
     if source_digest != entry.get("source_pixel_sha256"):
         failures.append("source pixel digest changed")
@@ -1555,7 +1572,7 @@ def validate_kit_entry(entry: dict, root: Path, bands: dict, metadata: dict) -> 
     if entry.get("post_steps", []) != processed.get("post_steps", []):
         failures.append("processed post_steps mismatched")
     try:
-        warnings.extend(line for line in verify_job_recipe(kit_path, root) if line.startswith("SKIP "))
+        warnings.extend(line for line in verify_job_recipe(kit_path, root, take=take) if line.startswith("SKIP "))
     except Exception as exc:
         # Recipe errors belong to this entry; retain provenance failures and still check its metrics.
         failures.append("recipe: " + str(exc))

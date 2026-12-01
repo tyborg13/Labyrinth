@@ -6,6 +6,17 @@ const Rules = preload("res://scripts/board_surface_rules.gd")
 const Glossary = preload("res://scripts/glossary.gd")
 const SpellFx = preload("res://scripts/elemental_spell_fx.gd")
 const StaticBatch = preload("res://scripts/board_surface_static_batch.gd")
+const Assets = preload("res://scripts/asset_loader.gd")
+const CombatArtTreatment = preload("res://scripts/combat_art_treatment.gd")
+const RUBBLE_TEXTURE_PATHS: PackedStringArray = [
+	"res://assets/props/terrain/rubble.png",
+	"res://assets/props/terrain/rubble_2.png",
+	"res://assets/props/terrain/rubble_3.png",
+]
+const RUBBLE_ART_SCALE: float = 0.8
+const RUBBLE_PIXELS_PER_TILE: float = 248.0
+const RUBBLE_CANVAS_SIZE := Vector2(255.0, 255.0)
+const RUBBLE_CANVAS_ANCHOR := Vector2(128.0, 190.4)
 const BREAK_FADE_END: float = 0.55
 
 static var retained_cache_enabled: bool = true
@@ -63,11 +74,11 @@ static func draw_tile(canvas: CanvasItem, state: Dictionary, tile: Vector2i, cen
 	# and shallow plate edges otherwise lose triangulation precision far from
 	# the canvas origin. Restore identity before the caller paints previews.
 	canvas.draw_set_transform(center)
-	# The floor puff stays under Ice; solid chunks break through its sheet.
-	var rubble: bool = draw_rubble and Rules.has_rubble(state, tile)
-	if rubble: _draw_rubble_floor(canvas, Vector2.ZERO, width, seed)
 	if draw_elemental and kind == "ice": _draw_ice(canvas, Vector2.ZERO, width, phase, seed)
-	if rubble: _draw_rubble_chunks(canvas, Vector2.ZERO, width, seed)
+	if draw_rubble and Rules.has_rubble(state, tile):
+		canvas.draw_set_transform(Vector2.ZERO)
+		_draw_rubble(canvas, tile, center, width)
+		canvas.draw_set_transform(center)
 	if draw_elemental:
 		match kind:
 			"fire": _draw_fire(canvas, Vector2.ZERO, width, phase, seed, reduced_motion)
@@ -80,75 +91,27 @@ static func draw_tile(canvas: CanvasItem, state: Dictionary, tile: Vector2i, cen
 static func _diamond(p: Vector2, w: float, h: float) -> PackedVector2Array:
 	return PackedVector2Array([p + Vector2(0, -h), p + Vector2(w, 0), p + Vector2(0, h), p + Vector2(-w, 0)])
 
-# Persistent materials share the attack renderer's procedural cloud field,
-# shaded fragments and feathered light. No illustrated floor sprites are used.
-static func _draw_rubble(c: CanvasItem, p: Vector2, w: float, seed: int) -> void:
-	_draw_rubble_floor(c, p, w, seed)
-	_draw_rubble_chunks(c, p, w, seed)
+static func rubble_variant_index(tile: Vector2i) -> int:
+	return posmod(tile.y + 2 * posmod(tile.x, 2), 3)
 
-static func _draw_rubble_floor(c: CanvasItem, p: Vector2, w: float, seed: int) -> void:
-	_floor_puff(c, p, Vector2(w * 0.86, w * 0.34), 0.0, Color(0.17, 0.13, 0.095, 0.72), seed)
+static func rubble_texture(tile: Vector2i) -> Texture2D:
+	return Assets.load_texture_source_first(RUBBLE_TEXTURE_PATHS[rubble_variant_index(tile)])
 
-static func _draw_rubble_chunks(c: CanvasItem, p: Vector2, w: float, seed: int) -> void:
-	var batch: StaticBatch = _material_batch(c)
-	var chunks: Array[Dictionary]
-	for i: int in range(14):
-		var angle: float = float(i) * 2.399963 + float(seed % 13) * 0.19
-		var radius: float = w * (0.08 + SpellFx._hash(seed + i * 13) * 0.29)
-		var at: Vector2 = p + Vector2(cos(angle) * radius, sin(angle) * radius * 0.44)
-		var size: float = w * (0.028 + SpellFx._hash(seed + i * 17 + 20) * 0.047)
-		if i < 4: size *= 1.25
-		chunks.append({"at": at, "size": size, "grain": seed + i * 71})
-	chunks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["at"] as Vector2).y < (b["at"] as Vector2).y)
-	# Gravel ties the larger blocks into the ground without resembling a wall.
-	for i: int in range(22):
-		var angle: float = float(i) * 2.399963
-		var radius: float = w * (0.13 + SpellFx._hash(seed + i + 511) * 0.26)
-		var at: Vector2 = p + Vector2(cos(angle), sin(angle) * 0.43) * radius
-		SpellFx._rock_fragment(c, at, w * (0.005 + SpellFx._hash(seed + i + 541) * 0.008), angle, Color("a6947b"), seed + i)
-	for chunk: Dictionary in chunks:
-		_draw_ground_block(c, chunk["at"], chunk["size"], int(chunk["grain"]), batch)
-	if batch != null: batch.flush()
+static func rubble_rect(center: Vector2, width: float) -> Rect2:
+	var scale: float = RUBBLE_ART_SCALE * width / RUBBLE_PIXELS_PER_TILE
+	return Rect2(center - RUBBLE_CANVAS_ANCHOR * scale, RUBBLE_CANVAS_SIZE * scale)
 
-static func _draw_ground_block(c: CanvasItem, p: Vector2, size: float, seed: int, batch: StaticBatch = null, height_scale: float = 1.0, opacity: float = 1.0) -> void:
-	var wide: float = size * (1.0 + SpellFx._hash(seed + 1) * 0.40)
-	var depth: float = size * (0.43 + SpellFx._hash(seed + 2) * 0.20)
-	var lift: float = size * (0.55 + SpellFx._hash(seed + 3) * 0.45) * height_scale
-	var top := PackedVector2Array([
-		p + Vector2(-wide * 0.85, -depth * 0.28 - lift),
-		p + Vector2(-wide * 0.18, -depth - lift),
-		p + Vector2(wide * 0.80, -depth * 0.30 - lift * 0.95),
-		p + Vector2(wide, depth * 0.34 - lift * 0.84),
-		p + Vector2(wide * 0.12, depth - lift * 0.88),
-		p + Vector2(-wide, depth * 0.38 - lift * 0.91)])
-	if batch != null: batch.flush()
-	_floor_glow(c, p + Vector2(size * 0.12, size * 0.18), Vector2(wide * 3.5, depth * 3.2), Color(0.065, 0.050, 0.040, 0.82 * opacity))
-	var stone := Color("a19179").lerp(Color("746f64"), SpellFx._hash(seed + 8))
-	stone.a = opacity
-	for edge: int in range(2, 6):
-		var next: int = (edge + 1) % 6
-		var foot_a: Vector2 = top[edge] + Vector2(0, lift)
-		var foot_b: Vector2 = top[next] + Vector2(0, lift)
-		var face := PackedVector2Array([top[edge], top[next], foot_b, foot_a])
-		var shade: float = 0.43 if edge < 4 else 0.66
-		_material_polygon(c, batch, face, PackedColorArray([stone.darkened(1.0 - shade), stone.darkened(0.37), stone.darkened(0.56), stone.darkened(0.68)]))
-		_draw_mineral_grain(c, face, Color(stone.lightened(0.38), 0.44 * opacity), seed + edge * 13, batch)
-	var colors := PackedColorArray()
-	for vertex: int in range(top.size()):
-		colors.append(stone.lightened(0.04 + SpellFx._hash(seed + vertex * 11) * 0.20))
-	_material_polygon(c, batch, top, colors)
-	_draw_mineral_grain(c, top, Color(stone.lightened(0.44), 0.49 * opacity), seed, batch)
-	var hub: Vector2 = (top[0] + top[3]) * 0.5
-	_draw_material_clusters(c, batch, top, hub, size * 0.13, seed, Color(stone.lightened(0.32), 0.72 * opacity), Color(stone.darkened(0.56), 0.62 * opacity), 15)
-	# Chipped secondary planes and mineral flecks follow each block's lighting.
-	for flake: int in range(5):
-		var at: Vector2 = hub.lerp(top[flake], 0.28 + SpellFx._hash(seed + flake * 19) * 0.45)
-		var r: float = size * (0.05 + SpellFx._hash(seed + flake * 31) * 0.06)
-		_material_polygon(c, batch, PackedVector2Array([at + Vector2(-r, 0), at + Vector2(r * 0.3, -r * 0.45), at + Vector2(r, r * 0.3)]), PackedColorArray([stone.darkened(0.16), stone.lightened(0.26), stone]))
-	if batch != null: batch.flush()
-	c.draw_line(top[0].lerp(top[1], 0.18), top[0].lerp(top[1], 0.87), Color(stone.lightened(0.30), 0.75), maxf(0.65, size * 0.055), true)
-	var fracture := PackedVector2Array([hub.lerp(top[1], 0.75), hub + Vector2(size * 0.09, 0), hub.lerp(top[4], 0.78)])
-	c.draw_polyline(fracture, Color(0.17, 0.14, 0.12, 0.68), maxf(0.6, size * 0.045), true)
+static func _draw_rubble(canvas: CanvasItem, tile: Vector2i, center: Vector2, width: float) -> void:
+	draw_rubble_texture(canvas, rubble_texture(tile), center, width)
+
+static func draw_rubble_texture(canvas: CanvasItem, texture: Texture2D, center: Vector2, width: float) -> void:
+	if texture == null: return
+	var rect: Rect2 = rubble_rect(center, width)
+	if canvas.material is ShaderMaterial:
+		CombatArtTreatment.draw_rect(canvas, texture, rect, Color.WHITE, CombatArtTreatment.PROP)
+	else:
+		canvas.draw_texture_rect(texture, rect, false)
+
 
 static func _prepare_mineral_grain() -> void:
 	if _mineral_grain == null:

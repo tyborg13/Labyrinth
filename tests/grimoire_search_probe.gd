@@ -105,8 +105,8 @@ func _run_probe() -> void:
 	await _settle()
 	await _capture("grimoire_search_v1_focused.png")
 
-	await _set_query(instance, input, "heath c")
-	_expect(str(instance.get("_grimoire_selected_entry")) == "keyword:health_cost", "A one-character second token should keep Health Cost visible while typing through a small first-token typo")
+	await _set_query(instance, input, "heath t")
+	_expect(str(instance.get("_grimoire_selected_entry")) == "keyword:health", "A one-character second token should keep Health visible while typing through a small first-token typo")
 	await _capture("grimoire_search_v2_incremental_token.png")
 
 	await _set_query(instance, input, FATIGUE_RULES_QUERY)

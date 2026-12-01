@@ -494,7 +494,7 @@ static func _test_hand_display_rows(expect: Callable) -> void:
 	expect.call(draw_rows == 1, "The appended draw is shown once, inside the active Follow-up segment")
 	var empower_rows: Array = (scene.call("_card_widget_display", "kwtest_empower_health", state) as Dictionary).get("summary_rows", [])
 	var empower_segment: Array = _segment(empower_rows, "empower")
-	expect.call(empower_segment.size() == 3 and str((empower_segment[1] as Dictionary).get("icon", "")) == "health_cost", "The hand shows the Empower segment with its health cost")
+	expect.call(empower_segment.size() == 3 and str((empower_segment[1] as Dictionary).get("icon", "")) == "health", "The hand shows the Empower segment with its health cost")
 	var empowered_state: Dictionary = state.duplicate(false)
 	empowered_state[CardKeywordRules.PLAY_MODIFIERS_KEY] = {"card_id": "kwtest_empower_health", "follow_up": false, "empowered": true}
 	var empowered_rows: Array = (scene.call("_card_widget_display", "kwtest_empower_health", empowered_state) as Dictionary).get("summary_rows", [])

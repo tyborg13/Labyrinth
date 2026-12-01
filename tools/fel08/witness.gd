@@ -116,7 +116,7 @@ func _edge_stacks(board: Control) -> bool:
 	var wall: Array[Dictionary] = TileTooltip.build_entries(board, BOUNDARY_WALL, {}, {}, {})
 	var off_board: Array[Dictionary] = TileTooltip.build_entries(board, OFF_BOARD, {}, {}, {})
 	board.set("combat_state", original)
-	if _titles(marked) != ["Pillar", "Meteorfall"] or _titles(occupied) != ["Rubble"] or not wall.is_empty() or not off_board.is_empty():
+	if _titles(marked) != ["Pillar", "Marked"] or _titles(occupied) != ["Rubble"] or not wall.is_empty() or not off_board.is_empty():
 		_fail("unexpected edge stacks marked=%s occupied=%s wall=%s off_board=%s" % [marked, occupied, wall, off_board])
 		return false
 	print("FEL08 EDGE PASS marked=[Pillar, Meteorfall] occupied=[Rubble] wall=[] off_board=[]")

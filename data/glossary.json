@@ -33,6 +33,11 @@
       "Burrow",
       "erupt",
       "Erupt"
+    ],
+    "legacy_ids": [
+      "cinder_marks",
+      "lightning_strikes",
+      "meteor_marks"
     ]
   },
   {
@@ -78,15 +83,10 @@
       "shatter_illusion",
       "destroy_illusion",
       "burst_terrain"
-    ]
-  },
-  {
-    "id": "surface",
-    "name": "Shape Ground",
-    "icon": "surface",
-    "definition": "Place the named ground on each tile in the area.",
-    "aliases": [
-      "surface_adjacent_enemies"
+    ],
+    "legacy_ids": [
+      "terrain_burst",
+      "detonate_cinders"
     ]
   },
   {
@@ -118,13 +118,6 @@
     "aliases": []
   },
   {
-    "id": "surface_relocate",
-    "name": "Relocate Ground",
-    "icon": "surface_relocate",
-    "definition": "Move the ground on one tile to another open tile.",
-    "aliases": []
-  },
-  {
     "id": "melee",
     "name": "Melee",
     "icon": "melee",
@@ -152,15 +145,10 @@
     "definition": "Walk up to X tiles.",
     "aliases": [
       "move_toward"
-    ]
-  },
-  {
-    "id": "retreat",
-    "name": "Retreat",
-    "icon": "retreat",
-    "definition": "This enemy moves up to X tiles away from its target.",
-    "aliases": [
-      "move_away"
+    ],
+    "legacy_ids": [
+      "move_away",
+      "retreat"
     ]
   },
   {
@@ -182,7 +170,10 @@
     "name": "Block",
     "icon": "block",
     "definition": "Block absorbs damage until the start of the holder's next turn.",
-    "aliases": []
+    "aliases": [],
+    "legacy_ids": [
+      "guard_ally"
+    ]
   },
   {
     "id": "stoneskin",
@@ -200,6 +191,9 @@
     "definition": "Restore X Health.",
     "aliases": [
       "heal_self"
+    ],
+    "legacy_ids": [
+      "heal_ally"
     ]
   },
   {
@@ -267,7 +261,8 @@
     "name": "Vision",
     "icon": "vision",
     "definition": "For X turns, each hidden enemy is visible to you.",
-    "aliases": []
+    "aliases": [],
+    "legacy_ids": ["truesight"]
   },
   {
     "id": "eclipse",
@@ -291,13 +286,6 @@
     "aliases": []
   },
   {
-    "id": "consume",
-    "name": "Consume",
-    "icon": "consume",
-    "definition": "This item leaves your deck for the rest of the run once played.",
-    "aliases": []
-  },
-  {
     "id": "retaliate",
     "name": "Retaliate",
     "icon": "retaliate",
@@ -316,57 +304,16 @@
     "name": "Swap",
     "icon": "swap",
     "definition": "Trade places with a visible enemy or one of your visible Illusions.",
-    "aliases": []
-  },
-  {
-    "id": "cleanse",
-    "name": "Cleanse",
-    "icon": "cleanse",
-    "definition": "Remove the listed statuses from yourself.",
-    "aliases": []
-  },
-  {
-    "id": "skate",
-    "name": "Skate",
-    "icon": "skate",
-    "definition": "This turn, Ice costs you no Movement and doesn't Expose you.",
-    "aliases": []
+    "aliases": [],
+    "legacy_ids": [
+      "illusion_swap"
+    ]
   },
   {
     "id": "anchored",
     "name": "Anchored",
     "icon": "anchored",
     "definition": "Anchored units can't be moved by Push, Pull or Gust.",
-    "aliases": []
-  },
-  {
-    "id": "fireproof",
-    "name": "Fireproof",
-    "icon": "fireproof",
-    "definition": "This turn, Fire doesn't damage you.",
-    "aliases": []
-  },
-  {
-    "id": "surface_convert",
-    "name": "Convert Ground",
-    "icon": "surface_convert",
-    "definition": "Change the chosen ground into the named ground, then damage each enemy on the changed tiles.",
-    "aliases": [
-      "convert_surface"
-    ]
-  },
-  {
-    "id": "all_enemies",
-    "name": "Sweeping Strike",
-    "icon": "all_enemies",
-    "definition": "Hit each visible enemy that meets the named condition.",
-    "aliases": []
-  },
-  {
-    "id": "illusion_swap",
-    "name": "Swap Illusion",
-    "icon": "illusion_swap",
-    "definition": "Trade places with one of your visible Illusions.",
     "aliases": []
   },
   {
@@ -402,6 +349,9 @@
     "definition": "Move the target X tiles straight away from the source, causing a Collision if blocked.",
     "aliases": [
       "force_area"
+    ],
+    "legacy_ids": [
+      "gale_force"
     ]
   },
   {
@@ -423,21 +373,10 @@
     "name": "Health",
     "icon": "health",
     "definition": "At 0 Health, a unit is defeated.",
-    "aliases": []
-  },
-  {
-    "id": "health_cost",
-    "name": "Health Cost",
-    "icon": "health_cost",
-    "definition": "Lose X Health.",
-    "aliases": []
-  },
-  {
-    "id": "lightning_strikes",
-    "name": "Lightning Strikes",
-    "icon": "lightning_strikes",
-    "definition": "This enemy hits each Marked tile, then leaves Electrified on each Marked tile.",
-    "aliases": []
+    "aliases": [],
+    "legacy_ids": [
+      "health_cost"
+    ]
   },
   {
     "id": "summon_minions",
@@ -449,47 +388,6 @@
     ]
   },
   {
-    "id": "raise_terrain",
-    "name": "Raise Terrain",
-    "icon": "raise_terrain",
-    "definition": "Raise the named terrain, which blocks movement.",
-    "aliases": []
-  },
-  {
-    "id": "terrain_burst",
-    "name": "Groundsplit",
-    "icon": "terrain_burst",
-    "definition": "This enemy damages you if you stand within 2 tiles of an Outcrop this enemy raised.",
-    "aliases": []
-  },
-  {
-    "id": "cinder_marks",
-    "name": "Cinder Marks",
-    "icon": "cinder_marks",
-    "definition": "When this attack lands, you and your Illusions on Marked tiles take X damage, and each Marked tile becomes Fire.",
-    "aliases": [
-      "meteor_marks",
-      "Kindle Ground"
-    ]
-  },
-  {
-    "id": "detonate_cinders",
-    "name": "Crownfire",
-    "icon": "detonate_cinders",
-    "definition": "This enemy Bursts the Fire on each tile from this enemy's last Cinder Marks.",
-    "aliases": []
-  },
-  {
-    "id": "gale_force",
-    "name": "Hollow Gale",
-    "icon": "gale_force",
-    "definition": "This enemy damages you and your Illusions on Marked tiles, then Pushes you 1 tile away.",
-    "aliases": [
-      "The Hollow Gale",
-      "Arena Gale"
-    ]
-  },
-  {
     "id": "frost_armor",
     "name": "Crystal Mantle",
     "icon": "frost_armor",
@@ -497,20 +395,6 @@
     "aliases": [
       "mantle"
     ]
-  },
-  {
-    "id": "guard_ally",
-    "name": "Guard Ally",
-    "icon": "guard_ally",
-    "definition": "This enemy gives X Block to each shown ally.",
-    "aliases": []
-  },
-  {
-    "id": "heal_ally",
-    "name": "Heal Ally",
-    "icon": "heal_ally",
-    "definition": "This enemy restores X Health to the named ally.",
-    "aliases": []
   },
   {
     "id": "umbra_eclipse",
@@ -654,7 +538,7 @@
     "id": "element_earth",
     "name": "Earth",
     "icon": "element_earth",
-    "definition": "Earth cards leave Rubble, raise terrain and give Stoneskin.",
+    "definition": "Earth cards leave Rubble, raise Outcrops and give Stoneskin.",
     "aliases": []
   },
   {
@@ -696,7 +580,7 @@
     "id": "skill_makeshift_tool",
     "name": "Makeshift Tool",
     "icon": "skill_makeshift_tool",
-    "definition": "Once per combat, activate to discard your next @kw(item) instead of using @icon(consume).",
+    "definition": "Once per combat, activate to send your next @kw(item|item) to your discard instead of using it up.",
     "aliases": []
   },
   {
@@ -887,13 +771,6 @@
     "aliases": []
   },
   {
-    "id": "turns",
-    "name": "Turns",
-    "icon": null,
-    "definition": "How many of your turns this effect lasts.",
-    "aliases": []
-  },
-  {
     "id": "movement",
     "name": "Movement",
     "icon": null,
@@ -903,19 +780,25 @@
   {
     "id": "item",
     "name": "Item",
-    "icon": null,
-    "definition": "A one-use card from your item slots.",
+    "icon": "item",
+    "definition": "A one-use card from your item slots; gone for the run once used.",
     "aliases": [
       "Items"
+    ],
+    "legacy_ids": [
+      "consume"
     ]
   },
   {
     "id": "outcrop",
     "name": "Outcrop",
-    "icon": null,
+    "icon": "outcrop",
     "definition": "Terrain that blocks movement and can be attacked.",
     "aliases": [
       "Outcrops"
+    ],
+    "legacy_ids": [
+      "raise_terrain"
     ]
   },
   {

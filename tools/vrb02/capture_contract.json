@@ -1,0 +1,58 @@
+{
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "min_images": 10,
+  "required_images": [
+    {
+      "pattern": "01_field_brace_row.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "02_field_brace_tooltip.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "03_field_brace_bestiary.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "04_gust_shrike_hover.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "05_geode_outcrop.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "06_reprise_health.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "07_bitter_tonic_merchant.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "08_quartermaster_and_makeshift.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "09_meteorfall_mark_and_tooltip.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "10_dynamo_order.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

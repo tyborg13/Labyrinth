@@ -116,7 +116,7 @@
     },
     {
       "id": "lightning_strikes",
-      "term": "lightning_strikes",
+      "term": "marked",
       "source_match": {
         "kind": "battlefield_rule",
         "id": "lightning_storm"
@@ -361,8 +361,7 @@
         ]
       },
       "grimoire_entries": [
-        "combat:swap",
-        "keyword:illusion_swap"
+        "combat:swap"
       ],
       "asset_path": "res://assets/tooltip_loops/swap_landing.tlw",
       "speed": "fast",
@@ -424,7 +423,7 @@
     },
     {
       "id": "worldspine_pulse",
-      "term": "raise_terrain",
+      "term": "outcrop",
       "source_match": {
         "kind": "hero_card",
         "id": "worldspine"

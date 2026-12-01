@@ -164,7 +164,7 @@ static func _edge_checks(probe: SceneTree, scene: Node) -> bool:
 	var marks: Dictionary = Tooltip.mark_entries(board)
 	var marked: Array[Dictionary] = Tooltip.build_entries(board, PLAIN_DOOR, marks, {}, {})
 	board.combat_state = original
-	if probe._titles(marked) != ["Door", "Meteorfall"]:
+	if probe._titles(marked) != ["Door", "Marked"]:
 		return _fail(probe, "marked door did not preserve stack order: " + str(marked))
 	print("FEL08 DOOR EDGE PASS inactive=[] reward=[] escape=[] marked=[Door, Meteorfall]")
 	return true

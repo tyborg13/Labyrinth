@@ -179,8 +179,9 @@ static func _test_inline_description_tooltip(expect: Callable) -> void:
 
 
 static func _test_card_tooltip_entries(expect: Callable) -> void:
+	var duration: Dictionary = ActionIcons.duration_token(2)
 	var rows: Array = [[
-		ActionIcons.duration_token(2),
+		duration,
 		ActionIcons.token_for("ranged", 5),
 		ActionIcons.token_for("ranged", 3),
 		ActionIcons.token_for("ranged", 6, "bonus", "", [{
@@ -198,9 +199,9 @@ static func _test_card_tooltip_entries(expect: Callable) -> void:
 	for entry: Dictionary in entries:
 		keys.append(str(entry.get("icon", "")))
 		expect.call(entry.get("texture", null) is Texture2D, "Every card tooltip entry should carry its matching icon texture")
-	expect.call(keys == ["time", "time", "ranged", "range"], "Card tooltip entries should preserve reading order, keep distinct same-icon meanings, deduplicate identical semantics, ignore geometry patterns and text-only tokens")
-	expect.call(entries[1]["title"] == "Turns" and entries[1]["description"] == ActionIcons.description("turns"), "A repeated Time icon should retain its duration-specific explanation")
-	expect.call(str(entries[2].get("description", "")).contains("Modified by") and str(entries[2].get("description", "")).contains("Stormstring Bow"), "The single Ranged entry should retain its modifier explanation")
+	expect.call(keys == ["time", "ranged", "range"], "Three tooltip entries in reading order after removing Turns. Identical semantics still deduplicate and geometry and text tokens stay out")
+	expect.call(not entries.any(func(entry: Dictionary) -> bool: return entry["title"] == "Turns") and duration["icon"] == "time" and duration["value"] == 2, "Turns has no panel and the duration still displays as Time art with 2")
+	expect.call(str(entries[1].get("description", "")).contains("Modified by") and str(entries[1].get("description", "")).contains("Stormstring Bow"), "The single Ranged entry should retain its modifier explanation")
 
 
 static func _test_tooltip_entry_modifier_merging(expect: Callable) -> void:
@@ -234,9 +235,9 @@ static func _test_tooltip_entry_base_identity(expect: Callable) -> void:
 		[ActionIcons.duration_token(2), ActionIcons.token_for("time", 4)],
 		[ActionIcons.duration_token(3), ActionIcons.token_for("time", 5)],
 	])
-	expect.call(entries.size() == 2, "The same icon with different base text (Time versus Turns) should stay two entries")
-	expect.call(entries.size() == 2 and entries[0]["tooltip"] == ActionIcons.tooltip("turns") and entries[1]["tooltip"] == ActionIcons.tooltip("time"), "Unmodified identities should retain exactly their base text in first-occurrence order")
-	expect.call(entries.size() == 2 and entries[0]["semantic_key"] != entries[1]["semantic_key"], "Time and Turns should have distinct semantic keys")
+	expect.call(entries.size() == 1, "The Turns panel is removed, leaving exactly one deduplicated Time panel")
+	expect.call(entries.size() == 1 and entries[0]["tooltip"] == "Time\nSpending Time makes your next turn come later.", "The remaining Time panel keeps its exact rule")
+	expect.call(entries.size() == 1 and entries[0]["semantic_key"] == "time\u001fTime\nSpending Time makes your next turn come later.", "Only the Time semantic key remains")
 	var condition: Dictionary = ActionIcons.state_condition_token("light")
 	var modified_condition: Dictionary = condition.duplicate(true)
 	modified_condition["modifiers"] = [{"source": "Relic", "amount": 1}]

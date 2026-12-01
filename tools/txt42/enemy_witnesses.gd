@@ -25,7 +25,7 @@ const TRAP_DAMAGE: int = 4
 
 
 static func cinder_card_display(f: F) -> void:
-	var generic: String = Glossary.definition("cinder_marks")
+	var generic: String = Glossary.definition("marked")
 	var contextual: Array[String]
 	var offenders: Array[String]
 	var catalog: Dictionary = {}
@@ -36,14 +36,14 @@ static func cinder_card_display(f: F) -> void:
 	for id: String in catalog:
 		var card: Dictionary = catalog[id]
 		for entry: Dictionary in Icons.tooltip_entries_for_rows(Icons.rows_for_card(card)):
-			if entry.get("glossary_key") != "cinder_marks":
+			if entry.get("glossary_key") != "marked":
 				continue
 			var description: String = entry["description"]
 			contextual.append("%s: %s" % [id, description])
-			if description == generic or description.is_empty():
+			if entry["icon"] != "marked" or entry["title"] != "Marked" or description == generic or description.is_empty():
 				offenders.append(id)
 	f.observe("cinder_card_display", offenders.is_empty() and not contextual.is_empty(),
-		"Cards with the Cinder Marks icon use contextual copy %s. Generic entry shown by %s" % [contextual, offenders])
+		"Cards with the Marked icon use contextual copy %s. Generic entry shown by %s" % [contextual, offenders])
 
 
 static func cinder_marks(f: F) -> void:

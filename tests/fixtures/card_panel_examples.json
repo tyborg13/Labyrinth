@@ -21,8 +21,9 @@
     "card": "meteorfall",
     "panels": [
       {
-        "title": "Cinder Marks",
-        "text": "Next turn before you Draw, deal 8 damage and leave Fire on each Marked tile."
+        "title": "Marked",
+        "text": "Next turn before you Draw, deal 8 damage and leave Fire on each Marked tile.",
+        "icon": "marked"
       }
     ]
   },
@@ -30,8 +31,9 @@
     "card": "worldspine",
     "panels": [
       {
-        "title": "Raise Terrain",
-        "text": "Raise an Outcrop with 4 Health on each empty tile adjacent to the target."
+        "title": "Outcrop",
+        "text": "Raise an Outcrop with 4 Health on each empty tile adjacent to the target.",
+        "icon": "outcrop"
       }
     ]
   },
@@ -39,8 +41,9 @@
     "card": "geode",
     "panels": [
       {
-        "title": "Raise Terrain",
-        "text": "Raise an Outcrop with 3 Health that blocks movement and line of sight."
+        "title": "Outcrop",
+        "text": "Raise an Outcrop with 3 Health that blocks movement and line of sight.",
+        "icon": "outcrop"
       }
     ]
   },
@@ -48,8 +51,9 @@
     "card": "powder_keg",
     "panels": [
       {
-        "title": "Raise Terrain",
-        "text": "Place a powder keg with 3 Health that blocks movement."
+        "title": "Outcrop",
+        "text": "Place a powder keg with 3 Health that blocks movement.",
+        "icon": "outcrop"
       }
     ]
   },
@@ -95,12 +99,12 @@
       {
         "title": "Fire",
         "text": "A unit entering Fire takes 2 damage, and a unit starting on Fire takes 3."
-      },
-      {
-        "title": "Sweeping Strike",
-        "text": "Hit each visible enemy that meets the named condition."
       }
-    ]
+    ],
+    "absent_titles": [
+      "Sweeping Strike"
+    ],
+    "row_caption": "Each on Fire:"
   },
   "only_chilled": {
     "card": "white_silence",
@@ -117,10 +121,6 @@
       {
         "title": "Electrified",
         "text": "A Lightning card's hit on an Electrified tile also hits each visible enemy on connected Electrified tiles."
-      },
-      {
-        "title": "Sweeping Strike",
-        "text": "Hit each visible enemy that meets the named condition."
       }
     ],
     "definition": {
@@ -132,7 +132,11 @@
           "damage": 3
         }
       ]
-    }
+    },
+    "absent_titles": [
+      "Sweeping Strike"
+    ],
+    "row_caption": "Each on Electrified:"
   },
   "shatter": {
     "card": "shatter",
@@ -231,8 +235,9 @@
     "card": "empty_husk",
     "panels": [
       {
-        "title": "Swap Illusion",
-        "glossary": "illusion_swap"
+        "title": "Swap",
+        "icon": "swap",
+        "text": "Trade places with one of your visible Illusions."
       }
     ]
   },
@@ -292,12 +297,11 @@
   },
   "skate": {
     "card": "skate",
-    "panels": [
-      {
-        "title": "Skate",
-        "glossary": "skate"
-      }
-    ]
+    "panels": [],
+    "absent_titles": [
+      "Skate"
+    ],
+    "rule_sentence": "This turn Ice costs you no Movement and doesn't Expose you."
   },
   "empower": {
     "card": "royal_bramble",
@@ -329,12 +333,11 @@
   },
   "fireproof": {
     "card": "cinder_trail",
-    "panels": [
-      {
-        "title": "Fireproof",
-        "glossary": "fireproof"
-      }
-    ]
+    "panels": [],
+    "absent_titles": [
+      "Fireproof"
+    ],
+    "rule_sentence": "Fire doesn't damage you this turn."
   },
   "move_scaling": {
     "card": "iron_wheel",
@@ -347,12 +350,11 @@
   },
   "next_attack_move": {
     "card": "headlong",
-    "panels": [
-      {
-        "title": "",
-        "text": "Your next attack this turn deals 1 more damage for each tile you moved this turn, up to 4 more."
-      }
-    ]
+    "panels": [],
+    "absent_titles": [
+      ""
+    ],
+    "rule_sentence": "Your next attack this turn deals 1 more damage for each tile you moved this turn, up to 4 more."
   },
   "stoneskin_scaling": {
     "card": "stonefist",
@@ -367,28 +369,24 @@
     "card": "whetstone",
     "panels": [
       {
-        "title": "",
-        "text": "Your next attack this turn deals 4 more damage and gains Pierce."
-      },
-      {
         "title": "Pierce",
+        "icon": "pierce",
         "glossary": "pierce"
       }
-    ]
+    ],
+    "rule_sentence": "Your next attack this turn deals 4 more damage and gains Pierce."
   },
   "next_attack_chain": {
     "card": "capacitor",
     "panels": [
       {
-        "title": "",
-        "text": "Your next Lightning attack this turn gains Chain 2."
-      },
-      {
         "title": "Chain",
+        "icon": "chain",
         "glossary": "chain",
         "amount": 2
       }
-    ]
+    ],
+    "rule_sentence": "Your next Lightning attack this turn gains Chain 2."
   },
   "block_to_stoneskin": {
     "card": "shrug_off",
@@ -405,12 +403,11 @@
   },
   "quicken": {
     "card": "spur_spark",
-    "panels": [
-      {
-        "title": "",
-        "text": "Your next card this turn costs 1 less Time."
-      }
-    ]
+    "panels": [],
+    "absent_titles": [
+      ""
+    ],
+    "rule_sentence": "Your next card this turn costs 1 less Time."
   },
   "shock_all_hits": {
     "card": "skybolt",
@@ -459,12 +456,7 @@
   },
   "expend_after_hit": {
     "card": "flashsteam",
-    "panels": [
-      {
-        "title": "",
-        "text": "Remove the Ice on each tile in the area."
-      }
-    ],
+    "panels": [],
     "definition": {
       "name": "Flashsteam",
       "element": "fire",
@@ -505,7 +497,11 @@
           }
         }
       ]
-    }
+    },
+    "absent_titles": [
+      ""
+    ],
+    "rule_sentence": "Remove the Ice on each tile in the area."
   },
   "light_trail": {
     "card": "sunpath_stride",
@@ -539,12 +535,11 @@
   },
   "cleanse": {
     "card": "threadbare_guard",
-    "panels": [
-      {
-        "title": "Cleanse",
-        "text": "Remove Immobilize and Chilled from yourself."
-      }
-    ]
+    "panels": [],
+    "absent_titles": [
+      "Cleanse"
+    ],
+    "rule_sentence": "Remove Immobilize and Shock from yourself."
   },
   "title_sentence_light": {
     "card": "glowstone_ward",

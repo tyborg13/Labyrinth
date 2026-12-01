@@ -2,7 +2,7 @@
   "iron_lung": {
     "name": "Iron Lung",
     "rarity": "rare",
-    "description": "Pay @term(health_cost) in @term(stoneskin) first, including Health that @kw(empower) costs. Each @term(health) costs 2 @kw(stoneskin).",
+    "description": "Pay @term(health) in @term(stoneskin) first, including Health that @kw(empower) costs. Each @term(health) costs 2 @kw(stoneskin).",
     "icon_path": "res://assets/art/relics/iron_lung.png",
     "accent": "#4b84d8",
     "design_version": 4,
@@ -2778,7 +2778,7 @@
   "quartermasters_ledger": {
     "name": "Quartermaster's Ledger",
     "rarity": "legendary",
-    "description": "Your @kw(item|Items) @kw(exhaust) instead of @kw(consume), except items that heal. Use each eligible item once per combat.",
+    "description": "Your @kw(item|Items) @kw(exhaust) instead of being used up, except items that heal. Use each eligible item once per combat.",
     "icon_path": "res://assets/art/relics/quartermasters_ledger.png",
     "accent": "#d9862f",
     "design_version": 4,

@@ -135,10 +135,10 @@ func _item_row_rules(audit: RefCounted) -> void:
 		var face: Control = faces[context]
 		var rows: Array = face.display_summary_rows()
 		var text: String = Display.rules_text(RowFixture.CARD, face.call("_display_card_def"), rows)
-		_expect(text == "Consume. " + expected, context + ": exact item prose uses resolved values")
+		_expect(text == expected, context + ": exact item prose uses resolved values")
 		_expect(ItemText.token_number(rows, "time") == str(duration), context + ": Vision duration matches combat")
 		print("TXT01 %s: %s | face: %s" % [context, text, Icons.plain_text_for_rows(rows).replace("\n", " / ")])
-	await _inspect_rules(audit.graft, choice, "Consume. " + expected)
+	await _inspect_rules(audit.graft, choice, expected)
 	_expect(var_to_bytes(state) == original, "Item text resolution preserves the complete run, RNG, history, analytics and save inputs")
 	surface.free()
 	# Retention must notice value changes even when the item ID is unchanged.
@@ -178,7 +178,7 @@ func _item_row_rules(audit: RefCounted) -> void:
 	var definition: Dictionary = Data.card_def_for_progression("nail_bomb", modified)
 	var display: Dictionary = Display.for_card("nail_bomb", modified, definition)
 	var text: String = Display.rules_text("nail_bomb", definition, display["summary_rows"])
-	_expect(text == "Consume. Deal %s damage with Pierce in the area at Range %s." % [ItemText.token_number(display["summary_rows"], "ranged"), ItemText.token_number(display["summary_rows"], "range")], "Relic and runtime modifiers change the numbers in the approved copy")
+	_expect(text == "Deal %s damage with Pierce in the area at Range %s." % [ItemText.token_number(display["summary_rows"], "ranged"), ItemText.token_number(display["summary_rows"], "range")], "Relic and runtime modifiers change the numbers in the approved copy")
 	_expect(text != Icons.card_rules_text(Data.card_def("nail_bomb")), "Modifier fixture actually changes the numbers")
 	host.set("_run_state", saved_run)
 	host.set("_combat_state", saved_combat)

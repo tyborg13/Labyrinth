@@ -38,7 +38,6 @@ func _run() -> void:
 		board.size = Vector2(logical)
 		view.add_child(board)
 		var layer: Layer = board.get_node("PixelGround")
-		var previous: Array[Dictionary]
 		for seed: int in SEEDS:
 			mixed["fight_seed"] = seed
 			mixed["surface_rule_overrides"] = {"conductive_fire": seed == SEEDS[1]}
@@ -51,20 +50,18 @@ func _run() -> void:
 			_check_region(layer)
 			_check_placements(layer)
 			_check_base_atlas(layer)
-			var original: Array[Dictionary] = layer.depth.placements.duplicate()
-			assert(previous.is_empty() or previous != original)
-			previous = original
+			var original: Dictionary = layer.rubble.paintings.duplicate()
 			var zoom: float = board.get("_navigation_zoom")
 			for extreme: float in [Board.BOARD_MIN_NAVIGATION_ZOOM, Board.BOARD_MAX_NAVIGATION_ZOOM, zoom]:
 				board.set_navigation_zoom(extreme)
 				_check_density(board, layer)
-				assert(layer.depth.placements == original, "Zoom must preserve board-space anchors")
+				assert(layer.rubble.paintings == original, "Zoom must reuse the painted Rubble nodes")
 			var stamps: Dictionary = layer.depth.stamps.duplicate()
 			var next: Dictionary = Baseline.BOARD_STATE.duplicate()
 			next["ambient_time_seconds"] = Fixture.PROOF_SECONDS + 1.5
 			next["reduced_motion"] = true
 			Fixture.submit(board, mixed, next)
-			assert(layer.depth.placements == original and layer.depth.stamps == stamps and not layer.is_processing())
+			assert(layer.rubble.paintings == original and layer.depth.stamps == stamps and not layer.is_processing())
 		var moved: Dictionary = mixed.duplicate(true)
 		var first_fire: Vector2i = Fixture.MIXED_CLEAR.position
 		var electrified: Vector2i = first_fire + Vector2i(0, Fixture.MIXED_BLOCK.y)
@@ -77,7 +74,7 @@ func _run() -> void:
 		view.queue_free()
 		await process_frame
 	assert(_shared_edges > 0)
-	print("GRD-09 RUBBLE: PASS (%d atlas elements, deterministic anchors, tile budgets, zoom-stable density)" % _placements)
+	print("GRD-09 RUBBLE: PASS (%d painted tile checks, one retained painting per tile, zoom-stable anchors)" % _placements)
 	print("GRD-08 REGION: PASS (%d same-kind shared edges, rounded outline parameters, 2-texel fringe)" % _shared_edges)
 	print("GRD-08 BASE ATLAS: PASS (%d GRD-07 decals bound to the still field)" % _base_decals)
 	print("GRD-09 STILL: PASS (clock and reduced motion retain stamps, moving a unit updates Fire and Electrified occupancy)")
@@ -124,36 +121,17 @@ func _check_region(layer: Layer) -> void:
 			assert(is_finite(cap))
 
 func _check_placements(layer: Layer) -> void:
-	var counts: Dictionary = {}
-	var halves: Dictionary = {}
-	var anchors: Dictionary = {}
-	var last_y: float = -INF
-	var projected: Transform2D = layer._tile_projection
-	var cells_per_tile: float = Field.HERO_TEXELS_PER_TILE / (projected.x.x * 2.0)
-	for placement: Dictionary in layer.depth.placements:
-		var tile: Vector2i = placement["tile"]
-		var kind: int = placement["kind"]
-		var center: Vector2 = placement["center"]
-		var local: Vector2 = center - Vector2(tile)
-		var size: Vector2i = placement["size"]
-		assert(local.abs().x < 0.5 and local.abs().y < 0.5)
-		assert(kind == Field.RUBBLE and Field.tile_kind(layer.field.tiles[tile], kind))
-		assert(center.x + center.y + EPSILON >= last_y)
-		last_y = center.x + center.y
-		assert((layer._atlases[kind]["rects"] as Array).has(placement["rect"]))
-		assert(size == (placement["rect"] as Rect2i).size)
-		counts[tile] = int(counts.get(tile, 0)) + 1
-		halves[tile] = int(halves.get(tile, 0)) | (1 if local.x + local.y < 0 else 2)
-		var same_kind: Array = anchors.get(tile, [])
-		var spacing: float = layer._style[Decals.KIND_NAMES[kind]]["min_spacing_cells"]
-		for other: Vector2 in same_kind:
-			assert(((projected * center) - (projected * other)).length() * cells_per_tile + EPSILON >= spacing)
-		same_kind.append(center)
-		anchors[tile] = same_kind
-		_placements += 1
+	var count: int = 0
+	assert(not layer._atlases.has(Field.RUBBLE))
+	assert(not layer.decals.placements.any(func(placement: Dictionary) -> bool: return placement["kind"] == Field.RUBBLE))
 	for tile: Vector2i in layer.field.tiles:
-		if Field.tile_kind(layer.field.tiles[tile], Field.RUBBLE):
-			assert(counts[tile] == int(layer._style["rubble"]["decals_per_tile"]) and halves[tile] == 3)
+		if not Field.tile_kind(layer.field.tiles[tile], Field.RUBBLE): continue
+		var painting: Node2D = layer.rubble.paintings.get(tile)
+		assert(is_instance_valid(painting) and painting.is_visible_in_tree())
+		assert(layer._floor.get_index() < painting.get_parent().get_index() and painting.modulate.a == 1.0)
+		count += 1
+	assert(layer.rubble.paintings.size() == count)
+	_placements += count
 
 func _check_base_atlas(layer: Layer) -> void:
 	var data: ImageTexture = layer._material.get_shader_parameter("decal_data")
@@ -181,7 +159,7 @@ static func _check_density(board: Board, layer: Layer) -> void:
 		var ratio: Vector2 = drawn.size / body.get_size()
 		assert(layer.texel <= minf(ratio.x, ratio.y) + EPSILON)
 		assert(layer.render_texel <= maxf(minf(ratio.x, ratio.y), layer.framebuffer_pixel) + EPSILON)
-	for placement: Dictionary in layer.depth.placements:
-		var stamp: Node2D = layer.depth.stamps[placement["key"]]
-		var stamp_rect: Rect2 = stamp.get("rect")
-		assert(stamp_rect.size.is_equal_approx(Vector2(placement["size"]) * layer.render_texel))
+	for tile: Vector2i in layer.rubble.paintings:
+		var painting: Node2D = layer.rubble.paintings[tile]
+		assert((painting.get("_center") as Vector2).is_equal_approx(board._tile_center(tile)))
+		assert(is_equal_approx(float(painting.get("_width")), board._tile_width()))

@@ -576,8 +576,8 @@ static func _test_preview_equals_resolution(engine: CombatEngine, expect: Callab
 static func _test_icons_rows_and_grimoire(engine: CombatEngine, expect: Callable) -> void:
 	for action_type: String in ["force_area", "swap", "cleanse", "convert_block_to_stoneskin", "mantle", "stagger"]:
 		var key: String = str(ActionIcons.ACTION_ICON_ALIASES.get(action_type, ""))
-		expect.call(not key.is_empty() and ActionIcons.KEYWORDS.has(key), "%s maps to a registered icon" % action_type)
-	for pair: Array in [["swap", "swap"], ["cleanse", "cleanse"], ["stagger", "stagger"]]:
+		expect.call(key.is_empty() if action_type == "cleanse" else (not key.is_empty() and ActionIcons.KEYWORDS.has(key)), "%s resolves to no card icon for the plain rule or to its registered icon" % action_type)
+	for pair: Array in [["swap", "swap"], ["cleanse", ""], ["stagger", "stagger"]]:
 		expect.call(ActionIcons.action_icon_key({"type": pair[0]}) == pair[1], "%s uses its purpose-built %s icon" % [pair[0], pair[1]])
 	var flag_icons: Dictionary = {"ice_skate": "skate", "no_move": "immobilize", "anchored": "anchored", "fire_immune_turn": "fireproof"}
 	for flag: String in ManeuverRules.FLAG_ORDER:
@@ -589,9 +589,9 @@ static func _test_icons_rows_and_grimoire(engine: CombatEngine, expect: Callable
 	var badge_icons: Array = []
 	for badge: Dictionary in ManeuverRules.player_badges(flagged):
 		badge_icons.append(str(badge.get("icon", "")))
-	expect.call(badge_icons == ["immobilize", "anchored", "skate", "fireproof"], "Player stance badges share the card-row self_flag icons")
+	expect.call(badge_icons == ["immobilize", "anchored", "skate", "fireproof"], "Player stance badges retain their exact paintings")
 	var skate_row: Array = ActionIcons.tokens_for_action(_action(engine, "w4b_skate", 0))
-	expect.call(skate_row.size() == 1 and str((skate_row[0] as Dictionary).get("icon", "")) == "skate", "A self_flag row is its purpose-built icon alone, with no placeholder label")
+	expect.call(skate_row.size() == 1 and skate_row[0] == ActionIcons.rules_text_token("This turn Ice costs you no Movement and doesn't Expose you."), "Skate uses its exact plain sentence without a separate row icon")
 	var petrify_row: Array = ActionIcons.tokens_for_action(_action(engine, "petrify", 0))
 	expect.call(petrify_row.any(func(token: Dictionary) -> bool: return token.get("icon") == "stagger" and int(token.get("value", 0)) == 6), "The Petrify card displays Stagger 6")
 	expect.call(petrify_row.any(func(token: Dictionary) -> bool: return token.get("icon") == "range" and int(token.get("value", 0)) == 3), "The Petrify card displays range 3")
@@ -613,11 +613,17 @@ static func _test_icons_rows_and_grimoire(engine: CombatEngine, expect: Callable
 	var wanted: Dictionary = {}
 	GrimoireLibrary._collect_entry_ids_for_card_def(GameData.card_def("w4b_cyclone_seal"), wanted)
 	expect.call(wanted.has("combat:area_force") and wanted.has("keyword:pull"), "Cyclone Seal teaches area forces and Pull")
-	for pair: Array in [["w4b_changing_winds", "combat:swap"], ["w4b_skate", "combat:stances"], ["w4b_unpick", "combat:cleanse"], ["petrify", "keyword:stagger"], ["w4b_crystal_mantle", "combat:crystal_armor"], ["w4b_shrug_off", "keyword:stoneskin"], ["w4b_cinder_trail", "keyword:surface_fire"], ["w4b_squall", "combat:area_force"]]:
+	for pair: Array in [["w4b_changing_winds", "combat:swap"], ["w4b_skate", "combat:stances"], ["petrify", "keyword:stagger"], ["w4b_crystal_mantle", "combat:crystal_armor"], ["w4b_shrug_off", "keyword:stoneskin"], ["w4b_cinder_trail", "keyword:surface_fire"], ["w4b_squall", "combat:area_force"]]:
 		var ids: Dictionary = {}
 		GrimoireLibrary._collect_entry_ids_for_card_def(GameData.card_def(str(pair[0])), ids)
 		expect.call(ids.has(str(pair[1])), "%s links grimoire entry %s" % [str(pair[0]), str(pair[1])])
 		expect.call(GrimoireLibrary.entry_map().has(str(pair[1])), "Grimoire entry %s exists" % str(pair[1]))
+
+	var unpick: Dictionary = GameData.card_def("w4b_unpick")
+	var rows: Array = ActionIcons.rows_for_card(unpick)
+	var plain: Dictionary = ActionIcons.rules_text_token("Remove Immobilize and Shock from yourself.")
+	expect.call(not GrimoireLibrary.entry_ids_for_card_def(unpick).has("combat:cleanse") and rows.has([plain]), "Unpick shows the exact plain rule without discovering Cleanse")
+	expect.call(not GrimoireLibrary.entry_map().has("combat:cleanse") and GrimoireLibrary.entry_def("combat:cleanse").is_empty(), "The Cleanse page is also absent from the direct catalog and saved links")
 
 static func _test_analytics_fields(engine: CombatEngine, expect: Callable) -> void:
 	var state: Dictionary = _state(engine, [_enemy(1, Vector2i(4, 5))], Vector2i(2, 5))

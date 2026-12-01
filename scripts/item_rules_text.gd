@@ -22,12 +22,12 @@ const NUMBER_TOKENS: Dictionary = {
 	"lamp_oil": [""],
 	"mirror_charm": ["illusion", "range"],
 	"seers_candle": ["time"],
-	"hourglass_sand": ["quicken", "draw"],
+	"hourglass_sand": ["quicken_amount", "draw"],
 	"throwing_net": ["range", "stagger"],
-	"whetstone": ["next_attack"],
+	"whetstone": ["next_attack_damage"],
 	"bottled_gale": ["push"],
 	"flash_powder": ["illuminate", "range"],
-	"powder_keg": ["raise_terrain", "range", "burst"],
+	"powder_keg": ["outcrop", "range", "burst"],
 	"smelling_salts": ["move"],
 	"thunderstone": ["ranged", "stagger"],
 }
@@ -40,10 +40,12 @@ static func numbers() -> RegEx:
 		_numbers.compile("[0-9]+")
 	return _numbers
 
-static func token_number(rows: Array, icon: String) -> String:
+static func token_number(rows: Array, binding: String) -> String:
 	for row: Array in rows:
 		for token: Dictionary in row:
-			if str(token.get("icon", "")) != icon: continue
+			var face_values: Dictionary = token.get("face_values", {})
+			if face_values.has(binding): return str(face_values[binding])
+			if str(token.get("icon", "")) != binding: continue
 			var value: String = Icons.token_value_text(token)
 			var match_value: RegExMatch = numbers().search(value)
 			if match_value != null: return match_value.get_string()

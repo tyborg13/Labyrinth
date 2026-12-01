@@ -33,7 +33,7 @@
         "id": "combat:cinder_marks",
         "title": "Meteorfall and Crownfire",
         "section": "combat",
-        "icon": "detonate"
+        "icon": "burst"
       }
     },
     "combat:hollow_gale": {
@@ -46,7 +46,7 @@
         "id": "combat:hollow_gale",
         "title": "Hollow Gale",
         "section": "combat",
-        "icon": "gale_force"
+        "icon": "push"
       }
     },
     "enemy:tharokh": {

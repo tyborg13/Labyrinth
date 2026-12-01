@@ -1,0 +1,46 @@
+{
+  "merges": {
+    "retreat": ["move", "keyword:move", "Move"],
+    "consume": ["item", "keyword:item", "Item"],
+    "illusion_swap": ["swap", "combat:swap", "Swap"],
+    "health_cost": ["health", "keyword:health", "Health"],
+    "lightning_strikes": ["marked", "keyword:marked", "Marked"],
+    "raise_terrain": ["outcrop", "combat:outcrops", "Outcrop"],
+    "terrain_burst": ["burst", "keyword:burst", "Burst"],
+    "cinder_marks": ["marked", "keyword:marked", "Marked"],
+    "detonate_cinders": ["burst", "keyword:burst", "Burst"],
+    "gale_force": ["push", "keyword:push", "Push"],
+    "guard_ally": ["block", "keyword:block", "Block"],
+    "heal_ally": ["heal", "keyword:heal", "Heal"]
+  },
+  "plain_cards": {
+    "surface": ["glacier_salts", "Leave Ice within Range 3."],
+    "cleanse": ["threadbare_guard", "Remove Immobilize and Shock from yourself. Gain 4 Block and Draw 1."],
+    "skate": ["skate", "Move 3 and Draw 1. This turn, Ice costs you no Movement and doesn't Expose you."],
+    "fireproof": ["cinder_trail", "Move 3, leaving Fire on each tile you leave. Fire doesn't damage you this turn."],
+    "surface_convert": ["frost_circuit", "Leave Electrified on the tile within Range 3, then deal 2 damage and Shock the enemy on the tile. On Ice: also on each connected Ice tile."],
+    "all_enemies": ["stoke", "Deal 2 to each enemy you can see. On Fire: +3 damage."],
+    "turns": ["prism_sight", "Gain Vision for 2 turns, gain 4 Block, and Draw 1."]
+  },
+  "relocate_sentence": "Move the ground on one tile to another open tile.",
+  "item_definition": "A one-use card from your item slots; gone for the run once used.",
+  "earth_definition": "Earth cards leave Rubble, raise Outcrops and give Stoneskin.",
+  "makeshift_definition": "Once per combat, activate to send your next @kw(item|item) to your discard instead of using it up.",
+  "relic_copy": {
+    "iron_lung": "Pay @term(health) in @term(stoneskin) first, including Health that @kw(empower) costs. Each @term(health) costs 2 @kw(stoneskin).",
+    "quartermasters_ledger": "Your @kw(item|Items) @kw(exhaust) instead of being used up, except items that heal. Use each eligible item once per combat."
+  },
+  "legacy_ids": {
+    "marked": ["cinder_marks", "lightning_strikes", "meteor_marks"],
+    "burst": ["terrain_burst", "detonate_cinders"],
+    "move": ["move_away", "retreat"],
+    "block": ["guard_ally"],
+    "heal": ["heal_ally"],
+    "vision": ["truesight"],
+    "swap": ["illusion_swap"],
+    "push": ["gale_force"],
+    "health": ["health_cost"],
+    "item": ["consume"],
+    "outcrop": ["raise_terrain"]
+  }
+}

@@ -13,6 +13,5 @@
   {"file": "data/special_encounters.json", "key": "/types/ember_hoarder/objective_title", "rule": "pronoun", "sentence": "Defeat the Ember Hoarder before it escapes!"},
   {"file": "data/special_encounters.json", "key": "/types/ember_hoarder/tooltip_line", "rule": "pronoun", "sentence": "Catch the Ember Hoarder before it slips away with its hoard."},
   {"file": "data/special_encounters.json", "key": "/types/umbral_snare/tooltip_line", "rule": "pronoun", "sentence": "Get out before they close."},
-  {"file": "data/special_encounters.json", "key": "/types/umbral_snare/variants/lightning/pressure/text", "rule": "vocabulary", "sentence": "After each of your turns, lightning strikes every Electrified tile for 3."},
-  {"file": "data/special_encounters.json", "key": "/types/warband/variants/lightning/order/text", "rule": "vocabulary", "sentence": "When the Dynamo discharges, lightning strikes every Electrified tile for 4."}
+  {"file": "data/special_encounters.json", "key": "/types/umbral_snare/variants/lightning/pressure/text", "rule": "vocabulary", "sentence": "After each of your turns, lightning strikes every Electrified tile for 3."}
 ]

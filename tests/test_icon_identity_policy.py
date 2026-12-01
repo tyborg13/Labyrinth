@@ -29,13 +29,12 @@ EXPECTED_GRIMOIRE_TOPIC_ICONS = {
     "combat:targeting": "targeting",
     "combat:fatigue": "fatigue",
     "combat:traps": "traps",
-    "combat:outcrops": "raise_terrain",
-    "combat:lightning_strikes": "lightning_strikes",
+    "combat:outcrops": "outcrop",
     "combat:summons": "summon_minions",
     "combat:umbra": "umbra",
     "combat:worldspines": "worldspines",
-    "combat:cinder_marks": "detonate",
-    "combat:hollow_gale": "gale_force",
+    "combat:cinder_marks": "burst",
+    "combat:hollow_gale": "push",
     "combat:crystal_armor": "frost_armor",
     "combat:boss_eclipse": "umbra_eclipse",
     # Wave-4 family B topics. Stances (Skate, Rooted, Anchored, Fireproof) uses
@@ -43,10 +42,8 @@ EXPECTED_GRIMOIRE_TOPIC_ICONS = {
     "combat:area_force": "push",
     "combat:swap": "swap",
     "combat:stances": "anchored",
-    "combat:cleanse": "cleanse",
     # Wave-4 family A topics. Consume is the first and broadest technique.
-    "combat:surface_techniques": "surface_consume",
-    "combat:sweeping_strikes": "all_enemies",
+    "combat:surface_techniques": "burst",
 }
 
 # These are one player-facing concept despite differing engine direction/target
@@ -57,23 +54,23 @@ ALLOWED_EXACT_ACTION_ALIAS_GROUPS = {
     # Icefall marking and landing are the same delayed-icicle concept.
     frozenset({"icefall_mark", "icefall_land"}),
     frozenset({"lob_mark", "lob_land"}),
-    frozenset({"heal", "heal_self"}),
-    frozenset({"move", "move_toward"}),
+    frozenset({"heal", "heal_self", "heal_ally"}),
+    frozenset({"move", "move_toward", "move_away"}),
     # Fade is the existing Blink primitive.
     frozenset({"blink", "veil_blink"}),
     frozenset({"outcrop", "raise_terrain"}),
     # Wave-4 maneuver family (spec/card_mechanics_maneuver.md).
-    frozenset({"push", "force_area"}),
+    frozenset({"push", "force_area", "gale_force"}),
     frozenset({"frost_armor", "mantle"}),
     frozenset({"stoneskin", "convert_block_to_stoneskin"}),
     # Wave-4 surface family (spec/card_mechanics_surfaces.md). meteor_marks is the
     # player's Meteorfall, the same marked-tiles-then-Fire concept as the dragon's.
-    frozenset({"cinder_marks", "meteor_marks"}),
-    # Wards leave a surface under each adjacent enemy: the Shape Ground action.
-    frozenset({"surface", "surface_adjacent_enemies"}),
+    frozenset({"cinder_marks", "meteor_marks", "lightning_strikes"}),
+    frozenset({"block", "guard_ally"}),
+    frozenset({"swap", "illusion_swap"}),
     # pla-04: one Burst icon for every destroy-it-to-hit-around-it effect;
     # Kindle grows an enemy's death Burst (spec/icon_identity_policy.md).
-    frozenset({"kindle", "detonate", "discharge", "destroy_illusion", "burst_terrain"}),
+    frozenset({"kindle", "detonate", "discharge", "destroy_illusion", "burst_terrain", "detonate_cinders", "terrain_burst"}),
 }
 
 # Temporary placeholders: action types that borrow an existing icon until a
@@ -93,6 +90,10 @@ EXPECTED_SELF_FLAG_ICONS = {
 ALLOWED_EXACT_SELF_FLAG_ALIASES = {"no_move": "immobilize"}
 # Area geometry presents the existing Melee/Ranged identities dynamically.
 DYNAMIC_ACTION_TYPES = {"self_flag", "aoe"}
+TEXT_ONLY_ACTIONS = {
+    "surface", "surface_adjacent_enemies", "surface_relocate", "convert_surface",
+    "consume_surface", "all_enemies", "quicken", "next_attack", "cleanse",
+}
 
 EXPECTED_OBJECTIVE_ICONS = {
     "kill_all": "res://assets/art/icons/objectives/kill_all_enemies.png",
@@ -327,9 +328,10 @@ class IconIdentityPolicyTests(unittest.TestCase):
         aliases = _action_icon_aliases()
         declared_actions = _declared_action_types("cards.json") | _declared_action_types("enemies.json")
         self.assertFalse(
-            declared_actions - aliases.keys() - DYNAMIC_ACTION_TYPES,
-            f"Action types lack a reviewed icon identity: {sorted(declared_actions - aliases.keys() - DYNAMIC_ACTION_TYPES)}",
+            declared_actions - aliases.keys() - DYNAMIC_ACTION_TYPES - TEXT_ONLY_ACTIONS,
+            f"Action types lack a reviewed icon identity: {sorted(declared_actions - aliases.keys() - DYNAMIC_ACTION_TYPES - TEXT_ONLY_ACTIONS)}",
         )
+        self.assertFalse(TEXT_ONLY_ACTIONS & aliases.keys(), "Plain effects must not own keyword icons")
         self.assertFalse(DYNAMIC_ACTION_TYPES & aliases.keys(), "Per-flag action types must not also declare one static icon")
         for action_type, icon_key in aliases.items():
             self.assertIn(icon_key, registry, f"{action_type} maps to an unregistered icon key: {icon_key}")
@@ -382,8 +384,16 @@ class IconIdentityPolicyTests(unittest.TestCase):
         registry = _action_icon_paths()
         aliases = _action_icon_aliases()
         self.assertEqual(registry.get("next_attack"), "res://assets/art/icons/next_attack.png")
-        self.assertEqual(aliases.get("next_attack"), "next_attack")
+        self.assertNotIn("next_attack", aliases)
         self.assertNotIn("res://assets/art/icons/stat_might.png", registry.values(), "No identity borrows the retired Might art")
+
+    def test_vrb02_canonical_art_and_preserved_marker(self) -> None:
+        icons = _action_icon_paths()
+        self.assertEqual(icons["item"], "res://assets/art/icons/consume.png")
+        self.assertEqual(icons["outcrop"], "res://assets/art/icons/raise_terrain.png")
+        self.assertNotIn("res://assets/art/icons/cinder_marks.png", icons.values())
+        self.assertIn('"meteorfall": "%s/cinder_marks.png" % ICON_ROOT',
+                      ACTION_ICON_LIBRARY.read_text(encoding="utf-8"))
 
     def test_marked_retires_keyword_pages_but_preserves_move_icons(self) -> None:
         glossary = json.loads((REPO_ROOT / "data/glossary.json").read_text())

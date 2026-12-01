@@ -4150,7 +4150,11 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 			or presentation_changes.has("umbra_visible_tiles")
 			or (presentation.has("umbra_visible_tiles") and (combat_render_changes.has("objective") or combat_render_changes.has("enemies")))
 		)
-		_sync_pixel_ground(field_changed, field_changed or geometry_changed or visual_framing_changed)
+		var rubble_feedback_changed: bool = (
+			presentation_changes.has("surface_feedback_events") or presentation_changes.has("surface_feedback_progress")
+			or presentation_changes.has("throw_surface_frames") or presentation_changes.has("combat_feel_surface_frames")
+		)
+		_sync_pixel_ground(field_changed, field_changed or geometry_changed or visual_framing_changed, rubble_feedback_changed)
 	if not _enemy_shadow_dissolve_effects_by_key.is_empty() or not (presentation.get("death_animation_units", []) as Array).is_empty():
 		_sync_enemy_shadow_dissolve_effects()
 	# Mark anchors and their standing line read occupancies at paint time.
@@ -8857,7 +8861,7 @@ func _draw_meteor_mark_badges(include_burrow: bool = true) -> void:
 		by_source.append(source_tiles)
 	if marks.is_empty():
 		return
-	var mark_icon: Texture2D = ActionIcons.icon_texture("cinder_marks")
+	var mark_icon: Texture2D = ActionIcons.marker_texture("meteorfall")
 	var font: Font = get_theme_default_font()
 	var player_tile: Vector2i = (combat_state.get("player", {}) as Dictionary).get("pos", Vector2i(-1, -1))
 	var badge_groups := preload("res://scripts/mark_badge_groups.gd")
@@ -8879,7 +8883,7 @@ func _draw_meteor_mark_badges(include_burrow: bool = true) -> void:
 		draw_circle(center + Vector2(0.0, 2.0), radius + 2.0, Color(0.0, 0.0, 0.0, 0.40))
 		draw_circle(center, radius, COLLISION_MARKER_FILL)
 		draw_arc(center, radius - 1.0, 0.0, TAU, 32, COLLISION_MARKER_RING, 2.0, true)
-		var tooltip: String = "Meteorfall\nAt the start of your next turn this tile takes %d damage%s.%s" % [
+		var tooltip: String = "Marked\nAt the start of your next turn this tile takes %d damage%s.%s" % [
 			damage,
 			" and becomes %s" % surface.capitalize() if not surface.is_empty() else "",
 			"\nYou are standing on it." if player_tile in group["tiles"] else ""
@@ -15820,6 +15824,8 @@ func _initial_texture_manifest() -> Dictionary:
 	if BoardPixelSurfaceLayer.enabled():
 		BoardPixelSurfaceLayer.Sheet.add_texture_manifest(manifest)
 	AssetLoader.add_texture_constants(manifest, get_script())
+	for path: String in BoardSurfacePresentation.RUBBLE_TEXTURE_PATHS:
+		manifest[path] = true
 	manifest.erase(CAMPFIRE_BONFIRE_PATH)
 	manifest.erase(CAMPFIRE_BONFIRE_IDLE_PATH)
 	if not AIR_DECORATIVE_GUSTS_ENABLED:
@@ -15997,6 +16003,8 @@ func _load_door_assets() -> void:
 	_record_startup_performance_phase("door_frames", started)
 
 func _load_loot_and_terrain_assets() -> void:
+	for path: String in BoardSurfacePresentation.RUBBLE_TEXTURE_PATHS:
+		AssetLoader.load_texture_source_first(path)
 	_loot_textures = {
 		"dropped_embers": AssetLoader.load_texture(DROPPED_EMBERS_PATH)
 	}
@@ -18435,7 +18443,7 @@ func _move_rows_for_unit(unit: Dictionary, intent: Dictionary) -> Array:
 
 func _own_move_rows_for_unit(unit: Dictionary, intent: Dictionary) -> Array:
 	intent = preload("res://scripts/warband_intent_presentation.gd").intent(_summon_forecast_engine, combat_state, unit, intent)
-	intent = preload("res://scripts/boss_area_rules.gd").presentation_intent(str(unit.get("type", "")), intent)
+	intent = preload("res://scripts/known_move_text.gd").presentation_intent(str(unit.get("type", "")), intent)
 	if str(intent.get("id", "")) == "refraction":
 		var actor_key: String = _enemy_hud_actor_key(unit)
 		for threat: Dictionary in presentation.get("enemy_threat_previews", []):
@@ -18822,13 +18830,15 @@ func _surface_tooltip_for_tile(tile: Vector2i) -> String:
 	if preload("res://scripts/board_aim_focus.gd").for_board(self).choosing: return ""
 	return _tile_tooltip_cache.encoded_for_tile(self, tile)
 
-func _sync_pixel_ground(field_changed: bool, projection_changed: bool) -> void:
+func _sync_pixel_ground(field_changed: bool, projection_changed: bool, rubble_feedback_changed: bool = false) -> void:
 	if not is_instance_valid(_pixel_ground):
 		return
 	if field_changed:
 		_pixel_ground.present_field(combat_state, _rendered_tiles_in_draw_order(), _board_tile_is_visible_to_player)
 	if projection_changed and not _pixel_ground.field.tiles.is_empty():
 		_pixel_ground.present_projection(_tile_center(Vector2i.ZERO), _tile_width())
+	if field_changed or projection_changed or rubble_feedback_changed:
+		_pixel_ground.present_rubble(self)
 
 func _sync_ground_focus_depth() -> void:
 	var lifted: bool = (_pixel_ground.field.kind_mask & 0b1010) != 0
@@ -18880,27 +18890,28 @@ func _draw_board_surface(tile: Vector2i) -> void:
 		var rubble_leaving: float = 0.0 if has_rubble else BoardSurfacePresentation.leaving_alpha(tile, "rubble", feedback_events, feedback_progress)
 		var show_rubble: bool = visible_tile and (has_rubble or rubble_leaving > 0.0)
 		if show_rubble and split_rubble and _surface_rubble_floor_layer == null:
-			_surface_rubble_floor_layer = BoardSurfaceRubbleLayer.new()
+			# Preserve the existing Ice split node without a floor draw.
+			_surface_rubble_floor_layer = Node2D.new()
 			_surface_rubble_floor_layer.name = "SurfaceRubbleFloor"
-			_surface_rubble_floor_layer.floor_only = true
 			_surface_rubble_floor_layer.show_behind_parent = true
 			add_child(_surface_rubble_floor_layer)
 		if _surface_rubble_floor_layer != null:
 			_surface_rubble_floor_layer.visible = show_rubble and split_rubble
 			if _surface_rubble_floor_layer.visible:
 				_surface_rubble_floor_layer.modulate.a = 1.0 if has_rubble else rubble_leaving
-				_surface_rubble_floor_layer.configure(_tile_center(tile), _tile_width(), tile.x * 101 + tile.y * 307)
+				_surface_rubble_floor_layer.position = _tile_center(tile)
 				move_child(_surface_rubble_floor_layer, 0)
 		if show_rubble and _surface_rubble_layer == null:
 			_surface_rubble_layer = BoardSurfaceRubbleLayer.new()
 			_surface_rubble_layer.name = "SurfaceRubble"
+			_surface_rubble_layer.material = material
 			_surface_rubble_layer.show_behind_parent = true
 			add_child(_surface_rubble_layer)
 		if _surface_rubble_layer != null:
 			_surface_rubble_layer.visible = show_rubble
 			if show_rubble:
 				_surface_rubble_layer.modulate.a = 1.0 if has_rubble else rubble_leaving
-				_surface_rubble_layer.configure(_tile_center(tile), _tile_width(), tile.x * 101 + tile.y * 307, split_rubble)
+				_surface_rubble_layer.configure(tile, _tile_center(tile), _tile_width())
 	else:
 		if _surface_rubble_layer != null: _surface_rubble_layer.visible = false
 		if _surface_rubble_floor_layer != null: _surface_rubble_floor_layer.visible = false
@@ -18927,7 +18938,7 @@ func _draw_board_surface(tile: Vector2i) -> void:
 			_surface_ice_layer.configure(_tile_center(tile), _tile_width(), seed, phase)
 			# Rubble may be added after this Ice child already exists.
 			move_child(_surface_ice_layer, get_child_count() - 1)
-	# Chunks sit after both Ice plates and shimmer, including leaving Ice.
+	# The painting sits after both Ice plates and shimmer, including leaving Ice.
 	# Reordering retained children changes no draw commands or redraw cadence.
 	if retained_surface and _surface_rubble_layer != null:
 		move_child(_surface_rubble_layer, get_child_count() - 1)

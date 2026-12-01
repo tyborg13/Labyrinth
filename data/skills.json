@@ -110,7 +110,7 @@
   "makeshift_tool": {
     "name": "Makeshift Tool",
     "icon": "skill_makeshift_tool",
-    "description": "Once per combat, activate to discard your next @kw(item) instead of using @icon(consume).",
+    "description": "Once per combat, activate to send your next @kw(item|item) to your discard instead of using it up.",
     "branch": "tactics",
     "tier": "branch",
     "position": [

@@ -1,37 +1,10 @@
 extends RefCounted
-## Select Ice and Rubble motifs from the approved indexed atlases.
+## Select Ice contact motifs from the approved indexed atlases.
 
 const Field = preload("res://scripts/board_pixel_surface_field.gd")
-const Decals = preload("res://scripts/board_pixel_surface_decals.gd")
 const FIRE: int = 1
 const ICE: int = 2
 const ELECTRIFIED: int = 3
-const RUBBLE: int = 4
-
-static func rubble_placements(field: Field, style: Dictionary, atlases: Dictionary, inset: float) -> Array[Dictionary]:
-	var result: Array[Dictionary]
-	var half_width: float = Field.HERO_TEXELS_PER_TILE * 0.5
-	var projection := Transform2D(Vector2(half_width, half_width * 0.5),
-		Vector2(-half_width, half_width * 0.5), Vector2.ZERO)
-	if atlases.has(RUBBLE):
-		var config: Dictionary = style["rubble"]
-		var rects: Array[Rect2i] = atlases[RUBBLE]["rects"]
-		for tile: Vector2i in field.tiles:
-			if not Field.tile_kind(field.tiles[tile], RUBBLE): continue
-			var count: int = int(config["decals_per_tile"])
-			var slot_zero: int = Field.world_hash(field.seed, tile, RUBBLE, 0, -1) % rects.size()
-			var anchors: Array[Vector2] = Decals._anchors(field.seed, tile, RUBBLE, count,
-				float(config["min_spacing_cells"]), projection, true, inset, rects[slot_zero].size.y * 0.5)
-			for slot: int in anchors.size():
-				var variant: int = Field.world_hash(field.seed, tile, RUBBLE, slot, -1) % rects.size()
-				var rect: Rect2i = rects[variant]
-				result.append({"key": [tile, RUBBLE, slot], "tile": tile, "kind": RUBBLE,
-					"center": Vector2(tile) + anchors[slot], "rect": rect, "size": rect.size})
-	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var pa: Vector2 = a["center"]
-		var pb: Vector2 = b["center"]
-		return pa.x + pa.y < pb.x + pb.y)
-	return result
 
 static func ice_contact(atlas: Dictionary, style: Dictionary, seed: int, tile: Vector2i) -> Dictionary:
 	var rects: Array[Rect2i] = atlas["rects"]

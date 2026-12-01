@@ -4,7 +4,7 @@ extends RefCounted
 const Field = preload("res://scripts/board_pixel_surface_field.gd")
 const AtlasMotion = preload("res://scripts/board_pixel_surface_atlas_motion.gd")
 const KIND_NAMES: Dictionary = {1: "fire", 2: "ice", 3: "electrified", 4: "rubble"}
-const DRAW_ORDER: PackedInt32Array = [2, 4, 1, 3]
+const DRAW_ORDER: PackedInt32Array = [2, 1, 3]
 const FIXTURE_FLAG: String = "LABYRINTH_GRD03_FIXTURE_ATLASES"
 const DIAMOND_INTERIOR: float = 0.49999
 const PLACEMENT_ATTEMPTS: int = 128
@@ -88,20 +88,16 @@ static func _back_to_front(a: Dictionary, b: Dictionary) -> bool:
 	return a["slot"] < b["slot"]
 
 static func _anchors(seed: int, tile: Vector2i, kind: int, count: int, spacing: float,
-		tile_to_cell: Transform2D, split_depth: bool = false, outer_inset: float = 0.0, front_contact_cells: float = 0.0) -> Array[Vector2]:
+		tile_to_cell: Transform2D) -> Array[Vector2]:
 	var separations: Vector2 = Field.cells_per_border_normal(tile_to_cell)
 	# Half the separation from each edge also protects spacing across tiles.
-	var extent: Vector2 = (Vector2.ONE * (DIAMOND_INTERIOR - outer_inset) - Vector2.ONE * spacing * 0.5 / separations).max(Vector2.ZERO)
+	var extent: Vector2 = (Vector2.ONE * (DIAMOND_INTERIOR) - Vector2.ONE * spacing * 0.5 / separations).max(Vector2.ZERO)
 	var anchors: Array[Vector2]
-	if split_depth:
-		anchors.append(tile_to_cell.affine_inverse().basis_xform(Vector2(0.0, front_contact_cells)))
 	for attempt: int in PLACEMENT_ATTEMPTS:
 		if anchors.size() == count:
 			return anchors
 		var bits: int = Field.world_hash(seed, tile, kind, anchors.size(), attempt)
 		var candidate: Vector2 = extent * (Vector2(Field.hash_unit(bits), Field.hash_unit(bits >> 16)) * 2.0 - Vector2.ONE)
-		if split_depth and ((candidate.x + candidate.y > 0.0) != (anchors.size() % 2 == 0)):
-			continue
 		var separated: bool = true
 		for anchor: Vector2 in anchors:
 			if (tile_to_cell * (candidate - anchor)).length_squared() < spacing * spacing:

@@ -26,6 +26,7 @@ AREA_02_UPHEAVAL_SENTENCES = {
 # pla-06 (owner-approved playability plan 2026-11-20): Freeze is cut, so the
 # two Frostbite panels drop "and Freezes them".
 AREA_02_UPHEAVAL_SENTENCES.update({
+    'Warband · The Dynamo': 'When the Dynamo uses Arc Lash, lightning strikes every Electrified tile for 4.',
     'Warband · The Rime Oracle': 'After every second Oracle turn, Frostbite hits everyone on Ice for 2.',
     'Umbral Snare · ice': 'After each of your turns, Frostbite hits everyone on Ice for 1.',
 })

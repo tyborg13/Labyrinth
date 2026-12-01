@@ -11,7 +11,7 @@ class Materials extends Node2D:
 			draw_set_transform(center)
 			var width: float = 370.17 if index < 4 else 170.37
 			var seed: int = 701 + sample * 113 + index * 307
-			if index % 2 == 0: Art._draw_rubble(self, Vector2.ZERO, width, seed)
+			if index % 2 == 0: Art._draw_rubble(self, Vector2i(index / 2, sample), Vector2.ZERO, width)
 			else: Art._draw_ice_material(self, Vector2.ZERO, width, seed)
 		draw_set_transform(Vector2.ZERO)
 

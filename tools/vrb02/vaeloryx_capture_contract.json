@@ -1,0 +1,18 @@
+{
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "min_images": 2,
+  "required_images": [
+    {
+      "pattern": "round2_eye_of_the_storm_intent_help.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "round2_vaeloryx_grimoire.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

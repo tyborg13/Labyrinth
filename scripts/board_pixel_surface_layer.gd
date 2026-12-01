@@ -5,6 +5,7 @@ const Pixel = preload("res://scripts/pixel_fx_layer.gd")
 const Field = preload("res://scripts/board_pixel_surface_field.gd")
 const Decals = preload("res://scripts/board_pixel_surface_decals.gd")
 const Depth = preload("res://scripts/board_pixel_surface_depth.gd")
+const Rubble = preload("res://scripts/board_pixel_surface_rubble.gd")
 const Sheet = preload("res://scripts/board_ground_fx_sheet.gd")
 const SHADER = preload("res://shaders/ground_surface_field.gdshader")
 const STYLE_PATH: String = "res://data/ground_surface_style.json"
@@ -25,6 +26,7 @@ static var _atlases: Dictionary = {}
 
 var field := Field.new()
 var depth := Depth.new()
+var rubble: Rubble
 var sheet := Sheet.new()
 var decals := Decals.new()
 var texel: float
@@ -58,6 +60,12 @@ static func ramp_id(kind: String) -> String:
 static func ramp(kind: int) -> PackedColorArray:
 	return Pixel.ramp_for(ramp_id(Decals.KIND_NAMES[kind]))
 
+func _init() -> void:
+	# Created before the layer enters the tree: a board can sync its ground first.
+	rubble = Rubble.new()
+	rubble.name = "RubblePaintings"
+	add_child(rubble)
+
 func _ready() -> void:
 	hide()
 	set_process(false)
@@ -75,16 +83,22 @@ func set_motion_time(seconds: float) -> void:
 func present_field(state: Dictionary, rendered_tiles: Array[Vector2i], tile_visible: Callable) -> void:
 	if not field.rebuild(state, rendered_tiles, tile_visible):
 		return
-	visible = not field.tiles.is_empty()
-	if not visible:
+	if field.tiles.is_empty():
+		if _floor != null: _floor.hide()
 		set_process(false)
 		depth.clear()
 		sheet.clear()
 		return
 	if _floor == null:
 		_create_floor()
+	_floor.show()
 	_tile_data = ImageTexture.create_from_image(field.image)
 	_rebuild_regions()
+
+func present_rubble(board: Control) -> void:
+	rubble.present(board, field)
+	# A leaving painting can be the only ground art left on the board.
+	visible = not field.tiles.is_empty() or not rubble.paintings.is_empty()
 
 func present_projection(origin: Vector2, tile_width: float) -> void:
 	var half_width: float = tile_width * 0.5
@@ -125,7 +139,7 @@ func sync_contacts(board: Control, study_reduced_motion: Variant = null) -> void
 			texel = minf(texel, minf(unit_texel.x, unit_texel.y))
 	var physical: Vector2 = (board.get_viewport().get_stretch_transform() * get_global_transform_with_canvas()).get_scale().abs()
 	framebuffer_pixel = 1.0 / maxf(maxf(physical.x, physical.y), 0.00001)
-	# The floor, Ice, and Rubble share the existing one-pixel lower bound.
+	# The elemental floor and Ice depth stamps share the existing one-pixel lower bound.
 	render_texel = maxf(texel, framebuffer_pixel)
 	_sync_atlas(board)
 	_material.set_shader_parameter("floor_origin", _floor.position)
@@ -194,6 +208,7 @@ func _create_floor() -> void:
 	_material.set_shader_parameter("electric_pulse", ELECTRIC_PULSE)
 	_floor.material = _material
 	add_child(_floor)
+	move_child(_floor, 0)
 	for kind: int in Decals.DRAW_ORDER:
 		var label: String = Decals.KIND_NAMES[kind]
 		_material.set_shader_parameter(label + "_ramp", ramp(kind))

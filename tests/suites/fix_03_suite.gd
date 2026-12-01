@@ -104,7 +104,7 @@ static func token_cases() -> Array[Dictionary]:
 	for action: Dictionary in [{"type": "gain_charge", "amount": 1}, {"type": "chain_discharge", "damage": 4, "first_range": 4, "jumps": 3, "falloff": 1}]:
 		var rows: Array = CapacitorView.rows({"actions": [action]})
 		result.append({"name": "intent_" + action["type"], "tokens": rows[0], "icon": "charge" if action["type"] == "gain_charge" else "chain", "caption": TOKEN_CAPTIONS[action["type"]]})
-	result.append({"name": "lightning_strikes", "tokens": Icons.tokens_for_action({"type": "lightning_strikes", "damage": 3, "count": 4}), "icon": "lightning_strikes"})
+	result.append({"name": "lightning_strikes", "tokens": Icons.tokens_for_action({"type": "lightning_strikes", "damage": 3, "count": 4}), "icon": "marked"})
 	var board := Board.new()
 	var relight_rows: Array = board._intent_rows({"actions": [], "restore_braziers": true})
 	result.append({"name": "brazier_relight", "tokens": relight_rows[0], "icon": "illuminate", "caption": "Braziers relight afterward"})

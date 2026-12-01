@@ -253,8 +253,8 @@
   "powder_keg": {
     "chip": {"icon": null, "word": "Tile", "range": 2},
     "sentence": [
-      {"term": "consume", "word": "Consume", "number": null},
-      {"text": ". Place a keg with "},
+      {"term": "item", "word": "", "number": null},
+      {"text": " Place a keg with "},
       {"term": "health", "word": "Health", "number": 3},
       {"text": ". When the keg is destroyed, the keg "},
       {"term": "burst", "word": "Bursts", "number": 6},
@@ -392,8 +392,8 @@
   "smelling_salts": {
     "chip": null,
     "sentence": [
-      {"term": "consume", "word": "Consume", "number": null},
-      {"text": ". Remove "},
+      {"term": "item", "word": "", "number": null},
+      {"text": " Remove "},
       {"term": "immobilize", "word": "Immobilize", "number": null},
       {"text": " and "},
       {"term": "shock", "word": "Shock", "number": null},
@@ -536,7 +536,7 @@
       },
       {"text": ". Lose "},
       {
-        "term": "health_cost",
+        "term": "health",
         "word": "Health",
         "number": 1
       },
@@ -551,11 +551,11 @@
   },
   "royal_bramble": {
     "compact_grimoire": true,
-    "icon_rows": [["ranged", "range", "pull"], ["empower", "health_cost", ":", "expose"]]
+    "icon_rows": [["ranged", "range", "pull"], ["empower", "health", ":", "expose"]]
   },
   "nail_bomb": {
     "compact_grimoire": true,
-    "icon_rows": [["consume"], ["ranged", "range", "pierce", "aoe_pattern"]]
+    "icon_rows": [["item"], ["ranged", "range", "pierce", "aoe_pattern"]]
   },
   "caltrops": {
     "compact_grimoire": true,
@@ -566,12 +566,12 @@
     },
     "sentence": [
       {
-        "term": "consume",
-        "word": "Consume",
+        "term": "item",
+        "word": "",
         "number": null
       },
       {
-        "text": ". Leave "
+        "text": " Leave "
       },
       {
         "term": "surface_rubble",
@@ -711,8 +711,8 @@
   "flash_powder": {
     "chip": {"icon": null, "word": "Tile", "range": 3},
     "sentence": [
-      {"term": "consume", "word": "Consume", "number": null},
-      {"text": ". Create "},
+      {"term": "item", "word": "", "number": null},
+      {"text": " Create "},
       {"term": "illuminate", "word": "Light", "number": 3},
       {"text": "."}
     ]
@@ -795,7 +795,7 @@
   },
   "seers_candle": {
     "rows": [
-      [{"icon": "consume", "number": null}],
+      [{"icon": "item", "number": null}],
       [{"icon": "vision", "number": null}, {"icon": "time", "number": 3}]
     ]
   },
@@ -869,7 +869,7 @@
     ]
   },
   "worldbreak": {
-    "chip": {"icon": "raise_terrain", "word": "Outcrop", "range": 1},
+    "chip": {"icon": "outcrop", "word": "Outcrop", "range": 1},
     "sentence": [
       {"term": "burst", "word": "Burst", "number": 10},
       {"text": " an Outcrop you raised, sparing you. "},
@@ -904,7 +904,7 @@
     "sentence": [
       {"term": "exhaust", "word": "Exhaust", "number": null},
       {"text": ". Raise "},
-      {"term": "raise_terrain", "word": "Outcrop", "number": 4},
+      {"term": "outcrop", "word": "Outcrop", "number": 4},
       {"text": " in "},
       {"pattern": "neighbors"},
       {"text": ". "},
@@ -993,8 +993,8 @@
     "chip": null,
     "sentence_panels": true,
     "sentence": [
-      {"term": "consume", "word": "Consume", "number": null},
-      {"text": ". Your next attack this turn deals "},
+      {"term": "item", "word": "", "number": null},
+      {"text": " Your next attack this turn deals "},
       {"number": 4, "bind": "next_attack_damage"},
       {"text": " more damage and gains "},
       {"term": "pierce", "word": "Pierce", "number": null},
@@ -1017,8 +1017,8 @@
     "chip": null,
     "sentence_panels": true,
     "sentence": [
-      {"term": "consume", "word": "Consume", "number": null},
-      {"text": ". Your next card this turn costs "},
+      {"term": "item", "word": "", "number": null},
+      {"text": " Your next card this turn costs "},
       {"number": 4, "bind": "quicken_amount"},
       {"text": " less "},
       {"term": "time", "word": "Time", "number": null},

@@ -10,7 +10,9 @@ const CardArea = preload("res://scripts/card_area_presentation.gd")
 
 const ICON_ROOT: String = "res://assets/art/icons"
 const SKILL_ICON_ROOT: String = "res://assets/art/skills"
-const CONTEXTUAL_ART: Array = ["surface_consume", "quicken", "next_attack"]
+# Existing board paint. Presentation tokens resolve to Marked.
+const MARKER_ART: Dictionary = {"meteorfall": "%s/cinder_marks.png" % ICON_ROOT}
+const CONTEXTUAL_ART: Array = ["quicken", "next_attack", "skate", "fireproof"]
 
 # Icon identity and legacy labels only. Glossary owns names and definitions.
 const KEYWORDS: Dictionary = {
@@ -30,14 +32,10 @@ const KEYWORDS: Dictionary = {
 	"erupt": {"label": "Erupt", "path": "%s/erupt.png" % ICON_ROOT},
 	"splits": {"label": "Splits", "path": "%s/splits.png" % ICON_ROOT},
 	"burst": {"label": "Burst", "path": "%s/burst.png" % ICON_ROOT},
-	"surface": {"label": "Shape Ground", "path": "%s/surface.png" % ICON_ROOT},
 	"surface_fire": {"label": "Fire", "path": "%s/surface_fire.png" % ICON_ROOT},
 	"surface_ice": {"label": "Ice", "path": "%s/surface_ice.png" % ICON_ROOT},
 	"surface_electrified": {"label": "Electrified", "path": "%s/surface_electrified.png" % ICON_ROOT},
 	"surface_rubble": {"label": "Rubble", "path": "%s/surface_rubble.png" % ICON_ROOT},
-	"detonate": {"label": "Burst", "path": "%s/detonate.png" % ICON_ROOT},
-	"surface_consume": {"label": "", "path": "%s/surface_consume.png" % ICON_ROOT},
-	"surface_relocate": {"label": "Relocate Ground", "path": "%s/surface_relocate.png" % ICON_ROOT},
 	"melee": {
 		"label": "Melee",
 		"path": "%s/melee.png" % ICON_ROOT
@@ -53,10 +51,6 @@ const KEYWORDS: Dictionary = {
 	"move": {
 		"label": "Move",
 		"path": "%s/move.png" % ICON_ROOT
-	},
-	"retreat": {
-		"label": "Retreat",
-		"path": "%s/retreat.png" % ICON_ROOT
 	},
 	"blink": {
 		"label": "Blink",
@@ -124,8 +118,8 @@ const KEYWORDS: Dictionary = {
 		"label": "Exhaust",
 		"path": "%s/exhaust.png" % ICON_ROOT
 	},
-	"consume": {
-		"label": "Consume",
+	"item": {
+		"label": "Item",
 		"path": "%s/consume.png" % ICON_ROOT
 	},
 	"retaliate": {"label": "Retaliate", "path": "%s/retaliate.png" % ICON_ROOT},
@@ -137,17 +131,11 @@ const KEYWORDS: Dictionary = {
 	},
 	# Wave-4 maneuver family (spec/card_mechanics_maneuver.md).
 	"swap": {"label": "Swap", "path": "%s/swap.png" % ICON_ROOT},
-	"cleanse": {"label": "Cleanse", "path": "%s/cleanse.png" % ICON_ROOT},
-	"skate": {"label": "Skate", "path": "%s/skate.png" % ICON_ROOT},
+	"skate": {"label": "", "path": "%s/skate.png" % ICON_ROOT},
 	"anchored": {"label": "Anchored", "path": "%s/anchored.png" % ICON_ROOT},
-	"fireproof": {"label": "Fireproof", "path": "%s/fireproof.png" % ICON_ROOT},
+	"fireproof": {"label": "", "path": "%s/fireproof.png" % ICON_ROOT},
 	# Wave-4 surface family (spec/card_mechanics_surfaces.md).
-	"surface_convert": {"label": "Convert Ground", "path": "%s/surface_convert.png" % ICON_ROOT},
-	"discharge": {"label": "Discharge", "path": "%s/discharge.png" % ICON_ROOT},
-	"all_enemies": {"label": "Sweeping Strike", "path": "%s/all_enemies.png" % ICON_ROOT},
 	# Wave-4 illusion family (spec/card_mechanics_illusions_terrain.md).
-	"illusion_swap": {"label": "Swap Illusion", "path": "%s/illusion_swap.png" % ICON_ROOT},
-	"shatter_illusion": {"label": "Burst", "path": "%s/shatter_illusion.png" % ICON_ROOT},
 	"shock": {
 		"label": "Shock",
 		"path": "%s/shock.png" % ICON_ROOT
@@ -176,49 +164,17 @@ const KEYWORDS: Dictionary = {
 		"label": "Health",
 		"path": "%s/health.png" % ICON_ROOT
 	},
-	"health_cost": {
-		"label": "Health Cost",
-		"path": "%s/health_cost.png" % ICON_ROOT
-	},
-	"lightning_strikes": {
-		"label": "Lightning Strikes",
-		"path": "%s/lightning_strikes.png" % ICON_ROOT
-	},
 	"summon_minions": {
 		"label": "Summon",
 		"path": "%s/summon_minions.png" % ICON_ROOT
 	},
-	"raise_terrain": {
-		"label": "Raise Terrain",
+	"outcrop": {
+		"label": "Outcrop",
 		"path": "%s/raise_terrain.png" % ICON_ROOT
-	},
-	"terrain_burst": {
-		"label": "Groundsplit",
-		"path": "%s/terrain_burst.png" % ICON_ROOT
-	},
-	"cinder_marks": {
-		"label": "Cinder Marks",
-		"path": "%s/cinder_marks.png" % ICON_ROOT
-	},
-	"detonate_cinders": {
-		"label": "Crownfire",
-		"path": "%s/detonate_cinders.png" % ICON_ROOT
-	},
-	"gale_force": {
-		"label": "Hollow Gale",
-		"path": "%s/gale_force.png" % ICON_ROOT
 	},
 	"frost_armor": {
 		"label": "Crystal Mantle",
 		"path": "%s/frost_armor.png" % ICON_ROOT
-	},
-	"guard_ally": {
-		"label": "Guard Ally",
-		"path": "%s/guard_ally.png" % ICON_ROOT
-	},
-	"heal_ally": {
-		"label": "Heal Ally",
-		"path": "%s/heal_ally.png" % ICON_ROOT
 	},
 	"umbra_eclipse": {
 		"label": "Last Eclipse",
@@ -380,56 +336,46 @@ const ACTION_ICON_ALIASES: Dictionary = {
 	# Burst (pla-04): one verb and one icon for every destroy-it-to-hit-around-it
 	# effect; Kindle grows an enemy's death Burst.
 	"kindle": "burst",
-	# Wave-4 surface family (spec/card_mechanics_surfaces.md). Wards are the
-	# Shape Ground action placed under each adjacent enemy.
-	"all_enemies": "all_enemies",
-	"surface": "surface",
-	"surface_adjacent_enemies": "surface",
-	"convert_surface": "surface_convert",
 	"detonate": "burst",
-	"consume_surface": "surface_consume",
 	"discharge": "burst",
-	"surface_relocate": "surface_relocate",
 	"blink": "blink",
 	"block": "block",
 	# Rockburst and Worldbreak Burst terrain (pla-04).
 	"burst_terrain": "burst",
 	"card_play": "card_play",
-	"cinder_marks": "cinder_marks",
+	"cinder_marks": "marked",
 	# The Meteorfall card marks tiles exactly like the dragon's Meteorfall.
-	"meteor_marks": "cinder_marks",
-	"consume": "consume",
-	"detonate_cinders": "detonate_cinders",
+	"meteor_marks": "marked",
+	"consume": "item",
+	"detonate_cinders": "burst",
 	"destroy_illusion": "burst",
 	"draw": "draw",
 	"exhaust": "exhaust",
 	"frost_armor": "frost_armor",
-	"gale_force": "gale_force",
-	"guard_ally": "guard_ally",
+	"gale_force": "push",
+	"guard_ally": "block",
 	"heal": "heal",
-	"heal_ally": "heal_ally",
+	"heal_ally": "heal",
 	"heal_self": "heal",
-	"health_cost": "health_cost",
+	"health_cost": "health",
 	"illuminate": "illuminate",
 	"illusion": "illusion",
-	"illusion_swap": "illusion_swap",
-	"lightning_strikes": "lightning_strikes",
+	"illusion_swap": "swap",
+	"lightning_strikes": "marked",
 	"melee": "melee",
 	"move": "move",
-	"move_away": "retreat",
+	"move_away": "move",
 	"move_toward": "move",
-	"outcrop": "raise_terrain",
-	"next_attack": "next_attack",
+	"outcrop": "outcrop",
 	"pull": "pull",
 	"push": "push",
-	"quicken": "quicken",
-	"raise_terrain": "raise_terrain",
+	"raise_terrain": "outcrop",
 	"ranged": "ranged",
 	"retaliate": "retaliate",
 	"rite": "rite",
 	"stoneskin": "stoneskin",
 	"summon_minions": "summon_minions",
-	"terrain_burst": "terrain_burst",
+	"terrain_burst": "burst",
 	"umbra_eclipse": "umbra_eclipse",
 	"vision": "vision",
 	# Wave-4 family B (spec/card_mechanics_maneuver.md). Exact concepts:
@@ -439,7 +385,6 @@ const ACTION_ICON_ALIASES: Dictionary = {
 	"mantle": "frost_armor",
 	"convert_block_to_stoneskin": "stoneskin",
 	"swap": "swap",
-	"cleanse": "cleanse",
 	"stagger": "stagger",
 }
 
@@ -470,15 +415,12 @@ static func all_icon_keys() -> Array:
 	return result
 
 static func action_icon_key(action: Dictionary) -> String:
-	if action.has("glossary_key"): return str(action["glossary_key"])
+	if action.has("glossary_key"): return Glossary.canonical_id(str(action["glossary_key"]))
 	var action_type: String = str(action.get("type", ""))
 	if action_type == "aoe" or (action_type == "surface" and action.has("guardian_shape")):
 		return CardArea.attack_type(action)
 	if action_type == "force_area" and int(action.get("pull", 0)) > 0 and int(action.get("push", 0)) <= 0:
 		return "pull"
-	# Faultline Bursts its Worldspines (pla-04); Groundsplit keeps its own icon.
-	if action_type == "terrain_burst" and str(action.get("guardian_kind", "")).is_empty() and bool(action.get("consume_terrain", true)):
-		return "burst"
 	if action_type == "self_flag":
 		return str(SELF_FLAG_ICON_KEYS.get(str(action.get("flag", "")), ""))
 	return str(ACTION_ICON_ALIASES.get(action_type, ""))
@@ -577,6 +519,17 @@ static func card_role_emblem_key(card: Dictionary) -> String:
 static func card_role_emblem_path(card: Dictionary) -> String:
 	return str(CARD_ROLE_EMBLEM_PATHS.get(card_role_emblem_key(card), ""))
 
+static func enemy_step_label(step: Dictionary) -> String:
+	var step_label: String = str(step.get("label", ""))
+	match step_label:
+		"Retreat": return label("move")
+		"Guard Ally", "Guard Allies", "Guard Self": return label("block")
+		"Heal Ally", "Heal Self": return label("heal")
+	return step_label
+
+static func marker_texture(marker: String) -> Texture2D:
+	return AssetLoader.load_texture(str(MARKER_ART.get(marker, "")))
+
 static func icon_path(icon_key: String) -> String:
 	var definition: Dictionary = GRIMOIRE_ICONS.get(icon_key, _icon_definition(icon_key))
 	return str(definition.get("path", ""))
@@ -617,24 +570,15 @@ static func tooltip_entries_for_rows(
 ) -> Array[Dictionary]:
 	var entries: Array[Dictionary]
 	var seen: Dictionary = {}
-	var cleanse_statuses: Array = []
-	var has_sweeping_damage: bool = false
 	var has_light_placement: bool = false
 	for row_var: Variant in rows:
 		if typeof(row_var) == TYPE_ARRAY:
 			for token_var: Variant in row_var:
 				if typeof(token_var) == TYPE_DICTIONARY:
-					cleanse_statuses.append_array(token_var.get("cleanse_statuses", []))
-					if token_var.get("icon") == "all_enemies" and token_var.has("damage_target_tooltip") and bool(token_var.get("card_keyword", true)):
-						has_sweeping_damage = true
 					if token_var.get("icon") == "illuminate" and typeof(_tooltip_amount(token_var)) in [TYPE_INT, TYPE_FLOAT] and bool(token_var.get("card_keyword", true)):
 						has_light_placement = true
 	for icon_key_var: Variant in leading_icon_keys:
 		var leading_icon_key: String = str(icon_key_var)
-		if cleanse_statuses.has(leading_icon_key):
-			continue
-		if leading_icon_key == "all_enemies" and has_sweeping_damage:
-			continue
 		_append_tooltip_entry(entries, seen, leading_icon_key, tooltip(leading_icon_key))
 	for row_var: Variant in rows:
 		if typeof(row_var) != TYPE_ARRAY:
@@ -648,23 +592,22 @@ static func tooltip_entries_for_rows(
 			var term: String = str(token.get("card_term", ""))
 			if term.is_empty():
 				term = str(token.get("glossary_key", token.get("icon", "")))
-			if cleanse_statuses.has(term):
-				continue
 			if str(token.get("kind", "")) == "surface_condition":
 				if token.get("panel_id") == "only_light" and has_light_placement:
 					continue
-				var surface_key: String = str(token.get("icon", "surface"))
+				var surface_key: String = str(token.get("icon", ""))
 				var keyword_condition: bool = token.has("state_condition") or token.has("scale_bonus") or str(token.get("panel_id", "")) in ["retaliate_illusion_reflect", "illusion_nearby"]
 				_append_tooltip_entry(entries, seen, surface_key, token_tooltip(token, true, false) if keyword_condition else tooltip(surface_key), term, str(token.get("card_title", "")), str(token.get("diagram_tooltip", "")), _tooltip_amount(token))
 				continue
 			if str(token.get("kind", "")) in ["text", "rules_text"]:
+				for rider: Dictionary in token.get("card_tooltip_riders", []):
+					var rider_icon: String = rider["icon"]
+					_append_tooltip_entry(entries, seen, rider_icon, token_tooltip(rider, true, false), rider_icon, "", "", _tooltip_amount(rider))
 				continue
 			var icon_key: String = str(token.get("icon", ""))
 			# Placement detail stays available to shared intent tokens. Card ground
 			# panels use the glossary, except the authored conversion sentence.
 			var card_tip: String = token_tooltip(token, true, false)
-			if icon_key == "all_enemies" and has_sweeping_damage and card_tip == tooltip(icon_key):
-				continue
 			if token.has("surface") and str(token.get("panel_id", "")) != "ice_to_electrified":
 				var ground_token: Dictionary = token.duplicate()
 				ground_token["tooltip"] = tooltip(icon_key)
@@ -770,12 +713,10 @@ static func token_tooltip(token: Dictionary, card_panel: bool = false, fill_amou
 	return "%s\nModified by:\n%s" % [text, "\n".join(modifier_lines)]
 
 static func _tooltip_amount(token: Dictionary) -> Variant:
-	var amount: Variant = token.get("tooltip_amount", token.get("value"))
-	if token.get("icon") == "health_cost" and amount is String:
-		return str(amount).trim_prefix("−").trim_prefix("-")
-	return amount
+	return token.get("tooltip_amount", token.get("value"))
 
 static func token_value_text(token: Dictionary) -> String:
+	if token.has("display_value"): return str(token["display_value"])
 	if not token.has("value"):
 		return ""
 	var value: Variant = token.get("value", "")
@@ -813,8 +754,15 @@ static func token_for(icon_key: String, value: Variant = null, tone: String = "n
 	return token
 
 static func duration_token(value: Variant) -> Dictionary:
-	var token: Dictionary = token_for("time", value, "neutral", tooltip("turns"))
-	token["glossary_key"] = "turns"
+	var token: Dictionary = token_for("time", value)
+	token["card_keyword"] = false
+	token["tooltip"] = ""
+	return token
+
+static func health_loss_token(amount: int, copy: Variant = "") -> Dictionary:
+	var token: Dictionary = token_for("health", amount, "neutral", copy if copy is Dictionary else "Health\nLose %d Health." % amount)
+	token["display_value"] = "−%d" % amount
+	token["tooltip_amount"] = amount
 	return token
 
 static func text_token(text: String, tone: String = "neutral", tooltip_override: Variant = "") -> Dictionary:
@@ -1015,7 +963,7 @@ static func keyword_rows_for_card(card: Dictionary, state: Dictionary = {}, proj
 		if bool(cost.get("exhaust", false)):
 			row.append(token_for("exhaust", null, "neutral", PanelText.copy("unchanged_empower_cost_exhaust_this_card")))
 		if int(cost.get("health", 0)) > 0:
-			row.append(token_for("health_cost", "−%d" % int(cost.get("health", 0)), "neutral", PanelText.copy("empower_health", {"n": int(cost.get("health", 0))})))
+			row.append(health_loss_token(int(cost.get("health", 0)), PanelText.copy("empower_health", {"n": int(cost.get("health", 0))})))
 		if int(cost.get("time", 0)) > 0:
 			row.append(token_for("time", "+%d" % int(cost.get("time", 0)), "neutral", PanelText.copy("empower_time", {"n": int(cost.get("time", 0))})))
 		row.append_array(bonus_tokens)
@@ -1159,7 +1107,7 @@ static func surface_family_rider_rows(action: Dictionary) -> Array:
 		if bonus != 0:
 			row.append(token_for(_damage_icon_for_action(action, _damage_bonus_fallback_icon(action)), ("%+d" % bonus).replace("-", "−"), "condition"))
 		var where: String = "on each tile in the area" if str(action.get("type", "")) == "aoe" else "on each hit enemy's tile" if per_hit else "on the target's tile"
-		row.append(token_for("surface_consume", null, "neutral", PanelText.copy("remove_ground", {"ground": label(surface_icon_key(kind)), "where": where})))
+		row.append(rules_text_token(_removal_sentence(kind, where)))
 		rows.append(row)
 	var result: Variant = action.get("on_result", null)
 	if typeof(result) == TYPE_DICTIONARY and not (result as Dictionary).is_empty():
@@ -1221,7 +1169,7 @@ static func card_rules_text(card: Dictionary) -> String:
 	var text: String = str(card.get("description", ""))
 	var health_cost: int = int(card.get("health_cost", 0))
 	if card_is_rite(card) and health_cost > 0 and not text.to_lower().contains("health"):
-		text = "%s Health cost %d." % [text.strip_edges(), health_cost]
+		text = "%s Lose %d Health." % [text.strip_edges(), health_cost]
 	return text
 
 ## A Rite's card face: the cost row (labelled `rite` keyword and health cost)
@@ -1276,12 +1224,12 @@ static func cost_rows_for_card(card: Dictionary) -> Array:
 	elif bool(card.get("burn", false)):
 		row.append(token_for("exhaust", "", "neutral", PanelText.copy("item_once_per_combat") if bool(card.get("_item_once_per_combat", false)) else ""))
 	if bool(card.get("consume_on_play", false)):
-		row.append(token_for("consume"))
+		row.append(token_for("item"))
 	if bool(card.get("flurry", false)):
 		row.append(token_for("flurry"))
 	var health_cost: int = int(card.get("health_cost", 0))
 	if health_cost > 0:
-		row.append(token_for("health_cost", "−%d" % health_cost))
+		row.append(health_loss_token(health_cost))
 	return [row] if not row.is_empty() else []
 
 # Lob.presentation_action supplies the same resolved values as the landing
@@ -1363,19 +1311,19 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 				tokens.append(token_for("exhaust"))
 			var health_cost: int = int(action.get("health", action.get("health_cost", 0)))
 			if health_cost > 0:
-				tokens.append(token_for("health_cost", "−%d" % health_cost))
+				tokens.append(health_loss_token(health_cost))
 		"exhaust":
 			tokens.append(token_for("exhaust"))
 		"consume":
-			tokens.append(token_for("consume"))
+			tokens.append(token_for("item"))
 		"health_cost":
 			var health_cost: int = int(action.get("amount", action.get("health", 0)))
 			if health_cost > 0:
-				tokens.append(token_for("health_cost", "−%d" % health_cost))
+				tokens.append(health_loss_token(health_cost))
 		"move", "move_toward":
 			tokens.append(_token_for_action_field(action, "move", "range", int(action.get("range", 0))))
 		"move_away":
-			tokens.append(_token_for_action_field(action, "retreat", "range", int(action.get("range", 0))))
+			tokens.append(_token_for_action_field(action, "move", "range", int(action.get("range", 0)), "neutral", "Move\nThis enemy moves up to X tiles away from its target."))
 		"blink":
 			tokens.append(_token_for_action_field(action, "blink", "range", int(action.get("range", 0))))
 			if int(action.get("range_in_light", 0)) > 0:
@@ -1461,7 +1409,7 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 		"consume_surface":
 			var removed_ground: String = str(action.get("surface", ""))
 			var removal_where: String = "in the area" if not (action.get("pattern", []) as Array).is_empty() else "on the tile"
-			tokens.append(token_for("surface_consume", null, "neutral", PanelText.copy("remove_ground", {"ground": label(surface_icon_key(removed_ground)), "where": removal_where})))
+			tokens.append(rules_text_token(_removal_sentence(removed_ground, removal_where)))
 			tokens.append(surface_token(removed_ground))
 			for reward_var: Variant in action.get("rewards", []):
 				if typeof(reward_var) == TYPE_DICTIONARY:
@@ -1505,16 +1453,18 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 			_append_keyword_tokens(tokens, action)
 		"all_enemies":
 			var selector: String = str(action.get("selector", ""))
-			tokens.append(token_for("all_enemies") if selector == "visible" else selector_token(selector))
+			if selector != "visible": tokens.append(selector_token(selector))
 			if int(action.get("damage", 0)) > 0 or int(options.get("final_damage", 0)) > 0:
-				_append_damage_token(tokens, "all_enemies", action, options)
+				_append_damage_token(tokens, "ranged", action, options)
+			elif selector == "visible":
+				tokens.append(rules_text_token("Each matching enemy you can see."))
 			if int(action.get("range", 0)) > 0:
 				tokens.append(_token_for_action_field(action, "range", "range", int(action.get("range", 0)), "neutral", PanelText.copy("range_all")))
 			_append_keyword_tokens(tokens, action)
 		"meteor_marks":
 			var meteor_surface: String = str(action.get("surface", ""))
 			var marks_copy: Dictionary = PanelText.copy("meteorfall", {"n": int(options.get("final_damage", action.get("damage", 0)))})
-			tokens.append(token_for("cinder_marks", null, "neutral", marks_copy))
+			tokens.append(token_for("marked", null, "neutral", marks_copy))
 			_append_damage_token(tokens, "ranged", action, options)
 			# Keep the printed damage chip. Its damage belongs to Cinder Marks.
 			var mark_damage: Dictionary = tokens.back()
@@ -1527,7 +1477,7 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 			if not meteor_surface.is_empty():
 				tokens.append(surface_token(meteor_surface, "When Meteorfall lands, leave the shown ground on each Marked tile."))
 		"surface_relocate":
-			tokens.append(token_for("surface_relocate"))
+			tokens.append(rules_text_token("Move the ground on one tile to another open tile."))
 			if int(action.get("range", 0)) > 0:
 				tokens.append(_token_for_action_field(action, "range", "range", int(action.get("range", 0))))
 		"block", "guard_ally":
@@ -1545,7 +1495,7 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 			_append_illusion_placement_tokens(tokens, action)
 			_append_illusion_trait_tokens(tokens, action)
 		"illusion_swap":
-			tokens.append(token_for("illusion_swap", null, "neutral", PanelText.copy("swap_illusion", {"range": "" if int(action.get("range", 0)) >= 20 else " within range %d" % int(action.get("range", 0))})))
+			tokens.append(token_for("swap", null, "neutral", PanelText.copy("swap_illusion", {"range": "" if int(action.get("range", 0)) >= 20 else " within range %d" % int(action.get("range", 0))})))
 			if int(action.get("range", 0)) < 20:
 				tokens.append(_token_for_action_field(action, "range", "range", int(action.get("range", 0)), "neutral", PanelText.copy("unchanged_swap_range")))
 			else:
@@ -1590,7 +1540,7 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 			tokens.append(duration_token("∞" if duration < 0 else duration))
 		"lightning_strikes":
 			_append_damage_token(tokens, "ranged", action, options)
-			tokens.append(_enemy_count_cap_token("lightning_strikes", int(action.get("count", 0)),
+			tokens.append(_enemy_count_cap_token("marked", int(action.get("count", 0)),
 				"This enemy hits each Marked tile." if enemy else "This enemy hits random tiles."))
 			_append_keyword_tokens(tokens, action)
 		"summon_minions":
@@ -1618,18 +1568,19 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 			elif bool(action.get("around_target", false)):
 				raise_tooltip = PanelText.copy("raise_outcrop_around_target")
 				range_panel = "range_outcrop_around_target"
-			tokens.append(_token_for_action_field(action, "raise_terrain", "health", int(action.get("health", 0)), "neutral", raise_tooltip))
+			tokens.append(_token_for_action_field(action, "outcrop", "health", int(action.get("health", 0)), "neutral", raise_tooltip))
 			tokens.append(_token_for_action_field(action, "range", "range", int(action.get("range", 0)), "neutral", PanelText.copy(range_panel)))
 			if (action.get("pattern", []) as Array).size() > 1:
 				tokens.append(_aoe_pattern_token(action))
 			if outcrop_kind == "powder_keg":
 				tokens.append(token_for("burst", int(action.get("burst_damage", 0)), "warning", PanelText.copy("keg_burst", {"n": int(action.get("burst_damage", 0))})))
 		"raise_terrain":
-			tokens.append(_token_for_action_field(action, "raise_terrain", "count", int(action.get("count", 0)), "neutral", "This enemy raises terrain in the shown area."))
+			tokens.append(_token_for_action_field(action, "outcrop", "count", int(action.get("count", 0)), "neutral", "Raises Outcrops."))
 			tokens.append(_token_for_action_field(action, "health", "health", int(action.get("health", 0)), "neutral", "Health of each terrain piece."))
 		"terrain_burst":
 			if str(action.get("guardian_kind", "")) == "crag_outcrop":
-				_append_damage_token(tokens, "melee", action, options)
+				_append_damage_token(tokens, "burst", action, options)
+				tokens.back()["tooltip"] = "Burst\nThis enemy damages you if you stand within 2 tiles of an Outcrop this enemy raised."
 				var reach: int = int(action.get("range", 1))
 				tokens.append(text_token("Within %d tiles of each Outcrop" % reach, "warning",
 					ENEMY_MARKED_IMPACT))
@@ -1641,12 +1592,12 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 				_append_damage_token(tokens, "melee", action, options)
 				tokens.append(text_token("Spire pulse", "warning", "This enemy hits tiles within %d tiles of surviving Worldspines. The Worldspines stay in place." % int(action.get("radius",1))))
 		"cinder_marks":
-			tokens.append(_enemy_count_cap_token("cinder_marks", int(action.get("count", 0)),
+			tokens.append(_enemy_count_cap_token("marked", int(action.get("count", 0)),
 				"This enemy leaves Fire on each Marked tile."))
 			if int(action.get("damage", 0)) > 0: _append_damage_token(tokens, "ranged", action, options)
 			_append_keyword_tokens(tokens, action)
 		"detonate_cinders":
-			tokens.append(_token_for_action_field(action, "detonate_cinders", "damage", int(action.get("damage", 0)), "warning", "This enemy Bursts the Fire on each tile from this enemy's last Cinder Marks."))
+			tokens.append(_token_for_action_field(action, "burst", "damage", int(action.get("damage", 0)), "warning", "Bursts the Fire on its Marked tiles."))
 		"gale_force":
 			_append_damage_token(tokens, "ranged", action, options)
 			tokens.append(_token_for_action_field(action, "push", "amount", int(action.get("amount", 0))))
@@ -1666,7 +1617,8 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 			_append_retaliate_tokens(tokens, action, options)
 		"quicken":
 			var amount: int = int(action.get("amount", 0))
-			var token: Dictionary = _token_for_action_field(action, "quicken", "amount", amount, "neutral", PanelText.copy("quicken", {"n": amount}))
+			var token: Dictionary = rules_text_token(str(PanelText.copy("quicken", {"n": amount})["tooltip"]))
+			token["face_numeric_caption"] = true
 			token["face_values"] = {"quicken_amount": amount}
 			tokens.append(token)
 		"next_attack":
@@ -1676,7 +1628,7 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 	if action_type in ["move", "blink", "push", "pull", "aoe"]:
 		_append_maneuver_rider_tokens(tokens, action)
 	if int(action.get("outcrop_health", 0)) > 0:
-		tokens.append(token_for("raise_terrain", int(action["outcrop_health"]), "neutral", PanelText.copy("unchanged_raises_an_outcrop_with_this_much_hp_at_an_empty_ground_target")))
+		tokens.append(token_for("outcrop", int(action["outcrop_health"]), "neutral", PanelText.copy("unchanged_raises_an_outcrop_with_this_much_hp_at_an_empty_ground_target")))
 	if action_type not in ["surface", "consume_surface", "surface_adjacent_enemies", "convert_surface", "meteor_marks"] and not str(action.get("surface", "")).is_empty():
 		tokens.append(surface_token(str(action.get("surface", "")), "Leaves this ground along your path." if bool(action.get("surface_path", false)) else "Leaves this ground in the affected area."))
 		if bool(action.get("surface_path", false)): tokens.append(text_token("trail"))
@@ -1689,12 +1641,16 @@ static func tokens_for_action(action: Dictionary, options: Dictionary = {}) -> A
 		_append_illuminate_rider_tokens(tokens, action)
 	if not str(action.get("clear_surface", "")).is_empty():
 		var ground_name: String = label(surface_icon_key(str(action["clear_surface"])))
-		var clear_copy: Variant
 		if enemy:
-			clear_copy = ENEMY_GUARD_CLEAR if action_type == "guard_ally" else "Removes %s under this enemy." % ground_name
+			var clear_copy: String = ENEMY_GUARD_CLEAR if action_type == "guard_ally" else "Removes %s under this enemy." % ground_name
+			for token: Dictionary in tokens:
+				if action_type != "guard_ally" or token.get("icon") == "block":
+					token["tooltip"] = token_tooltip(token) + "\n" + clear_copy
+					token["known_move_detail"] = clear_copy
+					break
 		else:
-			clear_copy = PanelText.copy("expend_beneath_you", {"ground": ground_name})
-		tokens.append(token_for("surface_consume", null, "neutral", clear_copy))
+			var clear_copy: Dictionary = PanelText.copy("expend_beneath_you", {"ground": ground_name})
+			tokens.append(rules_text_token(str(clear_copy["tooltip"])))
 	var requirement: Dictionary = action.get("requires_surface", {}) as Dictionary
 	if not requirement.is_empty():
 		tokens.push_front(surface_condition_token(requirement))
@@ -1744,11 +1700,12 @@ const SELECTOR_COPY: Dictionary = {
 
 ## all_enemies selector: "Each on [Fire]:" etc. Rendered like a surface condition.
 static func selector_token(selector: String) -> Dictionary:
-	var copy: Dictionary = SELECTOR_COPY.get(selector, {"icon": "all_enemies", "prefix": "Each", "tooltip": "Each matching enemy you can see."}) as Dictionary
-	var text: String = "%s %s:" % [str(copy.get("prefix", "Each")), label(str(copy.get("icon", "all_enemies")))]
+	var copy: Dictionary = SELECTOR_COPY.get(selector, {}) as Dictionary
+	if copy.is_empty(): return rules_text_token("Each matching enemy you can see.")
+	var text: String = "%s %s:" % [str(copy.get("prefix", "Each")), label(str(copy["icon"]))]
 	var token: Dictionary = text_token(text, "neutral", PanelText.copy(str(copy["panel"])) if copy.has("panel") else str(copy.get("tooltip", "")))
 	token["kind"] = "surface_condition"
-	token["icon"] = str(copy.get("icon", "all_enemies"))
+	token["icon"] = str(copy["icon"])
 	token["prefix"] = str(copy.get("prefix", "Each"))
 	token["suffix"] = ":"
 	token["state_condition"] = selector
@@ -1779,7 +1736,7 @@ static func _append_maneuver_tokens(tokens: Array, action: Dictionary) -> void:
 			var diagram_verb: String = "%s each enemy on these tiles %s %s %s." % [force, distance, direction, where]
 			var verb: String = "%s each enemy within %s of %s %s %s %s." % [force, PanelText.tiles(radius), where, distance, direction, where]
 			if not str(action.get("consume_center", "")).is_empty():
-				tokens.append(token_for("surface_consume", null, "neutral", PanelText.copy("unchanged_expends_this_ground_on_the_chosen_tile_first")))
+				tokens.append(rules_text_token(_panel_line("unchanged_expends_this_ground_on_the_chosen_tile_first")))
 				tokens.append(surface_token(str(action.get("consume_center", ""))))
 			if on_target and str(action.get("target", "")) != "previous_target":
 				tokens.append(_token_for_action_field(action, "range", "range", int(action.get("range", 0)), "neutral", PanelText.copy("unchanged_choose_a_tile_within_this_range")))
@@ -1794,21 +1751,19 @@ static func _append_maneuver_tokens(tokens: Array, action: Dictionary) -> void:
 			var flag: String = str(action.get("flag", ""))
 			var text: Array = SELF_FLAG_TEXT.get(flag, [flag.capitalize(), flag.capitalize()]) as Array
 			var flag_icon: String = action_icon_key(action)
-			tokens.append(token_for(flag_icon, null, "neutral", PanelText.copy(str(text[1]))) if not flag_icon.is_empty() else text_token(str(text[0]), "neutral", PanelText.copy(str(text[1]))))
+			var detail: Dictionary = PanelText.copy(str(text[1]))
+			if flag in ["ice_skate", "fire_immune_turn"]:
+				tokens.append(rules_text_token(str(detail["tooltip"])))
+			elif not flag_icon.is_empty():
+				tokens.append(token_for(flag_icon, null, "neutral", detail))
+			else:
+				tokens.append(text_token(str(text[0]), "neutral", detail))
 		"cleanse":
 			var names: PackedStringArray = PackedStringArray()
 			for status_var: Variant in action.get("statuses", []):
 				names.append(str(CLEANSE_STATUS_LABELS.get(str(status_var), str(status_var).capitalize())))
 			var detail: Dictionary = PanelText.copy("cleanse", {"statuses": PanelText.join_names(names), "old_statuses": ", ".join(names)})
-			var cleanse_token: Dictionary = token_for("cleanse", null, "neutral", detail)
-			cleanse_token["cleanse_statuses"] = action.get("statuses", []).duplicate()
-			tokens.append(cleanse_token)
-			for status_var: Variant in action.get("statuses", []):
-				var key: String = str(status_var)
-				if KEYWORDS.has(key):
-					var status_token: Dictionary = token_for(key, null, "neutral", detail)
-					status_token["card_term"] = key
-					tokens.append(status_token)
+			tokens.append(rules_text_token(str(detail["tooltip"])))
 		"convert_block_to_stoneskin":
 			tokens.append(token_for("block", null, "neutral", PanelText.copy("block_to_stoneskin")))
 			tokens.append(text_token("→", "neutral", PanelText.copy("block_to_stoneskin")))
@@ -1912,13 +1867,8 @@ static func _append_next_attack_tokens(tokens: Array, action: Dictionary) -> voi
 	var chain: int = int(action.get("chain", 0))
 	var per_tile: Dictionary = action.get("per_tile_moved", {}) as Dictionary if typeof(action.get("per_tile_moved", null)) == TYPE_DICTIONARY else {}
 	var tooltip_text: String = PanelText.next_attack_sentence(damage, bool(action.get("pierce", false)), chain, element_id, per_tile)
-	var panel_id: String = "next_attack_move" if not per_tile.is_empty() else "next_attack_pierce" if bool(action.get("pierce", false)) else "next_attack_chain" if chain > 0 else "next_attack_damage"
-	var next_copy: Dictionary = PanelText.copy(panel_id, {"sentence": tooltip_text, "legacy": tooltip_text})
-	var token: Dictionary = _token_for_action_field(action, "next_attack", "damage", damage, "neutral", next_copy)
-	if damage > 0:
-		token["value"] = "+%d" % damage
-	else:
-		token.erase("value")
+	var token: Dictionary = rules_text_token(tooltip_text)
+	token["face_numeric_caption"] = true
 	var face_values: Dictionary = {}
 	if action.has("damage"):
 		face_values["next_attack_damage"] = damage
@@ -1926,27 +1876,18 @@ static func _append_next_attack_tokens(tokens: Array, action: Dictionary) -> voi
 		face_values["next_attack_per_tile_damage"] = int(per_tile.get("damage", 1))
 		face_values["next_attack_per_tile_max"] = int(per_tile.get("max", 0))
 	token["face_values"] = face_values
-	tokens.append(token)
-	if not per_tile.is_empty():
-		# Headlong: the bonus scales with tiles moved, so the row says so
-		# ("Move +1 each (max 4)") instead of showing only the cap.
-		var suffix: String = ("%+d each (max %d)" % [int(per_tile.get("damage", 1)), int(per_tile.get("max", 0))]).replace("-", "−")
-		var per_token: Dictionary = text_token("%s %s" % [label("move"), suffix], "neutral", tooltip_text)
-		per_token["kind"] = "surface_condition"
-		per_token["icon"] = "move"
-		per_token["prefix"] = ""
-		per_token["suffix"] = suffix
-		per_token["card_tooltip"] = tooltip("move")
-		per_token["card_title"] = label("move")
-		per_token["card_term"] = "move"
-		per_token["face_numeric_caption"] = true
-		tokens.append(per_token)
+	var riders: Array = []
+	# The plain sentence replaces the Next Attack panel. Its remaining
+	# concepts still have their own hover panels.
 	if ElementData.is_elemental(element_id):
-		tokens.append(token_for(element_icon_key(element_id), null, "neutral", PanelText.copy("next_attack_element", {"element": element_id.capitalize()})))
+		riders.append(token_for(element_icon_key(element_id), null, "neutral", PanelText.copy("next_attack_element", {"element": element_id.capitalize()})))
 	if bool(action.get("pierce", false)):
-		tokens.append(token_for("pierce", null, "neutral", PanelText.copy("next_attack_pierce", {"legacy": tooltip_text}, "pierce")))
-	if int(action.get("chain", 0)) > 0:
-		tokens.append(_token_for_action_field(action, "chain", "chain", chain, "neutral", PanelText.copy("next_attack_chain", {"legacy": tooltip_text}, "chain")))
+		riders.append(token_for("pierce"))
+	if chain > 0:
+		riders.append(token_for("chain", chain))
+	if not riders.is_empty():
+		token["card_tooltip_riders"] = riders
+	tokens.append(token)
 
 ## An icon with a short label before or after it ("+ adjacent to [illusion]",
 ## "[retaliate] Reflect"), laid out like a condition label.
@@ -1966,13 +1907,13 @@ static func _damage_bonus_fallback_icon(action: Dictionary) -> String:
 		"ranged":
 			return "ranged"
 		"all_enemies":
-			return "all_enemies"
+			return "ranged"
 		"convert_surface", "discharge", "meteor_marks":
 			return "aoe"
 		"aoe":
 			return "aoe"
 		"detonate":
-			return "detonate"
+			return "burst"
 		_:
 			return "melee"
 
@@ -2045,7 +1986,10 @@ static func _damage_hover_target(action: Dictionary) -> String:
 	return ""
 
 static func _damage_icon_for_action(action: Dictionary, fallback_icon: String) -> String:
-	if action.has("glossary_key"): return str(action["glossary_key"])
+	if action.has("glossary_key"):
+		var concept: String = Glossary.canonical_id(str(action["glossary_key"]))
+		if concept in ["melee", "ranged", "aoe", "pierce", "burst"]:
+			return concept
 	return "pierce" if bool(action.get("pierce", false)) else fallback_icon
 
 static func _append_optional_hit_token(tokens: Array, action: Dictionary, options: Dictionary) -> void:
@@ -2150,7 +2094,7 @@ static func _value_tone(final_value: int, base_value: int) -> String:
 	return "neutral"
 
 static func surface_icon_key(kind: String) -> String:
-	return "surface_%s" % kind if kind in ["fire", "ice", "electrified", "rubble"] else "surface"
+	return "surface_%s" % kind if kind in ["fire", "ice", "electrified", "rubble"] else ""
 
 static func surface_token(kind: String, detail: String = "") -> Dictionary:
 	var key: String = surface_icon_key(kind)
@@ -2159,6 +2103,9 @@ static func surface_token(kind: String, detail: String = "") -> Dictionary:
 	return token
 
 ## A Burst card panel line as a plain tooltip string (surface token details).
+static func _removal_sentence(kind: String, where: String) -> String:
+	return str(PanelText.copy("remove_ground", {"ground": label(surface_icon_key(kind)), "where": where})["tooltip"])
+
 static func _panel_line(key: String) -> String:
 	return str(PanelText.copy(key).get("tooltip", ""))
 
@@ -2236,7 +2183,10 @@ static func tokens_for_guardian_rule(action: Dictionary) -> Array:
 		var high: int = int(action.get("range",1))
 		var ring: String = "ring_%d" % low
 		var ring_detail: Dictionary = text_token("Ring %d–%d" % [low, high] if low != high else "Ring %d" % high, "warning", PatternText.diagram(ring, high))
-		row.append(pattern_detail(ring_detail, ring, "", high))
+		var pattern: Dictionary = pattern_detail(ring_detail, ring, "", high)
+		if action.has("rule_help"):
+			pattern["tooltip"] = PatternText.display_rules(str(action["rule_help"]))
+		row.append(pattern)
 		if action.has("range_status"):
 			row.append(text_token("· Mantle fuels range", "warning", "Range grows by 1 for each Crystal Mantle layer when this attack is marked."))
 		_append_brazier_rule(row,action)

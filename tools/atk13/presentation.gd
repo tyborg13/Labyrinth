@@ -25,4 +25,4 @@ static func collect(scene: Node, state: Dictionary) -> Dictionary:
 				"prebattle_text": Icons.plain_text_for_rows(pre_rows), "prebattle_tooltip": Inspection.move_tooltip(pre_rows), "prebattle_rows": pre_rows,
 				"compact": preload("res://scripts/intent_badges.gd").descriptor(preload("res://scripts/intent_badges.gd").primary_action(intent), intent), "notes": Library.intent_notes(intent)})
 	var panel: Dictionary = preload("res://scripts/battlefield_rules/dispatcher.gd").panel(state)
-	return {"moves": moves, "rule": panel, "rule_tooltip": Icons.tooltip("lightning_storm"), "lightning_tooltip": Icons.tooltip("lightning_strikes"), "chain_tooltip": Icons.tooltip("chain")}
+	return {"moves": moves, "rule": panel, "rule_tooltip": Icons.tooltip("lightning_storm"), "lightning_tooltip": Icons.tooltip("marked"), "chain_tooltip": Icons.tooltip("chain")}

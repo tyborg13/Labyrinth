@@ -16,7 +16,7 @@ const TIMES: Dictionary = {"shadow_step": 3, "patch_up": 2, "bloody_lunge": 6}
 const FACE_TOKENS: Dictionary = {
 	"shadow_step": {"blink": ["3"], "draw": ["1"]},
 	"patch_up": {"exhaust": [""], "heal": ["3"]},
-	"bloody_lunge": {"move": ["2"], "melee": ["9", "+4"], "empower": [""], "health_cost": ["−1"]},
+	"bloody_lunge": {"move": ["2"], "melee": ["9", "+4"], "empower": [""], "health": ["−1"]},
 }
 const KEYWORDS: Dictionary = {
 	"shadow_step": {"blink": "up to 3 tiles away", "draw": "Draw 1 card."},

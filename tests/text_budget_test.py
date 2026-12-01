@@ -28,7 +28,7 @@ TXT20_COPY = json.loads((ROOT / "tests/fixtures/txt20_rules_copy.json").read_tex
 TXT13_APPROVED_COPY = json.loads((ROOT / "tests/fixtures/txt13_approved_copy.json").read_text())
 # sta-01 and flu-01 supersede these records; keep protected design sources verbatim.
 RETIRED_TERMS = {"dive", "veil", "aoe", *FLURRY_RETIREMENT["retired_glossary_ids"]}
-TEXT_ONLY = {"wait", "turns", "movement", "item", "outcrop"}
+TEXT_ONLY = {"wait", "movement"}
 ROLLOUT_PRONOUN = re.compile(r"\b(?:it|its|they|them|their)\b", re.IGNORECASE)
 
 
@@ -127,8 +127,17 @@ class TextBudgetTest(unittest.TestCase):
         short_copy.update(read("tests/fixtures/pla01_exception_strip.json")["glossary"])
         short_copy.update(marked=TXT27_MARKED_DEFINITION, traps=TRAP_DEFINITION)
         short_copy["rewards"] = "After combat, choose a reward."  # txt-42 r3, owner approved 2026-11-27
+        vrb02 = read("tests/fixtures/vrb02_glossary.json")
+        # 125 minus the twelve merge sources and eight plain-sentence ids
+        # (the fixture names each of them, with surface_relocate below).
+        for retired in vrb02["merges"].keys() | vrb02["plain_cards"].keys() | {"surface_relocate"}:
+            live.pop(retired)
+        short_copy.update(item=vrb02["item_definition"], element_earth=vrb02["earth_definition"],
+                          skill_makeshift_tool=vrb02["makeshift_definition"])
         self.assertEqual(set(self.glossary), set(live))
-        self.assertEqual(len(live), 125)
+        self.assertEqual(len(live), 105)
+        self.assertEqual({key: row["legacy_ids"] for key, row in self.glossary.items() if "legacy_ids" in row},
+                         vrb02["legacy_ids"])
         for key, source in live.items():
             with self.subTest(entry=key):
                 actual = self.glossary[key]
@@ -148,14 +157,15 @@ class TextBudgetTest(unittest.TestCase):
                 self.assertEqual(actual["icon"] is None, key in TEXT_ONLY)
         self.assertIn("chain_discharge", self.glossary["charge"]["aliases"])
         self.assertNotIn("chain_discharge", self.glossary["chain"]["aliases"])
-        self.assertNotIn("outcrop", self.glossary["raise_terrain"]["aliases"])
+        self.assertNotIn("raise_terrain", self.glossary)
+        self.assertEqual(self.glossary["outcrop"]["icon"], "outcrop")
 
     def test_relics_match_approved_copy_and_budget(self):
         relics = read("data/relics.json")
         txt13 = TXT13_APPROVED_COPY["relic_descriptions"]
         superseded = FLURRY_RETIREMENT["relic_descriptions"] | txt13 | PLA04_COPY["relic_descriptions"] | PLA08_COPY["relic_descriptions"]
         edits = {edit["id"]: edit for edit in read("spec/peer_benchmark/staged/txt-26/text_edits.json")}
-        approved_copy = read("tests/fixtures/txt35_relic_copy.json") | read("tests/fixtures/vrb01_relic_copy.json")
+        approved_copy = read("tests/fixtures/txt35_relic_copy.json") | read("tests/fixtures/vrb01_relic_copy.json") | read("tests/fixtures/vrb02_glossary.json")["relic_copy"]
 
         def apply_director_edit(relic_id, description):
             edit = edits.get(relic_id)
@@ -202,7 +212,9 @@ class TextBudgetTest(unittest.TestCase):
             for value in values:
                 checked += len(TOKEN.findall(value))
                 self.assertEqual(token_errors(value, keys), [], f"{path.relative_to(ROOT)}: invalid token")
-        self.assertGreater(checked, 400)
+        # The vrb-02 count predates ptf-10's approved event previews, which
+        # add four Health tokens across HP, Heal and Max Health outcomes.
+        self.assertEqual(checked, 402)
 
     def test_token_validation_rejects_punctuation_whitespace_and_malformed_cases(self):
         cases = read("tests/fixtures/inline_token_cases.json")

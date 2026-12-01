@@ -6,6 +6,7 @@ const BodyAlpha = preload("res://scripts/board_occlusion_alpha.gd")
 const Assets = preload("res://scripts/asset_loader.gd")
 const StaticFacing = preload("res://scripts/static_enemy_facing.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
+const SurfacePaint = preload("res://scripts/board_surface_presentation.gd")
 const Field = preload("res://scripts/board_pixel_surface_field.gd")
 const DragonProps = preload("res://scripts/dragon_board_props.gd")
 const Pathing = preload("res://scripts/path_utils.gd")
@@ -346,6 +347,14 @@ static func _add_surface(board: Control, entries: Array[Dictionary], state: Dict
 					parts.append({"rect": Rect2(stamp.position + sheet.bounds.position * cell, sheet.bounds.size * cell),
 						"mask_texture": atlas, "mask_region": Rect2i(Vector2i(0, row * cells.y), Vector2i(sheet.frames * cells.x, cells.y)),
 						"sheet_cells": cells, "sheet_frames": sheet.frames})
+	if bool(surface.get("rubble", false)):
+		var texture: Texture2D = SurfacePaint.rubble_texture(tile)
+		if texture != null:
+			var canvas: Rect2 = SurfacePaint.rubble_rect(board._tile_center(tile), board._tile_width())
+			var used: Rect2i = Assets.texture_used_rect(texture)
+			var scale: Vector2 = canvas.size / texture.get_size()
+			var bounds := Rect2(canvas.position + Vector2(used.position) * scale, Vector2(used.size) * scale)
+			parts.append({"rect": bounds, "mask_texture": texture, "mask_region": used})
 	var surface_kind: String = kind if not kind.is_empty() else ("rubble" if bool(surface.get("rubble", false)) else "")
 	_add_floor(board, entries, "surface", tile, parts, surface_kind)
 

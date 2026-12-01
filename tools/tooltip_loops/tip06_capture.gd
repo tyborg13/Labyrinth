@@ -10,7 +10,7 @@ const Combat = preload("res://scripts/hero_facing_combat.gd")
 const Grimoire = preload("res://scripts/grimoire_library.gd")
 const CARD_ICONS: Dictionary = {
 	Tip06.DETONATE: "detonate", Tip06.DISCHARGE: "discharge",
-	Tip06.SWAP: "illusion_swap", Tip06.WORLDSPINE: "raise_terrain"
+	Tip06.SWAP: "swap", Tip06.WORLDSPINE: "outcrop"
 }
 const CLOCK_SINK_SIZE := Vector2i(16, 16)
 const HEADLESS_WITNESS: String = "res://assets/tooltip_loops/chain_card.tlw"
@@ -98,9 +98,9 @@ func _hand(scene: Node, id: String, asset: String, raw: String, output: String) 
 		var rite: Control = stack.find_child("CardFocusTooltip_*_Rite", true, false)
 		if rite == null or rite.find_child("TooltipLoopWindow", true, false) != null:
 			_errors.append("Worldspine's Rite must open a text-only pop-up")
-		var raise_panel: Control = stack.find_child("CardFocusTooltip_*_RaiseTerrain", true, false)
+		var raise_panel: Control = stack.find_child("CardFocusTooltip_*_Outcrop", true, false)
 		if raise_panel == null or not raise_panel.is_ancestor_of(window):
-			_errors.append("Worldspine's loop must be inside the Raise Terrain pop-up")
+			_errors.append("Worldspine's loop must be inside the Outcrop pop-up")
 	var frame_bounds := Rect2i(Vector2i.ZERO, Playback.SIZE)
 	var art := Rect2i(Clips.surface_bounds(window, window.window_rect()))
 	if not window.is_visible_in_tree() or not frame_bounds.encloses(art):

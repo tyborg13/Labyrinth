@@ -104,7 +104,37 @@ static func apply_pla09_copy(definitions: Dictionary, grimoire_bodies: Dictionar
 		for index: String in lines:
 			grimoire_bodies[owner][int(index)] = lines[index]
 
+# The removed one-line panels have no replacement panel. Card-panel tests
+# pin their replacement sentences separately. White Silence and Stoke keep Ranged.
+const VRB02_PANELS: Dictionary = {
+	"white_silence": ["surface_ice", "ranged", "stagger"],
+	"threadbare_guard": ["block", "draw"],
+	"cinder_patch": ["exhaust", "heal", "block"],
+	"grounding": ["stoneskin", "surface_electrified"],
+	# Decision 5 cuts the Next Attack panel. Its Lightning and Chain panels
+	# stay, as does Pierce (vrb-03 fix 9). Decision 2 renames Consume to Item.
+	"capacitor": ["block", "element_lightning", "chain"],
+	"charged_orb": ["time", "element_lightning", "chain"],
+	"whetstone": ["item", "pierce"],
+	"cinder_trail": ["move", "surface_fire"],
+	"skate": ["move", "draw"],
+	"smelling_salts": ["item", "move"],
+	"stoke": ["ranged", "surface_fire"],
+}
+const VRB02_MERGED_ICONS: Dictionary = {
+	"health_cost": "health", "consume": "item", "raise_terrain": "outcrop",
+	"illusion_swap": "swap", "cinder_marks": "marked",
+}
+
 static func entries(id: String, historical: Dictionary) -> Array:
+	var expected: Array = _prior_entries(id, historical)
+	if VRB02_PANELS.has(id):
+		return (VRB02_PANELS[id] as Array).map(func(icon: String) -> Dictionary: return {"icon": icon, "body_lines": 1})
+	for entry: Dictionary in expected:
+		entry["icon"] = VRB02_MERGED_ICONS.get(entry["icon"], entry["icon"])
+	return expected
+
+static func _prior_entries(id: String, historical: Dictionary) -> Array:
 	if id == "ember_jab":
 		# Old decks resolve Measured Cut to Backhand Nick.
 		id = "backhand_nick"

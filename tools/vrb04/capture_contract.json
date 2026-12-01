@@ -1,0 +1,9 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 3,
+  "required_images": [
+    {"pattern": "capacitor.png", "width": 1920, "height": 1080},
+    {"pattern": "charged_orb.png", "width": 1920, "height": 1080},
+    {"pattern": "whetstone.png", "width": 1920, "height": 1080}
+  ]
+}

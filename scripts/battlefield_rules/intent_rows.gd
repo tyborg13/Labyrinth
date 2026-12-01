@@ -22,6 +22,6 @@ static func tokens(state: Dictionary, unit: Dictionary, intent: Dictionary) -> A
 	var rule: Dictionary = Icons.token_for(str(instance["rule"]), null, "neutral", sentence)
 	rule["tooltip_amount"] = int(dials["damage"])
 	var row: Array = [rule]
-	row.append(Icons.token_for("lightning_strikes", int(dials["damage"]), "neutral", sentence))
+	row.append(Icons.token_for("marked", int(dials["damage"]), "neutral", sentence))
 	row.append(Icons.text_token("each Electrified tile"))
 	return row

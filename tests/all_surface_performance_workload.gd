@@ -206,7 +206,7 @@ func _grimoire() -> void:
 	await _measure("grimoire/open_all_known", func() -> void: _click(opener))
 	_check((_instance.get("_grimoire_scrim") as Control).visible, "Grimoire must open")
 	_check(_probe.root.gui_get_focus_owner() == _instance.get("_grimoire_search_input"), "Grimoire must focus search")
-	for query: String in ["fire", "damage", "heath c", "reshuffle", "initiative", "purple banana"]:
+	for query: String in ["fire", "damage", "heath t", "reshuffle", "initiative", "purple banana"]:
 		var partial: String = ""
 		for index: int in range(query.length()):
 			var character: String = query.substr(index, 1)
@@ -217,7 +217,7 @@ func _grimoire() -> void:
 			var actual: Array[String] = _result_ids(_instance.get("_grimoire_search_results") as Array)
 			_check(actual == expected, "Search result order must match reference for " + partial)
 			phase["result_ids"] = actual
-		if query == "heath c": _check(_result_ids(_instance.get("_grimoire_search_results") as Array)[0] == "keyword:health_cost", "Typo query must rank Health Cost first")
+		if query == "heath t": _check(_result_ids(_instance.get("_grimoire_search_results") as Array)[0] == "keyword:health", "Typo query must rank Health first")
 		if query == "initiative": _check(str(_instance.get("_grimoire_selected_entry")) == "combat:turn_clock", "Alias query must select Turn Clock")
 		if query == "reshuffle":
 			await _measure("grimoire/result_focus", func() -> void: _key(KEY_DOWN), 6)

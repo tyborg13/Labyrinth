@@ -152,7 +152,7 @@
      ],
      "order": {
       "id": "dynamo_tether",
-      "text": "When the Dynamo discharges, lightning strikes every Electrified tile for 4.",
+      "text": "When the Dynamo uses Arc Lash, lightning strikes every Electrified tile for 4.",
       "battlefield_instance": "dynamo"
      }
     },

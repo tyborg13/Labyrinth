@@ -1,0 +1,397 @@
+{
+  "charge": {
+    "name": "Charge",
+    "fate": "condition on the source",
+    "replacement": "Storm Capacitor's own trait",
+    "word_pattern": "(?i)\\b(?:Charge)\\b",
+    "icon_keys": [
+      "charge"
+    ]
+  },
+  "burst": {
+    "name": "Bursts",
+    "fate": "merge into Burst",
+    "replacement": "Burst and the unit's death trait",
+    "note": "The live Burst painting is the merged identity. Audit only the old standalone Bursts heading."
+  },
+  "surface": {
+    "name": "Shape Ground",
+    "fate": "plain sentence",
+    "replacement": "Name the ground and placement in a sentence",
+    "word_pattern": "(?i)\\b(?:Shape\\ Ground)\\b",
+    "icon_keys": [
+      "surface"
+    ]
+  },
+  "chilled": {
+    "name": "Chilled",
+    "fate": "cut",
+    "replacement": "Ice gives Expose 2",
+    "word_pattern": "(?i)\\b(?:chill(?:s|ed|ing)?)\\b",
+    "icon_keys": [
+      "chilled"
+    ]
+  },
+  "detonate": {
+    "name": "Detonate",
+    "fate": "merge into Burst",
+    "replacement": "Burst",
+    "word_pattern": "(?i)\\b(?:detonat(?:e|es|ed|ing|ion|ions))\\b",
+    "icon_keys": [
+      "detonate"
+    ]
+  },
+  "surface_consume": {
+    "name": "Expend",
+    "fate": "merge into Burst",
+    "replacement": "Burst for damage. Remove for costs and cleanup",
+    "word_pattern": "(?i)\\b(?:expend(?:s|ed|ing)?)\\b",
+    "icon_keys": [
+      "surface_consume"
+    ]
+  },
+  "surface_relocate": {
+    "name": "Relocate Ground",
+    "fate": "plain sentence",
+    "replacement": "Move a ground tile in plain text",
+    "word_pattern": "(?i)\\b(?:Relocate\\ Ground)\\b",
+    "icon_keys": [
+      "surface_relocate"
+    ]
+  },
+  "retreat": {
+    "name": "Retreat",
+    "fate": "merge into Move",
+    "replacement": "Move with direction shown by the intent arrow",
+    "word_pattern": "(?i)\\b(?:Retreat)\\b",
+    "icon_keys": [
+      "retreat"
+    ]
+  },
+  "truesight": {
+    "name": "Truesight",
+    "fate": "merge into Vision",
+    "replacement": "Vision",
+    "word_pattern": "(?i)\\b(?:true[ -]?sight)\\b",
+    "icon_keys": [
+      "truesight"
+    ]
+  },
+  "dispel_umbra": {
+    "name": "Dispel Umbra",
+    "fate": "cut",
+    "replacement": "Light on Phoenix Ember. Otherwise retire the action",
+    "word_pattern": "(?i)\\b(?:Dispel\\ Umbra)\\b",
+    "icon_keys": [
+      "dispel_umbra"
+    ]
+  },
+  "eclipse": {
+    "name": "Eclipse",
+    "fate": "condition on the source",
+    "replacement": "Umbra stage indicator",
+    "word_pattern": "(?i)\\b(?:(?<!last )eclipse)\\b",
+    "icon_keys": [
+      "eclipse"
+    ]
+  },
+  "bleed": {
+    "name": "Bleed",
+    "fate": "cut",
+    "replacement": "Expose on player cards. Enemy rider becomes damage",
+    "word_pattern": "(?i)\\b(?:bleed(?:s|ing)?|bled)\\b",
+    "icon_keys": [
+      "bleed"
+    ]
+  },
+  "sunder": {
+    "name": "Sunder",
+    "fate": "cut",
+    "replacement": "Pierce. Enemy rider becomes damage",
+    "word_pattern": "(?i)\\b(?:sunder(?:s|ed|ing)?)\\b",
+    "icon_keys": [
+      "sunder"
+    ]
+  },
+  "consume": {
+    "name": "Consume",
+    "fate": "condition on the source",
+    "replacement": "Item rule. Ledger preserves the face marker Consume",
+    "word_pattern": "(?i)\\b(?:consum(?:e|es|ed|ing))\\b",
+    "icon_keys": [
+      "consume"
+    ]
+  },
+  "quicken": {
+    "name": "Quicken",
+    "fate": "plain sentence",
+    "replacement": "Describe the next card's Time discount",
+    "word_pattern": "(?i)\\b(?:quicken(?:s|ed|ing)?)\\b",
+    "icon_keys": [
+      "quicken"
+    ]
+  },
+  "next_attack": {
+    "name": "Next Attack",
+    "fate": "plain sentence",
+    "replacement": "Describe the next attack's damage bonus",
+    "word_pattern": "(?i)\\b(?:(?-i:Next[ -]Attack))\\b",
+    "icon_keys": [
+      "next_attack"
+    ]
+  },
+  "petrify": {
+    "name": "Petrify",
+    "fate": "merge into Stagger",
+    "replacement": "Stagger",
+    "word_pattern": "(?i)\\b(?:petrif(?:y|ies|ied|ying|ication))\\b",
+    "icon_keys": [
+      "petrify"
+    ]
+  },
+  "cleanse": {
+    "name": "Cleanse",
+    "fate": "plain sentence",
+    "replacement": "Describe which statuses are removed",
+    "word_pattern": "(?i)\\b(?:cleans(?:e|es|ed|ing))\\b",
+    "icon_keys": [
+      "cleanse"
+    ]
+  },
+  "skate": {
+    "name": "Skate",
+    "fate": "plain sentence",
+    "replacement": "Describe the movement and Ice stance",
+    "word_pattern": "(?i)\\b(?:skat(?:e|es|ed|ing))\\b",
+    "icon_keys": [
+      "skate"
+    ]
+  },
+  "fireproof": {
+    "name": "Fireproof",
+    "fate": "plain sentence",
+    "replacement": "Describe immunity to Fire this turn",
+    "word_pattern": "(?i)\\b(?:fire[ -]?proof)\\b",
+    "icon_keys": [
+      "fireproof"
+    ]
+  },
+  "surface_convert": {
+    "name": "Convert Ground",
+    "fate": "plain sentence",
+    "replacement": "Describe what the ground becomes",
+    "word_pattern": "(?i)\\b(?:Convert\\ Ground)\\b",
+    "icon_keys": [
+      "surface_convert"
+    ]
+  },
+  "discharge": {
+    "name": "Discharge",
+    "fate": "merge into Burst",
+    "replacement": "Burst an Electrified network",
+    "word_pattern": "(?i)\\b(?:discharg(?:e|es|ed|ing))\\b",
+    "icon_keys": [
+      "discharge"
+    ]
+  },
+  "all_enemies": {
+    "name": "Sweeping Strike",
+    "fate": "plain sentence",
+    "replacement": "Describe each eligible enemy",
+    "word_pattern": "(?i)\\b(?:Sweeping\\ Strike)\\b",
+    "icon_keys": [
+      "all_enemies"
+    ]
+  },
+  "illusion_swap": {
+    "name": "Swap Illusion",
+    "fate": "merge into Swap",
+    "replacement": "Swap with an illusion as the target",
+    "word_pattern": "(?i)\\b(?:Swap\\ Illusion)\\b",
+    "icon_keys": [
+      "illusion_swap"
+    ]
+  },
+  "shatter_illusion": {
+    "name": "Shatter Illusion",
+    "fate": "merge into Burst",
+    "replacement": "Burst an illusion",
+    "word_pattern": "(?i)\\b(?:Shatter\\ Illusion)\\b",
+    "icon_keys": [
+      "shatter_illusion"
+    ]
+  },
+  "freeze": {
+    "name": "Freeze",
+    "fate": "merge into Stagger",
+    "replacement": "Stagger on affected cards and Expose from Ice contact",
+    "word_pattern": "(?i)\\b(?:freez(?:e|es|ing)|frozen|froze)\\b",
+    "icon_keys": [
+      "freeze"
+    ]
+  },
+  "health_cost": {
+    "name": "Health Cost",
+    "fate": "merge into Health",
+    "replacement": "Lose Health",
+    "word_pattern": "(?i)\\b(?:health cost(?:s(?!\\s+\\d))?)\\b",
+    "icon_keys": [
+      "health_cost"
+    ]
+  },
+  "lightning_strikes": {
+    "name": "Lightning Strikes",
+    "fate": "merge into Marked",
+    "replacement": "Marked. The mark shows Electrified",
+    "word_pattern": "(?i)\\b(?:(?-i:Lightning Strikes))\\b",
+    "icon_keys": [
+      "lightning_strikes"
+    ]
+  },
+  "raise_terrain": {
+    "name": "Raise Terrain",
+    "fate": "merge into Outcrop",
+    "replacement": "Outcrop",
+    "word_pattern": "(?i)\\b(?:Raise\\ Terrain)\\b",
+    "icon_keys": [
+      "raise_terrain"
+    ]
+  },
+  "terrain_burst": {
+    "name": "Terrain Burst",
+    "fate": "merge into Burst",
+    "replacement": "Burst the terrain",
+    "word_pattern": "(?i)\\b(?:Terrain\\ Burst)\\b",
+    "icon_keys": [
+      "terrain_burst"
+    ]
+  },
+  "cinder_marks": {
+    "name": "Cinder Marks",
+    "fate": "merge into Marked",
+    "replacement": "Marked. The mark shows Fire",
+    "word_pattern": "(?i)\\b(?:Cinder\\ Marks)\\b",
+    "icon_keys": [
+      "cinder_marks"
+    ]
+  },
+  "detonate_cinders": {
+    "name": "Crownfire",
+    "fate": "merge into Burst",
+    "replacement": "Burst. Crownfire remains an intent name",
+    "word_pattern": "(?i)\\b(?:Crownfire)\\b",
+    "icon_keys": [
+      "detonate_cinders"
+    ]
+  },
+  "gale_force": {
+    "name": "Hollow Gale",
+    "fate": "condition on the source",
+    "replacement": "Push. Hollow Gale remains an intent name",
+    "word_pattern": "(?i)\\b(?:Hollow\\ Gale)\\b",
+    "icon_keys": [
+      "gale_force"
+    ]
+  },
+  "frost_armor": {
+    "name": "Crystal Mantle",
+    "fate": "merge into Block (enemy) / plain sentence (card)",
+    "replacement": "Block in ledger. Director keeps Iskaldra's Frost Armor for now. Player copy describes blocked hits",
+    "word_pattern": "(?i)\\b(?:crystal mantle|frost armou?r)\\b",
+    "icon_keys": [
+      "frost_armor"
+    ]
+  },
+  "guard_ally": {
+    "name": "Guard Ally",
+    "fate": "merge into Block",
+    "replacement": "Block with the ally shown",
+    "word_pattern": "(?i)\\b(?:Guard\\ Ally)\\b",
+    "icon_keys": [
+      "guard_ally"
+    ]
+  },
+  "heal_ally": {
+    "name": "Heal Ally",
+    "fate": "merge into Heal",
+    "replacement": "Heal with the ally shown",
+    "word_pattern": "(?i)\\b(?:Heal\\ Ally)\\b",
+    "icon_keys": [
+      "heal_ally"
+    ]
+  },
+  "umbra_eclipse": {
+    "name": "Last Eclipse",
+    "fate": "condition on the source",
+    "replacement": "Move-specific copy. Last Eclipse remains an intent name",
+    "word_pattern": "(?i)\\b(?:Last\\ Eclipse)\\b",
+    "icon_keys": [
+      "umbra_eclipse"
+    ]
+  },
+  "radiance": {
+    "name": "Radiance",
+    "fate": "cut",
+    "replacement": "Light branch presentation. Remove the Radiance label",
+    "word_pattern": "(?i)\\b(?:Radiance)\\b",
+    "icon_keys": [
+      "radiance"
+    ],
+    "note": "Also confirmed cut by pla-08, as were Dispel Umbra and the Truesight label."
+  },
+  "turns": {
+    "name": "Turns",
+    "fate": "plain sentence",
+    "replacement": "State the duration in the sentence",
+    "note": "Duration text is approved. A standalone Turns title is tracked, and its Time painting is shared with the live Time concept."
+  },
+  "tether": {
+    "name": "Tether",
+    "fate": "cut (enemy simplification)",
+    "replacement": "Lightning Strikes telegraph. Later consolidated under Marked",
+    "word_pattern": "(?i)\\b(?:tether(?:s|ed|ing)?)\\b",
+    "icon_keys": [
+      "tether"
+    ]
+  },
+  "mirror": {
+    "name": "Mirror",
+    "fate": "cut (enemy simplification)",
+    "replacement": "Echo uses existing Ranged and Retaliate identities",
+    "word_pattern": "(?i)\\b(?:mirror(?:s|ed|ing)?)\\b",
+    "icon_keys": [
+      "mirror"
+    ]
+  },
+  "veiled": {
+    "name": "Veiled",
+    "fate": "cut (enemy simplification)",
+    "replacement": "Fade uses Blink",
+    "word_pattern": "(?i)\\b(?:veiled)\\b",
+    "icon_keys": [
+      "veiled",
+      "veil"
+    ]
+  },
+  "dive": {
+    "name": "Dive",
+    "fate": "cut (enemy simplification)",
+    "replacement": "Move, area preview and Push. Move names may remain",
+    "word_pattern": "(?i)\\b(?:div(?:e|es|ed|ing))\\b",
+    "icon_keys": [
+      "dive"
+    ]
+  },
+  "marked": {
+    "name": "Marked",
+    "fate": "merged (enemy simplification). Kept as the shared term in the later ledger",
+    "replacement": "Marked for delayed hits. The current shared word and art are approved",
+    "icon_keys": [
+      "icefall",
+      "lob",
+      "burrow",
+      "erupt"
+    ],
+    "note": "Retired keyword variants retain their approved move and marker paintings under mrk-01."
+  }
+}

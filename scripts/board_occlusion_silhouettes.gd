@@ -1716,8 +1716,6 @@ func _content_material(source: ShaderMaterial) -> ShaderMaterial:
 		code = code.replace("void vertex() {", CONTENT_MASK_CODE + "\nvoid vertex() {")
 		var vertex_end: int = code.find("\n}", code.find("void vertex() {")) + 1
 		code = code.insert(vertex_end, "\t" + CONTENT_VERTEX + "\n")
-		if source.shader == preload("res://shaders/ground_surface_field.gdshader"):
-			code = code.replace("bool rubble = (flags & RUBBLE) != 0 && patch_visible(point, tile, RUBBLE, int(record.b), outline_cell);", "bool rubble = false;")
 		code = code.replace("void fragment() {", "void fragment() {" + CONTENT_FRAGMENT_START)
 		code = code.insert(code.rfind("}"), CONTENT_FRAGMENT_END)
 		shader = Shader.new()
@@ -1987,9 +1985,10 @@ func _sync_content_pixels(tile: Vector2i, screen: Dictionary, surface_kind: Stri
 		var half_tile := Vector2(board._tile_width(), board._tile_height()) * 0.5
 		var field_rect := Rect2(board._tile_center(tile) - half_tile, half_tile * 2.0)
 		_retain_content_pixel(screen, retained, "field", ground._floor, field_rect)
+		var element: int = PixelField.ELEMENT_IDS.get(surface_kind, 0)
 		for key: Variant in ground.depth.stamps:
 			if not key is Array or key.size() < 2 or not key[0] is Vector2i or key[0] != tile: continue
-			if key[1] != PixelField.ELEMENT_IDS[surface_kind]: continue
+			if key[1] != element: continue
 			var stamp: Node2D = ground.depth.stamps[key]
 			if not stamp.visible or stamp.material.get_shader_parameter("reflection"): continue
 			_retain_content_pixel(screen, retained, key, stamp, stamp.rect)

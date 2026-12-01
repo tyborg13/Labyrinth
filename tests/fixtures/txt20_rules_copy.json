@@ -358,7 +358,7 @@
     "combat:hollow_gale": [
       "Hollow Gale damages you and your Illusions on Marked tiles, then Pushes you 1 tile away from Vaeloryx.",
       "After each Vaeloryx turn, Gust Pushes each unit 1 tile, then turns a quarter clockwise.",
-      "Vaeloryx retreats before Eye of the Storm. Leave the area or move closer to take less damage."
+      "Vaeloryx moves away before Eye of the Storm. Leave the area or move closer to take less damage."
     ],
     "combat:area_force": [
       "An area Push or Pull moves each enemy in the area in a straight line away from or toward the source. The source is you or the tile the card names. An enemy at the source of a Pull stays in place.",

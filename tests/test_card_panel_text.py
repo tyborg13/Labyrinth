@@ -34,6 +34,14 @@ class CardPanelTextTest(unittest.TestCase):
         vrb01_text.update(quicken="Your next card this turn costs {n} less Time.",
                           expend_beneath_you="Remove the {ground} from your tile.")
         vrb01_titles = {"keg_detonate": "Burst", "shatter_illusion": "Burst", "next_attack_move": "", "quicken": ""}
+        vrb02_titles = {"meteorfall": "Marked", "raise_worldspine": "Outcrop", "raise_outcrop": "Outcrop",
+                        "raise_keg": "Outcrop", "raise_outcrop_around_target": "Outcrop", "swap_illusion": "Swap",
+                        "skate": "", "fireproof": "", "cleanse": ""}
+        vrb02_terms = {"Marked": "marked", "Outcrop": "outcrop", "Swap": "swap"}
+        vrb02_plain = {"skate": "This turn Ice costs you no Movement and doesn't Expose you.",
+                       "fireproof": "Fire doesn't damage you this turn.",
+                       "cleanse": "Remove {statuses} from yourself."}
+        illusion_swap_text = "Trade places with one of your visible Illusions."
         exception_strip = read("tests/fixtures/pla01_exception_strip.json")["card_panel_text"]
         for key, sentence in exception_strip.items():
             self.assertEqual(templates[key]["text"], sentence)
@@ -44,6 +52,17 @@ class CardPanelTextTest(unittest.TestCase):
                 row = dict(row, title=vrb01_titles[key])
                 if key == "shatter_illusion":
                     row["legacy"] = row["legacy"].replace("Shatter Illusion\n", "Burst\n", 1)
+            if key in vrb02_titles:
+                title = vrb02_titles[key]
+                row = dict(row, title=title)
+                if key in vrb02_plain:
+                    row.update(text=vrb02_plain[key], legacy=vrb02_plain[key])
+                    row.pop("term", None)
+                else:
+                    row.update(term=vrb02_terms[title])
+                    if key == "swap_illusion":
+                        row["text"] = illusion_swap_text
+                        row["legacy"] = row["legacy"].replace("Swap Illusion\n", "Swap\n", 1)
             self.assertEqual(templates[key], row)
         # pla-04 (Burst merge): no player-facing "Terrain Burst"; these titles read "Burst".
         pla04 = read("tests/fixtures/pla04_burst_copy.json")["panel_titles"]
@@ -64,8 +83,13 @@ class CardPanelTextTest(unittest.TestCase):
                     expected = expected.replace("outcrop", "Outcrop")
                 if key in {"light_trail", "light_target", "light_land"}:
                     expected = read("tests/fixtures/pla08_light_vision_copy.json")["definitions"]["illuminate"]
-                self.assertEqual(templates[key]["text"], vrb01_text.get(key, updated.get(key, {}).get("text", expected)))
-                title = vrb01_titles.get(key, pla04.get(key, rows[key]["title"]))
+                if key == "swap_illusion":
+                    expected = illusion_swap_text
+                    self.assertEqual(templates[key]["text"], expected)
+                    self.assertEqual(templates[key]["title"], "Swap")
+                    continue
+                self.assertEqual(templates[key]["text"], vrb02_plain.get(key, vrb01_text.get(key, updated.get(key, {}).get("text", expected))))
+                title = vrb02_titles.get(key, vrb01_titles.get(key, pla04.get(key, rows[key]["title"])))
                 self.assertEqual(templates[key]["title"], title)
         self.assertNotIn("worldspine_burst", templates)
         self.assertNotIn("expend_after_hit", templates)

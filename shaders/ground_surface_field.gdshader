@@ -11,7 +11,6 @@ uniform float atlas_texel;
 uniform vec4 fire_ramp[5];
 uniform vec4 ice_ramp[5];
 uniform vec4 electrified_ramp[5];
-uniform vec4 rubble_ramp[5];
 uniform bool proof_outline;
 uniform float motion_seconds = -1.0;
 uniform float fire_scroll_step;
@@ -46,7 +45,7 @@ vec4 palette_color(ivec2 ink) {
 		}
 		return vec4(tone * (patch_luma / value), 1.0);
 	}
-	return rubble_ramp[ink.y];
+	return vec4(0.0);
 }
 
 bool ice_edge_glint(ivec2 tile, int neighbors, ivec2 cell) {
@@ -77,14 +76,12 @@ void fragment() {
 	vec4 record = tile_record(tile, 0);
 	int flags = int(record.r);
 	int element = flags & 3;
-	bool elemental = element != 0 && patch_visible(point, tile, element, int(record.g), outline_cell);
-	bool rubble = (flags & RUBBLE) != 0 && patch_visible(point, tile, RUBBLE, int(record.b), outline_cell);
-	if (!elemental && !rubble) {
+	if (element == 0 || !patch_visible(point, tile, element, int(record.g), outline_cell)) {
 		discard;
 	}
 	if (proof_outline) {
 		COLOR = vec4(1.0);
-	} else if (elemental && element == ICE && ice_edge_glint(tile, int(record.g), outline_cell)) {
+	} else if (element == ICE && ice_edge_glint(tile, int(record.g), outline_cell)) {
 		COLOR = ice_ramp[4];
 	} else {
 		ivec2 atlas_cell = ivec2(floor(FRAGCOORD.xy / atlas_texel));
@@ -95,12 +92,7 @@ void fragment() {
 		sample_cell.tile = tile;
 		sample_cell.to_cells = to_cells;
 		sample_cell.bayer = pixel_fx_bayer(atlas_cell);
-		int visible_flags = (elemental ? element : 0) | (rubble ? RUBBLE : 0);
-		ivec2 ink = ground_decal(sample_cell, visible_flags);
-		if (ink.x == ELECTRIFIED && rubble) {
-			ivec2 stone = ground_decal(sample_cell, RUBBLE);
-			ink = stone.y >= 0 ? stone : ink;
-		}
+		ivec2 ink = ground_decal(sample_cell, element);
 		if (ink.y < 0) {
 			discard;
 		}

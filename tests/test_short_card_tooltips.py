@@ -37,6 +37,8 @@ PLA08_RETIRED = set(PLA08["retired"])
 UNCHANGED_SHA256 = "17be644b843ba6c56d6fed1fef19d4c98b339b70edf0a8fae91f3f72b2051cd0"
 VRB01_RETIRED = {"surface_consume", "quicken", "next_attack"}
 RETIRED_TERMS = {"dive", "veil", "flurry", "aoe"} | VRB01_RETIRED
+VRB02 = json.loads((ROOT / "tests/fixtures/vrb02_glossary.json").read_text())
+VRB02_RETIRED = VRB02["merges"].keys() | VRB02["plain_cards"].keys() | {"surface_relocate"}
 METADATA_SHA256 = "452541bfabda9d9a177a13e383c14c147a78746c0492e0eace190b58caf3bab2"
 
 UMBRA_AREA_BODY = "Darkness that limits your sight. Hidden enemies show no intent and can't be targeted. Attacks that hit an area hit hidden enemies on those tiles too."
@@ -64,18 +66,23 @@ class ShortCardTooltipsTest(unittest.TestCase):
         self.superseding.update(PLA08["definitions"])
         self.superseding.update(TXT20["glossary_definitions"])
         self.superseding.update(PLA01["glossary"])
-        self.superseding.update(marked=MARKED_DEFINITION, traps=TRAP_DEFINITION)
+        self.superseding.update(marked=MARKED_DEFINITION, traps=TRAP_DEFINITION,
+                                item=VRB02["item_definition"], element_earth=VRB02["earth_definition"],
+                                skill_makeshift_tool=VRB02["makeshift_definition"])
         # txt-42: Warbands, Guardians and dragons differ, so the tooltip says "most combats".
         self.superseding["rewards"] = "After combat, choose a reward."
         self.glossary = json.loads((ROOT / "data/glossary.json").read_text())
         self.grimoire = json.loads((ROOT / "data/grimoire.json").read_text())
+        self.cards = json.loads((ROOT / "data/cards.json").read_text())
+        icon_library = (ROOT / "scripts/action_icon_library.gd").read_text()
+        self.relocated_ground = re.search(r'"surface_relocate":\s+tokens.append\(rules_text_token\("([^"]+)"', icon_library)[1]
 
     def test_protected_copy_and_term_matching(self):
         by_id = {entry["id"]: entry for entry in self.glossary}
         self.assertEqual(len(self.copy["entries"]), 107)
         for change in self.copy["entries"]:
             with self.subTest(term=change["id"]):
-                if change["id"] in RETIRED_TERMS | {"worldspines"} | BURST_RETIRED | PLA08_RETIRED:
+                if change["id"] in RETIRED_TERMS | {"worldspines"} | BURST_RETIRED | PLA08_RETIRED | VRB02_RETIRED:
                     self.assertNotIn(change["id"], by_id)
                 elif change["id"] in MARKED_RETIRED:
                     self.assertNotIn(change["id"], by_id)
@@ -84,14 +91,27 @@ class ShortCardTooltipsTest(unittest.TestCase):
                     self.assertEqual(by_id[change["id"]]["definition"], self.superseding.get(change["id"], change["tooltip"]))
         self.assertEqual(by_id["marked"]["definition"], MARKED_DEFINITION)
         expected = json.loads((ROOT / 'tests/goldens/glossary_metadata.json').read_text())
-        expected['metadata'] = [e for e in expected['metadata'] if e['id'] not in {'mirror', 'flurry', 'aoe', 'worldspines'} | PLA08_RETIRED | VRB01_RETIRED]
+        expected['metadata'] = [e for e in expected['metadata'] if e['id'] not in {'mirror', 'flurry', 'aoe', 'worldspines'} | PLA08_RETIRED | VRB01_RETIRED | VRB02_RETIRED]
         metadata = [{key: value for key, value in entry.items() if key != "definition"}
                     for entry in self.glossary]
-        self.assertEqual(metadata, burst_metadata_supersession(marked_metadata_supersession(expected['metadata'])))
+        expected_metadata = burst_metadata_supersession(marked_metadata_supersession(expected["metadata"]))
+        for entry in expected_metadata:
+            key = entry["id"]
+            if key in VRB02["legacy_ids"]:
+                entry["legacy_ids"] = VRB02["legacy_ids"][key]
+            if key in {"item", "outcrop"}:
+                entry["icon"] = key
+        self.assertEqual(metadata, expected_metadata)
         unchanged = [entry for entry in self.glossary if entry['id'] in self.copy['unchanged_ids']]
         # pla-06: the playability supersessions also cover otherwise unchanged ids (Frostbite).
         expected_unchanged = [dict(entry, definition=self.superseding.get(entry['id'], entry['definition']))
-                              for entry in expected['unchanged'] if entry['id'] not in VRB01_RETIRED]
+                              for entry in expected['unchanged'] if entry['id'] not in VRB01_RETIRED | VRB02_RETIRED]
+        for entry in expected_unchanged:
+            key = entry['id']
+            if key in VRB02['legacy_ids']:
+                entry['legacy_ids'] = VRB02['legacy_ids'][key]
+            if key in {'item', 'outcrop'}:
+                entry['icon'] = key
         self.assertEqual(unchanged, expected_unchanged)
 
     def test_full_rules_retained_in_expected_topics(self):
@@ -101,6 +121,22 @@ class ShortCardTooltipsTest(unittest.TestCase):
         for change in self.copy["entries"]:
             with self.subTest(term=change["id"]):
                 owner = self.expectations["owners"][change["id"]]
+                term = change["id"]
+                if term in VRB02_RETIRED:
+                    if term in {"raise_terrain", "cinder_marks", "gale_force"}:
+                        self.assertEqual(entries[owner]["body"], PLA02_PAGES[owner])
+                    else:
+                        self.assertNotIn(owner, entries)
+                    if term in VRB02["merges"]:
+                        icon, target, title = VRB02["merges"][term]
+                        self.assertEqual(entries[target]["icon"], icon)
+                        self.assertEqual(entries[target]["title"], "Outcrops" if icon == "outcrop" else title)
+                    elif term in VRB02["plain_cards"]:
+                        card, sentence = VRB02["plain_cards"][term]
+                        self.assertEqual(self.cards[card]["description"], sentence)
+                    else:
+                        self.assertEqual(self.relocated_ground, VRB02["relocate_sentence"])
+                    continue
                 if change["id"] in RETIRED_TERMS | MARKED_RETIRED | BURST_RETIRED | PLA08_RETIRED or owner in BURST_RETIRED_ENTRIES:
                     self.assertNotIn(owner, entries)
                     if change["id"] in MARKED_RETIRED:
@@ -158,6 +194,16 @@ class ShortCardTooltipsTest(unittest.TestCase):
                 if term == "outcrop":
                     self.assertNotIn(entry_id, entries)
                     self.assertIn(term, by_id)
+                    continue
+                if term in VRB02_RETIRED:
+                    self.assertNotIn(entry_id, entries)
+                    self.assertNotIn(term, by_id)
+                    if term in VRB02["merges"]:
+                        icon, target, title = VRB02["merges"][term]
+                        self.assertEqual((entries[target]["title"], entries[target]["icon"]), (title, icon))
+                    else:
+                        card, sentence = VRB02["plain_cards"][term]
+                        self.assertEqual(self.cards[card]["description"], sentence)
                     continue
                 if term in RETIRED_TERMS | MARKED_RETIRED | PLA08_RETIRED | BURST_RETIRED:
                     self.assertNotIn(entry_id, entries)

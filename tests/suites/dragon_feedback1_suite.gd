@@ -5,9 +5,15 @@ const Data = preload("res://scripts/game_data.gd")
 const Rules = preload("res://scripts/battlefield_rules/dispatcher.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Boss = preload("res://tests/suites/dragon_boss_suite.gd")
+const Board = preload("res://scripts/combat_board_view.gd")
 const Elements = preload("res://tests/suites/dragon_element_rules_suite.gd")
+const PatternText = preload("res://scripts/pattern_text.gd")
+const Grimoire = preload("res://scripts/grimoire_library.gd")
+const Inspection = preload("res://scripts/pre_battle_inspection_view.gd")
 const Burrow = preload("res://scripts/enemy_mechanics/burrow.gd")
 const COPY_STONE_ANCHOR := Vector2i(3, 3)
+const GALE_PROOF_DEPTH: int = 6
+const GALE_HELP: String = "This enemy damages you and your Illusions on Marked tiles, then Pushes you 1 tile away."
 const RETIRED_RIDER_DAMAGE: Dictionary = {"worldspine_claw": 1, "razor_dive": 1}
 
 static func run(expect: Callable) -> void:
@@ -15,6 +21,7 @@ static func run(expect: Callable) -> void:
 	_copy_and_panels(expect)
 	_outcrop_occupancy(expect)
 	_gale_numbers(expect)
+	_eye_of_the_storm_help(expect)
 	_light_blocks_eclipse(expect)
 
 static func _approved_tuning(expect: Callable) -> void:
@@ -74,19 +81,87 @@ static func _outcrop_occupancy(expect: Callable) -> void:
 	expect.call(engine._terrain_index_at_tile(state, COPY_STONE_ANCHOR) >= 0, "F1 the next Upheaval does not expire an unbroken Outcrop")
 
 static func _gale_numbers(expect: Callable) -> void:
-	expect.call(preload("res://scripts/glossary.gd").definition("gale_force") == "This enemy damages you and your Illusions on Marked tiles, then Pushes you 1 tile away.", "F2 Hollow Gale tooltip is verbatim and matches its own Push 1")
 	var gale: Dictionary = {}
 	var eye: Dictionary = {}
 	for intent: Dictionary in Data.enemy_def("vaeloryx")["intents"]:
 		if intent["id"] == "hollow_gale": gale = intent
 		if intent["id"] == "eye_of_storm": eye = intent
-	var tokens: Array = []
-	for row: Array in Icons.rows_for_actions(gale["actions"]): tokens.append_array(row)
-	expect.call(tokens.any(func(token: Dictionary) -> bool: return str(token.get("icon", "")) == "push" and int(token.get("value", 0)) == 1), "F1 Hollow Gale's Push badge updates to the director's 1")
+	var gale_text: String = "Hollow Gale damages you and your Illusions on Marked tiles, then Pushes you 1 tile away from Vaeloryx."
+	var gale_page := RichTextLabel.new()
+	var page_text: String = preload("res://scripts/input_wording.gd").grimoire_body(Grimoire.entry_def("combat:hollow_gale"), false)
+	preload("res://scripts/inline_icon_text.gd").apply_to(gale_page, PatternText.display_rules(page_text))
+	expect.call(gale_page.get_parsed_text().split("\n")[0].strip_edges() == gale_text, "Hollow Gale renders the exact Marked tile, Illusion and Push 1 sentence")
+	gale_page.free()
+	_gale_live_help(expect, gale)
 	expect.call(int(gale["actions"][0]["range"]) == 2, "F1 Hollow Gale retains its radius-two body attack")
 	expect.call(int(eye["actions"][1]["damage"]) > int(eye["actions"][2]["damage"]), "F1 Eye's inner bite remains weaker than its outer ring")
 	var wind: Dictionary = Rules.instance_for("vaeloryx", 1)
 	expect.call(int(wind["dials"]["tiles"]) == 1 and int(wind["at_half_health"]["dials"]["tiles"]) == 2, "F1 the rule wind stays Push 1 then Push 2")
+
+
+static func _gale_live_help(expect: Callable, gale: Dictionary) -> void:
+	var engine := Combat.new()
+	var state: Dictionary = Boss._boss_combat_state("vaeloryx", GALE_PROOF_DEPTH)
+	var enemy: Dictionary = Boss._boss_from_state(state)
+	var live: Dictionary = engine._scale_enemy_intent(gale, GALE_PROOF_DEPTH, state, enemy)
+	enemy["intent"] = live
+	var action: Dictionary = live["actions"][0]
+	var damage: int = int(action["damage"])
+	var damage_help: String = "Deal %d damage in this attack's area." % damage
+	var push_help: String = "Move the target 1 tile straight away from the source, causing a Collision if blocked."
+	var board := Board.new()
+	board.combat_state = state
+	var tokens: Array = []
+	for row: Array in board._move_rows_for_unit(enemy, live): tokens.append_array(row)
+	var push: Array = tokens.filter(func(token: Dictionary) -> bool: return token.get("icon") == "push")
+	var hits: Array = tokens.filter(func(token: Dictionary) -> bool: return token.get("field") == "damage")
+	expect.call(push.size() == 1 and push[0]["value"] == 1 and Icons.token_tooltip(push[0]) == "Push\n" + push_help, "Hollow Gale's live intent has exactly one Push 1 token and its exact tooltip")
+	expect.call(damage > int(gale["actions"][0]["damage"]) and hits.size() == 1 and hits[0]["icon"] == "melee" and hits[0]["value"] == damage and Icons.token_tooltip(hits[0]) == damage_help, "Hollow Gale's live damage uses the plain area attack icon, scaled amount and exact tooltip")
+	var help: String = board.enemy_intent_tooltip("enemy_%d" % int(enemy["id"]))
+	print("HOLLOW GALE BOARD ", JSON.stringify(help))
+	var lines: PackedStringArray = help.split("\n")
+	expect.call(lines.count("Push") == 1 and lines.count(push_help) == 1 and lines.count(damage_help) == 1, "Hollow Gale's live help shows one Push 1 and one damage line")
+	expect.call(lines.count(GALE_HELP) == 1, "Hollow Gale's live help shows its exact targeting sentence once")
+	board.free()
+
+	var host: Node = preload("res://scripts/run_scene.gd").new()
+	var row: Control = Inspection.build_move(host, live, Data.enemy_def("vaeloryx"), enemy, state)
+	expect.call(row.tooltip_text.split("\n").count(GALE_HELP) == 1, "Hollow Gale's inspection help shows its exact targeting sentence once")
+	row.free()
+	host.free()
+
+
+static func _eye_of_the_storm_help(expect: Callable) -> void:
+	var eye_copy: String = "Vaeloryx moves away before Eye of the Storm. Leave the area or move closer to take less damage."
+	var gust_copy: String = "After each Vaeloryx turn, Gust Pushes each unit 1 tile, then turns a quarter clockwise. "
+	var full_copy: String = gust_copy + eye_copy
+	var late_copy: String = gust_copy + "At half Health, Gust Pushes 2 tiles. After Vaeloryx moves away, move closer to take less damage from Eye of the Storm."
+	var diagram: String = "@pattern(ring_2:5) "
+	expect.call(PatternText.display_rules(full_copy) == diagram + full_copy and PatternText.display_rules(late_copy) == diagram + late_copy, "Both whole-line Vaeloryx pattern lookups bind to the approved ring and text")
+	var entry: Dictionary = Grimoire.entry_def("combat:hollow_gale")
+	var grimoire := RichTextLabel.new()
+	var page_text: String = preload("res://scripts/input_wording.gd").grimoire_body(entry, false)
+	preload("res://scripts/inline_icon_text.gd").apply_to(grimoire, page_text)
+	expect.call(grimoire.get_parsed_text().contains(full_copy) and grimoire.get_meta("inline_pattern_count") == 2, "Vaeloryx's Grimoire renders both existing diagrams with the exact new Eye sentence")
+	grimoire.free()
+
+	var enemy: Dictionary = Data.enemy_def("vaeloryx")
+	var intent: Dictionary = {}
+	for move: Dictionary in enemy["intents"]:
+		if move["id"] == "eye_of_storm": intent = move
+	var host: Node = preload("res://scripts/run_scene.gd").new()
+	var row: Control = Inspection.build_move(host, intent, enemy)
+	expect.call(row.tooltip_text.split("\n").has(diagram + eye_copy), "Eye of the Storm intent help uses the authored sentence with the ring diagram")
+	var popup: Control = row.call("_make_custom_tooltip", row.tooltip_text)
+	var found: bool = false
+	if popup != null:
+		for label: RichTextLabel in popup.find_children("*", "RichTextLabel", true, false):
+			if label.get_meta("inline_pattern_count", 0) == 1 and label.get_parsed_text().contains(eye_copy):
+				found = true
+		popup.free()
+	expect.call(found, "The actual Eye of the Storm tooltip renders the ring with the exact sentence")
+	row.free()
+	host.free()
 
 static func _light_blocks_eclipse(expect: Callable) -> void:
 	var engine := Combat.new()

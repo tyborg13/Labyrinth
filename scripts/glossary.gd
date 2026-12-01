@@ -8,6 +8,7 @@ const TokenSyntax = preload("res://scripts/inline_token_syntax.gd")
 
 static var _entries: Dictionary = {}
 static var _aliases: Dictionary = {}
+static var _legacy_ids: Dictionary = {}
 static var _terms: Array[Dictionary]
 static var _loaded: bool = false
 static var _missing_definitions: Dictionary = {}
@@ -29,6 +30,8 @@ static func _ensure_loaded() -> void:
 		var entry: Dictionary = value as Dictionary
 		var id: String = str(entry.get("id", ""))
 		_entries[id] = entry
+		for legacy_id: String in entry.get("legacy_ids", []):
+			_legacy_ids[legacy_id] = id
 		var terms: Array = [str(entry.get("name", ""))]
 		terms.append_array(entry.get("aliases", []) as Array)
 		for term_var: Variant in terms:
@@ -60,7 +63,11 @@ static func _escape_regex(text: String) -> String:
 static func _entry(id_or_alias: String) -> Dictionary:
 	_ensure_loaded()
 	var key: String = id_or_alias.to_lower()
+	key = str(_legacy_ids.get(key, key))
 	return _entries.get(key if _entries.has(key) else str(_aliases.get(key, key)), {}) as Dictionary
+
+static func canonical_id(id_or_alias: String) -> String:
+	return str(_entry(id_or_alias).get("id", id_or_alias))
 
 static func lookup(id_or_alias: String) -> Dictionary:
 	return _entry(id_or_alias).duplicate(true)

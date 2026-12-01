@@ -43,6 +43,11 @@ static func approved_catalog_text() -> String:
 	for edit: Dictionary in edits:
 		if edit["file"] == "data/special_encounters.json":
 			approved = approved.replace(str(edit["old"]), str(edit["new"]))
+	# vrb-02 r1 pins the Dynamo Order to its authored intent name.
+	approved = approved.replace(
+		"When the Dynamo discharges, lightning strikes every Electrified tile for 4.",
+		"When the Dynamo uses Arc Lash, lightning strikes every Electrified tile for 4."
+	)
 	return approved.replace("The Hoarder's hoard: +%d embers", "The Hoarder's hoard: +%d Embers")
 
 static func run(expect: Callable, seed_begin: int = 0, seed_end: int = SEED_COUNT, include_cases: bool = true) -> void:

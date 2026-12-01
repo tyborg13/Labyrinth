@@ -18,16 +18,16 @@
     "term": "range"
   },
   "meteorfall": {
-    "title": "Cinder Marks",
+    "title": "Marked",
     "text": "Next turn before you Draw, deal {n} damage and leave Fire on each Marked tile.",
     "legacy": "Next turn before you Draw, deal {n} damage and leave Fire on each Marked tile.",
-    "term": "cinder_marks"
+    "term": "marked"
   },
   "swap_illusion": {
-    "title": "Swap Illusion",
-    "text": null,
-    "legacy": "Swap Illusion\nSwap places with one of your illusions{range}. Both of you trigger the ground and traps where you land.",
-    "term": "illusion_swap"
+    "title": "Swap",
+    "text": "Trade places with one of your visible Illusions.",
+    "legacy": "Swap\nSwap places with one of your illusions{range}. Both of you trigger the ground and traps where you land.",
+    "term": "swap"
   },
   "illusion_block": {
     "title": "Block",
@@ -86,22 +86,22 @@
     "term": "range"
   },
   "raise_outcrop": {
-    "title": "Raise Terrain",
+    "title": "Outcrop",
     "text": "Raise an Outcrop with X Health that blocks movement and line of sight.",
     "legacy": "Raise an Outcrop with X Health that blocks movement and line of sight.",
-    "term": "raise_terrain"
+    "term": "outcrop"
   },
   "raise_keg": {
-    "title": "Raise Terrain",
+    "title": "Outcrop",
     "text": "Place a powder keg with X Health that blocks movement.",
     "legacy": "Place a powder keg with X Health that blocks movement.",
-    "term": "raise_terrain"
+    "term": "outcrop"
   },
   "raise_outcrop_around_target": {
-    "title": "Raise Terrain",
+    "title": "Outcrop",
     "text": "Raise an Outcrop with X Health on each empty tile adjacent to the target.",
     "legacy": "Raise an Outcrop with X Health on each empty tile adjacent to the target.",
-    "term": "raise_terrain",
+    "term": "outcrop",
     "diagram_text": "@pattern(neighbors:origin) Raise an Outcrop with X Health on each empty tile adjacent to the target."
   },
   "range_outcrop_around_target": {
@@ -251,16 +251,14 @@
     "term": "surface_electrified"
   },
   "skate": {
-    "title": "Skate",
-    "text": null,
-    "legacy": "Skate\nThis turn Ice costs you no Movement and doesn't Expose you.",
-    "term": "skate"
+    "title": "",
+    "text": "This turn Ice costs you no Movement and doesn't Expose you.",
+    "legacy": "This turn Ice costs you no Movement and doesn't Expose you."
   },
   "fireproof": {
-    "title": "Fireproof",
-    "text": null,
-    "legacy": "Fireproof\nFire doesn't damage you this turn.",
-    "term": "fireproof"
+    "title": "",
+    "text": "Fire doesn't damage you this turn.",
+    "legacy": "Fire doesn't damage you this turn."
   },
   "immobilize_turn": {
     "title": "Immobilize",
@@ -287,10 +285,9 @@
     "term": "move"
   },
   "cleanse": {
-    "title": "Cleanse",
+    "title": "",
     "text": "Remove {statuses} from yourself.",
-    "legacy": "Cleanse\nRemove {old_statuses} from yourself.",
-    "term": "cleanse"
+    "legacy": "Remove {statuses} from yourself."
   },
   "title_sentence_pull_area": {
     "title": "Pull",

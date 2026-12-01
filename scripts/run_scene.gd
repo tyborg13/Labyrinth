@@ -14389,10 +14389,20 @@ func _action_step_tooltip(index: int, action: Dictionary, status: String) -> Str
 	return "%d. %s\n%s" % [index + 1, action_name, state_text]
 
 func _action_step_action_name(action: Dictionary) -> String:
-	if str(action.get("type", "")) == "self_flag":
-		return ManeuverRules.flag_label(str(action.get("flag", "")))
+	var action_type: String = str(action.get("type", ""))
+	match action_type:
+		"self_flag":
+			return ManeuverRules.flag_label(str(action.get("flag", "")))
+		"cleanse":
+			return "Remove"
+		"surface_relocate":
+			return ActionIcons.label("move")
+		"quicken", "next_attack":
+			for token: Dictionary in ActionIcons.tokens_for_action(action):
+				if token.get("kind") == "rules_text":
+					return ActionIcons.token_value_text(token)
 	var icon_key: String = _action_step_icon_key(action)
-	return ActionIcons.label(icon_key) if not icon_key.is_empty() else str(action.get("type", "")).capitalize()
+	return ActionIcons.label(icon_key) if not icon_key.is_empty() else action_type.capitalize()
 
 func _action_step_icon_key(action: Dictionary) -> String:
 	var mapped_key: String = ActionIcons.action_icon_key(action)
@@ -26209,7 +26219,7 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 					continue
 				var before_status_step_state: Dictionary = animated_state.duplicate(true)
 				_apply_animation_step(animated_state, step)
-				_set_action_banner("%s: %s" % [str(step.get("actor_name", "Enemy")), str(step.get("label", ""))])
+				_set_action_banner("%s: %s" % [str(step.get("actor_name", "Enemy")), ActionIcons.enemy_step_label(step)])
 				if str(step.get("kind", "")) == "status_damage" and not (step.get("surface_events",[]) as Array).is_empty():
 					await _animate_surface_change(before_status_step_state,animated_state,{"surface_feedback_events":step["surface_events"]})
 					await _animate_turn_order_alongside_defeats(before_status_step_state,animated_state)
@@ -26228,7 +26238,7 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 				var focus_tiles: Array[Vector2i] = _vector2i_array([step.get("to", Vector2i(-1, -1))])
 				if str(step.get("kind", "")) in ["aoe", "lightning_strikes"]:
 					focus_tiles = _vector2i_array(step.get("tiles", []))
-				_set_action_banner("%s: %s" % [str(step.get("actor_name", "Enemy")), str(step.get("label", ""))])
+				_set_action_banner("%s: %s" % [str(step.get("actor_name", "Enemy")), ActionIcons.enemy_step_label(step)])
 				var harrier_attack: bool = HarrierCutout.uses_attack(step, _animation_actor_unit(animated_state, step_actor_key))
 				if harrier_attack:
 					await HarrierAction.prepare(self, animated_state, step)
@@ -26460,7 +26470,7 @@ func _animate_dragon_utility(animated_state: Dictionary, step: Dictionary) -> vo
 		var reveal_at: float = 0.0 if reduced else (ceili(contact * count) - 1) * frame_seconds
 		cue = _body_reveal_cue("summon", _visible_summon_arrivals(animated_state, after.get("enemies", [])), reveal_at, reduced)
 	var feedback: Dictionary = {"released":false}
-	_set_action_banner("%s: %s" % [str(step.get("actor_name","Enemy")),str(step.get("label",""))])
+	_set_action_banner("%s: %s" % [str(step.get("actor_name","Enemy")),ActionIcons.enemy_step_label(step)])
 	await _play_sampled_animation_frames(count,frame_seconds,func(frame: int) -> void:
 		var progress: float = float(frame)/float(count)
 		var released: bool = reduced or progress >= contact
@@ -26792,7 +26802,7 @@ func _animate_move_step(animated_state: Dictionary, step: Dictionary) -> void:
 		presented_path = _visible_umbra_action_tiles(animated_state, path)
 		if presented_path.size() < 2:
 			presented_path = _vector2i_array([])
-	_set_action_banner("%s: %s" % [str(step.get("actor_name", "Enemy")), str(step.get("label", ""))])
+	_set_action_banner("%s: %s" % [str(step.get("actor_name", "Enemy")), ActionIcons.enemy_step_label(step)])
 	await _animate_actor_along_path(animated_state, actor_key, path, {
 		"focus_actor_keys": [actor_key],
 		"focus_actor_color": PLAYER_ATTACK_FOCUS,
@@ -37200,7 +37210,7 @@ func _animate_guardian_utility(state: Dictionary, step: Dictionary, actor_key: S
 	if action.is_empty():
 		if step.get("kind") == "summon": await _summon_prelude(state, step)
 		return
-	_set_action_banner("%s: %s" % [str(step.get("actor_name","Enemy")),str(step.get("label",""))])
+	_set_action_banner("%s: %s" % [str(step.get("actor_name","Enemy")),ActionIcons.enemy_step_label(step)])
 	var after: Dictionary = state.duplicate(true)
 	_apply_animation_step(after,step)
 	var events: Array[Dictionary] = _surface_events_between(state,after)

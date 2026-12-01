@@ -1924,6 +1924,19 @@ class GateTests(unittest.TestCase):
         report, failures = gate.check_registry(strict=True)
         self.assertEqual(failures, 0, "\n".join(report))
 
+    def test_numbered_object_take_requires_matching_provenance(self):
+        entries = gate.read_json(ROOT / gate.IDENTITY / "registry.json")["entries"]
+        second = next(entry for entry in entries if entry["id"] == "rubble_floor_2")
+        third = next(entry for entry in entries if entry["id"] == "rubble_floor_3")
+        bands = gate.read_json(ROOT / gate.IDENTITY / "bands.json")
+        self.assertEqual(gate.validate_kit_entry(second, ROOT, bands, {}), ([], []))
+        changed = dict(second, raw_path=third["raw_path"], raw_sha256=third["raw_sha256"],
+                       sheet_path=third["sheet_path"])
+        failures, _ = gate.validate_kit_entry(changed, ROOT, bands, {})
+        self.assertIn("numbered take must bind its own raw file and review sheet", failures)
+        with self.assertRaisesRegex(ValueError, "invalid numbered take"):
+            gate.validate_kit_entry(dict(second, numbered_take="../3b"), ROOT, bands, {})
+
     def test_certified_zekarion_rejects_tampered_evidence(self):
         actor = "zekarion"
         density = Path("spec/assets/board_pixel_density")

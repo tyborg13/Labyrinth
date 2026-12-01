@@ -1,5 +1,5 @@
 extends RefCounted
-## Keep Ice and Rubble motifs in the existing painter passes and resolve
+## Keep Ice contact motifs in the existing painter passes and resolve
 ## visual occupancy for the Fire and Lightning sheets.
 
 const Field = preload("res://scripts/board_pixel_surface_field.gd")
@@ -12,9 +12,7 @@ const ICE: int = 2
 const REFLECTION_HEIGHT_TEXELS: int = 8
 const REFLECTION_OPACITY: float = 0.15
 
-var placements: Array[Dictionary]
 var stamps: Dictionary = {}
-var _field_image: Image
 var occupied_tiles: Dictionary = {}
 
 static func visible_actor(board: Control, unit: Dictionary) -> bool:
@@ -41,8 +39,6 @@ func _clear_stills() -> void:
 			stamp.hide()
 			stamp.queue_free()
 	stamps.clear()
-	placements.clear()
-	_field_image = null
 
 func sync(board: Control, ground: Node2D, units: Array[Dictionary]) -> void:
 	var field: Field = ground.field
@@ -50,21 +46,12 @@ func sync(board: Control, ground: Node2D, units: Array[Dictionary]) -> void:
 	if ground.sheet.ink != null:
 		occupied_tiles = _occupants(board, ground._tile_projection.affine_inverse(), field, actors)
 		ground.sheet.sync(board, field, ground._tile_projection, occupied_tiles)
-	if (field.kind_mask & (1 << ICE)) == 0 and not field.has_rubble:
+	if (field.kind_mask & (1 << ICE)) == 0:
 		if not stamps.is_empty():
 			_clear_stills()
 		return
-	if field.image != _field_image:
-		_field_image = field.image
-		placements = Atlas.rubble_placements(field, ground._style, ground._atlases, ground.edge_inset())
 	var rows: Dictionary = _rows(board)
 	var retained: Dictionary = {}
-	for placement: Dictionary in placements:
-		var tile: Vector2i = placement["tile"]
-		var base: Vector2 = ground._tile_projection * (placement["center"] as Vector2)
-		if placement["key"][2] == 0:
-			base.y = (ground._tile_projection * Vector2(tile)).y + placement["size"].y * ground.render_texel * 0.5
-		_present(ground, rows, actors, retained, placement, base, tile)
 	for actor: Dictionary in actors:
 		if actor["standing"]:
 			_present_contact(ground, rows, actors, retained, actor)

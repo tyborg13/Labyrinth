@@ -63,22 +63,20 @@ const ACTION_TYPE_ENTRY_IDS := {
 	"draw": "keyword:draw",
 	"card_play": "keyword:card_play",
 	"illusion": "keyword:illusion",
-	"illusion_swap": "keyword:illusion",
+	"illusion_swap": "combat:swap",
 	"destroy_illusion": "keyword:burst",
 	"illuminate": "keyword:illuminate",
 	"vision": "keyword:vision",
 	"push": "keyword:push",
 	"pull": "keyword:pull",
-	"surface": "keyword:surface",
 	"detonate": "keyword:burst",
-	"surface_relocate": "keyword:surface_relocate",
-	"lightning_strikes": "combat:lightning_strikes",
+	"lightning_strikes": "keyword:marked",
 	"summon_minions": "combat:summons",
 	"outcrop": "combat:outcrops",
 	"burst_terrain": "keyword:burst",
 	"raise_terrain": "combat:outcrops",
-	"terrain_burst": "combat:outcrops",
-	"cinder_marks": "combat:cinder_marks",
+	"terrain_burst": "keyword:burst",
+	"cinder_marks": "keyword:marked",
 	"detonate_cinders": "combat:cinder_marks",
 	"gale_force": "combat:hollow_gale",
 	"frost_armor": "combat:crystal_armor",
@@ -88,15 +86,12 @@ const ACTION_TYPE_ENTRY_IDS := {
 	"force_area": "combat:area_force",
 	"swap": "combat:swap",
 	"self_flag": "combat:stances",
-	"cleanse": "combat:cleanse",
 	"convert_block_to_stoneskin": "keyword:stoneskin",
 	"mantle": "combat:crystal_armor",
 	"stagger": "keyword:stagger",
 	# Wave-4 surface family (spec/card_mechanics_surfaces.md).
-	"surface_adjacent_enemies": "keyword:surface",
 	"convert_surface": "combat:surface_techniques",
 	"discharge": "keyword:burst",
-	"all_enemies": "combat:sweeping_strikes",
 	"meteor_marks": "combat:cinder_marks"
 }
 
@@ -271,7 +266,9 @@ static func item_entries() -> Array:
 			"section": SECTION_ITEMS,
 			"title": str(card.get("name", card_id)),
 			"card_id": card_id,
-			"body": _card_entry_body(card_id, card)
+			"body": _card_entry_body(card_id, card.merged({
+				"description": str(card.get("description", "")).trim_prefix("Consume. "),
+			}, true))
 		})
 	return result
 
@@ -334,7 +331,10 @@ static func _entry_ids_ref() -> Array[String]:
 	return _entry_ids_cache
 
 static func entry_def(entry_id: String) -> Dictionary:
-	return (_entry_map_ref().get(entry_id, {}) as Dictionary).duplicate(true)
+	# Backlinks from the vrb-02 merge resolve to the new page. The mrk-01
+	# move-only ids remain save aliases without a direct page.
+	var key: String = entry_id if entry_id in MARKED_MOVE_DISCOVERY_IDS else _entry_alias(entry_id)
+	return (_entry_map_ref().get(key, {}) as Dictionary).duplicate(true)
 
 static func section_def(section_id: String) -> Dictionary:
 	if _section_map_cache.is_empty():
@@ -546,10 +546,23 @@ static func _entry_id_set(value: Variant) -> Dictionary:
 			result[entry_id] = true
 	return result
 
+const MARKED_MOVE_DISCOVERY_IDS: Array = ["keyword:icefall", "keyword:lob", "keyword:burrow", "keyword:erupt"]
+const RETIRED_DISCOVERY_IDS: Array = [
+	"keyword:surface", "keyword:surface_relocate", "keyword:cleanse",
+	"keyword:skate", "keyword:fireproof", "keyword:surface_convert",
+	"keyword:all_enemies", "keyword:turns", "keyword:quicken", "keyword:next_attack",
+	"keyword:surface_consume", "combat:cleanse", "combat:sweeping_strikes",
+]
+
+
 static func _entry_alias(entry_id: String) -> String:
-	if entry_id in ["keyword:icefall", "keyword:lob", "keyword:burrow", "keyword:erupt"]: return "keyword:marked"
-	if entry_id == "keyword:outcrop": return "combat:outcrops"
-	return entry_id
+	if entry_id in RETIRED_DISCOVERY_IDS: return ""
+	if entry_id == "combat:lightning_strikes": return "keyword:marked"
+	if not entry_id.begins_with("keyword:"): return entry_id
+	var term: String = Glossary.canonical_id(entry_id.trim_prefix("keyword:"))
+	if term == "outcrop": return "combat:outcrops"
+	if term == "swap": return "combat:swap"
+	return "keyword:" + term
 
 # Unknown discoveries remain in the profile. The run catalog and all displayed
 # counts use normalize_entry_ids, which only exposes known entries.
@@ -564,7 +577,8 @@ static func _with_unknown_profile_ids(known: Array[String], stored: Variant) -> 
 		var catalog: Dictionary = _entry_map_ref()
 		for value: Variant in stored:
 			var id: String = str(value)
-			if not id.is_empty() and not catalog.has(_entry_alias(id)) and not known.has(id):
+			var canonical: String = _entry_alias(id)
+			if not canonical.is_empty() and not catalog.has(canonical) and not known.has(id):
 				known.append(id)
 	return known
 
@@ -693,11 +707,11 @@ static func _collect_entry_ids_for_card_def(card: Dictionary, wanted: Dictionary
 	if bool(card.get("burn", false)):
 		wanted["keyword:exhaust"] = true
 	if bool(card.get("consume_on_play", false)):
-		wanted["keyword:consume"] = true
+		wanted["keyword:item"] = true
 	if bool(card.get("flurry", false)):
 		wanted["keyword:flurry"] = true
 	if int(card.get("health_cost", 0)) > 0:
-		wanted["keyword:health_cost"] = true
+		wanted["keyword:health"] = true
 	# Card-level keywords, plus whatever their bonus mods/appended actions use.
 	for keyword_field: String in ["follow_up", "empower"]:
 		var keyword_spec: Variant = card.get(keyword_field, null)
@@ -710,7 +724,7 @@ static func _collect_entry_ids_for_card_def(card: Dictionary, wanted: Dictionary
 		if bool(keyword_cost.get("exhaust", false)):
 			wanted["keyword:exhaust"] = true
 		if int(keyword_cost.get("health", 0)) > 0:
-			wanted["keyword:health_cost"] = true
+			wanted["keyword:health"] = true
 	if typeof(card.get("rite", null)) == TYPE_DICTIONARY and not (card["rite"] as Dictionary).is_empty():
 		wanted["keyword:rite"] = true
 		_collect_rite_entry_ids((card["rite"] as Dictionary).get("effects", []), wanted)
@@ -882,6 +896,8 @@ static func _collect_entry_ids_for_actions(actions: Variant, wanted: Dictionary)
 			wanted[type_entry] = true
 		for extra_entry: Variant in ACTION_TYPE_EXTRA_ENTRY_IDS.get(action_type, []):
 			wanted[str(extra_entry)] = true
+		if action_type == "terrain_burst" and action.get("guardian_kind") == "crag_outcrop":
+			wanted["combat:outcrops"] = true
 		if action_type == "all_enemies" and str(action.get("selector", "")) == "on_ice":
 			_collect_surface_entry_ids("ice", wanted)
 		_collect_surface_entry_ids(str(action.get("surface", "")), wanted)
@@ -990,7 +1006,7 @@ static func _card_entry_body(card_id: String, card: Dictionary) -> Array:
 	if card.has("time"):
 		facts.append("Time: %d" % int(card.get("time", 0)))
 	if int(card.get("health_cost", 0)) > 0:
-		facts.append("Health cost: %d" % int(card.get("health_cost", 0)))
+		facts.append("Lose %d Health" % int(card.get("health_cost", 0)))
 	if not facts.is_empty():
 		body.append(". ".join(facts) + ".")
 	var notes: Array = []
@@ -999,7 +1015,7 @@ static func _card_entry_body(card_id: String, card: Dictionary) -> Array:
 	elif bool(card.get("burn", false)):
 		notes.append("Exhausts for the rest of combat after use")
 	if bool(card.get("consume_on_play", false)):
-		notes.append("Consumed after use")
+		notes.append(Glossary.definition("item").trim_suffix("."))
 	if bool(card.get("flurry", false)):
 		notes.append("Spends every current Card Play; repeats actions and Health cost per play, but pays Time once")
 	if typeof(card.get("follow_up", null)) == TYPE_DICTIONARY:
@@ -1099,6 +1115,5 @@ static func _truthy_value(value: Variant) -> bool:
 
 static func _collect_surface_entry_ids(kind: String, wanted: Dictionary) -> void:
 	if kind not in ["fire", "ice", "electrified", "rubble"]: return
-	wanted["keyword:surface"] = true
 	wanted["keyword:surface_" + kind] = true
 	if kind == "ice": wanted["keyword:expose"] = true

@@ -11149,6 +11149,63 @@
           "assets/units/emaciated_man_cutout/front/rest.png"
         ]
       }
+    },
+    {
+      "id": "rubble",
+      "kind": "prop",
+      "paths": [
+        "assets/props/terrain/rubble.png"
+      ],
+      "r": 0.8,
+      "r_derivation": {
+        "path": "scripts/board_surface_presentation.gd",
+        "expression": "RUBBLE_ART_SCALE / RUBBLE_PIXELS_PER_TILE (0.8 / 248); 248 is 255 / 1.03 rounded to one canvas pixel",
+        "screen_pixels_per_source_pixel_per_tile_width": 0.0032258064516129032
+      },
+      "frames": null,
+      "measurement_path": "assets/props/terrain/rubble.png",
+      "orphan_share": 0.0713144865037534,
+      "t": 1.106572432518767,
+      "grid": 1.38,
+      "mode": "regrid"
+    },
+    {
+      "id": "rubble_2",
+      "kind": "prop",
+      "paths": [
+        "assets/props/terrain/rubble_2.png"
+      ],
+      "r": 0.8,
+      "r_derivation": {
+        "path": "scripts/board_surface_presentation.gd",
+        "expression": "RUBBLE_ART_SCALE / RUBBLE_PIXELS_PER_TILE (0.8 / 248); 248 is 255 / 1.03 rounded to one canvas pixel",
+        "screen_pixels_per_source_pixel_per_tile_width": 0.0032258064516129032
+      },
+      "frames": null,
+      "measurement_path": "assets/props/terrain/rubble.png",
+      "orphan_share": 0.0713144865037534,
+      "t": 1.106572432518767,
+      "grid": 1.38,
+      "mode": "regrid"
+    },
+    {
+      "id": "rubble_3",
+      "kind": "prop",
+      "paths": [
+        "assets/props/terrain/rubble_3.png"
+      ],
+      "r": 0.8,
+      "r_derivation": {
+        "path": "scripts/board_surface_presentation.gd",
+        "expression": "RUBBLE_ART_SCALE / RUBBLE_PIXELS_PER_TILE (0.8 / 248); 248 is 255 / 1.03 rounded to one canvas pixel",
+        "screen_pixels_per_source_pixel_per_tile_width": 0.0032258064516129032
+      },
+      "frames": null,
+      "measurement_path": "assets/props/terrain/rubble.png",
+      "orphan_share": 0.0713144865037534,
+      "t": 1.106572432518767,
+      "grid": 1.38,
+      "mode": "regrid"
     }
   ]
 }

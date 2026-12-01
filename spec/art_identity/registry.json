@@ -7066,6 +7066,131 @@
       "source_path": "spec/art_identity/jobs/crag_outcrop_low/front/processed.png",
       "source_pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
       "take": 2
+    },
+    {
+      "anatomy": "plinth",
+      "art_scale": 0.8,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "metric": "height_drawn",
+          "reason": "flat ground surface: Rubble lies on the floor, so the standing-object height band does not apply (director fel-67)",
+          "value": 80.0
+        }
+      ],
+      "facing": "front",
+      "id": "rubble_floor",
+      "job_id": "id-rubble_floor-object_plinth",
+      "judge": {
+        "date": "2026-11-30",
+        "log": "spec/art_identity/jobs/rubble_floor/judge.md",
+        "verdict": "PASS"
+      },
+      "kind": "object",
+      "kit_path": "spec/art_identity/jobs/rubble_floor/kit.json",
+      "kit_sha256": "4ff075574718000b0455b135a6dbfceb06d99aa1637ace2085cafc0600abbfd1",
+      "kit_version": "6a6788b05d32baefca5dd16e119b2b0792f6730f1538393355da1e994ba96d3c",
+      "owner_approval": "Director fel-67, 2026-11-30: ship take 1 at art_scale 0.8 (see judge record).",
+      "path": "assets/props/terrain/rubble.png",
+      "pixel_sha256": "f37ef2f6af9b6202f98ad46967f0b31605f3959ff9e28195287b9fe8ef5612ea",
+      "prompt_path": "spec/art_identity/jobs/rubble_floor/prompt.md",
+      "prompt_sha256": "631fb75639d5195690745a249e751bef1d4d01c4801ad052d25a9ce15e1f79bf",
+      "raw_path": "spec/art_identity/jobs/rubble_floor/raw_1.png",
+      "raw_sha256": "548d15402dae9495142b20beb36d978525b0caf44c5ba8536bb97397e072ef91",
+      "ref_pixel_sha256": {
+        "refs/01_hero_front.png": "8780544b7e60c42bd96c63aea71d22fc400dd9e159316be54cc994cc1a31fa2f",
+        "refs/02_crag_outcrop.png": "ce89fbecf29db98f5e6aee90a50bdca51ee205f455d9963356b96e67218d2838",
+        "refs/03_raised_cover.png": "3a9ab5a799e75f41031833ac9a4d88d57a67e09d3455c72a37ed249c356741ae",
+        "refs/footprint_guide.png": "b3795573189691d7e095915504fb1e3f95bffbee4e524f65a569cbab345ffc0f"
+      },
+      "sheet_path": "spec/art_identity/jobs/rubble_floor/sheet_1.png",
+      "size_class": "small",
+      "source_path": "spec/art_identity/jobs/rubble_floor/processed.png",
+      "source_pixel_sha256": "ce0092de10c6ba49d68c738be1cbc33cddda279f04e143ebedccbbe2a4143b30"
+    },
+    {
+      "anatomy": "plinth",
+      "art_scale": 0.8,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "metric": "height_drawn",
+          "reason": "flat ground surface: Rubble lies on the floor, so the standing-object height band does not apply (director fel-67)",
+          "value": 85.60000000000001
+        }
+      ],
+      "facing": "front",
+      "id": "rubble_floor_2",
+      "job_id": "id-rubble_floor-object_plinth",
+      "judge": {
+        "date": "2026-11-30",
+        "log": "spec/art_identity/jobs/rubble_floor/judge.md",
+        "verdict": "PASS"
+      },
+      "kind": "object",
+      "kit_path": "spec/art_identity/jobs/rubble_floor/kit.json",
+      "kit_sha256": "4ff075574718000b0455b135a6dbfceb06d99aa1637ace2085cafc0600abbfd1",
+      "kit_version": "6a6788b05d32baefca5dd16e119b2b0792f6730f1538393355da1e994ba96d3c",
+      "owner_approval": "Director fel-67 round 2, 2026-11-30: ship take 2b at art_scale 0.8 (see judge record).",
+      "path": "assets/props/terrain/rubble_2.png",
+      "pixel_sha256": "ab4f85728ac03de30b755cbb15761a764ebe16fc51d706f073857b0f51e1b5a5",
+      "prompt_path": "spec/art_identity/jobs/rubble_floor/prompt.md",
+      "prompt_sha256": "631fb75639d5195690745a249e751bef1d4d01c4801ad052d25a9ce15e1f79bf",
+      "raw_path": "spec/art_identity/jobs/rubble_floor/raw_2b.png",
+      "raw_sha256": "f92cd15587e5a40b00688968e8650012b875c5e8a84cd55bba1757df23c66695",
+      "ref_pixel_sha256": {
+        "refs/01_hero_front.png": "8780544b7e60c42bd96c63aea71d22fc400dd9e159316be54cc994cc1a31fa2f",
+        "refs/02_crag_outcrop.png": "ce89fbecf29db98f5e6aee90a50bdca51ee205f455d9963356b96e67218d2838",
+        "refs/03_raised_cover.png": "3a9ab5a799e75f41031833ac9a4d88d57a67e09d3455c72a37ed249c356741ae",
+        "refs/footprint_guide.png": "b3795573189691d7e095915504fb1e3f95bffbee4e524f65a569cbab345ffc0f"
+      },
+      "sheet_path": "spec/art_identity/jobs/rubble_floor/sheet_2b.png",
+      "size_class": "small",
+      "source_path": "spec/art_identity/jobs/rubble_floor/processed_2b.png",
+      "source_pixel_sha256": "fa4f4f282c3f357b1de7667f327b021c175d3ebc36db7c5c6be7a2d6871aaf9a",
+      "numbered_take": "2b"
+    },
+    {
+      "anatomy": "plinth",
+      "art_scale": 0.8,
+      "entry_kind": "kit",
+      "exceptions": [
+        {
+          "metric": "height_drawn",
+          "reason": "flat ground surface: Rubble lies on the floor, so the standing-object height band does not apply (director fel-67)",
+          "value": 83.2
+        }
+      ],
+      "facing": "front",
+      "id": "rubble_floor_3",
+      "job_id": "id-rubble_floor-object_plinth",
+      "judge": {
+        "date": "2026-11-30",
+        "log": "spec/art_identity/jobs/rubble_floor/judge.md",
+        "verdict": "PASS"
+      },
+      "kind": "object",
+      "kit_path": "spec/art_identity/jobs/rubble_floor/kit.json",
+      "kit_sha256": "4ff075574718000b0455b135a6dbfceb06d99aa1637ace2085cafc0600abbfd1",
+      "kit_version": "6a6788b05d32baefca5dd16e119b2b0792f6730f1538393355da1e994ba96d3c",
+      "owner_approval": "Director fel-67 round 2, 2026-11-30: ship take 3b at art_scale 0.8 (see judge record).",
+      "path": "assets/props/terrain/rubble_3.png",
+      "pixel_sha256": "e198737ba4ff1281cf43d10d823b17905182624df677fdc0e4464b9fe17136a9",
+      "prompt_path": "spec/art_identity/jobs/rubble_floor/prompt.md",
+      "prompt_sha256": "631fb75639d5195690745a249e751bef1d4d01c4801ad052d25a9ce15e1f79bf",
+      "raw_path": "spec/art_identity/jobs/rubble_floor/raw_3b.png",
+      "raw_sha256": "c6a86327bb0bd4129a956f60a66c5c963d6fd605f7c97d092423140f47c6d3ae",
+      "ref_pixel_sha256": {
+        "refs/01_hero_front.png": "8780544b7e60c42bd96c63aea71d22fc400dd9e159316be54cc994cc1a31fa2f",
+        "refs/02_crag_outcrop.png": "ce89fbecf29db98f5e6aee90a50bdca51ee205f455d9963356b96e67218d2838",
+        "refs/03_raised_cover.png": "3a9ab5a799e75f41031833ac9a4d88d57a67e09d3455c72a37ed249c356741ae",
+        "refs/footprint_guide.png": "b3795573189691d7e095915504fb1e3f95bffbee4e524f65a569cbab345ffc0f"
+      },
+      "sheet_path": "spec/art_identity/jobs/rubble_floor/sheet_3b.png",
+      "size_class": "small",
+      "source_path": "spec/art_identity/jobs/rubble_floor/processed_3b.png",
+      "source_pixel_sha256": "511d9e937e5719c4bdf840ed406c17f6e55a47ce163f8fa8af2c01feb08ab8fc",
+      "numbered_take": "3b"
     }
   ],
   "version": 1

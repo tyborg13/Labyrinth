@@ -37,7 +37,9 @@ static func modify_card(card: Dictionary, effects: Array, record_modifier: Calla
 					result["consume_on_play"] = false
 					result["burn"] = true
 					result["_item_once_per_combat"] = true
-					result["description"] = str(result.get("description", "")).replace("Consume.", "Exhaust.")
+					var description: String = str(result.get("description", "")).trim_prefix("Consume. ")
+					if not description.is_empty() and not description.begins_with("Exhaust."):
+						result["description"] = "Exhaust. " + description
 	return result
 
 static func _scale_values(values: Dictionary, effect: Dictionary, record_modifier: Callable, inherited_type: String = "") -> Dictionary:

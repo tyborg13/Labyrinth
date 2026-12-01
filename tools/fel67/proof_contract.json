@@ -1,0 +1,15 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 9,
+  "required_images": [
+    {"pattern": "beside_hero_and_outcrop.png", "width": 1920, "height": 1080},
+    {"pattern": "under_hero.png", "width": 1920, "height": 1080},
+    {"pattern": "under_enemy.png", "width": 1920, "height": 1080},
+    {"pattern": "three_in_a_row.png", "width": 1920, "height": 1080},
+    {"pattern": "cluster.png", "width": 1920, "height": 1080},
+    {"pattern": "ice.png", "width": 1920, "height": 1080},
+    {"pattern": "fire.png", "width": 1920, "height": 1080},
+    {"pattern": "tooltip.png", "width": 1920, "height": 1080},
+    {"pattern": "leaving_half.png", "width": 1920, "height": 1080}
+  ]
+}

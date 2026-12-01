@@ -264,12 +264,9 @@
   "panel_examples": {
     "cleanse": {
       "card": "threadbare_guard",
-      "panels": [
-        {
-          "title": "Cleanse",
-          "text": "Remove Immobilize and Shock from yourself."
-        }
-      ]
+      "panels": [],
+      "absent_titles": ["Cleanse"],
+      "rule_sentence": "Remove Immobilize and Shock from yourself."
     }
   },
   "battlefield_sentences": {

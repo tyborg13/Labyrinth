@@ -6,7 +6,7 @@ const GameData = preload("res://scripts/game_data.gd")
 const SkillTreeLibrary = preload("res://scripts/skill_tree_library.gd")
 const InlineIconText = preload("res://scripts/inline_icon_text.gd")
 const TokenSyntax = preload("res://scripts/inline_token_syntax.gd")
-const CONTEXTUAL_ART: Array = ["surface_consume", "quicken", "next_attack"]
+const CONTEXTUAL_ART: Array = ["surface_consume", "quicken", "next_attack", "skate", "fireproof"]
 var _expect_callback: Callable
 var _tokens: int = 0
 var _checks: int = 0
@@ -37,8 +37,10 @@ func _coverage() -> void:
 		for alias: String in entry.get("aliases", []):
 			_expect(str(Glossary.lookup(alias).get("id", "")) == id, "Alias resolves to its canonical concept: " + alias)
 		var icon: String = str(entry.get("icon", ""))
-		var text_only: bool = id in ["wait", "turns", "ice_pillar", "movement", "item", "outcrop"]
+		var text_only: bool = id in ["wait", "ice_pillar", "movement"]
 		_expect(entry["icon"] == null if text_only else (FileAccess.file_exists(icon) if icon.begins_with("res://") else not ActionIcons.icon_path(icon).is_empty()), "Approved icon exists: " + id)
+		if id in ["item", "outcrop"]:
+			_expect(icon == id, "Shared identity uses the canonical art key: " + id)
 		if str(entry.get("definition", "")).begins_with("TODO_DESIGN_"):
 			todos.append(str(entry["definition"]))
 		_check_text(entry.get("definition", ""))

@@ -86,7 +86,7 @@ func _test_data() -> void:
 			_expect(ActionIcons.description(key) == ActionIcons.MARKED_MOVE_DESCRIPTIONS[key] and Glossary.lookup(key)["id"] == "marked", "Move copy is contextual; shared keyword is Marked: " + key)
 		elif key == "flurry":
 			_expect(Glossary.lookup(key).is_empty() and not ActionIcons.all_icon_keys().has(key), "Dormant Flurry stays outside the live glossary and icon inventory")
-		elif key in ["surface_consume", "quicken", "next_attack"]:
+		elif key in ["surface_consume", "quicken", "next_attack", "skate", "fireproof"]:
 			_expect(Glossary.lookup(key).is_empty() and ActionIcons.label(key).is_empty(), "Retired keyword keeps only the art: " + key)
 		elif key != "dive":
 			_expect(ActionIcons.description(key) == Glossary.definition(key), "Card/nested token reads glossary: " + key)
@@ -124,12 +124,12 @@ func _test_data() -> void:
 	for status: String in ["Freeze", "Frozen", "Chilled", "Petrify"]:
 		_expect(Glossary.lookup(status).is_empty(), "Retired status has no glossary entry: " + status)
 	_expect(Glossary.lookup("not_a_concept").is_empty(), "Unknown lookup is empty")
-	_expect(Glossary.ids_in_text("@icon(empower) Health Cost; @icon(empower) Follow-up; @icon(health)") == ["empower", "health_cost", "follow_up", "health"], "Token and keyword first appearance with overlap/dedup")
+	_expect(Glossary.ids_in_text("@icon(empower) Health; @icon(empower) Follow-up; @icon(health)") == ["empower", "health", "follow_up"], "Token and keyword first appearance with overlap/dedup")
 	_expect(Glossary.ids_in_text("[color=red]Stagger[/color] misfire timekeeper") == ["stagger"], "Word boundaries and BBCode")
 	_expect(Glossary.ids_in_text("Fire Ice @icon(surface_fire) @icon(element_ice)") == ["surface_fire", "element_ice"], "Ambiguous names never alias elements to surfaces")
 	_expect(Glossary.ids_in_text("Each time you swap targets, consume ground before your next attack.").is_empty(), "Ordinary prose does not invent Time, Swap or item Consume mechanics")
 	_expect(Glossary.ids_in_text("Remove the @term(surface_rubble).") == ["surface_rubble"], "Ground removal links to the named ground")
-	_expect(Glossary.ids_in_text("Time @icon(consume) Swap") == ["time", "consume", "swap"], "Authored keywords and explicit tokens still resolve")
+	_expect(Glossary.ids_in_text("Time @icon(item) Swap") == ["time", "item", "swap"], "Authored keywords and explicit tokens still resolve")
 	var many: String = "@icon(health) @icon(block) @icon(stoneskin) @icon(time) @icon(move) @icon(draw) @icon(empower)"
 	_expect(Glossary.ids_in_text(many, Glossary.MAX_RELIC_PANELS) == ["health", "block", "stoneskin", "time", "move", "draw"], "Six panels in appearance order; no more indicator")
 
@@ -138,7 +138,7 @@ func _test_numbered_definitions() -> void:
 	_expect(Glossary.fill_amount("X. Expose. @pattern(cross)", 6) == "6. Expose. @pattern(cross)", "Only standalone X is filled")
 	_expect(Glossary.fill_amount("An X-Health Outcrop.", 8) == "An 8-Health Outcrop.", "The displayed amount uses an before eight")
 	_expect(Glossary.fill_amount("An X-Health Outcrop.", 1) == "A 1-Health Outcrop.", "The displayed amount uses a before one")
-	_expect(ActionIcons.token_tooltip(ActionIcons.token_for("health_cost", "−1")).ends_with("Lose 1 Health."), "A signed cost displays the amount lost")
+	_expect(ActionIcons.token_tooltip(ActionIcons.health_loss_token(1)) == "Health\nLose 1 Health.", "A signed cost displays the amount lost")
 	var card: Dictionary = GameData.card_def("spark_focus")
 	var entries: Array[Dictionary] = ActionIcons.tooltip_entries_for_rows(ActionIcons.rows_for_card(card))
 	_expect(entries.any(func(entry: Dictionary) -> bool: return entry["title"] == "Draw" and entry["description"] == "Draw 1 card."), "Card Draw names the live number and singular noun")
@@ -199,7 +199,7 @@ func _test_stack() -> void:
 	stack.bind_relic(owner, relic)
 	owner.mouse_entered.emit()
 	await _settle()
-	_expect(stack.visible and stack.entry_icon_keys() == ["relic", "health_cost", "stoneskin", "health", "empower"], "Hover displays relic plus deduplicated definitions")
+	_expect(stack.visible and stack.entry_icon_keys() == ["relic", "health", "stoneskin", "empower"], "Hover displays relic plus deduplicated definitions")
 	_expect(str(stack._entries[0]["description"]).ends_with("Used this combat."), "Live badge details preserved")
 	_expect(owner.get_tooltip(Vector2.ZERO).is_empty() and not owner.tooltip_text.is_empty(), "Native popup suppressed without losing controller discovery")
 	_expect(is_equal_approx(stack.get_global_rect().end.x, VIEWPORT_SIZE.x - Stack.SAFE_MARGIN), "Right-edge owned stack clamps to screen")
@@ -421,7 +421,7 @@ func _test_live_relic_hooks() -> void:
 	_expect(badge != null, "Production owned badge exists")
 	if badge != null:
 		badge.mouse_entered.emit()
-		_expect(stack.visible and stack.entry_count() == 5, "Production owned hover wired")
+		_expect(stack.visible and stack.entry_icon_keys() == ["relic", "health", "stoneskin", "empower"], "Production owned hover shows exactly the relic and three concepts after Health Cost merges")
 		badge.mouse_exited.emit()
 		var candidates: Array = scene.call("_controller_header_focus_controls")
 		_expect(candidates.has(badge), "Owned relic remains discoverable by controller")
@@ -453,7 +453,7 @@ func _test_live_relic_hooks() -> void:
 		await _settle()
 		return
 	choice.mouse_entered.emit()
-	_expect(stack.visible and stack.entry_count() == 4, "Production choice hover shows only glossary panels")
+	_expect(stack.visible and stack.entry_icon_keys() == ["health", "stoneskin", "empower"], "Production choice hover shows exactly three glossary concepts after Health Cost merges")
 	choice.mouse_exited.emit()
 	choice.grab_focus()
 	_expect(choice.has_focus() and stack.visible, "Production choice keyboard focus wired")

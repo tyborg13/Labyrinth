@@ -171,10 +171,13 @@ static func _test_player_outcrops(expect: Callable) -> void:
 	var smashed: Dictionary = combat.apply_player_action(after, {"type": "melee", "range": 1, "damage": 5, "element": "none"}, Vector2i(3, 4))
 	expect.call(Surface.has_rubble(smashed, Vector2i(3, 4)), "A destroyed outcrop leaves Rubble")
 	var tokens: Array = ActionIcons.tokens_for_action(raise)
-	expect.call(tokens.size() == 2 and str((tokens[0] as Dictionary).get("icon", "")) == "raise_terrain" and (tokens[0] as Dictionary).get("value") == 3 and str((tokens[1] as Dictionary).get("icon", "")) == "range" and (tokens[1] as Dictionary).get("value") == 3, "Outcrop rows show health then placement range")
-	expect.call(ActionIcons.action_icon_key(raise) == "raise_terrain", "Outcrops use the Raise Terrain identity")
+	expect.call(tokens.size() == 2 and str((tokens[0] as Dictionary).get("icon", "")) == "outcrop" and (tokens[0] as Dictionary).get("value") == 3 and str((tokens[1] as Dictionary).get("icon", "")) == "range" and (tokens[1] as Dictionary).get("value") == 3, "Outcrop rows show health then placement range")
+	expect.call(ActionIcons.action_icon_key(raise) == "outcrop" and ActionIcons.label("outcrop") == "Outcrop", "Outcrops use the Outcrop identity")
 	expect.call(ActionIcons.card_role_emblem_key(GameData.card_def("plant_pavise")) == "block", "Outcrop cover cards read as defense")
 	expect.call(Grimoire.entry_ids_for_card_ids(["raise_stone"]).has("combat:outcrops") and not Grimoire.entry_def("combat:outcrops").is_empty(), "Outcrop cards unlock the Outcrops grimoire topic")
+	var loop = preload("res://scripts/tooltip_loop_registry.gd")
+	var source: Dictionary = {"kind": "hero_card", "id": "worldspine"}
+	expect.call(loop.find("outcrop", source).get("id") == "worldspine_pulse" and loop.find("raise_terrain", source).is_empty(), "Worldspine's Outcrop panel keeps its original recording")
 	# Adjacent-only raises (Plant Pavise, Raise the Anvil) keep range 1.
 	var pavise: Dictionary = combat.card_play_actions("plant_pavise", state)[0]
 	var pavise_targets: Array[Vector2i] = combat.valid_targets_for_player_action(state, pavise)
@@ -478,7 +481,7 @@ static func _test_wave2_patterned_outcrop(expect: Callable) -> void:
 	empowered["orientation"] = Vector2i(0, 1)
 	expect.call(combat.outcrop_tiles_for_player_action(state, empowered, Vector2i(4, 4)).size() == 5, "Empowered Earthen Rampart raises a five-tile line")
 	var tokens: Array = ActionIcons.tokens_for_action(raise)
-	expect.call(str((tokens[0] as Dictionary).get("icon", "")) == "raise_terrain" and tokens.any(func(token: Dictionary) -> bool: return str(token.get("kind", "")) == "aoe_pattern"), "The outcrop row shows outcrop health and its line pattern")
+	expect.call(str((tokens[0] as Dictionary).get("icon", "")) == "outcrop" and tokens.any(func(token: Dictionary) -> bool: return str(token.get("kind", "")) == "aoe_pattern"), "The outcrop row shows outcrop health and its line pattern")
 
 
 static func _test_wave3_reactive_and_tempo_cards(expect: Callable) -> void:
@@ -553,7 +556,7 @@ static func _test_wave3_thorn_crown_pact(expect: Callable) -> void:
 static func _test_wave23_grimoire_unlocks(expect: Callable) -> void:
 	var expected: Dictionary = {
 		"main_gauche": ["keyword:follow_up"],
-		"blood_price": ["keyword:empower", "keyword:health_cost"],
+		"blood_price": ["keyword:empower", "keyword:health"],
 		"tombsplitter": ["keyword:stagger"],
 		"dazzle": ["keyword:stagger", "keyword:illuminate"],
 		"sunlance": ["keyword:illuminate"],
@@ -561,8 +564,8 @@ static func _test_wave23_grimoire_unlocks(expect: Callable) -> void:
 		"couched_lance": ["keyword:move"],
 		"deflect": ["keyword:retaliate"],
 		"galvanize": ["keyword:draw"],
-		"whetstone": ["keyword:consume", "keyword:pierce"],
-		"thorn_crown_pact": ["keyword:rite", "keyword:retaliate", "keyword:health_cost"],
+		"whetstone": ["keyword:item", "keyword:pierce"],
+		"thorn_crown_pact": ["keyword:rite", "keyword:retaliate", "keyword:health"],
 		"rite_of_hoarfrost": ["keyword:rite", "keyword:stagger", "keyword:block", "keyword:draw"],
 		"salamander_heart": ["keyword:surface_fire", "keyword:stoneskin"],
 		"rite_of_tailwinds": ["keyword:move", "keyword:push", "keyword:pull"],
@@ -663,14 +666,14 @@ static func _test_wave23_hand_display(expect: Callable) -> void:
 		if card_id == "thorn_crown_pact":
 			var face: Dictionary = preload("res://scripts/card_face_spec.gd").spec_for(card_id)
 			var terms: Array = (face["sentence"] as Array).filter(func(segment: Dictionary) -> bool: return segment.has("term"))
-			expect.call(terms.map(func(segment: Dictionary) -> String: return str(segment["term"])) == ["rite", "health_cost", "retaliate"], "Thorn Crown Pact shows Rite, Health cost and Retaliate in the hand sentence")
+			expect.call(terms.map(func(segment: Dictionary) -> String: return str(segment["term"])) == ["rite", "health", "retaliate"], "Thorn Crown Pact shows Rite, Health and Retaliate in the hand sentence")
 			expect.call(int(terms[1]["number"]) == int(card["health_cost"]) and int(terms[2]["number"]) == 4, "Thorn Crown Pact prints the Health cost and Retaliate 4")
 			continue
 		if ActionIcons.card_is_rite(card):
 			var rite_row: Array = rows[0] as Array if not rows.is_empty() else []
 			var health_shown: bool = false
 			for token_var: Variant in rite_row:
-				health_shown = health_shown or str((token_var as Dictionary).get("icon", "")) == "health_cost"
+				health_shown = health_shown or str((token_var as Dictionary).get("icon", "")) == "health"
 			var description: String = str(card.get("description", ""))
 			var health_cost: int = int(card.get("health_cost", 0))
 			var named_rite: bool = description.begins_with("Rite.") or description.begins_with("Rite:") or description.begins_with("Rite (%d Health):" % health_cost)
@@ -747,7 +750,7 @@ static func _test_wave4_hand_rows_roles_and_grimoire(expect: Callable) -> void:
 		expect.call(ActionIcons.card_role_emblem_key(card) == str(WAVE4_ROLE_EMBLEMS[card_id]), "%s uses the %s role emblem (got %s)" % [card_id, str(WAVE4_ROLE_EMBLEMS[card_id]), ActionIcons.card_role_emblem_key(card)])
 	scene.free()
 	var expected: Dictionary = {
-		"stoke": ["combat:sweeping_strikes"],
+		"stoke": ["keyword:surface_fire"],
 		"frost_circuit": ["combat:surface_techniques", "keyword:surface_electrified", "keyword:shock"],
 		"discharge": ["keyword:burst", "keyword:surface_electrified"],
 		"pyroclasm": ["keyword:burst"],
@@ -755,10 +758,10 @@ static func _test_wave4_hand_rows_roles_and_grimoire(expect: Callable) -> void:
 		"vortex": ["combat:area_force"],
 		"changing_winds": ["combat:swap"],
 		"rooted_stance": ["combat:stances", "keyword:stoneskin"],
-		"threadbare_guard": ["combat:cleanse", "keyword:block"],
+		"threadbare_guard": ["keyword:draw", "keyword:block"],
 		"petrify": ["keyword:stagger"],
 		"crystal_mantle": ["combat:crystal_armor"],
-		"empty_husk": ["keyword:illusion"],
+		"empty_husk": ["combat:swap"],
 		"mirror_feint": ["keyword:illusion", "keyword:expose"],
 		"shattered_reflection": ["keyword:burst", "keyword:illuminate"],
 		"rockburst": ["keyword:burst"],
@@ -770,6 +773,9 @@ static func _test_wave4_hand_rows_roles_and_grimoire(expect: Callable) -> void:
 		var ids: Array[String] = Grimoire.entry_ids_for_card_ids([card_id])
 		for entry_id: String in expected[card_id]:
 			expect.call(ids.has(entry_id) and not Grimoire.entry_def(entry_id).is_empty(), "%s unlocks %s: %s" % [card_id, entry_id, str(ids)])
+
+	for removed: Array in [["stoke", "combat:sweeping_strikes", "Deal 2 to each enemy you can see. On Fire: +3 damage."], ["threadbare_guard", "combat:cleanse", "Remove Immobilize and Shock from yourself. Gain 4 Block and Draw 1."]]:
+		expect.call(not Grimoire.entry_ids_for_card_ids([removed[0]]).has(removed[1]) and ActionIcons.card_rules_text(GameData.card_def(removed[0])) == removed[2], "%s uses its exact card sentence and no retired topic" % removed[0])
 
 
 static func _enemy_field(state: Dictionary, enemy_id: int, field: String) -> int:

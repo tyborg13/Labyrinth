@@ -111,7 +111,7 @@ def main():
     print(f"CRD34 TRUE empty_husk | {HUSK_AFTER} | Native hover")
 
     groundsplit = (args.proof_dir / "groundsplit.log").read_text().splitlines()
-    assert f"TXT37 GROUNDSPLIT GLOSSARY: {GROUNDSPLIT}" in groundsplit
+    assert f"TXT37 GROUNDSPLIT BURST: {GROUNDSPLIT}" in groundsplit
     assert "TXT37 GROUNDSPLIT: PASS (7 live resolutions)" in groundsplit
     witnesses = (args.proof_dir / "rules-witness.log").read_text().splitlines()
     light = next(json.loads(line.split(": ", 1)[1]) for line in witnesses if line.startswith("CRD34 LIGHT WITNESS: "))
@@ -119,10 +119,12 @@ def main():
     units = next(json.loads(line.split(": ", 1)[1]) for line in witnesses if line.startswith("CRD34 GROUNDSPLIT UNITS: "))
     assert (units["hero_damage"], units["enemy_damage"], units["illusion_damage"]) == (7, 0, 7)
     grimoire = json.loads(Path("data/grimoire.json").read_text())
-    topic = next(entry for entry in grimoire["entries"] if entry["id"] == "keyword:terrain_burst")
-    assert topic["body"] == [GROUNDSPLIT]
+    topics = {entry["id"]: entry for entry in grimoire["entries"]}
+    assert "keyword:terrain_burst" not in topics
+    assert topics["keyword:burst"]["icon"] == "burst"
+    assert topics["keyword:burst"]["body"][0] == "Destroy the target, then deal X damage on that tile and each adjacent tile."
     print(f"CRD34 TRUE light | {LIGHT} | Keyword and inline condition")
-    print(f"CRD34 TRUE groundsplit | {GROUNDSPLIT} | Glossary")
+    print(f"CRD34 TRUE groundsplit | {GROUNDSPLIT} | Intent help")
 
 
 if __name__ == "__main__":

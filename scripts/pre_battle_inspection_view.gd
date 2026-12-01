@@ -202,8 +202,11 @@ static func build_move(host: Node, intent: Dictionary, source: Dictionary = {}, 
 	if source.get("id") in ["burrow_grub", "hoarfrost_seer", "slag_mortar"]:
 		for action: Dictionary in actions:
 			if str(action.get("type", "")) in ["burrow", "erupt", "icefall_mark", "icefall_land", "lob_mark", "lob_land"]: plate.tooltip_text = ActionIcons.marked_move_text(action)
-	var details: String = move_tooltip(rows)
-	if plate.tooltip_text.is_empty() and not plate.loop_term.is_empty(): plate.tooltip_text = details
+	var has_rule_help: bool = actions.any(func(action: Dictionary) -> bool:
+		return not str(action.get("clear_surface", "")).is_empty() or action.has("rule_help"))
+	has_rule_help = has_rule_help or KnownMoveText.has_rule_help(actor, intent)
+	if plate.tooltip_text.is_empty() and (not plate.loop_term.is_empty() or has_rule_help):
+		plate.tooltip_text = move_tooltip(rows)
 	var notes: String = GuardianLibrary.intent_notes(intent)
 	if not notes.is_empty():
 		text_box.add_child(rules_label(notes, "GuardianMoveRules", 410.0))

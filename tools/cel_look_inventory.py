@@ -9,7 +9,7 @@ PROP_NAMES = {
     # Director-approved standing objects; recovery badges explicitly opt out.
     'arcanist_table', 'bramble_thicket', 'crag_outcrop', 'raised_cover',
     'watch_brazier_dark', 'watch_brazier_lit',
-    'dropped_embers',
+    'dropped_embers', 'rubble', 'rubble_2', 'rubble_3',
 }
 GROUND_NAMES = {'stone', 'moss', 'ember'}
 
@@ -82,6 +82,8 @@ def inventory(project):
                         identities.setdefault(stem, identity)
     def add(path, rest, facing, category, scope='actors'):
         rel = path.relative_to(project).as_posix()
+        if rel.startswith('assets/props/terrain/') and path.stem in {'rubble', 'rubble_2', 'rubble_3'}:
+            facing = 'rubble_floor/front'
         actor, _, _ = facing.partition('/')
         catalog = scoped_fronts.get(facing)
         if catalog and category != 'rigs' and rel != catalog:

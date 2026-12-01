@@ -173,9 +173,9 @@ static func _test_card_faces_and_forecasts(engine: Combat, expect: Callable) -> 
 	var keg: Dictionary = engine.card_def("powder_keg", s)
 	var cost: Dictionary = ActionIcons.cost_rows_for_card(keg)[0][0]
 	expect.call(cost["icon"] == "exhaust" and cost.get("tooltip") == "This item can be used once per combat and returns next combat.", "Ledger face reuses Exhaust with once-per-combat tooltip")
-	expect.call(not ActionIcons.card_rules_text(keg).contains("Consume"), "Ledger derived rules label agrees with Exhaust")
+	expect.call(ActionIcons.card_rules_text(keg) == "Exhaust. Place a keg with 3 Health within Range 2. When the keg is destroyed, the keg Bursts 6.", "Ledger derived rules label agrees with Exhaust")
 	var healing_cost: Dictionary = ActionIcons.cost_rows_for_card(engine.card_def("crimson_draught", s))[0][0]
-	expect.call(healing_cost["icon"] == "consume", "Healing face keeps Consume")
+	expect.call(healing_cost["icon"] == "item" and ActionIcons.token_value_text(healing_cost).is_empty() and ActionIcons.token_tooltip(healing_cost) == "Item\nA one-use card from your item slots; gone for the run once used.", "Healing face keeps the icon-only Item marker and the shared tooltip")
 	var display: Dictionary = scene.call("_card_widget_display", "powder_keg", s)
 	expect.call(display.get("time_surcharge", 0) == 1, "Item hand Time badge includes Bandolier surcharge")
 	var blast_value: String = ""

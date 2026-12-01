@@ -143,9 +143,18 @@ func _test_examples() -> void:
 			card["actions"][0]["selector"] = "on_fire"
 			(card["actions"][0] as Dictionary).erase("surface_bonus")
 		var entries: Array[Dictionary] = _entries(card)
+		for title: String in example.get("absent_titles", []):
+			_expect(not entries.any(func(entry: Dictionary) -> bool: return entry["title"] == title), "Retired panel absent on %s: %s" % [id, title])
+		if example.has("rule_sentence") or example.has("row_caption"):
+			var tokens: Array = []
+			for line: Array in Icons.rows_for_card(card): tokens.append_array(line)
+			if example.has("rule_sentence"):
+				_expect(tokens.any(func(token: Dictionary) -> bool: return token.get("kind") == "rules_text" and token.get("icon", "") == "" and token.get("value") == example["rule_sentence"]), "Exact plain rule on %s: %s" % [id, example["rule_sentence"]])
+			if example.has("row_caption"):
+				_expect(tokens.any(func(token: Dictionary) -> bool: return token.get("kind") == "surface_condition" and token.get("value") == example["row_caption"]), "Exact selector caption on %s: %s" % [id, example["row_caption"]])
 		for panel: Dictionary in example["panels"]:
 			var body: String = Glossary.definition(panel["glossary"], "", panel.get("amount")) if panel.has("glossary") else str(panel["text"])
-			_expect(entries.any(func(e: Dictionary) -> bool: return e["title"] == panel["title"] and e["description"] == body), "Exact " + id + " on " + str(example["card"]) + ": " + body)
+			_expect(entries.any(func(e: Dictionary) -> bool: return e["title"] == panel["title"] and e["description"] == body and e["icon"] == panel.get("icon", e["icon"])), "Exact " + id + " on " + str(example["card"]) + ": " + body)
 		print("TT02 ROW %s: %s" % [id, example["card"]])
 
 func _test_tile_target_range() -> void:
@@ -173,6 +182,9 @@ func _test_grimoire() -> void:
 			continue
 		var fact: Dictionary = facts[row["id"]]
 		var owner: String = fact["owner"]
+		if owner == "keyword:illusion_swap":
+			_expect(not entries.has(owner) and Grimoire.entry_def(owner).get("id") == "combat:swap", "Swap Illusion redirects to the canonical Swap article")
+			owner = "combat:swap"
 		if owner in ["keyword:surface_consume", "keyword:quicken", "keyword:next_attack"]:
 			_expect(not entries.has(owner), "Retired term has no topic: " + owner)
 			if fact["appended"]: appended += 1
@@ -182,7 +194,7 @@ func _test_grimoire() -> void:
 			_expect(not entries.has(owner), "Retired control topic stays absent: " + owner)
 			continue
 		if pla02_pages.has(owner):
-			_expect(entries[owner]["body"] == pla02_pages[owner], "Merged page owns the fact in " + owner)
+			_expect(Grimoire.entry_def(owner).get("body", []) == pla02_pages[owner], "Merged page owns the fact in " + owner)
 			if fact["appended"]: appended += 1
 			continue
 		if updated.has(owner):

@@ -90,6 +90,8 @@ func _run() -> void:
 			if board._pixel_ground_enabled:
 				var pixel_tile: Control = board._scene_render_layers_by_tile[PROOF_TILE]
 				_check(pixel_tile._surface_rubble_layer == null and pixel_tile._surface_rubble_floor_layer == null, "Pixel ground omits the legacy rubble canvases")
+				var painting: Node2D = board._pixel_ground.rubble.paintings.get(PROOF_TILE)
+				_check(is_instance_valid(painting) and painting.is_visible_in_tree(), "Pixel ground retains a Rubble painting under the same tooltip")
 			var layer: Control = legacy_board._scene_render_layers_by_tile[PROOF_TILE]
 			var rubble: Node2D = layer._surface_rubble_layer
 			var floor: Node2D = layer._surface_rubble_floor_layer
@@ -163,7 +165,7 @@ func _extra_effects(board: Control, engine: RefCounted, run_scene: Node) -> void
 	entries = TileTooltip.entries(board, PROOF_TILE)
 	outcrop["description"] += "\nAt the start of your turn, each enemy adjacent to this Outcrop takes 3 damage."
 	_check(entries.size() == 4 and entries[2] == outcrop, "A player Outcrop gains the exact live Rite line")
-	_check(entries[3]["title"] == "Meteorfall" and entries[3]["description"].contains("5 damage and becomes Fire."), "Marked tile has its own panel")
+	_check(entries[3]["title"] == "Marked" and entries[3]["icon"] == "marked" and entries[3]["description"] == "At the start of your next turn this tile takes 5 damage and becomes Fire.", "Marked tile has its own panel")
 	var stacked: Dictionary = state.duplicate(true)
 	rites.start(stacked, "worldspine", card)
 	board.set_combat_state(stacked)

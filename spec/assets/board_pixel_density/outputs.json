@@ -892,12 +892,26 @@
     "mode": "regrid",
     "grid": 1.72
   },
-  "assets/props/terrain/crag_outcrop.png": {
-    "pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
-    "source_pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
-    "id": "crag_outcrop_low",
-    "mode": "preserve",
-    "grid": 1.0
+  "assets/props/terrain/rubble.png": {
+    "pixel_sha256": "f37ef2f6af9b6202f98ad46967f0b31605f3959ff9e28195287b9fe8ef5612ea",
+    "source_pixel_sha256": "ce0092de10c6ba49d68c738be1cbc33cddda279f04e143ebedccbbe2a4143b30",
+    "id": "rubble",
+    "mode": "regrid",
+    "grid": 1.38
+  },
+  "assets/props/terrain/rubble_2.png": {
+    "pixel_sha256": "ab4f85728ac03de30b755cbb15761a764ebe16fc51d706f073857b0f51e1b5a5",
+    "source_pixel_sha256": "fa4f4f282c3f357b1de7667f327b021c175d3ebc36db7c5c6be7a2d6871aaf9a",
+    "id": "rubble_2",
+    "mode": "regrid",
+    "grid": 1.38
+  },
+  "assets/props/terrain/rubble_3.png": {
+    "pixel_sha256": "e198737ba4ff1281cf43d10d823b17905182624df677fdc0e4464b9fe17136a9",
+    "source_pixel_sha256": "511d9e937e5719c4bdf840ed406c17f6e55a47ce163f8fa8af2c01feb08ab8fc",
+    "id": "rubble_3",
+    "mode": "regrid",
+    "grid": 1.38
   },
   "assets/units/acolyte_cutout/front/cast_hand.png": {
     "pixel_sha256": "924ad9967d4e7f7cc4ff8c1c6305c676a7ce5c7da0ca813fdc7ad727b34de0db",
@@ -25052,5 +25066,12 @@
       ]
     },
     "facing": "rear"
+  },
+  "assets/props/terrain/crag_outcrop.png": {
+    "pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
+    "source_pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
+    "id": "crag_outcrop_low",
+    "mode": "preserve",
+    "grid": 1.0
   }
 }

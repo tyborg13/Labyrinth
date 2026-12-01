@@ -1082,6 +1082,17 @@
       2
     ],
     "boss_bar": true,
+    "intent_presentation": {
+      "kindle_ground": {
+        "known_summary": "Marked 7: Ranged 4 · Fire, then Ranged 4 · Range 4"
+      },
+      "crownfire": {
+        "known_summary": "Each Marked Fire tile: Burst 8, then Move 2 · Melee 6"
+      },
+      "cinder_maw": {
+        "known_summary": "Move 2 · Melee 8, then Marked 7: Ranged 3 · Fire"
+      }
+    },
     "intents": [
       {
         "id": "kindle_ground",
@@ -1215,6 +1226,15 @@
     "status_immunities": [
       "immobilize"
     ],
+    "intent_presentation": {
+      "hollow_gale": {
+        "rule_help": "This enemy damages you and your Illusions on Marked tiles, then Pushes you 1 tile away."
+      },
+      "eye_of_storm": {
+        "known_summary": "Move 3 · Melee 8 · Range 5 · @pattern(ring_2:5), then Melee 4",
+        "rule_help": "Vaeloryx moves away before Eye of the Storm. Leave the area or move closer to take less damage."
+      }
+    },
     "intents": [
       {
         "id": "skyhook",
@@ -1607,6 +1627,11 @@
     "status_immunities": [
       "shock"
     ],
+    "intent_presentation": {
+      "skybreak": {
+        "known_summary": "Marked 9: Ranged 5 · Electrified"
+      }
+    },
     "intents": [
       {
         "id": "skybreak",

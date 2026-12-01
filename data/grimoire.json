@@ -205,19 +205,10 @@
       "id": "combat:outcrops",
       "section": "combat",
       "title": "Outcrops",
-      "icon": "raise_terrain",
+      "icon": "outcrop",
       "body": [
         "An Outcrop blocks movement and line of sight.",
         "Raise Outcrops on empty floor. When an Outcrop is destroyed, leave Rubble on that tile. Raising an Outcrop keeps routes connected. Outcrops raised on tiles adjacent to the target may close off the target tile. A powder keg blocks movement and leaves line of sight open. When the keg is destroyed, the keg Bursts and can destroy other kegs. When Rockburst hits an Outcrop or crate, Rockburst Bursts that terrain. Worldbreak Bursts an adjacent Outcrop you raised."
-      ]
-    },
-    {
-      "id": "combat:lightning_strikes",
-      "section": "combat",
-      "title": "Lightning Strikes",
-      "icon": "lightning_strikes",
-      "body": [
-        "This enemy hits each Marked tile, then leaves Electrified on each Marked tile."
       ]
     },
     {
@@ -368,7 +359,7 @@
       ],
       "body": [
         "Pay the Empower cost as you play this card to gain the Empower bonus.",
-        "Charge a card with the seal in the upper right, E, or the controller's right stick. A charged card glows until you play that card or your turn ends. Pay the Empower cost after the card resolves. Extra Time delays your next turn. Block does not prevent a Health cost. An Exhaust cost removes this card for the rest of combat."
+        "Charge a card with the seal in the upper right, E, or the controller's right stick. A charged card glows until you play that card or your turn ends. Pay the Empower cost after the card resolves. Extra Time delays your next turn. Block does not prevent Health lost to an Empower cost. An Exhaust cost removes this card for the rest of combat."
       ]
     },
     {
@@ -437,17 +428,6 @@
       ]
     },
     {
-      "id": "keyword:health_cost",
-      "section": "keywords",
-      "title": "Health Cost",
-      "default": true,
-      "icon": "health_cost",
-      "body": [
-        "Lose X Health.",
-        "Pay the Health cost when the card finishes. Block and Stoneskin don't prevent the loss."
-      ]
-    },
-    {
       "id": "keyword:pierce",
       "section": "keywords",
       "title": "Pierce",
@@ -513,15 +493,6 @@
       "body": [
         "A blocked Push or Pull deals 2 damage per unmoved tile to the mover and blocker.",
         "Walls take no damage. Block and Stoneskin absorb Collision damage."
-      ]
-    },
-    {
-      "id": "keyword:consume",
-      "section": "keywords",
-      "title": "Consume",
-      "icon": "consume",
-      "body": [
-        "This item leaves your deck for the rest of the run once played."
       ]
     },
     {
@@ -676,7 +647,7 @@
       "id": "combat:cinder_marks",
       "section": "combat",
       "title": "Meteorfall and Crownfire",
-      "icon": "detonate",
+      "icon": "burst",
       "body": [
         "When this attack lands, you and your Illusions on Marked tiles take X damage, and each Marked tile becomes Fire.",
         "Crownfire Bursts each of Vyraketh's Marked Fire tiles, then Vyraketh moves toward you and attacks. The Meteorfall card Marks tiles. At the start of your next turn, each unit on a Marked tile takes damage, and each Marked tile becomes Fire."
@@ -686,10 +657,10 @@
       "id": "combat:hollow_gale",
       "section": "combat",
       "title": "Hollow Gale",
-      "icon": "gale_force",
+      "icon": "push",
       "body": [
         "Hollow Gale damages you and your Illusions on Marked tiles, then Pushes you 1 tile away from Vaeloryx.",
-        "After each Vaeloryx turn, Gust Pushes each unit 1 tile, then turns a quarter clockwise. Vaeloryx retreats before Eye of the Storm. Leave the area or move closer to take less damage."
+        "After each Vaeloryx turn, Gust Pushes each unit 1 tile, then turns a quarter clockwise. Vaeloryx moves away before Eye of the Storm. Leave the area or move closer to take less damage."
       ]
     },
     {
@@ -719,16 +690,6 @@
       "icon": "anchored",
       "body": [
         "Active stances appear as badges on your unit."
-      ]
-    },
-    {
-      "id": "combat:cleanse",
-      "section": "combat",
-      "title": "Cleanse",
-      "icon": "cleanse",
-      "body": [
-        "Remove the listed statuses from yourself.",
-        "Cleanse removes Immobilize or Shock at once. Removing Immobilize or Shock frees you for the rest of this turn, and a Shock cleanse can be played while Shocked."
       ]
     },
     {
@@ -812,16 +773,6 @@
       ]
     },
     {
-      "id": "keyword:surface",
-      "section": "keywords",
-      "title": "Ground",
-      "icon": "surface",
-      "body": [
-        "Place the named ground on each tile in the area.",
-        "A tile holds Rubble and 1 of Fire, Ice or Electrified. Ground stays until destroyed, replaced, removed or combat ends."
-      ]
-    },
-    {
       "id": "keyword:surface_fire",
       "section": "keywords",
       "title": "Fire",
@@ -857,15 +808,6 @@
       "body": [
         "Leaving Rubble costs 2 Movement.",
         "The first step is allowed if you have Movement remaining."
-      ]
-    },
-    {
-      "id": "keyword:surface_relocate",
-      "section": "keywords",
-      "title": "Relocate Ground",
-      "icon": "surface_relocate",
-      "body": [
-        "Move the ground on one tile to another open tile."
       ]
     },
     {
@@ -985,44 +927,6 @@
       ]
     },
     {
-      "id": "keyword:skate",
-      "section": "keywords",
-      "title": "Skate",
-      "icon": "skate",
-      "body": [
-        "This turn, Ice costs you no Movement and doesn't Expose you."
-      ]
-    },
-    {
-      "id": "keyword:fireproof",
-      "section": "keywords",
-      "title": "Fireproof",
-      "icon": "fireproof",
-      "body": [
-        "This turn, Fire doesn't damage you."
-      ]
-    },
-    {
-      "id": "keyword:surface_convert",
-      "section": "keywords",
-      "title": "Convert Ground",
-      "icon": "surface_convert",
-      "body": [
-        "Change the chosen ground into the named ground, then damage each enemy on the changed tiles.",
-        "The card shows whether connected tiles change too."
-      ]
-    },
-    {
-      "id": "keyword:illusion_swap",
-      "section": "keywords",
-      "title": "Swap Illusion",
-      "icon": "illusion_swap",
-      "body": [
-        "Trade places with one of your visible Illusions.",
-        "Swap with one of your visible Illusions, anywhere unless the card shows a Range. Both units trigger ground and traps on arrival."
-      ]
-    },
-    {
       "id": "keyword:health",
       "section": "keywords",
       "title": "Health",
@@ -1032,45 +936,6 @@
         "Terrain breaks at 0 Health. Your Health carries over between rooms."
       ],
       "default": true
-    },
-    {
-      "id": "keyword:terrain_burst",
-      "section": "keywords",
-      "title": "Groundsplit",
-      "icon": "terrain_burst",
-      "body": [
-        "This enemy damages you if you stand within 2 tiles of an Outcrop this enemy raised."
-      ]
-    },
-    {
-      "id": "keyword:detonate_cinders",
-      "section": "keywords",
-      "title": "Crownfire",
-      "icon": "detonate_cinders",
-      "body": [
-        "This enemy Bursts the Fire on each tile from this enemy's last Cinder Marks.",
-        "Each unit is hit once."
-      ]
-    },
-    {
-      "id": "keyword:guard_ally",
-      "section": "keywords",
-      "title": "Guard Ally",
-      "icon": "guard_ally",
-      "body": [
-        "This enemy gives X Block to each shown ally.",
-        "The enemy may also guard itself."
-      ]
-    },
-    {
-      "id": "keyword:heal_ally",
-      "section": "keywords",
-      "title": "Heal Ally",
-      "icon": "heal_ally",
-      "body": [
-        "This enemy restores X Health to the named ally.",
-        "The target can be this enemy."
-      ]
     },
     {
       "id": "keyword:ember",
@@ -1125,7 +990,7 @@
       "title": "Earth",
       "icon": "element_earth",
       "body": [
-        "Earth cards leave Rubble, raise terrain and give Stoneskin."
+        "Earth cards leave Rubble, raise Outcrops and give Stoneskin."
       ]
     },
     {
@@ -1161,17 +1026,6 @@
       "default": true
     },
     {
-      "id": "keyword:turns",
-      "section": "keywords",
-      "title": "Turns",
-      "icon": null,
-      "body": [
-        "How many of your turns this effect lasts.",
-        "At the start of your turn, reduce Turns by 1. The effect ends at 0. An effect marked ∞ lasts for the rest of combat."
-      ],
-      "default": true
-    },
-    {
       "id": "keyword:movement",
       "section": "keywords",
       "title": "Movement",
@@ -1186,10 +1040,9 @@
       "id": "keyword:item",
       "section": "keywords",
       "title": "Item",
-      "icon": null,
+      "icon": "item",
       "body": [
-        "A one-use card from your item slots.",
-        "An Item from either of your 2 slots joins your deck and has Consume."
+        "A one-use card from your item slots; gone for the run once used."
       ],
       "default": true
     },
@@ -1197,20 +1050,10 @@
       "id": "combat:surface_techniques",
       "section": "combat",
       "title": "Ground Techniques",
-      "icon": "surface_consume",
+      "icon": "burst",
       "body": [
         "Burst destroys ground and deals damage.",
         "Frost Circuit leaves Electrified on the tile, then deals 2 damage and Shocks the enemy on the tile. On Ice: also on each connected Ice tile. Discharge Bursts the Electrified tile and each connected Electrified tile. Wards leave ground on each adjacent enemy's tile. Ice gives Expose on entry and on turn start."
-      ]
-    },
-    {
-      "id": "combat:sweeping_strikes",
-      "section": "combat",
-      "title": "Sweeping Strike",
-      "icon": "all_enemies",
-      "body": [
-        "Hit each visible enemy that meets the named condition.",
-        "Select no target. The condition may require Fire, Ice, Electrified or Light. Each hit is a direct hit. Play the card only if at least 1 enemy qualifies and is within Range."
       ]
     },
     {

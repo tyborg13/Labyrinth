@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Combat = preload("res://scripts/combat_engine.gd")
-const Glossary = preload("res://scripts/glossary.gd")
+const Icons = preload("res://scripts/action_icon_library.gd")
 const GuardianFixture = preload("res://tests/suites/guardian_suite.gd")
 const Paths = preload("res://scripts/path_utils.gd")
 const Terrain = preload("res://scripts/combat_terrain_rules.gd")
@@ -52,7 +52,6 @@ func _run() -> void:
 			var distance: int = mini(Paths.manhattan(tile, OUTCROPS[0]), Paths.manhattan(tile, OUTCROPS[1]))
 			if distance in [1, 2] and tile != WALL:
 				expected_tiles.append(tile)
-	print("TXT37 GROUNDSPLIT GLOSSARY: " + Glossary.definition("terrain_burst"))
 	var footprint: Array[Vector2i]
 	for label: String in TARGETS:
 		var tile: Vector2i = TARGETS[label]
@@ -66,6 +65,10 @@ func _run() -> void:
 			func(position: Vector2i) -> bool: return forecast.has(position)), "Forecast matches the two-Outcrop footprint")
 		if footprint.is_empty():
 			footprint.assign(forecast)
+			var tokens: Array = Icons.tokens_for_action(intent["actions"][0], {"actor_kind": "enemy"})
+			var help: String = "This enemy damages you if you stand within 2 tiles of an Outcrop this enemy raised."
+			_check(tokens.any(func(token: Dictionary) -> bool: return token.get("icon") == "burst" and Icons.token_tooltip(token) == "Burst\n" + help), "Groundsplit shares Burst and keeps the exact contextual help")
+			print("TXT37 GROUNDSPLIT BURST: " + help)
 		var hp: int = state["player"]["hp"]
 		var result: Dictionary = engine.resolve_enemy_turn_with_steps(state, 0)["state"]
 		var loss: int = hp - int(result["player"]["hp"])

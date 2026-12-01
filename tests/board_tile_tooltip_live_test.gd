@@ -62,7 +62,7 @@ func _capture(label: String, _frames: int = 8) -> void:
 	state = state.duplicate(true)
 	state["meteor_marks"] = [MARK_FIXTURE.duplicate(true)]
 	await _submit()
-	assert(_titles(cursor.get("_detail_panel")) == ["Fire", "Rubble", "Crag Outcrop", "Meteorfall"], "Mark mutation invalidates held details")
+	assert(_titles(cursor.get("_detail_panel")) == ["Fire", "Rubble", "Crag Outcrop", "Marked"], "Mark mutation invalidates held details")
 	print("LIVE TILE DOMAINS: PASS (traps, terrain, marks)")
 	state = state.duplicate(true)
 	var enemy: Dictionary = state["enemies"][0]

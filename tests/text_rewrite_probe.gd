@@ -89,8 +89,8 @@ func _run() -> void:
 	for intent: Dictionary in Data.enemy_def("vaeloryx").get("intents", []):
 		if intent["id"] != "hollow_gale": continue
 		for action: Dictionary in intent["actions"]:
-			_expect(Icons.action_icon_key(action) == "gale_force", "Every live Hollow Gale action uses its approved identity")
-			_expect(Icons.tokens_for_action(action)[0]["icon"] == "gale_force", "Hollow Gale damage chips expose the glossary icon")
+			_expect(Icons.action_icon_key(action) == "push", "Every live Hollow Gale action uses its approved identity")
+			_expect(Icons.tokens_for_action(action).map(func(token: Dictionary) -> Variant: return token.get("icon")) == ["ranged", "push"], "Hollow Gale shows the Ranged and shared Push art in action order")
 	await _duration_card(scene)
 	await _duration_skills(scene)
 	await _grimoire_pages(scene)
@@ -128,12 +128,13 @@ func _duration_card(scene: Control) -> void:
 	var titles: Array[String]
 	for entry: Dictionary in entries:
 		if entry["icon"] == "time": titles.append(entry["title"])
-	_expect(titles == ["Time", "Turns"], "Identical duration art has distinct Time and Turns panels")
+	_expect(titles == ["Time"], "The separate Turns panel is absent")
+	_expect(Icons.card_rules_text(Data.card_def("prism_sight")) == "Gain Vision for 2 turns, gain 4 Block, and Draw 1.", "The Vision card states the duration exactly")
 	var stack := Stack.new()
 	_canvas.add_child(stack)
 	stack.show_for(card, entries)
 	await _settle()
-	await _capture("card_time_and_turns")
+	await _capture("card_time_without_turns_panel")
 	stack.queue_free()
 	card.queue_free()
 	scene.show()

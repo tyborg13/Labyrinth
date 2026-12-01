@@ -31,7 +31,7 @@ func _has_meteorfall_damage_row(board: Control) -> bool:
 			var marks: bool = false
 			var damage: bool = false
 			for token: Dictionary in row:
-				marks = marks or token.get("icon") == "cinder_marks"
+				marks = marks or token.get("icon") == "marked"
 				damage = damage or (token.get("icon") == "ranged" and int(token.get("value", 0)) > 0)
 			if marks and damage: return true
 	return false

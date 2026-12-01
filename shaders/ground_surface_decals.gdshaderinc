@@ -2,7 +2,6 @@ uniform sampler2D decal_data : filter_nearest, repeat_disable;
 uniform sampler2D fire_atlas : filter_nearest, repeat_disable;
 uniform sampler2D ice_atlas : filter_nearest, repeat_disable;
 uniform sampler2D electrified_atlas : filter_nearest, repeat_disable;
-uniform sampler2D rubble_atlas : filter_nearest, repeat_disable;
 uniform int fire_cycle_span;
 vec4 decal_record(int address) {
 	int width = textureSize(decal_data, 0).x;
@@ -10,7 +9,7 @@ vec4 decal_record(int address) {
 }
 
 
-ivec2 ground_decal(GroundCell cell, int tile_flags) {
+ivec2 ground_decal(GroundCell cell, int element) {
 	ivec2 address = cell.tile - tile_origin;
 	vec4 bin = decal_record(address.y * tile_size.x + address.x);
 	// Bins are in painter's order. Find the frontmost opaque texel;
@@ -19,8 +18,7 @@ ivec2 ground_decal(GroundCell cell, int tile_flags) {
 		int placement = int(decal_record(int(bin.x) + i).r);
 		vec4 anchor = decal_record(placement);
 		int kind = int(anchor.z);
-		bool visible = kind == RUBBLE ? (tile_flags & RUBBLE) != 0 : (tile_flags & 3) == kind;
-		if (!visible) {
+		if (kind != element) {
 			continue;
 		}
 		ivec4 rect = ivec4(decal_record(placement + 1));
@@ -34,10 +32,8 @@ ivec2 ground_decal(GroundCell cell, int tile_flags) {
 			sample_value = texelFetch(fire_atlas, texel, 0);
 		} else if (kind == ICE) {
 			sample_value = texelFetch(ice_atlas, texel, 0);
-		} else if (kind == ELECTRIFIED) {
-			sample_value = texelFetch(electrified_atlas, texel, 0);
 		} else {
-			sample_value = texelFetch(rubble_atlas, texel, 0);
+			sample_value = texelFetch(electrified_atlas, texel, 0);
 		}
 		if (sample_value.a == 0.0) {
 			continue;

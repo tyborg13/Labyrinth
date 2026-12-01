@@ -97,6 +97,17 @@
   },
   "look_overrides": {
     "note": "Per character facing (same keys as touch_ups): settings merged over 'look' for every texture of that facing. Director decisions.",
+    "rubble_floor/front": {
+      "note": "director fel-67: same rock as the outcrop; keep the painted cracks",
+      "kuwahara_radius": 2,
+      "value_blur": 1.2,
+      "materials": 12,
+      "colour_weight": 0.9,
+      "shadow_step": 0.7,
+      "detail_contrast": 0.4,
+      "ink_value": 0.16,
+      "highlight": {"percentile": 90, "min_value": 0.42, "min_rise": 1.0, "lift": 0.15}
+    },
     "crawler/front": {
       "note": "owner: a grey splotch across the Tunnel Crawler. Its single-colour body took the highlight tone; no highlight tone, softer shadow.",
       "highlight": {

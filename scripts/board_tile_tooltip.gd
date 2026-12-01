@@ -107,7 +107,7 @@ static func mark_entries(view: Control) -> Dictionary:
 	for tile: Vector2i in meteors:
 		var mark: Dictionary = meteors[tile]
 		var surface: String = str(mark["surface"])
-		_append_mark(result, tile, mark["sources"].keys(), from_text("Meteorfall\nAt the start of your next turn this tile takes %d damage%s.%s" % [int(mark["damage"]), " and becomes %s" % surface.capitalize() if not surface.is_empty() else "", _standing_line(tile, player_tile)], "cinder_marks"))
+		_append_mark(result, tile, mark["sources"].keys(), from_text("Marked\nAt the start of your next turn this tile takes %d damage%s.%s" % [int(mark["damage"]), " and becomes %s" % surface.capitalize() if not surface.is_empty() else "", _standing_line(tile, player_tile)], "marked"))
 	var icefall: Dictionary = Icefall.marks(view)
 	for tile: Vector2i in icefall:
 		var amount: int = Icefall.landing_damage(state, icefall[tile])

@@ -839,11 +839,11 @@ static func _token_with_icon(rows: Array, icon: String) -> Dictionary:
 static func _test_presentation_contracts(engine: CombatEngine, expect: Callable) -> void:
 	for card_id: String in ["w4a_fx_ember_ward", "w4a_fx_frost_circuit", "w4a_fx_discharge", "w4a_fx_stoke", "w4a_fx_meteorfall"]:
 		var action: Dictionary = _action(engine, card_id, 1 if card_id == "w4a_fx_ember_ward" else 0)
-		expect.call(not ActionIcons.action_icon_key(action).is_empty(), "%s resolves through ACTION_ICON_ALIASES" % str(action.get("type", "")))
+		expect.call(ActionIcons.action_icon_key(action) == {"surface_adjacent_enemies": "", "convert_surface": "", "discharge": "burst", "all_enemies": "", "meteor_marks": "marked"}[action["type"]], "%s resolves to the approved art key or no standalone identity" % action["type"])
 		expect.call(not ActionIcons.tokens_for_action(action).is_empty(), "%s renders icon tokens" % str(action.get("type", "")))
-	expect.call(ActionIcons.action_icon_key({"type": "meteor_marks"}) == "cinder_marks", "Meteorfall shares the dragon Meteorfall identity")
-	for pair: Array in [["convert_surface", "surface_convert"], ["discharge", "burst"], ["all_enemies", "all_enemies"]]:
-		expect.call(ActionIcons.action_icon_key({"type": pair[0]}) == pair[1], "%s uses its purpose-built %s icon" % [pair[0], pair[1]])
+	expect.call(ActionIcons.action_icon_key({"type": "meteor_marks"}) == "marked" and ActionIcons.label("marked") == "Marked", "Meteorfall uses the shared Marked identity")
+	for pair: Array in [["convert_surface", ""], ["discharge", "burst"], ["all_enemies", ""]]:
+		expect.call(ActionIcons.action_icon_key({"type": pair[0]}) == pair[1], "%s uses the exact %s standalone identity" % [pair[0], pair[1]])
 	var discharge_row: Array = ActionIcons.tokens_for_action(_action(engine, "w4a_fx_discharge"))
 	# pla-04: Discharge Bursts its network; the row names the ground, then Burst N.
 	expect.call(str((discharge_row[0] as Dictionary).get("icon", "")) == "surface_electrified" and not _token_with_icon([discharge_row], "burst").is_empty(), "Discharge rows show the Electrified network and the Burst")
@@ -854,7 +854,7 @@ static func _test_presentation_contracts(engine: CombatEngine, expect: Callable)
 	var stoke_row: Array = ActionIcons.tokens_for_action(_action(engine, "w4a_fx_stoke"))
 	expect.call(str((stoke_row[0] as Dictionary).get("kind", "")) == "surface_condition" and str((stoke_row[0] as Dictionary).get("icon", "")) == "surface_fire", "Selector rows lead with the selector condition")
 	var consume_rows: Array = ActionIcons.keyword_rider_rows(_action(engine, "w4a_fx_pyroclasm"))
-	expect.call(not _token_with_icon(consume_rows, "surface_consume").is_empty(), "Consume riders render a Consume Surface token")
+	expect.call(_token_with_icon(consume_rows, "surface_consume").is_empty() and consume_rows[0].back().get("kind") == "rules_text" and consume_rows[0].back().get("value") == "Remove the Fire on the target's tile.", "Ground removal has no Expend art and displays the exact removal sentence")
 	var result_rows: Array = ActionIcons.keyword_rider_rows(_action(engine, "w4a_fx_headsman"))
 	expect.call(not _token_with_icon(result_rows, "card_play").is_empty() and not _token_with_icon(result_rows, "draw").is_empty(), "on_result rows list their rewards")
 	var burst_rows: Array = ActionIcons.rows_for_actions(GameData.card_def("shatter").get("actions", []))
@@ -871,21 +871,21 @@ static func _test_presentation_contracts(engine: CombatEngine, expect: Callable)
 	expect.call(surface_tokens == 1, "Own-surface types render their surface once, not as a trailing rider")
 	expect.call(GrimoireLibrary.entry_ids_for_card_def(GameData.card_def("w4a_fx_frost_circuit")).has("combat:surface_techniques"), "Frost Circuit unlocks Surface Techniques")
 	expect.call(GrimoireLibrary.entry_ids_for_card_def(GameData.card_def("w4a_fx_discharge")).has("keyword:surface_electrified"), "Discharge unlocks Electrified Tiles")
-	expect.call(GrimoireLibrary.entry_ids_for_card_def(GameData.card_def("white_silence")).has("combat:sweeping_strikes"), "Selector cards unlock Sweeping Strikes")
+	expect.call(not GrimoireLibrary.entry_ids_for_card_def(GameData.card_def("white_silence")).has("combat:sweeping_strikes") and ActionIcons.card_rules_text(GameData.card_def("white_silence")) == "Deal 8 and Stagger 6 to each enemy you can see on Ice.", "White Silence states the selector verbatim without unlocking Sweeping Strike")
 	expect.call(GrimoireLibrary.entry_ids_for_card_def(GameData.card_def("w4a_fx_meteorfall")).has("combat:cinder_marks"), "Meteorfall unlocks the Meteorfall entry")
 	expect.call(GrimoireLibrary.entry_ids_for_card_def(GameData.card_def("w4a_fx_pyroclasm")).has("combat:surface_techniques"), "Consume riders unlock Surface Techniques")
-	for entry_id: String in ["combat:surface_techniques", "combat:sweeping_strikes"]:
-		expect.call(GrimoireLibrary.entry_map().has(entry_id), "%s exists in the grimoire" % entry_id)
+	expect.call(GrimoireLibrary.entry_map().has("combat:surface_techniques"), "Surface Techniques still exists in the Grimoire")
+	expect.call(not GrimoireLibrary.entry_map().has("combat:sweeping_strikes") and ActionIcons.card_rules_text(GameData.card_def("stoke")) == "Deal 2 to each enemy you can see. On Fire: +3 damage.", "The Sweeping Strike article is gone and Stoke states the target and damage")
 
 static func _test_run_scene_contracts(engine: CombatEngine, expect: Callable) -> void:
 	var scene: Node = RunSceneScript.new()
 	var state: Dictionary = _state(engine, [_enemy(1, Vector2i(5, 4))])
 	var stoke_display: Dictionary = scene.call("_card_widget_display", "w4a_fx_stoke", state)
-	expect.call(int(_token_with_icon(stoke_display.get("summary_rows", []) as Array, "all_enemies").get("value", 0)) == 3, "The hand row shows the selector damage")
+	expect.call(int(_token_with_icon(stoke_display.get("summary_rows", []) as Array, "ranged").get("value", 0)) == 3 and _token_with_icon(stoke_display["summary_rows"], "all_enemies").is_empty(), "The hand row shows Ranged 3 with no Sweeping Strike badge")
 	var discharge_display: Dictionary = scene.call("_card_widget_display", "w4a_fx_discharge", state)
 	expect.call(int(_token_with_icon(discharge_display.get("summary_rows", []) as Array, "burst").get("value", 0)) == 4, "The hand row shows Discharge's Burst damage")
 	var meteor_display: Dictionary = scene.call("_card_widget_display", "w4a_fx_meteorfall", state)
-	expect.call(not _token_with_icon(meteor_display.get("summary_rows", []) as Array, "cinder_marks").is_empty(), "The hand row shows the Meteorfall mark")
+	expect.call(not _token_with_icon(meteor_display.get("summary_rows", []) as Array, "marked").is_empty(), "The hand row shows Meteorfall with the Marked badge")
 	var meteor: Dictionary = _action(engine, "w4a_fx_meteorfall")
 	scene.set("_aoe_aim_orientation", DOWN)
 	var aimed: Dictionary = scene.call("_action_with_aoe_aim_orientation", meteor)
@@ -893,7 +893,7 @@ static func _test_run_scene_contracts(engine: CombatEngine, expect: Callable) ->
 	var hover_tiles: Array = scene.call("_aoe_tiles_for_action", state, aimed, Vector2i(4, 5))
 	var committed: Dictionary = engine.apply_player_action(state, aimed, Vector2i(4, 5))
 	expect.call(_typed_tiles(hover_tiles) == SurfaceCardRules.meteor_mark_tiles(engine, committed), "The hover footprint equals the committed marks")
-	expect.call(str(scene.call("_action_step_action_name", meteor)) == "Cinder Marks" and str(scene.call("_action_step_action_name", _action(engine, "w4a_fx_discharge"))) == "Burst", "Action context names the new steps")
+	expect.call(str(scene.call("_action_step_action_name", meteor)) == "Marked" and str(scene.call("_action_step_action_name", _action(engine, "w4a_fx_discharge"))) == "Burst", "Action context names the new steps")
 	scene.free()
 
 static func _same_tiles(actual: Array, expected: Array) -> bool:

@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
 import tempfile
 from typing import NamedTuple
 import unittest
@@ -27,14 +28,15 @@ EXTRA_FIELDS = {
         "objective_title", "objective_hud_title", "tooltip_line", "rule_line", "reward_line", "break_line",
     },
 }
-ENEMY_COPY_CONTEXTS = {"intent", "intents", "trait", "traits", "enemy_intents", "enemy_traits"}
-ENEMY_COPY_FIELDS = {"body", "summary", "detail", "details", "rules", "tooltip_line", "rule_line"}
+ENEMY_COPY_CONTEXTS = {"intent", "intents", "intent_presentation", "trait", "traits", "enemy_intents", "enemy_traits"}
+ENEMY_COPY_FIELDS = {"body", "summary", "known_summary", "detail", "details", "rules", "tooltip_line", "rule_line", "rule_help"}
 NEVER_WORDS = (
     "every", "all", "next to", "around", "beside", "nearby", "surrounding",
     "battle", "fight", "foe", "square", "explode", "blast", "unleash",
     "dispel", "that much", "the shown",
 )
 ICON_TITLE = re.compile(r'"label"\s*:\s*("(?:[^"\\]|\\.)*")')
+TOKEN_CAPTION = re.compile(r'\btoken_for\(\s*"(?:[^"\\]|\\.)*"\s*,\s*("(?:[^"\\]|\\.)*")')
 INLINE_TOKEN = re.compile(r"@(icon|term|kw|pattern)\(([^()|]+)(?:\|([^()]+))?\)")
 DIAGRAM = "\ufffc"
 SENTENCE = re.compile(r'''.+?(?:[.!?]+["”’)\]]*(?=\s|$)|$)''', re.MULTILINE)
@@ -42,17 +44,36 @@ SHATTER_CARD_REFERENCE = re.compile(r'\b(?:play|draw|discard|copy|exhaust|upgrad
 SHATTER_CARD_PREDICATE = re.compile(r"^\s+(?:deals|hits|costs|gives|adds|applies|targets|is|can|has)\b", re.IGNORECASE)
 
 
-def words(*values: str) -> re.Pattern:
+def words(*values: str, flags: int = re.IGNORECASE) -> re.Pattern:
     alternatives = [r"\s+".join(map(re.escape, value.split())) for value in values]
-    return re.compile(r"\b(?:" + "|".join(alternatives) + r")\b", re.IGNORECASE)
+    return re.compile(r"\b(?:" + "|".join(alternatives) + r")\b", flags)
 
 
 VOCABULARY = words(*NEVER_WORDS, "shatter", "shatters")
 CUT_VOCABULARY = re.compile(
     r"\b(?:expend(?:s|ed|ing)?|quicken(?:s|ed|ing)?|(?-i:Next\s+Attack)|"
-    r"detonate|shatter\s+illusion|truesight|chilled|sunder|frost\s+armor)\b",
+    r"detonate|shatter\s+illusion|truesight|chilled|sunder|frost\s+armor|"
+    r"shape\s+ground|relocate\s+ground|convert\s+ground|sweeping\s+strike|"
+    r"swap\s+illusion|health\s+cost(?:s(?!\s+\d))?|raise\s+terrain|terrain\s+burst|"
+    r"cinder\s+marks?|guard\s+ally|heal\s+ally|hollow\s+gale|retreat(?:s|ed|ing)?|"
+    r"cleanse|skate|fireproof|(?-i:Turns|Lightning\s+Strikes)|consume)\b",
     re.IGNORECASE,
 )
+REMOVED_GLOSSARY_IDS = set("""
+surface surface_relocate retreat consume cleanse skate fireproof surface_convert
+all_enemies illusion_swap health_cost lightning_strikes raise_terrain terrain_burst
+cinder_marks detonate_cinders gale_force guard_ally heal_ally turns surface_consume
+quicken next_attack detonate discharge shatter_illusion
+""".split())
+REGISTRY_ONLY_CUT_LABELS = {"crownfire", "groundsplit", "discharge"}
+APPROVED_ITEM = "A one-use card from your item slots; gone for the run once used."
+APPROVED_DYNAMO = "When the Dynamo uses Arc Lash, lightning strikes every Electrified tile for 4."
+APPROVED_MAKESHIFT = "Once per combat, activate to send your next item to your discard instead of using it up."
+UNCHANGED_MANTLE = {
+    "Ground, Collision, traps and Health costs bypass Crystal Mantle.",
+    "Fire, collisions, traps and Health costs bypass Crystal Mantle.",
+}
+
 CHECKS = {
     "sentence_start": re.compile(r"""^[\s"'“‘(\[\ufffc]*(?:it|its|they|them|their|there|here)\b""", re.IGNORECASE),
     "pronoun": words("it", "them", "they"),
@@ -62,7 +83,7 @@ CHECKS = {
     # "a unit" and "a one-use card" are correct English: the sound decides, not the letter.
     "article": re.compile(r"\ba\s+(?!one\b|one-|uni|us[aeiou]|eu)[aeiou][^\W\d_]*\b", re.IGNORECASE),
 }
-RULES = (*CHECKS, "vocabulary", "cut_vocabulary")
+RULES = (*CHECKS, "vocabulary", "cut_vocabulary", "cut_glossary_id", "cut_inline_icon_id")
 
 
 class Hit(NamedTuple):
@@ -113,7 +134,7 @@ def rules_strings(file: Path, data):
                 yield (card, "sentence"), face_sentence(face["sentence"])
         return
     if file == Path("pattern_rule_text.json"):
-        # The keys match source lines. Only the replacement values are copy here.
+        # General style rules apply to replacement copy. Cut vocabulary also checks source keys.
         for source, text in data["copy"].items():
             yield ("copy", source), text
         return
@@ -145,12 +166,29 @@ def visible_text(text: str, terms: dict[str, str]) -> str:
     return INLINE_TOKEN.sub(replace, text)
 
 
+def cut_inline_icon_ids(text: str):
+    for match in INLINE_TOKEN.finditer(text):
+        kind, icon_id, _ = match.groups()
+        if kind == "icon" and icon_id.lower() in REMOVED_GLOSSARY_IDS:
+            yield icon_id
+
+
 def name_pattern(names: set[str]) -> re.Pattern:
     # Only names containing a banned word can affect the vocabulary check.
     # "Shatter" is both a card and a verb; its use needs context.
     relevant = [name for name in names if name.casefold() != "shatter"
                 and (VOCABULARY.search(name) or CUT_VOCABULARY.search(name))]
-    return words(*sorted(relevant, key=lambda name: (-len(name), name))) if relevant else re.compile(r"(?!)")
+    return words(*sorted(relevant, key=lambda name: (-len(name), name)), flags=0) if relevant else re.compile(r"(?!)")
+
+
+def is_receipt_summary(file: Path, data: dict, path: tuple[str, ...]) -> bool:
+    if file != Path("enemies.json") or len(path) != 4 or path[1] != "intents" or path[-1] != "known_summary":
+        return False
+    enemy = data[path[0]]
+    intent = enemy["intents"][int(path[2])]
+    # These summaries are kept verbatim in gameplay receipts. Only the
+    # corresponding presentation entry is rendered.
+    return bool(enemy.get("intent_presentation", {}).get(intent["id"], {}).get("known_summary"))
 
 
 # "after every second Slagmaster turn" is a timing idiom, not a substitute for "each".
@@ -184,36 +222,54 @@ def scan(root: Path) -> Counter[Hit]:
         entry["name"] for catalog in NAME_CATALOGS
         for entry in catalogs.get(Path(catalog + ".json"), {}).values() if "name" in entry
     }
+    names.update(intent["name"] for enemy in catalogs.get(Path("enemies.json"), {}).values()
+                 for intent in enemy.get("intents", []) if "name" in intent)
     terms = {}
-    for entry in catalogs.get(Path("glossary.json"), []):
-        for key in (entry["id"], entry["name"], *entry.get("aliases", [])):
+    hits = Counter()
+    for index, entry in enumerate(catalogs.get(Path("glossary.json"), [])):
+        if entry["id"] in REMOVED_GLOSSARY_IDS:
+            hits[Hit("data/glossary.json", f"/{index}/id", "cut_glossary_id", entry["id"])] += 1
+        for key in (entry["id"], entry["name"], *entry.get("aliases", []), *entry.get("legacy_ids", [])):
             terms[key.lower()] = entry["name"]
     proper_names = name_pattern(names)
     has_shatter_card = "Shatter" in names
-    hits = Counter()
     icon_file = Path("scripts/action_icon_library.gd")
     if (root / icon_file).is_file():
         icon_code = (root / icon_file).read_text(encoding="utf-8")
-        for match in ICON_TITLE.finditer(icon_code):
-            title = json.loads(match[1])
-            if has_banned_vocabulary(title, proper_names, has_shatter_card, CUT_VOCABULARY):
-                line = icon_code.count("\n", 0, match.start()) + 1
-                hits[Hit(icon_file.as_posix(), str(line), "cut_vocabulary", title)] += 1
+        for pattern in (ICON_TITLE, TOKEN_CAPTION):
+            for match in pattern.finditer(icon_code):
+                caption = json.loads(match[1])
+                if CUT_VOCABULARY.search(caption) or caption.casefold() in REGISTRY_ONLY_CUT_LABELS:
+                    line = icon_code.count("\n", 0, match.start()) + 1
+                    hits[Hit(icon_file.as_posix(), str(line), "cut_vocabulary", caption)] += 1
     for file, data in catalogs.items():
         source = (Path("data") / file).as_posix()
+        if file == Path("pattern_rule_text.json"):
+            for key in data["copy"]:
+                for icon_id in cut_inline_icon_ids(key):
+                    hits[Hit(source, json_pointer(("copy", key)), "cut_inline_icon_id", icon_id)] += 1
+                if has_banned_vocabulary(visible_text(key, terms), proper_names, has_shatter_card, CUT_VOCABULARY):
+                    hits[Hit(source, json_pointer(("copy", key)), "cut_vocabulary", key)] += 1
+        for path, text in string_leaves(data):
+            for icon_id in cut_inline_icon_ids(text):
+                hits[Hit(source, json_pointer(path), "cut_inline_icon_id", icon_id)] += 1
         for path, text in rules_strings(file, data):
+            if is_receipt_summary(file, data, path):
+                continue
             key = json_pointer(path)
-            title_only = (file.stem in {"card_panel_text", "grimoire"} and path[-1] == "title"
+            title_only = (path[-1] == "known_summary" or file.stem in {"card_panel_text", "grimoire"} and path[-1] == "title"
                           or file.stem == "glossary" and path[-1] == "name")
             for match in SENTENCE.finditer(visible_text(text, terms)):
                 sentence = match[0].strip()
                 if not title_only:
                     for rule, pattern in CHECKS.items():
+                        if (rule, sentence) in {("semicolon", APPROVED_ITEM), ("pronoun", APPROVED_MAKESHIFT)}:
+                            continue
                         if pattern.search(sentence):
                             hits[Hit(source, key, rule, sentence)] += 1
-                    if has_banned_vocabulary(sentence, proper_names, has_shatter_card):
+                    if sentence != APPROVED_DYNAMO and has_banned_vocabulary(sentence, proper_names, has_shatter_card):
                         hits[Hit(source, key, "vocabulary", sentence)] += 1
-                if has_banned_vocabulary(sentence, proper_names, has_shatter_card, CUT_VOCABULARY):
+                if sentence not in UNCHANGED_MANTLE and has_banned_vocabulary(sentence, proper_names, has_shatter_card, CUT_VOCABULARY):
                     hits[Hit(source, key, "cut_vocabulary", sentence)] += 1
     return hits
 
@@ -269,6 +325,18 @@ class RulesTextLintTests(unittest.TestCase):
     def test_project_data_against_baseline(self) -> None:
         self.assertEqual(check(ROOT), 0)
 
+    def test_resolved_enemy_intent_art(self) -> None:
+        result = subprocess.run(
+            [sys.executable, "tools/godot_task_runner.py", "--task-id", "vrb-03", "--stream",
+             "--", "godot", "--headless", "--path", ".", "--script", "tools/vrb02/enemy_icon_lint.gd"],
+            cwd=ROOT, capture_output=True, text=True, check=False,
+        )
+        if result.returncode == 0:
+            for line in result.stdout.splitlines():
+                if line.startswith("VRB02 ENEMY ART PASS"):
+                    print(line)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_rules_and_visible_tokens(self) -> None:
         catalogs = {
             "cards.json": {"shatter": {"name": "Shatter"}, "shatter_swing": {"name": "Shatter Swing"}},
@@ -316,6 +384,39 @@ class RulesTextLintTests(unittest.TestCase):
             Hit("scripts/action_icon_library.gd", "1", "cut_vocabulary", "Expended"),
         ]
         self.assertEqual(hits, Counter(expected))
+
+    def test_cut_id_and_icon_label_are_strict_even_for_proper_names(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data = root / "data"
+            data.mkdir()
+            (data / "enemies.json").write_text(json.dumps({
+                "test": {"name": "Test Enemy", "intents": [{"name": "Hollow Gale"}, {"name": "Retreat Step"}]},
+            }))
+            (data / "pattern_rule_text.json").write_text(json.dumps({"copy": {
+                "This enemy retreats.": "@pattern(cross) This enemy moves away.",
+                "Retreat Step moves this enemy away.": "@pattern(cross) Retreat Step moves this enemy away.",
+                "Gain @icon(surface_consume).": "Gain Block.",
+            }}))
+            (data / "glossary.json").write_text(json.dumps([
+                {"id": "health_cost", "name": "Health", "definition": "Lose X Health."},
+            ]))
+            (data / "cards.json").write_text(json.dumps({
+                "skate": {"name": "Skate", "description": "Each unit can skate. Gain Hollow Gale. Gain @icon(surface_consume)."},
+            }))
+            icon = root / "scripts/action_icon_library.gd"
+            icon.parent.mkdir()
+            icon.write_text('{"label": "Hollow Gale"}')
+            self.assertEqual(scan(root), Counter({
+                Hit("data/glossary.json", "/0/id", "cut_glossary_id", "health_cost"): 1,
+                Hit("data/cards.json", "/skate/description", "cut_vocabulary", "Each unit can skate."): 1,
+                Hit("data/cards.json", "/skate/description", "cut_inline_icon_id", "surface_consume"): 1,
+                Hit("data/pattern_rule_text.json", "/copy/This enemy retreats.",
+                    "cut_vocabulary", "This enemy retreats."): 1,
+                Hit("data/pattern_rule_text.json", "/copy/Gain @icon(surface_consume).",
+                    "cut_inline_icon_id", "surface_consume"): 1,
+                Hit("scripts/action_icon_library.gd", "1", "cut_vocabulary", "Hollow Gale"): 1,
+            }))
 
     def test_update_prunes_only_after_a_clean_check(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -47,6 +47,9 @@ static func _intent_rows(engine: RefCounted, expect: Callable) -> void:
 	var state: Dictionary = battle(engine)
 	var unit: Dictionary = state["enemies"][0]
 	var intent: Dictionary = unit["intent"]
+	var loop = preload("res://scripts/tooltip_loop_registry.gd")
+	var source: Dictionary = {"kind": "battlefield_rule", "id": "lightning_storm"}
+	expect.call(loop.find("marked", source).get("id") == "lightning_strikes" and loop.find("lightning_strikes", source).is_empty(), "The Marked Lightning Storm panel keeps its original recording")
 	var instance: Dictionary = rule("upheaval", {"pattern": "line_between", "length": 5, "health": 3}, true)
 	instance["cadence"] = {"anchor": "on_intent", "intent": intent["id"]}
 	Rules.install(engine, state, instance)
@@ -58,13 +61,13 @@ static func _intent_rows(engine: RefCounted, expect: Callable) -> void:
 	var original_dials: Dictionary = instance["dials"].duplicate(true)
 	var original_token: Dictionary = Icons.token_for("lightning_storm", null, "neutral", instance["sentence"])
 	original_token["tooltip_amount"] = int(original_dials["damage"])
-	expect.call(IntentRows.tokens(state, unit, intent) == [original_token, Icons.token_for("lightning_strikes", int(original_dials["damage"]), "neutral", instance["sentence"]), Icons.text_token("each Electrified tile")], "Storm row reads installed dials and sentence before the half-health switch")
+	expect.call(IntentRows.tokens(state, unit, intent) == [original_token, Icons.token_for("marked", int(original_dials["damage"]), "neutral", instance["sentence"]), Icons.text_token("each Electrified tile")], "Storm row reads installed dials and sentence before the half-health switch")
 	unit["hp"] = int(unit["max_hp"]) / 2
 	preload("res://scripts/battlefield_rules/committed.gd").accept(engine, state)
 	var before: Dictionary = state.duplicate(true)
 	var half_health_token: Dictionary = Icons.token_for("lightning_storm", null, "neutral", instance["at_half_health"]["sentence"])
 	half_health_token["tooltip_amount"] = INTENT_ROW_DAMAGE
-	expect.call(IntentRows.tokens(state, unit, intent) == [half_health_token, Icons.token_for("lightning_strikes", INTENT_ROW_DAMAGE, "neutral", instance["at_half_health"]["sentence"]), Icons.text_token("each Electrified tile")], "Storm row reads merged half-health damage and sentence")
+	expect.call(IntentRows.tokens(state, unit, intent) == [half_health_token, Icons.token_for("marked", INTENT_ROW_DAMAGE, "neutral", instance["at_half_health"]["sentence"]), Icons.text_token("each Electrified tile")], "Storm row reads merged half-health damage and sentence")
 	expect.call(state == before and instance["dials"] == original_dials, "Intent rows leave live and authored dials unchanged")
 	expect.call(IntentRows.tokens(state, unit, {"id": "other"}).is_empty(), "Storm row applies only to its cadence intent")
 	for source_type: String in Rules.data()["instances"]:

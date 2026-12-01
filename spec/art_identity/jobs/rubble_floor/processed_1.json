@@ -1,0 +1,36 @@
+{
+  "K": 4,
+  "drawn_size": [
+    219,
+    100
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.8984375,
+  "metrics": {
+    "base_v_left": 0.43684716997637946,
+    "base_v_right": -0.43333041728632676,
+    "chroma": 0.1127906649003636,
+    "edge_light_share": 0.0,
+    "feature_px": 6.822769662945243,
+    "height": 100,
+    "height_drawn": 100.0,
+    "orphan_share": 0.0713144865037534,
+    "regions": 269,
+    "run_length": 3.5533484676503972,
+    "symmetry": 0.6688120139447573,
+    "thin_abs": 0.008065804184635095,
+    "thin_rel": 0.0146142788691902,
+    "value": 0.2950971504270132,
+    "width": 219
+  },
+  "pixel_sha256": "ce0092de10c6ba49d68c738be1cbc33cddda279f04e143ebedccbbe2a4143b30",
+  "placement": [
+    19,
+    146
+  ],
+  "raw_sha256": "548d15402dae9495142b20beb36d978525b0caf44c5ba8536bb97397e072ef91",
+  "shift": [
+    0,
+    0
+  ]
+}
