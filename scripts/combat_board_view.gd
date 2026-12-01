@@ -168,7 +168,6 @@ const IntentBadges = preload("res://scripts/intent_badges.gd")
 const LastLightRules = preload("res://scripts/last_light_rules.gd")
 const ThreatTiles = preload("res://scripts/threat_tiles.gd")
 const FloorRed = preload("res://scripts/pass_forecast_red_tiles.gd")
-const IntentCallouts = preload("res://scripts/intent_callouts.gd")
 const UiTypography = preload("res://scripts/ui_typography.gd")
 const UiTooltipPanel = preload("res://scripts/ui_tooltip_panel.gd")
 const CombatObjectiveRules = preload("res://scripts/combat_objective_rules.gd")
@@ -330,6 +329,7 @@ const HUD_STACK_GAP: float = 0.0
 const ENEMY_HUD_VIEWPORT_MARGIN: float = 6.0
 const ENEMY_HUD_ACTOR_CLEARANCE: float = 4.0
 const DRAGONS_WITH_PRODUCTION_REAR_REST := {
+	"vaeloryx": [VaeloryxCutout.REST_PATH, "res://assets/units/vaeloryx_cutout/rear/rest.png"],
 	"noctyrax": [NoctyraxCutout.REST_PATH, "res://assets/units/noctyrax_cutout/rear/rest.png"],
 	"vyraketh": [VyrakethCutout.REST_PATH, "res://assets/units/vyraketh_cutout/rear/rest.png"],
 }
@@ -346,6 +346,12 @@ const ENEMY_HUD_OFFSET_Y_STEPS := [0.0, -18.0, 18.0, -36.0, 36.0, -54.0, 54.0, -
 const PILLAR_OBSTRUCTION_CAP_ALPHA: float = 0.54
 const PILLAR_OBSTRUCTION_BASE_ALPHA: float = 0.82
 const PROCEDURAL_TERRAIN_REVEAL_FLOOR: float = 0.58
+const OUTCROP_CANVAS_SIZE := Vector2(255.0, 255.0)
+const OUTCROP_PIXELS_PER_TILE: float = 248.0
+const OUTCROP_CANVAS_ANCHOR := Vector2(128.0, 190.4)
+const OUTCROP_ART_TOP: int = 40
+const OUTCROP_ART_BASELINE: int = 246
+const OUTCROP_COLLAPSE_END_PROGRESS: float = 0.4
 const LOOT_DRAW_TILE_WIDTH_SCALE: float = 0.34
 const EQUIPMENT_LOOT_TILE_WIDTH_SCALE: float = 0.56
 const ITEM_LOOT_TILE_WIDTH_SCALE: float = 0.42
@@ -5933,9 +5939,6 @@ func _draw_slice_intent_chip(badge: Dictionary) -> void:
 	preload("res://scripts/tooltip_loop_context.gd").register_badge(self, badge, _tooltip_loop_source)
 	_tooltip_loop_source = {}
 
-func _draw_slice_callouts() -> void:
-	IntentCallouts.draw(self, presentation.get("intent_callouts", []))
-
 func _draw_overlay_render_layer() -> void:
 	var started_usec: int = Time.get_ticks_usec()
 	if not _slice_building: _dynamic_draw_count += 1
@@ -6106,11 +6109,7 @@ func _draw_content_show_through_object() -> void:
 	if _content_object_draw.is_empty(): return
 	var texture: Texture2D = _content_object_draw["texture"]
 	var rect: Rect2 = _content_object_draw["rect"]
-	if _content_object_source["kind"] == "trap":
-		draw_texture_rect(texture, rect, false, _trap_visual_modulate(_content_object_source["data"]))
-	else:
-		var profile: int = CombatArtTreatment.EMISSIVE if _content_object_source["data"].get("id") == BoardOcclusionSources.DEATH_SITE_ID else CombatArtTreatment.PROP
-		_draw_world_texture(texture, rect, Color.WHITE, profile)
+	draw_texture_rect(texture, rect, false, _trap_visual_modulate(_content_object_source["data"]))
 
 func _draw_isolated_props(tile: Vector2i, include_loot: bool = true) -> void:
 	# Isolation paint can be queued for a tile of a board that has since been
@@ -6257,10 +6256,6 @@ func _draw_hud_render_layer() -> void:
 			_draw_unit_damage_preview_overlays(TypedArrays.dictionaries([unit]))
 			_draw_unit_statuses(unit, frame)
 	_record_render_section_time("damage_preview_overlays", section_started_usec)
-	# Intent results are the topmost board HUD, above every bar, pip and badge.
-	section_started_usec = Time.get_ticks_usec()
-	IntentCallouts.draw(self, presentation.get("intent_callouts", []))
-	_record_render_section_time("intent_callouts", section_started_usec)
 	_record_dynamic_draw_time(started_usec)
 
 func _draw_effect_telegraphs() -> void:
@@ -6965,13 +6960,19 @@ const BRAZIER_HARD_OBSTACLE_WEIGHT: float = 1000000000.0
 
 # Night Coil announces a snuff before the next Eclipse. Keep current Light and
 # the future loss distinct, with a visible movement action on every dark refuge.
-func _noctyrax_brazier_markers() -> Array[Dictionary]:
+func _noctyrax_brazier_markers(include_layout: bool = true) -> Array[Dictionary]:
+	# Retained painters and occlusion both read the accepted submission. A
+	# presentation-only update cannot publish changes to the caller's live state.
+	var owner_board: Control = _render_instrumentation_owner if is_instance_valid(_render_instrumentation_owner) else self
+	var state: Dictionary = owner_board._submission_cache_source_snapshot.get("combat", owner_board.combat_state)
+	var result: Array[Dictionary]
+	var braziers: Array = state.get("guardian_braziers", [])
+	if braziers.is_empty(): return result
 	var boss: Dictionary = {}
-	for enemy: Dictionary in combat_state.get("enemies", []):
+	for enemy: Dictionary in state.get("enemies", []):
 		if str(enemy.get("type", "")) == "noctyrax" and int(enemy.get("hp", 0)) > 0:
 			boss = enemy
 			break
-	var result: Array[Dictionary]
 	if boss.is_empty():
 		return result
 	var snuffed_id: int = -1
@@ -6983,11 +6984,15 @@ func _noctyrax_brazier_markers() -> Array[Dictionary]:
 			snuff_rule = action
 	var snuffs_before_hit: bool = str(snuff_rule.get("type",""))=="umbra_eclipse"
 	var restores_afterward: bool = bool(intent.get("restore_braziers",false))
-	var font: Font = get_theme_default_font()
-	for brazier: Dictionary in combat_state.get("guardian_braziers", []):
+	var font: Font = get_theme_default_font() if include_layout else null
+	for brazier: Dictionary in braziers:
 		var tile: Vector2i = brazier["pos"]
 		var threatened: bool = int(brazier["id"]) == snuffed_id
 		var lit: bool = bool(brazier.get("lit", true))
+		var color := Color("bbb4cd") if not lit else Color("ffb096") if threatened else Color("ffe4a0")
+		if not include_layout:
+			result.append({"tile": tile, "threatened": threatened, "lit": lit, "color": color})
+			continue
 		var label: String = "Snuff incoming" if threatened else "Light · Radius 2" if lit else "Unlit brazier"
 		var detail: String = "Relight after Night Coil" if threatened else "Blocks Eclipse darkness" if lit else "Step here to relight"
 		var tooltip: String = ActionIcons.brazier_rule_tooltip(snuff_rule) if threatened else "Light blocks Eclipse darkness within 2 tiles of the brazier. Attacks still hit Marked tiles." if lit else "Enter the brazier's tile to relight the brazier and restore Light 2."
@@ -6998,8 +7003,8 @@ func _noctyrax_brazier_markers() -> Array[Dictionary]:
 			detail = "Relights after Night Coil"
 			tooltip = "Relights after Night Coil; step onto it to relight it sooner."
 		var width: float = maxf(font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x,font.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)+56.0
-		result.append({"tile":tile,"width":width,"label":label,"detail":detail,"tooltip":tooltip,"threatened":threatened,"lit":lit,"eclipse":str(intent.get("id",""))=="last_eclipse"})
-	if result.is_empty(): return result
+		result.append({"tile":tile,"width":width,"label":label,"detail":detail,"tooltip":tooltip,"threatened":threatened,"lit":lit,"color":color,"eclipse":str(intent.get("id",""))=="last_eclipse"})
+	if not include_layout or result.is_empty(): return result
 	var layout: Dictionary = _noctyrax_brazier_layout(result, _noctyrax_brazier_obstacles())
 	for choice: Dictionary in layout["placements"]:
 		var marker: Dictionary = result[choice["index"]]
@@ -7200,10 +7205,7 @@ func _draw_noctyrax_brazier_markers() -> void:
 	for marker: Dictionary in _noctyrax_brazier_markers():
 		var tile: Vector2i = marker["tile"]
 		var rect: Rect2 = marker["rect"]
-		var threatened: bool = marker["threatened"]
-		var color := Color("ffb096") if threatened else Color("ffe4a0")
-		if not bool(marker["lit"]):
-			color = Color("bbb4cd")
+		var color: Color = marker["color"]
 		var center: Vector2 = _tile_center(tile)
 		var tether_anchor: Vector2 = _noctyrax_brazier_tether_anchor(rect, center)
 		draw_line(tether_anchor, center, Color(0.02, 0.015, 0.025, 0.95), 5.0, true)
@@ -10048,16 +10050,22 @@ func _draw_terrain_object(terrain: Dictionary, obstruction_entries: Array = []) 
 	var terrain_rect: Rect2 = _terrain_rect_for_tile(tile, texture, terrain_kind)
 	if terrain_rect.size.y <= 0.0: return
 	var tint: Color = _occlusion_reveal_tint("terrain", tile, _foreground_blocker_tint("terrain", tile, terrain_rect, obstruction_entries))
-	if terrain_kind not in ["crag_outcrop", "dragon_spire"]:
+	if terrain_kind == "crag_outcrop":
+		tint.a = maxf(tint.a, PROCEDURAL_TERRAIN_REVEAL_FLOOR)
+		var region: Rect2i = _outcrop_paint_region(terrain)
 		_prop_command_cache.paint(self, "terrain:" + str(terrain.get("id", tile)),
-			[tile, texture, terrain_rect, tint, _tile_width(), _tile_center(tile), _art_treatment != null, _art_treatment_enabled],
-			_draw_ordinary_terrain_body.bind(tile, texture, terrain_rect, tint))
-	if terrain_kind in ["crag_outcrop","dragon_spire"]:
+			[tile, texture, terrain_rect, region, tint, _art_treatment != null, _art_treatment_enabled],
+			_draw_outcrop_body.bind(tile, texture, terrain_rect, region, tint))
+	elif terrain_kind == "dragon_spire":
 		tint.a = maxf(tint.a, PROCEDURAL_TERRAIN_REVEAL_FLOOR)
 		var rise: float = _procedural_terrain_rise(terrain)
 		_prop_command_cache.paint(self, "terrain:" + str(terrain.get("id", tile)),
 			[tile, terrain_rect, terrain_kind, rise, tint.a, _tile_width(), _tile_center(tile), _art_treatment != null, _art_treatment_enabled],
-			_draw_procedural_terrain_body.bind(tile, terrain_rect, terrain_kind, rise, tint.a))
+			_draw_procedural_terrain_body.bind(tile, terrain_rect, rise, tint.a))
+	else:
+		_prop_command_cache.paint(self, "terrain:" + str(terrain.get("id", tile)),
+			[tile, texture, terrain_rect, tint, _tile_width(), _tile_center(tile), _art_treatment != null, _art_treatment_enabled],
+			_draw_ordinary_terrain_body.bind(tile, texture, terrain_rect, tint))
 	if terrain_kind == "powder_keg":
 		_draw_powder_keg_fuse_glow(terrain_rect, tint.a)
 	_register_tile_tooltip(terrain_rect.grow(4.0), _terrain_tooltip_text(terrain), tile)
@@ -10066,6 +10074,9 @@ func _capture_prop_command(command: Array) -> void:
 	_prop_command_cache.commands.append(command)
 
 func _procedural_terrain_rise(terrain: Dictionary) -> float:
+	if terrain.get("kind") == "crag_outcrop" and terrain.has("destruction_progress"):
+		var t: float = clampf(float(terrain["destruction_progress"]) / OUTCROP_COLLAPSE_END_PROGRESS, 0.0, 1.0)
+		return 1.0 - t * t
 	var frames: Dictionary = presentation.get("throw_surface_frames", presentation.get("combat_feel_surface_frames", {}))
 	var frame: Dictionary = frames.get(terrain.get("pos", Vector2i(-1, -1)), {})
 	return preload("res://scripts/combat_outcome_feedback.gd").outcrop_progress(
@@ -10073,12 +10084,30 @@ func _procedural_terrain_rise(terrain: Dictionary) -> float:
 		float(frame.get("progress", presentation.get("surface_feedback_progress", 1.0))),
 		bool(presentation.get("reduced_motion", false)))
 
-func _draw_procedural_terrain_body(tile: Vector2i, rect: Rect2, kind: String, rise: float, opacity: float) -> void:
+func _draw_procedural_terrain_body(tile: Vector2i, rect: Rect2, rise: float, opacity: float) -> void:
 	_draw_rect_ground_shadow(tile, rect, 0.70, 0.24, 0.16)
-	if kind == "dragon_spire":
-		preload("res://scripts/dragon_board_props.gd").draw_spire(self, _tile_center(tile), _tile_width(), tile.x*101+tile.y*307, rise, opacity, _capture_prop_command)
-	else:
-		BoardSurfacePresentation.draw_outcrop(self, _tile_center(tile), _tile_width(), tile.x*101+tile.y*307, rise, opacity, _capture_prop_command)
+	preload("res://scripts/dragon_board_props.gd").draw_spire(self, _tile_center(tile), _tile_width(), tile.x*101+tile.y*307, rise, opacity, _capture_prop_command)
+
+func _outcrop_paint_region(terrain: Dictionary) -> Rect2i:
+	# Draw and alpha-test the same source rows against the planted baseline.
+	var rise: float = _procedural_terrain_rise(terrain)
+	var height: int = roundi(clampf(rise, 0.0, 1.0) * (OUTCROP_ART_BASELINE - OUTCROP_ART_TOP))
+	# The final source row stays until the collapse reaches zero height.
+	if terrain.has("destruction_progress") and rise > 0.0: height = maxi(1, height)
+	return Rect2i(0, OUTCROP_ART_TOP, int(OUTCROP_CANVAS_SIZE.x), height)
+
+func _outcrop_paint_rect(canvas: Rect2, region: Rect2i) -> Rect2:
+	var scale_per_pixel: float = canvas.size.x / OUTCROP_CANVAS_SIZE.x
+	var top: float = float(OUTCROP_ART_BASELINE - region.size.y)
+	return Rect2(canvas.position + Vector2(0.0, top * scale_per_pixel), Vector2(region.size) * scale_per_pixel)
+
+func _draw_outcrop_body(tile: Vector2i, texture: Texture2D, canvas: Rect2, region: Rect2i, tint: Color) -> void:
+	_draw_rect_ground_shadow(tile, canvas, 0.70, 0.24, 0.16)
+	_draw_outcrop_paint(texture, canvas, region, tint)
+
+func _draw_outcrop_paint(texture: Texture2D, canvas: Rect2, region: Rect2i, tint: Color) -> void:
+	if region.has_area():
+		_draw_world_texture(texture, _outcrop_paint_rect(canvas, region), tint, CombatArtTreatment.PROP, Rect2(region))
 
 func _draw_ordinary_terrain_body(tile: Vector2i, texture: Texture2D, rect: Rect2, tint: Color) -> void:
 	_draw_rect_ground_shadow(tile, rect, 0.70, 0.24, 0.16)
@@ -10095,7 +10124,8 @@ func _submit_prop_command(command: Array) -> void:
 		"line": draw_line(command[1], command[2], command[3], command[4], command[5])
 
 func _draw_terrain_destruction(terrain: Dictionary, obstruction_entries: Array = []) -> void:
-	if str(terrain.get("kind", "")) == "bramble":
+	var terrain_kind: String = str(terrain.get("kind", ""))
+	if terrain_kind == "bramble":
 		_draw_terrain_object(terrain, obstruction_entries)
 		return
 	var texture: Texture2D = _terrain_destruction_texture(terrain)
@@ -10104,18 +10134,22 @@ func _draw_terrain_destruction(terrain: Dictionary, obstruction_entries: Array =
 	var tile: Vector2i = terrain.get("pos", Vector2i(-1, -1))
 	if tile.x < 0 or not _board_tile_is_visible_to_player(tile):
 		return
-	var terrain_kind: String = str(terrain.get("kind", ""))
 	var terrain_rect: Rect2 = _terrain_rect_for_tile(tile, texture, terrain_kind)
 	var tint: Color = _foreground_blocker_tint("terrain", tile, terrain_rect, obstruction_entries)
 	var progress: float = clampf(float(terrain.get("destruction_progress", 0.0)), 0.0, 1.0)
-	if terrain_kind in ["crag_outcrop","dragon_spire"]: tint.a = maxf(tint.a, PROCEDURAL_TERRAIN_REVEAL_FLOOR)
+	if terrain_kind == "crag_outcrop":
+		var region: Rect2i = _outcrop_paint_region(terrain)
+		if region.has_area():
+			tint = _occlusion_reveal_tint("terrain", tile, tint)
+			tint.a = maxf(tint.a, PROCEDURAL_TERRAIN_REVEAL_FLOOR)
+			_draw_outcrop_body(tile, texture, terrain_rect, region, tint)
+		return
+	if terrain_kind == "dragon_spire": tint.a = maxf(tint.a, PROCEDURAL_TERRAIN_REVEAL_FLOOR)
 	tint.a *= 1.0 - smoothstep(0.84, 1.0, progress)
 	if progress < 0.84:
 		_draw_rect_ground_shadow(tile, terrain_rect, 0.70, 0.24, 0.16)
 	if terrain_kind == "dragon_spire":
 		preload("res://scripts/dragon_board_props.gd").draw_spire(self,_tile_center(tile),_tile_width(),tile.x*101+tile.y*307,1.0-smoothstep(0.0,0.84,progress),tint.a)
-	elif terrain_kind == "crag_outcrop":
-		BoardSurfacePresentation.draw_outcrop(self,_tile_center(tile),_tile_width(),tile.x*101+tile.y*307,1.0-smoothstep(0.0,0.84,progress),tint.a)
 	else:
 		_draw_world_texture(texture, terrain_rect, tint)
 
@@ -10136,7 +10170,8 @@ func _terrain_rect_for_tile(tile: Vector2i, texture: Texture2D, terrain_kind: St
 	if terrain_kind == "dragon_spire":
 		return Rect2(_tile_center(tile)-Vector2(_tile_width()*.41,_tile_width()*.92),Vector2(_tile_width()*.82,_tile_width()*1.07))
 	if terrain_kind == "crag_outcrop":
-		return Rect2(_tile_center(tile)-Vector2(_tile_width()*0.42,_tile_width()*0.75),Vector2(_tile_width()*0.84,_tile_width()*0.90))
+		var scale_per_pixel: float = _tile_width() / OUTCROP_PIXELS_PER_TILE
+		return Rect2(_tile_center(tile) - OUTCROP_CANVAS_ANCHOR * scale_per_pixel, OUTCROP_CANVAS_SIZE * scale_per_pixel)
 	var draw_width: float = _tile_width() * _terrain_draw_width_scale(terrain_kind)
 	var draw_height: float = draw_width
 	if texture != null and texture.get_size().x > 0.0:
@@ -12413,6 +12448,12 @@ func _zekarion_rear_hud_renderer(unit: Dictionary) -> Node:
 
 func _enemy_hud_actor_clear_rect(unit: Dictionary, center: Vector2) -> Rect2:
 	# A stable rest texture keeps clearance independent of animation phase.
+	if unit.get("type") == "vaeloryx":
+		var vaeloryx: Node = _directional_enemy_renderer_for_unit(unit)
+		if is_instance_valid(vaeloryx):
+			var texture: Texture2D = _unit_rear_textures.get("vaeloryx") if vaeloryx.get("facing") == "rear" else _unit_hud_anchor_texture(unit)
+			if texture != null:
+				return _enemy_hud_texture_clear_rect(texture, _unit_draw_rect_for_center(unit, center), vaeloryx.get("mirrored"))
 	var production_rear: Node = _production_rear_renderer(unit)
 	if production_rear != null:
 		return _enemy_hud_texture_clear_rect(_unit_rear_textures[unit["type"]],
@@ -15962,7 +16003,7 @@ func _load_loot_and_terrain_assets() -> void:
 	_terrain_textures = {
 		"bramble": AssetLoader.load_texture_source_first(BrambleView.PROP_PATH),
 		"raised_cover": AssetLoader.load_texture_source_first("res://assets/props/guardians/raised_cover.png"),
-		"crag_outcrop": AssetLoader.load_texture_source_first("res://assets/props/guardians/crag_outcrop.png"),
+		"crag_outcrop": AssetLoader.load_texture_source_first("res://assets/props/terrain/crag_outcrop.png"),
 		"wooden_box": AssetLoader.load_texture("res://assets/art/tiles/wooden_box.png"),
 		"wooden_crate": AssetLoader.load_texture("res://assets/art/tiles/wooden_crate.png"),
 		"powder_keg": AssetLoader.load_texture("res://assets/art/tiles/powder_keg.png"),
@@ -16362,10 +16403,6 @@ func _ensure_unit_assets_for_type(unit_type: String) -> void:
 		_unit_rear_textures[unit_type] = AssetLoader.load_texture_source_first("res://assets/units/tharokh_cutout/rear/rest.png")
 		_queue_unit_shadow_source_data(unit_type)
 		return
-	if unit_type == "vaeloryx":
-		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(VaeloryxCutout.REST_PATH)
-		_queue_unit_shadow_source_data(unit_type)
-		return
 	if unit_type == "veilbound_acolyte":
 		_unit_textures[unit_type] = AssetLoader.load_texture_source_first(VeilboundAcolyteCutout.REST_PATH)
 		_queue_unit_shadow_source_data(unit_type)
@@ -16585,7 +16622,9 @@ func _terrain_destruction_frame_seconds(terrain: Dictionary) -> float:
 	return maxf(0.01, float(layout.get("frame_seconds", TERRAIN_DESTRUCTION_FRAME_SECONDS)))
 
 func _terrain_destruction_texture(terrain: Dictionary) -> Texture2D:
-	var frames: Array[Texture2D] = _terrain_destruction_frames_for_kind(str(terrain.get("kind", "")))
+	var kind: String = str(terrain.get("kind", ""))
+	if kind == "crag_outcrop": return _terrain_textures.get(kind)
+	var frames: Array[Texture2D] = _terrain_destruction_frames_for_kind(kind)
 	if frames.is_empty():
 		return null
 	return frames[clampi(int(terrain.get("destruction_frame", 0)), 0, frames.size() - 1)]

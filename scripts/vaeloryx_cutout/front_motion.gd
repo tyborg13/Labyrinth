@@ -14,12 +14,15 @@ const WIND_CONTACT: float = 0.50
 static func sample(clip: String, t: float, layout: Dictionary, pose: Dictionary, reduced: bool,
 		roar_clamps: Dictionary, walk_travel: Vector2 = Vector2.ZERO) -> Dictionary:
 	var ratio: float = float(layout["front_height_ratio"])
+	var rear: bool = layout.get("facing") == "rear"
 	var movement := Vector2.ZERO
 	var reaches: Dictionary = {}
 	match clip:
 		"idle":
 			var breath: float = _breath(t)
 			movement.y = -IDLE_RISE * ratio * breath
+			if rear:
+				movement.y *= float(layout["rear_body_ratio"])
 			pose["head"]["position"] += Vector2(0, movement.y * 0.30)
 			_lag_wings(pose, layout, t, movement.y)
 			pose["tail_tip"]["position"] += Vector2(TAIL_TIP_TRAVEL * sin(TAU * t), -movement.y)
@@ -73,11 +76,28 @@ static func sample(clip: String, t: float, layout: Dictionary, pose: Dictionary,
 		"hit":
 			var impact: float = lerpf(0.0, 1.0, smoothstep(0.0, 0.15, t))
 			impact -= 0.40 * smoothstep(0.15, 0.36, t) + 0.60 * smoothstep(0.36, 1.0, t)
-			movement = -FORWARD.normalized() * 3.0 * impact
+			movement = -_forward(layout).normalized() * 3.0 * impact
 			pose["wing_near"]["rotation"] = 0.065 * impact
 			pose["wing_far"]["rotation"] = -0.06 * impact
 		_:
 			return pose
+	if rear:
+		if clip not in ["hit", "walk", "idle"]:
+			movement.x = -movement.x
+		if clip not in ["idle", "walk"]:
+			var near_angle: float = pose["wing_near"]["rotation"]
+			pose["wing_near"]["rotation"] = -pose["wing_far"]["rotation"]
+			pose["wing_far"]["rotation"] = -near_angle
+		for joint: String in ["neck", "head", "tail_tip"]:
+			var bind: Vector2 = Support.point(layout, joint) - Support.point(layout, Support.parent(layout, joint))
+			var change: Vector2 = pose[joint]["position"] - bind
+			pose[joint]["position"] = bind + change * Vector2(-1, 1)
+			pose[joint]["rotation"] = -pose[joint]["rotation"]
+		if clip == "dive":
+			for foot: String in reaches:
+				var bind: Vector2 = Support.point(layout, foot)
+				var change: Vector2 = reaches[foot] - bind
+				reaches[foot] = bind + change * Vector2(-1, 1)
 	pose["body"]["position"] += movement
 	for foot: String in Support.FEET:
 		Support.solve(pose, layout, foot, reaches.get(foot, Support.point(layout, foot)))
@@ -85,7 +105,8 @@ static func sample(clip: String, t: float, layout: Dictionary, pose: Dictionary,
 
 static func travel_info(layout: Dictionary) -> Dictionary:
 	var travel: float = float(layout["walk_travel_per_cycle"])
-	return {"direction": FORWARD.normalized(), "travel_per_cycle": FORWARD.normalized() * travel,
+	var direction: Vector2 = _forward(layout).normalized()
+	return {"direction": direction, "travel_per_cycle": direction * travel,
 		"contact_model": "planted", "stride_px": travel * STANCE, "stance_fraction": STANCE,
 		"foot_lift_px": SWING_LIFT * float(layout["front_height_ratio"])}
 
@@ -95,7 +116,7 @@ static func foot_state(phase: float, foot: String, layout: Dictionary, live_trav
 	# Phase zero lies in the overlap of the two diagonal stance intervals.
 	# Subtract each pair's starting displacement so the live pose joins rest.
 	var offset: float = (STANCE - 0.5) * 0.5
-	if foot in ["claw_fore_far", "claw_hind_near"]:
+	if (foot in ["claw_fore_far", "claw_hind_near"]) != (layout.get("facing") == "rear"):
 		offset += 0.5
 	var cycle: float = fposmod(phase + offset, 1.0)
 	var offset_fraction: float = offset - cycle
@@ -109,6 +130,9 @@ static func foot_state(phase: float, foot: String, layout: Dictionary, live_trav
 	var ground: Vector2 = Support.point(layout, foot) + travel * offset_fraction
 	return {"target": ground - Vector2(0.0, lift), "ground_contact": ground,
 		"contact": planted, "cycle_phase": cycle, "lift_px": lift}
+
+static func _forward(layout: Dictionary) -> Vector2:
+	return -FORWARD if layout.get("facing") == "rear" else FORWARD
 
 static func _breath(t: float) -> float:
 	return 0.5 - 0.5 * cos(TAU * t)

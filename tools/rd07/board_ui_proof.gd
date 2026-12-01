@@ -142,7 +142,6 @@ func _run() -> void:
 	await create_timer(EDGE_SETTLE_SECONDS).timeout
 	var focus: RefCounted = board.get("_aim_focus")
 	for record: Dictionary in focus.canvases.values():
-		if bool(record.get("top", false)): continue # callout canvas: never dims, topmost
 		if not is_instance_valid(record.canvas) or not record.canvas.visible or not record.hud: continue
 		if focus.full_strength(board, record.unit): continue
 		_check(is_equal_approx(record.canvas.self_modulate.a, 0.5), "Non-affectable HUD steps back to 50 percent")

@@ -1471,9 +1471,10 @@ func _test_card_play_action_grants_bonus_play() -> void:
 			starter_has_draw = starter_has_draw or str(action.get("type", "")) == "draw"
 			starter_has_card_play = starter_has_card_play or str(action.get("type", "")) == "card_play"
 			starter_has_blink = starter_has_blink or str(action.get("type", "")) == "blink"
-	_assert(not starter_has_draw, "The starting deck omits Draw")
+	# crd-35 (owner-approved starter-flavour 2026-12-01): Shadow Step Blinks and draws again.
+	_assert(starter_has_draw, "The starting deck's Shadow Step draws")
 	_assert(not starter_has_card_play, "The starting deck omits Card Play")
-	_assert(not starter_has_blink, "The starting deck omits Blink")
+	_assert(starter_has_blink, "The starting deck's Shadow Step Blinks")
 	var combat: CombatEngine = CombatEngine.new()
 	var state: Dictionary = combat.create_combat(1511, _simple_room_layout(), {
 		"hp": 24,
@@ -7915,8 +7916,8 @@ func _test_run_scene_targetless_card_click_requires_confirmation() -> void:
 	await create_timer(1.5).timeout
 	var committed_state: Dictionary = instance.get("_combat_state")
 	var committed_player: Dictionary = committed_state.get("player", {})
-	_assert(int(committed_player.get("hp", 0)) == 12, "Confirming Patch Up preserves Health")
-	_assert(int(committed_player.get("block", 0)) == 8, "Confirming Patch Up commits 8 Block")
+	_assert(int(committed_player.get("hp", 0)) == 15, "Confirming Patch Up restores 3 Health")
+	_assert(int(committed_player.get("block", 0)) == 0 and committed_state["deck"]["burned"] == ["patch_up"], "Confirming Patch Up Exhausts the card without gaining Block")
 	_assert(((committed_state.get("deck", {}) as Dictionary).get("hand", []) as Array) == ["brace"], "Confirming should consume only the armed targetless card")
 	instance.queue_free()
 	await process_frame
@@ -8182,7 +8183,7 @@ func _test_card_widget_debossed_role_emblems() -> void:
 	_assert(ActionIcons.card_role_emblem_key(GameData.card_def("brace")) == "block", "A block card should use the shield role emblem")
 	_assert(ActionIcons.card_role_emblem_key(GameData.card_def("stone_plate")) == "block", "Resource and draw riders should not displace a mitigation card's shield role")
 	_assert(ActionIcons.card_role_emblem_key(GameData.card_def("guarded_step")) == "block", "A defense/mobility card should resolve to one primary shield emblem")
-	_assert(ActionIcons.card_role_emblem_key(GameData.card_def("shadow_step")) == "mobility", "Shadow Step should use the mobility emblem for Move")
+	_assert(ActionIcons.card_role_emblem_key(GameData.card_def("shadow_step")) == "mobility", "Shadow Step should use the mobility emblem for Blink")
 	_assert(ActionIcons.card_role_emblem_key(GameData.card_def("dawnstep")) == "mobility", "A movement card with only a visibility rider should use the mobility emblem")
 	_assert(ActionIcons.card_role_emblem_key(GameData.card_def("spark_focus")).is_empty(), "A ground setup card should not inherit a weapon emblem")
 	for illusion_card_id: String in ["mirror_flash", "witchglass_double", "hall_of_mirrors"]:

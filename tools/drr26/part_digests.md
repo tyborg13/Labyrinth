@@ -1,0 +1,109 @@
+# Rear part properties and pixels against fcc7d025d
+
+| Part | Offset | Z | Bone | Before decoded SHA-256 | After decoded SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| claw_fore_far | [167, 176] | 18 | claw_fore_far | 52156f745a4456bf49b26b44f5c0d4a1425520b78f51e6b505126ae04b3a4152 | 52156f745a4456bf49b26b44f5c0d4a1425520b78f51e6b505126ae04b3a4152 |
+| claw_fore_near | [157, 191] | 25 | claw_fore_near | 33a98be87579ca6467ac2db2ae1d04c28a27cdeddd0184582987c5df182360ee | 33a98be87579ca6467ac2db2ae1d04c28a27cdeddd0184582987c5df182360ee |
+| claw_hind_far | [54, 200] | 16 | claw_hind_far | a83ec561d98089c2bc15f8bc1549cf8a42753a03fb056c9349aefd4e49942a00 | Removed |
+| claw_hind_near | [114, 209] | 23 | claw_hind_near | df46b7914073c64eb7d7c6f6f1298540f039c97272d92027b2005db19fcf328d | df46b7914073c64eb7d7c6f6f1298540f039c97272d92027b2005db19fcf328d |
+| fore_far | [163, 165] | 17 | upper_fore_far | c4a5a8607fbc71a03590b94d33f7d7e09524fc14149d07aa60f2d498939408b4 | c4a5a8607fbc71a03590b94d33f7d7e09524fc14149d07aa60f2d498939408b4 |
+| fore_near | [149, 152] | 24 | upper_fore_near | d873e2409139f02c0f789d1cad9d21654fb14623fdbbbd9023a3cbd672473669 | d873e2409139f02c0f789d1cad9d21654fb14623fdbbbd9023a3cbd672473669 |
+| head | [148, 92] | 27 | head | a0dca180852d348065618bde511f176f775f901cddc560ad9672e60d22906bd6 | a0dca180852d348065618bde511f176f775f901cddc560ad9672e60d22906bd6 |
+| hind_far | [56, 176] | 15 | upper_hind_far | 648048c6256095d33ded77b395ff1e43fa7f865928d933241cad74332083445b | Removed |
+| hind_near | [108, 171] | 22 | upper_hind_near | 9883fdf9237754f321e9ac9eae9edce6ad341d1d4c691933d0f45131c1b60e86 | 9883fdf9237754f321e9ac9eae9edce6ad341d1d4c691933d0f45131c1b60e86 |
+| neck | [136, 115] | 26 | neck | 0ea41ee680648c8cbfbefa4ecb9c0bf78898decd468a2d9843baad699d2b3432 | 0ea41ee680648c8cbfbefa4ecb9c0bf78898decd468a2d9843baad699d2b3432 |
+| socket_claw_fore_far | [169, 173] | 10 | claw_fore_far | a3ac346fdf81cafe6bde7e99fde52fa4bb7db918118349f12f036c07f205bdc0 | a3ac346fdf81cafe6bde7e99fde52fa4bb7db918118349f12f036c07f205bdc0 |
+| socket_claw_fore_near | [157, 186] | 11 | claw_fore_near | 9909a3b5caa82c9b2e2041879f0361f75631612b71cde6782c7e63160c1e03e4 | 9909a3b5caa82c9b2e2041879f0361f75631612b71cde6782c7e63160c1e03e4 |
+| socket_claw_hind_far | [57, 194] | 12 | claw_hind_far | c0e3698054abd93aaf4d793c53dd29b1cb8b75129747170f413e8204afba63fd | Removed |
+| socket_claw_hind_near | [110, 207] | 13 | claw_hind_near | 768c0e7cd03bbc769d8b10f62eca769645d6ec2950db2cf40407020d61b481d9 | 768c0e7cd03bbc769d8b10f62eca769645d6ec2950db2cf40407020d61b481d9 |
+| socket_fore_far | [155, 153] | 6 | upper_fore_far | 14010e978dfa6096b64c1c7cbe80a659c2dc1d92be78e21ccaa16377bd9a4606 | 14010e978dfa6096b64c1c7cbe80a659c2dc1d92be78e21ccaa16377bd9a4606 |
+| socket_fore_near | [144, 146] | 7 | upper_fore_near | 45dba38477a551aa5357b3a20454fa948e1677749099e94cfcce38953d0a3562 | 45dba38477a551aa5357b3a20454fa948e1677749099e94cfcce38953d0a3562 |
+| socket_head | [151, 111] | 3 | neck | f064e05def50b68640742f7a3be36b0f42a75d52fb80eea35a48e7f4d4fa57c0 | f064e05def50b68640742f7a3be36b0f42a75d52fb80eea35a48e7f4d4fa57c0 |
+| socket_hind_far | [83, 169] | 8 | upper_hind_far | 2230147b6d3fc506d22940f9f0d6efdfd786b3a050e5bf5d4d8312cdda3985b1 | Removed |
+| socket_hind_near | [108, 161] | 9 | upper_hind_near | 2b7ada663a60fc53facb085cee9bac2341c376cd309758733cebd01bcfb59a4b | 2b7ada663a60fc53facb085cee9bac2341c376cd309758733cebd01bcfb59a4b |
+| socket_neck | [133, 127] | 2 | neck | 9db290b3277fca80da991c0012c061c017beec29704601bde7622b709e9002ec | 9db290b3277fca80da991c0012c061c017beec29704601bde7622b709e9002ec |
+| socket_tail | [92, 170] | 4 | tail | 1d17e45e0d47a3f31fb19aac9b34b4b7e221efcda2904368365b9d2f3e5ede44 | 1d17e45e0d47a3f31fb19aac9b34b4b7e221efcda2904368365b9d2f3e5ede44 |
+| socket_tail_tip | [49, 220] | 5 | tail_tip | 7fb8ccadee349811fc70f631b61f9baf8737208f7dd17da567445a964769f727 | 7fb8ccadee349811fc70f631b61f9baf8737208f7dd17da567445a964769f727 |
+| socket_wing_far | [123, 130] | 0 | body | d008d58525ce860859c645efb4d42a00b409858596492d847eba10e8d3d05ac5 | d008d58525ce860859c645efb4d42a00b409858596492d847eba10e8d3d05ac5 |
+| socket_wing_near | [146, 130] | 1 | body | 00f88e14f084c325dfb41ec6c7c08a569b2deb710ea02d78c0f9e3dc61ffb4a7 | 00f88e14f084c325dfb41ec6c7c08a569b2deb710ea02d78c0f9e3dc61ffb4a7 |
+| tail | [59, 173] | 20 | tail | f2336d0393db9b97b85fca9c96d2480559f335b93d6bad5e3ae611e757e7aa20 | f2336d0393db9b97b85fca9c96d2480559f335b93d6bad5e3ae611e757e7aa20 |
+| tail_tip | [28, 221] | 21 | tail_tip | 820665d86c4bfd8c2983bad3fe1fe778cc7d4f4a4df5dcc5064fddc2fff19bee | 820665d86c4bfd8c2983bad3fe1fe778cc7d4f4a4df5dcc5064fddc2fff19bee |
+| torso | [81, 141] | 19 | body | 8d92ecade8cf00052f49b8a53abd13ba0a3b69068298a6504012ba4d736630c6 | 8d92ecade8cf00052f49b8a53abd13ba0a3b69068298a6504012ba4d736630c6 |
+| wing_far | [32, 92] | 14 | wing_far | 153e05877725e4b12d8ea8ac9a33c998961e6ab69261ad55fa3045dc2eb748ab | 153e05877725e4b12d8ea8ac9a33c998961e6ab69261ad55fa3045dc2eb748ab |
+| wing_near | [150, 128] | 28 | wing_near | 453a2ba6ed1ae95546fdd591eae1e69b3e48c489a0e838125abfb042ba0151ab | 453a2ba6ed1ae95546fdd591eae1e69b3e48c489a0e838125abfb042ba0151ab |
+
+## Round 1
+
+| Part | Changed | Visible at rest | Hidden at rest | PNG grew | Round 1 decoded SHA-256 |
+| --- | ---: | ---: | ---: | --- | --- |
+| socket_tail | 3 | 3 | 0 | No | `c0a2ebe7a7dab114d1c5bb3db327b59a20f9554b9702978716f033dd3efd2651` |
+| torso | 7 | 7 | 0 | No | `b52d3eb759035319041c631b6d9a45649e290474a6aef6cc6bcf2bc20dc686b8` |
+| tail | 8 | 8 | 0 | No | `22de8396d141e90d7dd03fea95aa53355cbb8b98c68077e812b5526b7b9c852b` |
+
+## Round 2
+
+| Part | Changed | Visible at rest | Hidden at rest | PNG grew | Baseline decoded SHA-256 | Round 2 decoded SHA-256 |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| socket_fore_far | — | — | — | No | `14010e978dfa6096b64c1c7cbe80a659c2dc1d92be78e21ccaa16377bd9a4606` | Removed |
+| socket_claw_fore_far | — | — | — | No | `a3ac346fdf81cafe6bde7e99fde52fa4bb7db918118349f12f036c07f205bdc0` | Removed |
+| fore_far | — | — | — | No | `c4a5a8607fbc71a03590b94d33f7d7e09524fc14149d07aa60f2d498939408b4` | Removed |
+| claw_fore_far | — | — | — | No | `52156f745a4456bf49b26b44f5c0d4a1425520b78f51e6b505126ae04b3a4152` | Removed |
+| socket_wing_far | 0 | 0 | 0 | No | `d008d58525ce860859c645efb4d42a00b409858596492d847eba10e8d3d05ac5` | `d008d58525ce860859c645efb4d42a00b409858596492d847eba10e8d3d05ac5` |
+| socket_wing_near | 0 | 0 | 0 | No | `00f88e14f084c325dfb41ec6c7c08a569b2deb710ea02d78c0f9e3dc61ffb4a7` | `00f88e14f084c325dfb41ec6c7c08a569b2deb710ea02d78c0f9e3dc61ffb4a7` |
+| socket_neck | 0 | 0 | 0 | No | `9db290b3277fca80da991c0012c061c017beec29704601bde7622b709e9002ec` | `9db290b3277fca80da991c0012c061c017beec29704601bde7622b709e9002ec` |
+| socket_head | 0 | 0 | 0 | No | `f064e05def50b68640742f7a3be36b0f42a75d52fb80eea35a48e7f4d4fa57c0` | `f064e05def50b68640742f7a3be36b0f42a75d52fb80eea35a48e7f4d4fa57c0` |
+| socket_tail | 0 | 0 | 0 | No | `1d17e45e0d47a3f31fb19aac9b34b4b7e221efcda2904368365b9d2f3e5ede44` | `1d17e45e0d47a3f31fb19aac9b34b4b7e221efcda2904368365b9d2f3e5ede44` |
+| socket_tail_tip | 0 | 0 | 0 | No | `7fb8ccadee349811fc70f631b61f9baf8737208f7dd17da567445a964769f727` | `7fb8ccadee349811fc70f631b61f9baf8737208f7dd17da567445a964769f727` |
+| socket_fore_near | 12 | 0 | 12 | No | `45dba38477a551aa5357b3a20454fa948e1677749099e94cfcce38953d0a3562` | `c32c1967eb803f264819c9cd6677000590153cb6ee5df7b6c7d9773500963a44` |
+| socket_hind_far | 0 | 0 | 0 | No | `2230147b6d3fc506d22940f9f0d6efdfd786b3a050e5bf5d4d8312cdda3985b1` | `2230147b6d3fc506d22940f9f0d6efdfd786b3a050e5bf5d4d8312cdda3985b1` |
+| socket_hind_near | 0 | 0 | 0 | No | `2b7ada663a60fc53facb085cee9bac2341c376cd309758733cebd01bcfb59a4b` | `2b7ada663a60fc53facb085cee9bac2341c376cd309758733cebd01bcfb59a4b` |
+| socket_claw_fore_near | 0 | 0 | 0 | No | `9909a3b5caa82c9b2e2041879f0361f75631612b71cde6782c7e63160c1e03e4` | `9909a3b5caa82c9b2e2041879f0361f75631612b71cde6782c7e63160c1e03e4` |
+| socket_claw_hind_far | 0 | 0 | 0 | No | `c0e3698054abd93aaf4d793c53dd29b1cb8b75129747170f413e8204afba63fd` | `c0e3698054abd93aaf4d793c53dd29b1cb8b75129747170f413e8204afba63fd` |
+| socket_claw_hind_near | 0 | 0 | 0 | No | `768c0e7cd03bbc769d8b10f62eca769645d6ec2950db2cf40407020d61b481d9` | `768c0e7cd03bbc769d8b10f62eca769645d6ec2950db2cf40407020d61b481d9` |
+| wing_far | 0 | 0 | 0 | No | `153e05877725e4b12d8ea8ac9a33c998961e6ab69261ad55fa3045dc2eb748ab` | `153e05877725e4b12d8ea8ac9a33c998961e6ab69261ad55fa3045dc2eb748ab` |
+| hind_far | 0 | 0 | 0 | No | `648048c6256095d33ded77b395ff1e43fa7f865928d933241cad74332083445b` | `648048c6256095d33ded77b395ff1e43fa7f865928d933241cad74332083445b` |
+| claw_hind_far | 0 | 0 | 0 | No | `a83ec561d98089c2bc15f8bc1549cf8a42753a03fb056c9349aefd4e49942a00` | `a83ec561d98089c2bc15f8bc1549cf8a42753a03fb056c9349aefd4e49942a00` |
+| torso | 4 | 1 | 3 | No | `8d92ecade8cf00052f49b8a53abd13ba0a3b69068298a6504012ba4d736630c6` | `cb2c2cdf398e6a8ef74736222c2980ab619024f83cf46305401ab10990ab6fa8` |
+| tail | 0 | 0 | 0 | No | `f2336d0393db9b97b85fca9c96d2480559f335b93d6bad5e3ae611e757e7aa20` | `f2336d0393db9b97b85fca9c96d2480559f335b93d6bad5e3ae611e757e7aa20` |
+| tail_tip | 0 | 0 | 0 | No | `820665d86c4bfd8c2983bad3fe1fe778cc7d4f4a4df5dcc5064fddc2fff19bee` | `820665d86c4bfd8c2983bad3fe1fe778cc7d4f4a4df5dcc5064fddc2fff19bee` |
+| hind_near | 0 | 0 | 0 | No | `9883fdf9237754f321e9ac9eae9edce6ad341d1d4c691933d0f45131c1b60e86` | `9883fdf9237754f321e9ac9eae9edce6ad341d1d4c691933d0f45131c1b60e86` |
+| claw_hind_near | 0 | 0 | 0 | No | `df46b7914073c64eb7d7c6f6f1298540f039c97272d92027b2005db19fcf328d` | `df46b7914073c64eb7d7c6f6f1298540f039c97272d92027b2005db19fcf328d` |
+| fore_near | 11 | 11 | 0 | No | `d873e2409139f02c0f789d1cad9d21654fb14623fdbbbd9023a3cbd672473669` | `bc355338f5a41af314839c7a11abd4968f6183753a86d1e8d6b4430abc3a8a74` |
+| claw_fore_near | 3 | 3 | 0 | No | `33a98be87579ca6467ac2db2ae1d04c28a27cdeddd0184582987c5df182360ee` | `d3ebef93186061fd3f6561e4661a62a35dff4ed4bd2d49761d20714fa1771e70` |
+| neck | 0 | 0 | 0 | No | `0ea41ee680648c8cbfbefa4ecb9c0bf78898decd468a2d9843baad699d2b3432` | `0ea41ee680648c8cbfbefa4ecb9c0bf78898decd468a2d9843baad699d2b3432` |
+| head | 0 | 0 | 0 | No | `a0dca180852d348065618bde511f176f775f901cddc560ad9672e60d22906bd6` | `a0dca180852d348065618bde511f176f775f901cddc560ad9672e60d22906bd6` |
+| wing_near | 51 | 51 | 0 | No | `453a2ba6ed1ae95546fdd591eae1e69b3e48c489a0e838125abfb042ba0151ab` | `cb56621cbecc6bd5538fa2c1223cbaf2699eb594a7117443e7694903edada6c1` |
+
+## drr-27
+
+| Part | Changed | Visible at rest | Hidden at rest | PNG grew | Baseline decoded SHA-256 | drr-27 decoded SHA-256 |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| socket_fore_far | — | — | — | No | `14010e978dfa6096b64c1c7cbe80a659c2dc1d92be78e21ccaa16377bd9a4606` | Removed |
+| socket_claw_fore_far | — | — | — | No | `a3ac346fdf81cafe6bde7e99fde52fa4bb7db918118349f12f036c07f205bdc0` | Removed |
+| fore_far | — | — | — | No | `c4a5a8607fbc71a03590b94d33f7d7e09524fc14149d07aa60f2d498939408b4` | Removed |
+| claw_fore_far | — | — | — | No | `52156f745a4456bf49b26b44f5c0d4a1425520b78f51e6b505126ae04b3a4152` | Removed |
+| socket_wing_far | 0 | 0 | 0 | No | `d008d58525ce860859c645efb4d42a00b409858596492d847eba10e8d3d05ac5` | `d008d58525ce860859c645efb4d42a00b409858596492d847eba10e8d3d05ac5` |
+| socket_wing_near | 0 | 0 | 0 | No | `00f88e14f084c325dfb41ec6c7c08a569b2deb710ea02d78c0f9e3dc61ffb4a7` | `00f88e14f084c325dfb41ec6c7c08a569b2deb710ea02d78c0f9e3dc61ffb4a7` |
+| socket_neck | 0 | 0 | 0 | No | `9db290b3277fca80da991c0012c061c017beec29704601bde7622b709e9002ec` | `9db290b3277fca80da991c0012c061c017beec29704601bde7622b709e9002ec` |
+| socket_head | 0 | 0 | 0 | No | `f064e05def50b68640742f7a3be36b0f42a75d52fb80eea35a48e7f4d4fa57c0` | `f064e05def50b68640742f7a3be36b0f42a75d52fb80eea35a48e7f4d4fa57c0` |
+| socket_tail | 0 | 0 | 0 | No | `1d17e45e0d47a3f31fb19aac9b34b4b7e221efcda2904368365b9d2f3e5ede44` | `1d17e45e0d47a3f31fb19aac9b34b4b7e221efcda2904368365b9d2f3e5ede44` |
+| socket_tail_tip | 0 | 0 | 0 | No | `7fb8ccadee349811fc70f631b61f9baf8737208f7dd17da567445a964769f727` | `7fb8ccadee349811fc70f631b61f9baf8737208f7dd17da567445a964769f727` |
+| socket_fore_near | 10 | 0 | 10 | No | `45dba38477a551aa5357b3a20454fa948e1677749099e94cfcce38953d0a3562` | `bc0cda2619e2b9acfc9f6199462e1ca3ebb6bd7fee809551c95629e0055a2e2f` |
+| socket_hind_far | 0 | 0 | 0 | No | `2230147b6d3fc506d22940f9f0d6efdfd786b3a050e5bf5d4d8312cdda3985b1` | `2230147b6d3fc506d22940f9f0d6efdfd786b3a050e5bf5d4d8312cdda3985b1` |
+| socket_hind_near | 0 | 0 | 0 | No | `2b7ada663a60fc53facb085cee9bac2341c376cd309758733cebd01bcfb59a4b` | `2b7ada663a60fc53facb085cee9bac2341c376cd309758733cebd01bcfb59a4b` |
+| socket_claw_fore_near | 0 | 0 | 0 | No | `9909a3b5caa82c9b2e2041879f0361f75631612b71cde6782c7e63160c1e03e4` | `9909a3b5caa82c9b2e2041879f0361f75631612b71cde6782c7e63160c1e03e4` |
+| socket_claw_hind_far | 0 | 0 | 0 | No | `c0e3698054abd93aaf4d793c53dd29b1cb8b75129747170f413e8204afba63fd` | `c0e3698054abd93aaf4d793c53dd29b1cb8b75129747170f413e8204afba63fd` |
+| socket_claw_hind_near | 0 | 0 | 0 | No | `768c0e7cd03bbc769d8b10f62eca769645d6ec2950db2cf40407020d61b481d9` | `768c0e7cd03bbc769d8b10f62eca769645d6ec2950db2cf40407020d61b481d9` |
+| wing_far | 0 | 0 | 0 | No | `153e05877725e4b12d8ea8ac9a33c998961e6ab69261ad55fa3045dc2eb748ab` | `153e05877725e4b12d8ea8ac9a33c998961e6ab69261ad55fa3045dc2eb748ab` |
+| hind_far | 0 | 0 | 0 | No | `648048c6256095d33ded77b395ff1e43fa7f865928d933241cad74332083445b` | `648048c6256095d33ded77b395ff1e43fa7f865928d933241cad74332083445b` |
+| claw_hind_far | 0 | 0 | 0 | No | `a83ec561d98089c2bc15f8bc1549cf8a42753a03fb056c9349aefd4e49942a00` | `a83ec561d98089c2bc15f8bc1549cf8a42753a03fb056c9349aefd4e49942a00` |
+| torso | 15 | 0 | 15 | No | `8d92ecade8cf00052f49b8a53abd13ba0a3b69068298a6504012ba4d736630c6` | `ebd7cabc42bb497e7b158f1c15d72774228cf8c62c4641ec36ba8b9c08dd3966` |
+| tail | 0 | 0 | 0 | No | `f2336d0393db9b97b85fca9c96d2480559f335b93d6bad5e3ae611e757e7aa20` | `f2336d0393db9b97b85fca9c96d2480559f335b93d6bad5e3ae611e757e7aa20` |
+| tail_tip | 0 | 0 | 0 | No | `820665d86c4bfd8c2983bad3fe1fe778cc7d4f4a4df5dcc5064fddc2fff19bee` | `820665d86c4bfd8c2983bad3fe1fe778cc7d4f4a4df5dcc5064fddc2fff19bee` |
+| hind_near | 0 | 0 | 0 | No | `9883fdf9237754f321e9ac9eae9edce6ad341d1d4c691933d0f45131c1b60e86` | `9883fdf9237754f321e9ac9eae9edce6ad341d1d4c691933d0f45131c1b60e86` |
+| claw_hind_near | 0 | 0 | 0 | No | `df46b7914073c64eb7d7c6f6f1298540f039c97272d92027b2005db19fcf328d` | `df46b7914073c64eb7d7c6f6f1298540f039c97272d92027b2005db19fcf328d` |
+| fore_near | 11 | 11 | 0 | No | `d873e2409139f02c0f789d1cad9d21654fb14623fdbbbd9023a3cbd672473669` | `bc355338f5a41af314839c7a11abd4968f6183753a86d1e8d6b4430abc3a8a74` |
+| claw_fore_near | 3 | 3 | 0 | No | `33a98be87579ca6467ac2db2ae1d04c28a27cdeddd0184582987c5df182360ee` | `d3ebef93186061fd3f6561e4661a62a35dff4ed4bd2d49761d20714fa1771e70` |
+| neck | 0 | 0 | 0 | No | `0ea41ee680648c8cbfbefa4ecb9c0bf78898decd468a2d9843baad699d2b3432` | `0ea41ee680648c8cbfbefa4ecb9c0bf78898decd468a2d9843baad699d2b3432` |
+| head | 0 | 0 | 0 | No | `a0dca180852d348065618bde511f176f775f901cddc560ad9672e60d22906bd6` | `a0dca180852d348065618bde511f176f775f901cddc560ad9672e60d22906bd6` |
+| wing_near | 71 | 15 | 56 | No | `453a2ba6ed1ae95546fdd591eae1e69b3e48c489a0e838125abfb042ba0151ab` | `a1e1d2843114091aee1bda043a46537f855588b9b0903d9112eaa4200c0541e8` |

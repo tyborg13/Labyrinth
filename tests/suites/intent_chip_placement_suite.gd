@@ -8,7 +8,6 @@ const Pt14 = preload("res://tests/fixtures/pt15_01_before_sole_badges.gd")
 const Pt13 = preload("res://tests/pt14_01_before_badges.gd")
 const CoverageSuite = preload("res://tests/pt14_01_coverage_suite.gd")
 const SoleAssertions = preload("res://tests/pt15_01_sole_layout_assertions.gd")
-const Callouts = preload("res://scripts/intent_callouts.gd")
 const HudGroups = preload("res://scripts/board_hud_group_placement.gd")
 # Independent contract value, deliberately not read from the implementation.
 const MAX_DISTANCE: float = 24.0
@@ -146,10 +145,6 @@ static func check_board(board: Control, label: String, expect: Callable) -> Dict
 			if crest.has_area(): obstacles.append(crest)
 	for layout: Dictionary in layouts:
 		if (layout["order_rect"] as Rect2).has_area(): obstacles.append(layout["order_rect"])
-	# Callouts already resolve after chips and avoid their complete geometry.
-	# Keep that existing reciprocal contract; do not feed it back recursively.
-	for callout: Dictionary in Callouts.Layout.layouts(board, board.presentation.get("intent_callouts", []), Badges.Typography.ui_font(), Callouts.FONT_SIZE, 2.0):
-		obstacles.append(callout["rect"])
 	var fallbacks: int = 0
 	var maximum: float = 0.0
 	var silhouettes: Array[Dictionary] = Solver.rest_silhouettes(board, board._visible_units())

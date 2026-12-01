@@ -360,6 +360,7 @@ static func _test_wave2_follow_up_and_empower_cards(expect: Callable) -> void:
 	var lunge: Dictionary = GameData.card_def("bloody_lunge")
 	expect.call(int(lunge.get("time", 0)) == 6 and int(lunge.get("health_cost", 0)) == 0, "Bloody Lunge costs 6 Time and no printed health")
 	var lunge_state: Dictionary = _with_hand(state, ["bloody_lunge"])
+	lunge_state.erase(GameData.LEGACY_STARTER_CARDS_KEY)
 	var plain: Array = _card_actions(combat, lunge_state)["actions"]
 	var empowered: Array = _card_actions(combat, lunge_state, "empower")["actions"]
 	expect.call(int((plain[1] as Dictionary).get("damage", 0)) == 9 and int((empowered[1] as Dictionary).get("damage", 0)) == 13, "Bloody Lunge strikes for 9, or 13 when Empowered")

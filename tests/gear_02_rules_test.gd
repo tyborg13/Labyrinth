@@ -67,6 +67,7 @@ func _initialize() -> void:
 	_test_guardian_award_analytics(engine, run)
 	_test_lantern_pools(engine)
 	_test_lantern_grimoire()
+	_test_current_save(engine, run)
 	_test_existing_save(engine, run)
 	print("GEAR-02 RULES: %s (%d checks, %d failures)" % ["PASS" if _failures == 0 else "FAIL", _expectations, _failures])
 	quit(0 if _failures == 0 else 1)
@@ -78,17 +79,27 @@ func _test_starter(run: Dictionary) -> void:
 	_expect(snapshot["starting_deck"] == STARTER_DECK and snapshot["starting_deck_hash"] == JSON.stringify(STARTER_DECK).sha256_text(), "Run-start analytics carries the exact deck and its hash")
 	_expect(not Data.card_def("quick_stab").has("follow_up") and _action("quick_stab", 0)["damage"] == 6, "Quick Stab deals 6 with no Follow-up")
 	_expect(_action("whirlwind_slash", 0)["damage"] == 8 and _hits_adjacent_tiles(_action("whirlwind_slash", 0)), "Whirlwind Slash hits all four adjacent tiles for 8")
-	_expect(not Data.card_def("bloody_lunge").has("empower") and _action("bloody_lunge", 0)["range"] == 2 and _action("bloody_lunge", 1)["damage"] == 9, "Bloody Lunge moves 2 and strikes for 9 with no Empower")
+	var lunge: Dictionary = Data.card_def("bloody_lunge")
+	var empower: Dictionary = lunge.get("empower", {})
+	var mods: Array = empower.get("mods", [])
+	_expect(lunge["time"] == 6 and lunge["description"] == "Move 2, then Strike for 9. Empower for 1 Health: +4 damage."
+		and _action("bloody_lunge", 0)["range"] == 2 and _action("bloody_lunge", 1)["damage"] == 9
+		and (empower.get("cost", {}) as Dictionary).get("health", 0) == 1 and mods.size() == 1
+		and mods[0]["action"] == 1 and mods[0]["add"]["damage"] == 4, "Bloody Lunge moves 2, strikes for 9 and can Empower for 1 Health to add 4 damage")
 	_expect(_action("brace", 0)["amount"] == 6, "Brace still gives 6 Block")
 	_expect(Data.card_def("guarded_step")["actions"].size() == 2 and _action("guarded_step", 0)["range"] == 2 and _action("guarded_step", 1)["amount"] == 5, "Guarded Step moves 2 and gives 5 Block with no Card Play")
-	_expect(not Data.card_def("patch_up")["burn"] and Data.card_def("patch_up")["actions"] == [{"type": "block", "amount": 8}], "Patch Up gives 8 Block with no Heal or Exhaust")
-	_expect(Data.card_def("shadow_step")["time"] == 2 and Data.card_def("shadow_step")["actions"].size() == 1 and _action("shadow_step", 0)["type"] == "move" and _action("shadow_step", 0)["range"] == 4, "Shadow Step moves 4 at 2 Time with no Blink or Draw")
+	var patch: Dictionary = Data.card_def("patch_up")
+	_expect(patch["time"] == 2 and patch["burn"] and patch["description"] == "Exhaust. Heal 3." and patch["actions"] == [{"type": "heal", "amount": 3}], "Patch Up heals 3 and Exhausts at 2 Time")
+	var shadow: Dictionary = Data.card_def("shadow_step")
+	_expect(shadow["time"] == 3 and shadow["description"] == "Blink 3, then Draw 1." and shadow["actions"].size() == 2
+		and _action("shadow_step", 0)["type"] == "blink" and _action("shadow_step", 0)["range"] == 3
+		and _action("shadow_step", 1)["type"] == "draw" and _action("shadow_step", 1)["amount"] == 1, "Shadow Step Blinks 3 and draws 1 at 3 Time")
 	_expect(_action("hamstring_shot", 0)["range"] == 2 and _action("hamstring_shot", 1)["damage"] == 3 and _action("hamstring_shot", 1)["push"] == 1 and not _action("hamstring_shot", 1).has("immobilize"), "Low Sweep moves 2, strikes for 3 and Pushes 1")
 	_expect(_action("waning_pulse", 0)["damage"] == 3 and _action("waning_pulse", 0)["push"] == 1 and _hits_adjacent_tiles(_action("waning_pulse", 0)), "Waning Pulse hits all adjacent tiles for 3 and Pushes 1")
 	_expect(Data.card_element("buffet") == "air" and _action("buffet", 0)["amount"] == 2, "Existing Buffet replaces Lantern Shot")
 	for card_id: String in STARTER_DECK:
 		var definition: Dictionary = Data.card_def(card_id)
-		_expect(not definition["burn"] and definition["health_cost"] == 0 and not definition.has("empower") and not definition.has("follow_up"), "%s uses only opening rules" % card_id)
+		_expect(definition["burn"] == (card_id == "patch_up") and definition["health_cost"] == 0 and definition.has("empower") == (card_id == "bloody_lunge") and not definition.has("follow_up"), "%s uses its approved starter costs and keywords" % card_id)
 
 func _test_rolls(engine: RefCounted, run: Dictionary) -> void:
 	var state: Dictionary = run.duplicate(true)
@@ -216,6 +227,19 @@ func _test_lantern(engine: RefCounted, run: Dictionary) -> void:
 	var already_owned: Dictionary = engine.finish_combat(entered, battle)
 	_expect(not already_owned["equipment_inventory"].has(item), "A run already wearing the Lantern skips the duplicate")
 
+func _test_current_save(engine: RefCounted, run: Dictionary) -> void:
+	var entered: Dictionary = engine.move_to_room(run, _first_combat_room(engine, run))
+	_expect(Store.save_run_state(entered), "Current combat checkpoint writes")
+	var resumed: Dictionary = engine.repair_loaded_run_state(Store.load_saved_run())
+	_expect(resumed["deck_cards"] == STARTER_DECK and not resumed.has(Data.LEGACY_STARTER_CARDS_KEY), "Continuing a modern run retains its starter IDs and ruleset")
+	var combat := Combat.new()
+	for id: String in ["shadow_step", "patch_up", "bloody_lunge"]:
+		var expected: Dictionary = Data.card_def_for_progression(id, entered)
+		_expect(Data.card_def_for_progression(id, resumed) == expected and _display_projection(id, resumed)["card"] == expected,
+			"%s resolves using the current definition in the resumed run and its face projection" % id)
+		_expect(combat.card_def(id, resumed["combat_state"]) == combat.card_def(id, entered["combat_state"]),
+			"%s resolves the same current rules in resumed combat" % id)
+
 func _test_existing_save(engine: RefCounted, run: Dictionary) -> void:
 	var legacy: Dictionary = run.duplicate(true)
 	var equipped: Dictionary = Data.starting_equipped_equipment(true)
@@ -233,7 +257,7 @@ func _test_existing_save(engine: RefCounted, run: Dictionary) -> void:
 	for keyword: String in ["keyword:follow_up", "keyword:empower", "keyword:blink"]:
 		_expect(Books.entry_ids_for_run_state(loaded).has(keyword), "Legacy starter cards discover " + keyword)
 		_expect(loaded[Books.UNLOCKED_KEY].has(keyword), "Continuing without discovery receipts unlocks legacy " + keyword)
-		_expect(not Books.entry_ids_for_run_state(run).has(keyword), "The current starter does not discover " + keyword)
+		_expect(Books.entry_ids_for_run_state(run).has(keyword) == (keyword != "keyword:follow_up"), "Current starter discovery matches the restored keywords: " + keyword)
 	_expect(loaded["deck_cards"] == deck and loaded["equipped_equipment"] == equipped, "Old save retains all 16 cards and equipped gear")
 	_expect(not loaded.has(Run.RunDeck.STARTER_BUFFET_SLOT_KEY), "Release-era saves skip gear-02 Buffet repair")
 	var coord: Vector2i = _first_combat_room(engine, loaded)

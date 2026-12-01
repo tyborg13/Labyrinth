@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Alpha = preload("res://scripts/board_occlusion_alpha.gd")
+const Palette = preload("res://scripts/ui_palette.gd")
 const Overlay = preload("res://scripts/board_occlusion_silhouettes.gd")
 const AddedSubjects = preload("res://tools/fel13/added_subjects.gd")
 const NativeContent = preload("res://tools/fel13/native_content.gd")
@@ -97,7 +98,7 @@ func run(session: SceneTree) -> void:
 	overlay = board.get("_occlusion_silhouettes")
 	AddedSubjects.present(board, "P2")
 	await session.settle()
-	_expect(_checker(overlay, AddedSubjects.DEATH_SITE) and _rim(overlay, AddedSubjects.DEATH_SITE), "death-site Embers use the pickup checker and rim")
+	_expect(_pickup_ink(overlay, AddedSubjects.DEATH_SITE), "death-site Embers show a white rim and checker without art")
 	var without_embers: Dictionary = board.presentation.duplicate(false)
 	without_embers.erase("death_site_embers")
 	AddedSubjects.submit(board, board.combat_state, without_embers)
@@ -211,6 +212,17 @@ func _check_layout_recovery(session: SceneTree) -> void:
 	_expect(settled and Engine.get_process_frames() - before >= session.STABLE_LAYOUT_FRAMES,
 		"probe waits for the deferred fit and ten stable frames")
 
+
+func _pickup_ink(overlay: Node, key: String) -> bool:
+	var entry: Dictionary = overlay.entries.get(key, {})
+	if not _rim(overlay, key) or overlay._content_entries.has(key): return false
+	var sprite: Sprite2D = entry["sprite"]
+	var ink: ShaderMaterial = sprite.material
+	return (sprite.visible and float(entry["alpha"]) > 0.0 and ink.shader == overlay._object_rim_shader
+		and ink.get_shader_parameter("rim_color").is_equal_approx(Color(Palette.TEXT, 0.70))
+		and is_equal_approx(float(ink.get_shader_parameter("fill_alpha")), 0.50)
+		and int(ink.get_shader_parameter("fill_count")) > 0
+		and ink.get_shader_parameter("fill_grid") == overlay._board_fill_grid())
 
 func _checker(overlay: Node, key: String) -> bool:
 	return bool(overlay.get("_content_entries").get(key, {}).get("on", false))

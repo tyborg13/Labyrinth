@@ -78,6 +78,8 @@ class BoardPresentationStub:
 	var rendered_bounds: Rect2 = Rect2(Vector2(100.0, 120.0), Vector2(1200.0, 720.0))
 	# perf-159: run_scene marks focus-only stage refreshes on the board before submitting.
 	var _stage_focus_refresh: bool = false
+	# ptf-10: run_scene reads the board's plate visibility before submitting a stage view.
+	var plate_visibility = preload("res://scripts/board_plate_visibility.gd").new()
 
 	func rendered_visual_bounds() -> Rect2:
 		return rendered_bounds

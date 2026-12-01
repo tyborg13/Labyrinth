@@ -75,7 +75,7 @@ func floor_mask(source: Dictionary) -> Dictionary:
 			bits[y * size.x + x] = 1
 			points.append(uv)
 	var texture: Texture2D = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_L8, _white_bits(bits)))
-	var mask: Dictionary = {"size": size, "bits": bits, "points": points, "key": texture.get_instance_id(), "texture": texture}
+	var mask: Dictionary = {"size": size, "bits": bits, "points": points, "key": texture.get_instance_id(), "texture": texture, "grid_samples": true}
 	_floor_masks[key] = {"signature": signature, "mask": mask}
 	return mask
 
@@ -142,7 +142,7 @@ static func _occupancy(bits: PackedByteArray, dimensions: Vector2i, key: Variant
 	var bounds := Rect2()
 	if not points.is_empty():
 		bounds = Rect2(Vector2(start) / Vector2(dimensions), Vector2(end - start) / Vector2(dimensions))
-	return {"key": key, "size": dimensions, "bits": bits, "points": points, "bounds": bounds}
+	return {"key": key, "size": dimensions, "bits": bits, "points": points, "bounds": bounds, "grid_samples": true}
 
 static func opaque_bounds(source: Dictionary) -> Rect2:
 	var box: Rect2 = source.get("mask", {}).get("bounds", Rect2())
@@ -1310,7 +1310,7 @@ class ActionRaster extends RefCounted:
 		@warning_ignore_restore("integer_division")
 		var bounds := Rect2()
 		if not points.is_empty(): bounds = Rect2(Vector2(start) / dimensions, Vector2(end - start) / dimensions)
-		var geometry := {"key": key, "size": size, "bits": bits, "points": points, "bounds": bounds}
+		var geometry := {"key": key, "size": size, "bits": bits, "points": points, "bounds": bounds, "grid_samples": true}
 		if not _capture_entry.is_empty():
 			# Replays already own the bits. Charge the computed points to the
 			# same per-renderer limit even when the current rim uses them too.
@@ -2257,9 +2257,13 @@ static func _geometry(source: Dictionary) -> Array:
 
 static func coverage(target: Dictionary, blockers: Array[Dictionary]) -> float:
 	var mask: Dictionary = target.get("mask", {})
-	if mask.is_empty() or (mask["points"] as PackedVector2Array).is_empty(): return 0.0
+	var points: PackedVector2Array = mask.get("points", PackedVector2Array())
+	if points.is_empty(): return 0.0
 	var rect: Rect2 = target["rect"]
 	if rect.get_area() <= 0.0: return 0.0
+	var flip: bool = target.get("mask_flip", false)
+	if mask.get("grid_samples", false) and rect.size.x > 0.0:
+		return float(_covered_grid(mask, rect, flip, blockers)) / float(points.size())
 	var rects: Array[Rect2]
 	var flips: Array[bool]
 	var sizes: Array[Vector2i]
@@ -2274,8 +2278,6 @@ static func coverage(target: Dictionary, blockers: Array[Dictionary]) -> float:
 		bits.append(front_mask["bits"])
 	var count: int = rects.size()
 	if count == 0: return 0.0
-	var flip: bool = target.get("mask_flip", false)
-	var points: PackedVector2Array = mask["points"]
 	var covered: int = 0
 	for point: Vector2 in points:
 		if flip: point.x = 1.0 - point.x
@@ -2292,6 +2294,194 @@ static func coverage(target: Dictionary, blockers: Array[Dictionary]) -> float:
 				covered += 1
 				break # Union: each opaque target sample counts once.
 	return float(covered) / float(points.size())
+
+const COVERAGE_WORD_BITS := 64
+
+# A target row is a set of opaque sample columns. Project blocker rows onto
+# that same grid and OR them before counting, so overlaps still count once.
+static func _covered_grid(mask: Dictionary, rect: Rect2, flip: bool, blockers: Array[Dictionary]) -> int:
+	var size: Vector2i = mask["size"]
+	var grid_size := Vector2(size)
+	var bounds: Rect2 = mask.get("bounds", Rect2(Vector2.ZERO, Vector2.ONE))
+	var cells := Rect2i(Vector2i((bounds.position * grid_size).round()), Vector2i((bounds.size * grid_size).round()))
+	var axes: Dictionary = _coverage_axes(mask, rect, size, flip)
+	var x_axis: PackedFloat64Array = axes["x"]
+	var y_axis: PackedFloat64Array = axes["y"]
+	var first_x: int = size.x - cells.end.x if flip else cells.position.x
+	var last_x: int = size.x - cells.position.x - 1 if flip else cells.end.x - 1
+	var lower := Vector2(x_axis[first_x], y_axis[cells.position.y])
+	var upper := Vector2(x_axis[last_x], y_axis[cells.end.y - 1])
+	var target_rows: PackedInt64Array = _coverage_words(mask)
+	var covered: int = 0
+	@warning_ignore("integer_division")
+	var first_word: int = cells.position.x / COVERAGE_WORD_BITS
+	for left: int in range(first_word * COVERAGE_WORD_BITS, cells.end.x, COVERAGE_WORD_BITS):
+		var rows := PackedInt64Array()
+		rows.resize(size.y)
+		for blocker: Dictionary in blockers:
+			var front: Rect2 = blocker["rect"]
+			if upper.x < front.position.x or upper.y < front.position.y or lower.x >= front.end.x or lower.y >= front.end.y: continue
+			var front_mask: Dictionary = blocker.get("mask", {})
+			if front_mask.is_empty() or front.size.x <= 0.0 or front.size.y <= 0.0: continue
+			var front_flip: bool = blocker.get("mask_flip", false)
+			if not _opaque_cells_reachable(front, front_mask, front_flip, lower, upper): continue
+			_project_coverage_rows(rows, x_axis, y_axis, cells, left, flip, front, front_mask, front_flip)
+		@warning_ignore("integer_division")
+		var word_offset: int = left / COVERAGE_WORD_BITS * size.y
+		for y: int in range(cells.position.y, cells.end.y):
+			var row: int = rows[y]
+			if row == 0: continue
+			var painted: int = row & target_rows[word_offset + y]
+			if painted != 0: covered += _bit_count(painted)
+	return covered
+
+static func _opaque_cells_reachable(front: Rect2, mask: Dictionary, flip: bool, lower: Vector2, upper: Vector2) -> bool:
+	if not mask.get("grid_samples", false) or not mask.has("bounds"): return true
+	var size := Vector2(mask["size"])
+	var bounds: Rect2 = mask["bounds"]
+	var first: Vector2 = (bounds.position * size).round()
+	var end: Vector2 = first + (bounds.size * size).round()
+	var low: Vector2 = (lower - front.position) / front.size
+	var high: Vector2 = (upper - front.position) / front.size
+	# Compare the same discrete indices as the sampler, including at the
+	# mirrored edge, where 1 - u rounds independently of u.
+	if flip:
+		var low_sample: float = low.x
+		low.x = 1.0 - high.x
+		high.x = 1.0 - low_sample
+	# Clamp before converting: an endpoint far outside a very thin blocker can
+	# exceed the int64 range, and x86-64 turns that into INT64_MIN.
+	return int(clampf(high.x * size.x, 0.0, size.x - 1.0)) >= int(first.x) \
+		and int(clampf(high.y * size.y, 0.0, size.y - 1.0)) >= int(first.y) \
+		and int(clampf(low.x * size.x, 0.0, size.x - 1.0)) < int(end.x) \
+		and int(clampf(low.y * size.y, 0.0, size.y - 1.0)) < int(end.y)
+
+static func opaque_samples_may_meet(target: Dictionary, blocker: Dictionary) -> bool:
+	var mask: Dictionary = target["mask"]
+	if not mask.get("grid_samples", false) or not mask.has("bounds"): return true
+	var size := Vector2(mask["size"])
+	var bounds: Rect2 = mask["bounds"]
+	var first: Vector2 = ((bounds.position * size).round() + Vector2.ONE * 0.5) / size
+	var last: Vector2 = ((bounds.end * size).round() - Vector2.ONE * 0.5) / size
+	if target.get("mask_flip", false):
+		var first_x: float = first.x
+		first.x = 1.0 - last.x
+		last.x = 1.0 - first_x
+	var rect: Rect2 = target["rect"]
+	var lower: Vector2 = rect.position + first * rect.size
+	var upper: Vector2 = rect.position + last * rect.size
+	var front: Rect2 = blocker["rect"]
+	if front.size.x <= 0.0 or front.size.y <= 0.0: return false
+	if upper.x < front.position.x or upper.y < front.position.y or lower.x >= front.end.x or lower.y >= front.end.y:
+		return false
+	return _opaque_cells_reachable(front, blocker["mask"], blocker.get("mask_flip", false), lower, upper)
+
+static func _coverage_words(mask: Dictionary) -> PackedInt64Array:
+	if mask.has("coverage_words"): return mask["coverage_words"]
+	var rows := PackedInt64Array()
+	var size: Vector2i = mask["size"]
+	rows.resize(ceili(float(size.x) / COVERAGE_WORD_BITS) * size.y)
+	for point: Vector2 in mask["points"]:
+		var x: int = int(point.x * size.x)
+		var y: int = int(point.y * size.y)
+		@warning_ignore("integer_division")
+		var row: int = x / COVERAGE_WORD_BITS * size.y + y
+		rows[row] |= 1 << (x % COVERAGE_WORD_BITS)
+	mask["coverage_words"] = rows
+	return rows
+
+static func _coverage_axes(mask: Dictionary, rect: Rect2, size: Vector2i, flip: bool) -> Dictionary:
+	var stamp: Array = [rect, flip]
+	if mask.get("coverage_axes_stamp", []) == stamp: return mask["coverage_axes"]
+	# The X and Y lanes independently store the world positions of the sample
+	# centres. A stationary target reuses them as blockers move across it.
+	var grid_size := Vector2(size)
+	var x_axis := PackedFloat64Array()
+	var y_axis := PackedFloat64Array()
+	x_axis.resize(size.x)
+	y_axis.resize(size.y)
+	for index: int in maxi(size.x, size.y):
+		var uv := Vector2.ONE * (index + 0.5) / grid_size
+		if flip: uv.x = 1.0 - uv.x
+		var world: Vector2 = rect.position + uv * rect.size
+		if index < size.x: x_axis[size.x - 1 - index if flip else index] = world.x
+		if index < size.y: y_axis[index] = world.y
+	var axes := {"x": x_axis, "y": y_axis}
+	mask["coverage_axes_stamp"] = stamp
+	mask["coverage_axes"] = axes
+	return axes
+
+static func _project_coverage_rows(rows: PackedInt64Array, x_axis: PackedFloat64Array, y_axis: PackedFloat64Array,
+		cells: Rect2i, left: int, target_flip: bool, front: Rect2, front_mask: Dictionary, front_flip: bool) -> void:
+	var front_size: Vector2i = front_mask["size"]
+	var front_width: int = front_size.x
+	var front_height: int = front_size.y
+	var columns := PackedInt64Array()
+	columns.resize(front_width)
+	var first: int = -1
+	var last: int = -1
+	var front_pos: Vector2 = front.position
+	var front_extent: Vector2 = front.size
+	# Keep the original Vector2 arithmetic and half-open rect edges. The
+	# two axes are independent, including at rounded pixel boundaries.
+	var x_start: int = x_axis.bsearch(front_pos.x)
+	var x_stop: int = x_axis.bsearch(front.end.x)
+	var x_size: int = x_axis.size()
+	if target_flip:
+		var old_start: int = x_start
+		x_start = x_size - x_stop
+		x_stop = x_size - old_start
+	x_start = maxi(x_start, maxi(left, cells.position.x))
+	x_stop = mini(x_stop, mini(left + COVERAGE_WORD_BITS, cells.end.x))
+	if x_start >= x_stop: return
+	var target_width: int = x_stop - x_start
+	var target_columns: int = -1 if target_width == COVERAGE_WORD_BITS else ((1 << target_width) - 1) << (x_start - left)
+	for x: int in range(x_start, x_stop):
+		var world := Vector2(x_axis[x_size - 1 - x if target_flip else x], 0.0)
+		var sample: Vector2 = (world - front_pos) / front_extent
+		if front_flip: sample.x = 1.0 - sample.x
+		var column: int = clampi(int(sample.x * front_width), 0, front_width - 1)
+		columns[column] |= 1 << (x - left)
+		if first < 0: first = column
+		last = column
+	if last < first:
+		var swap: int = first
+		first = last
+		last = swap
+	var front_bits: PackedByteArray = front_mask["bits"]
+	var front_rows: PackedInt64Array
+	var front_columns: int = 0
+	if front_width <= COVERAGE_WORD_BITS and front_mask.get("grid_samples", false):
+		front_rows = _coverage_words(front_mask)
+		var width: int = last - first + 1
+		front_columns = -1 if width == COVERAGE_WORD_BITS else ((1 << width) - 1) << first
+	var packed: bool = not front_rows.is_empty()
+	var previous_row: int = -1
+	var projected: int = 0
+	var y_start: int = maxi(cells.position.y, y_axis.bsearch(front_pos.y))
+	var y_stop: int = mini(cells.end.y, y_axis.bsearch(front.end.y))
+	for y: int in range(y_start, y_stop):
+		var world := Vector2(0.0, y_axis[y])
+		var sample: Vector2 = (world - front_pos) / front_extent
+		var row: int = clampi(int(sample.y * front_height), 0, front_height - 1)
+		if row != previous_row:
+			previous_row = row
+			var hits: int = front_rows[row] & front_columns if packed else -1
+			if hits == front_columns:
+				projected = target_columns
+			else:
+				projected = 0
+				if hits != 0:
+					var offset: int = row * front_width
+					for column: int in range(first, last + 1):
+						if front_bits[offset + column] != 0: projected |= columns[column]
+		rows[y] |= projected
+
+static func _bit_count(word: int) -> int:
+	word -= (word >> 1) & 0x5555555555555555
+	word = (word & 0x3333333333333333) + ((word >> 2) & 0x3333333333333333)
+	word = (word + (word >> 4)) & 0x0F0F0F0F0F0F0F0F
+	return ((word * 0x0101010101010101) >> 56) & 0x7F
 
 # Conservative within the occupancy grid: test cells with area, rather
 # than just their center. Include the rim kernel around the rear outline.

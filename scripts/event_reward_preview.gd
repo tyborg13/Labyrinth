@@ -21,23 +21,38 @@ static func first_concrete(lines: Array) -> Dictionary:
 		if str(line.get("kind", "plain")) != "plain" and not (line.get("ids", []) as Array).is_empty(): return line.duplicate(true)
 	return {}
 
-## The existing concrete reward takes priority over ancillary Health/Ember gains.
-## Plain choice rows already own the exact player-facing gain copy.
+## Controller focus belongs to the choice. Show its named rewards together in
+## authored order, using the existing multi-reward layout.
 static func hover_line(lines: Array) -> Dictionary:
+	var gains: Array[Dictionary]
+	var ids: Array[String]
+	for line: Dictionary in lines:
+		if line.get("kind") in ["relic", "equipment", "card", "card_choice", "item"] and can_build_hover_line(line):
+			gains.append(line)
+			ids.append_array(line["ids"])
+	if gains.size() == 1: return gains[0]
+	if gains.size() > 1: return {"kind": "group", "ids": ids, "parts": gains}
 	var concrete: Dictionary = first_concrete(lines)
 	if not concrete.is_empty(): return concrete
 	for line: Dictionary in lines:
-		var text: String = str(line.get("text", ""))
-		if text.begins_with("Gain ") and text.ends_with(" Embers."):
-			return {"kind": "gain", "ids": ["ember"], "text": text}
-		if text.contains("@icon(health)") and (text.begins_with("Heal ") or text.begins_with("+")):
-			return {"kind": "gain", "ids": ["health"], "text": text.replace("@icon(health)", Icons.label("health"))}
+		var gain: Dictionary = row_hover_line(line)
+		if not gain.is_empty(): return gain
+	return {}
+
+static func row_hover_line(line: Dictionary) -> Dictionary:
+	if can_build_hover_line(line): return line
+	var text: String = str(line.get("text", ""))
+	if text.begins_with("Gain ") and text.ends_with(" Embers."):
+		return {"kind": "gain", "ids": ["ember"], "text": text}
+	if text.contains("@icon(health)") and (text.begins_with("Heal ") or text.begins_with("+")):
+		return {"kind": "gain", "ids": ["health"], "text": text.replace("@icon(health)", Icons.label("health"))}
 	return {}
 
 static func can_build_hover_line(line: Dictionary) -> bool:
 	var kind: String = str(line.get("kind", ""))
 	var ids: Array = line.get("ids", [])
 	if ids.is_empty(): return false
+	if kind == "group": return true # Parts were validated when composing the group.
 	# A failed transform may supply only its source. The paired presentation
 	# needs a complete pair to build any reward for that choice.
 	if kind in ["transform", "reforge"] and ids.size() % 2 != 0: return false
@@ -106,6 +121,10 @@ static func begin_build(line: Dictionary, state: Dictionary, beat_only: bool = f
 			jobs.append(_object_job(pair, 0, object_kind, str(ids[index]), factor))
 			pair.add_child(_label("→", Typography.SIZE_SECTION, Palette.GOLD))
 			jobs.append(_object_job(pair, 2, object_kind, str(ids[index + 1]), factor))
+	elif kind == "group":
+		for part: Dictionary in line["parts"]:
+			for id: String in part["ids"]:
+				jobs.append(_object_job(row, jobs.size(), part["kind"], id, 1.0))
 	else:
 		for index: int in range(ids.size()): jobs.append(_object_job(row, index, kind, str(ids[index]), 1.0, beat_only))
 	return {"stage": stage, "content": content, "jobs": jobs, "line": line, "state": state, "beat_only": beat_only, "hover_cards": hover_cards}
@@ -122,7 +141,7 @@ static func build_next(work: Dictionary) -> bool:
 		var dimensions_scale: float = job.factor
 		# Enlarge only card art in hover previews, including gear's granted cards.
 		# Result beats, transform pairs, relics, gear icons and items stay native.
-		if not bool(work.beat_only) and bool(work.hover_cards) and str(work.line.get("kind", "")) in ["card", "card_choice", "equipment"] and str(job.kind) in ["card", "card_choice"]:
+		if not bool(work.beat_only) and bool(work.hover_cards) and str(work.line.get("kind", "")) in ["card", "card_choice", "equipment", "group"] and str(job.kind) in ["card", "card_choice"]:
 			dimensions_scale = (Builder.CARD_TOOLTIP_SIZE.x / Builder.CARD_BASE_SIZE.x if is_equal_approx(dimensions_scale, 1.0) else dimensions_scale) * HOVER_CARD_SCALE
 		var child: Control
 		if job.beat_only or job.get("embedded", false):

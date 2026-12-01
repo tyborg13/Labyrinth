@@ -7,6 +7,7 @@ const Typography = preload("res://scripts/ui_typography.gd")
 const UiSkin = preload("res://scripts/ui_skin.gd")
 const Text = preload("res://scripts/event_view_text.gd")
 const Gilding = preload("res://scripts/ui_gilded_frame.gd")
+const Preview = preload("res://scripts/event_preview.gd")
 
 var available: bool = true
 var choice_id: String = ""
@@ -50,7 +51,7 @@ func configure(index: int, definition: Dictionary, lines: Array[Dictionary], rea
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(title)
 	var y: float = 13 + title.get_minimum_size().y
-	for line: Dictionary in lines:
+	for line: Dictionary in Preview.display_rows(lines):
 		var row: RichTextLabel = Text.label(str(line["text"]), 472, effect_size, Palette.TEXT_2, false, true)
 		row.set_meta("event_preview", line.duplicate(true))
 		content.add_child(row)
@@ -95,6 +96,13 @@ func refresh_emphasis() -> void:
 	_skin.apply_choice_finish(plate, Palette.GOLD_DIM, emphasized, true)
 	queue_redraw()
 	emphasis_refreshed.emit(emphasized)
+
+func preview_row_at(point: Vector2) -> Dictionary:
+	for row: RichTextLabel in rows:
+		var local: Vector2 = row.get_global_transform_with_canvas().affine_inverse() * point
+		if Rect2(Vector2.ZERO, row.size).has_point(local):
+			return row.get_meta("event_preview", {})
+	return {}
 
 func _draw() -> void:
 	if available and (hovered or has_focus()):

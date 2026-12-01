@@ -22,6 +22,7 @@ const GROUND_CONTACT: Dictionary = {
 	},
 	"vaeloryx": {
 		"front": {"from": Vector2(74.214286, 223.357143), "to": Vector2(158.633333, 224.300000), "half_width": 28.553651, "alpha": 0.62},
+		"rear": {"from": Vector2(173.628205, 202.858974), "to": Vector2(65.930769, 210.376923), "half_width": 25.197111, "alpha": 0.62},
 	},
 	"zekarion": {
 		"front": {"from": Vector2(61.142857, 234.000000), "to": Vector2(171.500000, 234.500000), "half_width": 22.124612, "alpha": 0.62},
@@ -71,7 +72,7 @@ const PROFILES: Dictionary = {
 	"frostglass_lancer": {"front": Vector2(117.50000000, 239.00000000), "rear": Vector2(122.50000000, 237.50000000), "height": Vector2(218.00000000, 217.50000000)},
 	"tharokh": {"front": Vector2(111.850047, 219.731668), "rear": Vector2(133.954401, 192.001113), "height": Vector2(144.731668, 117.001113)},
 	"vyraketh": {"front": Vector2(107.023681, 220.218653), "rear": Vector2(137.259484, 202.792821), "height": Vector2(169.218653, 144.792821)},
-	"vaeloryx": {"front": Vector2(119.953947, 225.011766), "rear": Vector2(127.5, 227.0), "height": Vector2(106.011766, 206.0000)},
+	"vaeloryx": {"front": Vector2(119.953947, 225.011766), "rear": Vector2(136.238294, 206.409699), "height": Vector2(106.011766, 114.409699), "rear_scale_ratio": 1.65 / 1.82},
 	"iskaldra": {"front": Vector2(111.415795, 204.532954), "rear": Vector2(144.282995, 184.814361), "height": Vector2(182.532954, 168.814361), "art_scale": 1.78},
 	"noctyrax": {"front": Vector2(109.073945, 224.749977), "rear": Vector2(127.898034, 199.022775), "height": Vector2(139.749977, 151.022775), "rear_scale_ratio": 0.894444444444},
 	"zekarion": {"front": Vector2(114.318472, 233.320302), "rear": Vector2(113.737434, 199.687286), "height": Vector2(142.16226, 159.687286), "art_scale": 2.96, "rear_scale_factor": 0.78},
@@ -97,6 +98,9 @@ static func facing_scale_factor(unit_type: String, facing: String) -> float:
 	var profile: Dictionary = PROFILES.get(unit_type, {})
 	return float(profile.get("rear_scale_factor", profile.get("rear_scale_ratio", 1.0)))
 
+static func facing_scale_ratio(unit_type: String, facing: String) -> float:
+	return facing_scale_factor(unit_type, facing)
+
 static func height_above_floor(unit_type: String, facing: String = "") -> float:
 	var heights: Vector2 = PROFILES.get(unit_type, {}).get("height", Vector2.ZERO)
 	return heights.y if facing == "rear" else heights.x if facing == "front" else maxf(heights.x, heights.y)
@@ -119,7 +123,9 @@ const ACTION_BOUNDS: Dictionary = {
 	"frostglass_lancer": Rect2(-267.0, -255.0, 534.0, 279.0),
 	"tharokh": Rect2(-134, -183, 268, 248),
 	"vyraketh": Rect2(-143.0000, -169.7500, 286.0000, 246.7500),
-	"vaeloryx": Rect2(-128.5000, -217.0000, 257.0000, 234.0000),
+	# DRR-22 normalizes the rear sample to front source space. Preserve
+	# the existing screen-space headroom, including the eight-pixel margin.
+	"vaeloryx": Rect2(-102.5, -152.5882352941, 205.0, 192.5882352941),
 	"iskaldra": Rect2(-146.0, -186.0, 292.0, 257.0),
 	"noctyrax": Rect2(-103, -142, 206, 195),
 	"zekarion": Rect2(-141.7500, -183.5000, 283.5000, 249.0000),

@@ -17,7 +17,7 @@ const SECOND_ACTOR_TILE := Vector2i(6, 4)
 const HIDDEN_ACTOR_TILE := Vector2i(7, 1)
 const CAPTAIN_TILE := Vector2i(2, 2)
 const AUDIO_DRAIN_SECONDS: float = 0.1
-const GEOMETRY_SAMPLE_SECONDS: Array = [0.0, 0.4, 0.8, 1.0]
+const ISOLATED_BODY_RECT := Rect2(520, 420, 100, 80)
 const ISOLATED_HEALTH_RECT := Rect2(500, 400, 120, 18)
 const UPPER_INTENT_RECT := Rect2(500, 350, 120, 24)
 var _visual_proof: bool = false
@@ -75,12 +75,12 @@ func _test_live_playback() -> void:
 		_play(scene, state, phase["steps"], completed)
 		var board: Control = scene.get_node("BoardUnderlay/CombatBoard") as Control
 		var started: int = Time.get_ticks_usec()
-		while ((board.get("presentation") as Dictionary).get("intent_callouts", []) as Array).is_empty() and not completed["hero_ready"] and float(Time.get_ticks_usec() - started) / 1000000.0 < PLAYBACK_TIMEOUT_SECONDS:
+		while _live_callout(scene).is_empty() and not completed["hero_ready"] and float(Time.get_ticks_usec() - started) / 1000000.0 < PLAYBACK_TIMEOUT_SECONDS:
 			await process_frame
 		var hold_started: int = Time.get_ticks_usec()
 		while float(Time.get_ticks_usec() - hold_started) / 1000000.0 < MID_HOLD_SECONDS and not completed["hero_ready"]: await process_frame
-		var live: Array = (board.get("presentation") as Dictionary).get("intent_callouts", [])
-		_expect(not live.is_empty() and live[0]["text"] == Suite.EXPECTED[reason] and float(live[0]["alpha"]) == 1.0, "%s capture is live, correct and mid-hold" % reason)
+		var live: Dictionary = _live_callout(scene)
+		_expect(not live.is_empty() and live["entry"]["text"] == Suite.EXPECTED[reason] and Callouts.overlay(scene).modulate.a == 1.0, "%s capture is live, correct and mid-hold" % reason)
 		var expected_caption: String = "Tunnel Crawler: %s" % (Suite.EXPECTED[reason] if reason in ["shocked", "frozen"] else str(state["enemies"][0]["intent"]["name"]))
 		_expect((scene.get("action_banner") as Label).text == expected_caption, "%s proof caption agrees with the resolved turn" % reason)
 		if reason == "frozen":
@@ -93,7 +93,7 @@ func _test_live_playback() -> void:
 			for hud: Dictionary in board.get("_hud_layout_entries_cache"):
 				lines += (hud.get("layout", {}).get("line_rects", []) as Array).size()
 			_expect(lines > 0, "Frozen proof actually shows expanded intent badges")
-		_assert_hud_clearance(board, entries[0], reason)
+		await _assert_fixed_anchor(scene, live, reason)
 		await _capture(reason)
 		while not completed["hero_ready"] and float(Time.get_ticks_usec() - started) / 1000000.0 < PLAYBACK_TIMEOUT_SECONDS: await process_frame
 		_expect(completed["hero_ready"], "%s proof playback completes" % reason)
@@ -103,12 +103,13 @@ func _test_live_playback() -> void:
 		var captain: Dictionary = Suite.state_for(combat, "frozen")
 		captain["enemies"][0]["is_leader"] = true
 		captain["enemies"][0]["pos"] = CAPTAIN_TILE
-		await preload("res://tests/helpers/enemy_no_action_hud_observer.gd").verify(_canvas, captain, SETTLE_FRAMES, _expect)
+		await _install(scene, captain)
+		await preload("res://tests/helpers/enemy_no_action_hud_observer.gd").verify(scene, captain, SETTLE_FRAMES, _expect)
 	await _test_timing(scene, combat)
 	var concealed: Dictionary = Suite.state_for(combat, "out_of_range")
 	await _install(scene, concealed)
 	await scene.call("_animate_enemy_phase_steps", concealed, [{"kind": "intent_callout", "actor_key": "enemy_1", "tile": Suite.ENEMY_TILE, "text": "Out of range", "no_action_reason": "out_of_range", "hidden_by_umbra": true}])
-	_expect(((scene.get_node("BoardUnderlay/CombatBoard").get("presentation") as Dictionary).get("intent_callouts", []) as Array).is_empty(), "Playback also rejects explicitly concealed synthetic callouts")
+	_expect(_live_callout(scene).is_empty(), "Playback also rejects explicitly concealed synthetic callouts")
 	for player: Node in scene.find_children("*", "AudioStreamPlayer", true, false): player.call("stop")
 	await create_timer(AUDIO_DRAIN_SECONDS, true, false, true).timeout
 	_canvas.queue_free()
@@ -160,48 +161,35 @@ func _test_anchor_geometry() -> void:
 	var cap_size: Vector2 = server.font_get_glyph_size(rid, Vector2i(Callouts.FONT_SIZE, 0), glyph)
 	var entry: Dictionary = {"text": "Shocked", "icon": "shock"}
 	for intents: Array in [[], [UPPER_INTENT_RECT]]:
-		var placed: Dictionary = Callouts.Layout.place(entry, ISOLATED_HEALTH_RECT, intents, [], font, Callouts.FONT_SIZE, Callouts.FloatingText.EFFECT_OUTLINE_SIZE)
+		var anchor: Rect2 = ISOLATED_BODY_RECT.merge(ISOLATED_HEALTH_RECT)
+		for intent: Rect2 in intents: anchor = anchor.merge(intent)
+		var placed: Dictionary = Callouts.Layout.place(entry, {"body": ISOLATED_BODY_RECT, "anchor": anchor}, {}, font, Callouts.FONT_SIZE, Callouts.FloatingText.EFFECT_OUTLINE_SIZE, true)
 		var text: Rect2 = placed["text_rect"]
 		var icon: Rect2 = placed["icon_rect"]
-		var anchor: float = ISOLATED_HEALTH_RECT.position.y if intents.is_empty() else UPPER_INTENT_RECT.position.y
-		_expect(is_equal_approx(anchor - text.end.y, 6.0), "Text bottom sits exactly 6px above its bar or upper intent badges")
-		_expect(is_equal_approx(text.get_center().x, ISOLATED_HEALTH_RECT.get_center().x), "Callout text is centred on the acting health bar")
+		var group: Rect2 = placed["rect"]
+		_expect(is_equal_approx(anchor.position.y - group.end.y, 6.0), "Reason group sits exactly 6px above its own body and HUD")
+		_expect(is_equal_approx(group.get_center().x, ISOLATED_BODY_RECT.get_center().x), "Reason group is centred on the acting enemy's body")
 		_expect(is_equal_approx(text.position.x - icon.end.x, 6.0), "Status icon has the director's exact 6px gap")
 		_expect(is_equal_approx(icon.get_center().y, (placed["baseline"] as Vector2).y + cap_offset.y + cap_size.y * 0.5), "Status icon is vertically centred on the text cap height")
 		_expect(icon.size == Vector2.ONE * cap_size.y, "Status icon retains the previously chosen cap-height size")
 
-func _assert_hud_clearance(board: Control, entry: Dictionary, reason: String) -> void:
-	var original_huds: Array = (board.get("_hud_layout_entries_cache") as Array).duplicate(true)
-	var obstacles: Array[Rect2]
-	var crest_count: int = 0
-	for hud: Dictionary in board.get("_hud_layout_entries_cache"):
-		var health: Rect2 = hud.get("health_rect", Rect2())
-		if health.has_area(): obstacles.append(health)
-		for rect: Rect2 in hud.get("layout", {}).get("line_rects", []): obstacles.append(rect)
-		for unit: Dictionary in board.call("_hud_layout_units"):
-			if str(unit.get("key", "")) != str(hud.get("actor_key", "")): continue
-			var crest: Rect2 = board.call("_leader_marker_rect", unit, health, hud.get("layout", {}).get("intent_rect", Rect2()))
-			if crest.has_area():
-				obstacles.append(crest)
-				crest_count += 1
-	if reason == "frozen": _expect(crest_count > 0, "Frozen captain proof contains an actual leader crest")
-	for badge: Dictionary in Callouts.Badges.layouts(board, (board.get("presentation") as Dictionary).get("threats_at_rest", {}).get("badges", [])):
-		for field: String in ["rect", "order_rect"]:
-			var rect: Rect2 = badge.get(field, Rect2())
-			if rect.has_area(): obstacles.append(rect)
-	var candidates: Array[Dictionary]
-	candidates.append(entry)
-	candidates.append({"text": "Redirected", "actor_key": entry["actor_key"]})
-	for candidate: Dictionary in candidates:
-		for reduced: bool in [false, true]:
-			for elapsed: float in GEOMETRY_SAMPLE_SECONDS:
-				var measured: Array[Dictionary] = Callouts.layouts(board, [Callouts.frame(candidate, elapsed, reduced)])
-				_expect(measured.size() == 1, "%s: visible acting enemy has measured callout geometry" % reason)
-				if measured.is_empty(): continue
-				var rect: Rect2 = measured[0]["rect"]
-				for obstacle: Rect2 in obstacles:
-					_expect(not rect.intersects(obstacle), "%s: %s callout avoids every hero/enemy bar, intent badge and captain crest throughout its float" % [reason, candidate["text"]])
-	_expect(board.get("_hud_layout_entries_cache") == original_huds, "Measuring callouts preserves the renderer's cached HUD layouts")
+func _assert_fixed_anchor(scene: Control, first: Dictionary, reason: String) -> void:
+	_expect(not first.is_empty(), "%s has a first-paint layout" % reason)
+	if first.is_empty(): return
+	var rect: Rect2 = first["rect"]
+	var anchor: Rect2 = first["anchor"]
+	var body: Rect2 = first["body"]
+	var clamps: Array = first["clamps"]
+	if not clamps.has("top"):
+		_expect(is_equal_approx(anchor.position.y - rect.end.y, 6.0), "%s clears the actor's own anchor" % reason)
+	if not clamps.has("left") and not clamps.has("right"):
+		_expect(is_equal_approx(rect.get_center().x, body.get_center().x), "%s is centred on the actor's body" % reason)
+	await process_frame
+	_expect(_live_callout(scene).get("rect", Rect2()) == rect, "%s reuses its first-paint rect" % reason)
+
+func _live_callout(scene: Control) -> Dictionary:
+	var reason: Control = Callouts.overlay(scene)
+	return reason.layout if reason != null and reason.is_visible_in_tree() else {}
 
 func _submit_presentation(board: Control, shown: Dictionary) -> void:
 	board.call("set_combat_state", board.get("combat_state"), board.get("move_tiles"), board.get("attack_tiles"), board.get("selected_tile"), board.get("status_label"), board.get("status_detail"), board.get("exit_tiles"), board.get("exit_icon_ids"), shown)
@@ -234,14 +222,14 @@ func _test_timing(scene: Node, combat: RefCounted) -> void:
 		var samples: int = 0
 		var board: Control = scene.get_node("BoardUnderlay/CombatBoard") as Control
 		while not bool(completed["hero_ready"]) and float(Time.get_ticks_usec() - started) / 1000000.0 < PLAYBACK_TIMEOUT_SECONDS:
-			var entries: Array = (board.get("presentation") as Dictionary).get("intent_callouts", [])
-			if not entries.is_empty():
+			var live: Dictionary = _live_callout(scene)
+			if not live.is_empty():
 				if first_frame_usec == 0: first_frame_usec = Time.get_ticks_usec()
 				var elapsed: float = float(Time.get_ticks_usec() - first_frame_usec) / 1000000.0
 				if elapsed < HOLD_SAMPLE_END_SECONDS:
-					_expect(float(entries[0]["alpha"]) == 1.0, "Fastest callout remains fully opaque before 0.8 real seconds")
+					_expect(Callouts.overlay(scene).modulate.a == 1.0, "Fastest callout remains fully opaque before 0.8 real seconds")
 					_expect(not bool(completed["hero_ready"]) and not _has_second_caption(pacing), "Next enemy and hero wait throughout opaque hold")
-					if reduced: _expect(entries[0]["motion_offset"] == Vector2.ZERO, "Reduced motion removes float in live playback")
+					if reduced: _expect(live["entry"].get("motion_offset", Vector2.ZERO) == Vector2.ZERO, "Reduced motion removes float in live playback")
 					samples += 1
 			await process_frame
 		_expect(bool(completed["hero_ready"]) and samples > 0, "Production playback finishes and sampled the hold")

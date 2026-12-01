@@ -10157,6 +10157,7 @@ func _boot_initial_run(stage_graph: bool) -> Dictionary:
 	return _start_run(stage_graph)
 
 func _load_run_state(next_run_state: Dictionary) -> void:
+	IntentCallouts.cancel(self)
 	_abandon_hero_playback(false)
 	if not _draw_hand_transition_proxies.is_empty():
 		_finish_draw_hand_transition_for_refresh(true)
@@ -18332,6 +18333,13 @@ func _refresh_stage_view_with_state(accepted_display_state: Dictionary = {}, han
 	# Make that framing intent explicit: no-hand rooms center their complete board
 	# instead of inheriting the combat hand-clearance composition.
 	var run_mode: String = str(_run_state.get("mode", "room"))
+	var plates: RefCounted = board_view.plate_visibility
+	var hearth_pinned: bool = plates.external_keys.get("player", {}).has(plates.HEARTH_SOURCE)
+	# Linger commits to room mode before its heal feedback. The hero is still
+	# at the hearth until the next room is presented.
+	var at_hearth: bool = run_mode == "campfire" or (run_mode == "room" and display_state.get("room_type") == "campfire")
+	if hearth_pinned and not at_hearth:
+		plates.set_external("player", false, plates.HEARTH_SOURCE)
 	var selected_escape_door: Vector2i = _selected_escape_door_for_board(_run_state)
 	if run_mode == "combat" and is_instance_valid(_post_combat_victory_overlay) and _post_combat_victory_overlay.visible:
 		selected_escape_door = _selected_escape_door_for_board(_committed_run_state_override)
@@ -18575,6 +18583,8 @@ func _refresh_stage_view_with_state(accepted_display_state: Dictionary = {}, han
 		exit_icons,
 		presentation
 	)
+	if at_hearth and (not hearth_pinned or plates.opacity("player") < 1.0):
+		plates.set_external("player", true, plates.HEARTH_SOURCE)
 	board_view._stage_focus_refresh = false
 	if run_mode == "combat" and not _combat_objective_dock_home.has_area():
 		_layout_combat_objective_hud()

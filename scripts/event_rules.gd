@@ -495,7 +495,7 @@ static func preview_lines(state: Dictionary, event_id: String, choice_id: String
 	var engine: RefCounted = load("res://scripts/run_engine.gd").new()
 	var resolution: Dictionary = apply_effects(state, effects, rng_for(state, "choice|%s" % choice_id), engine)
 	_preview_card_offers(resolution["state"], resolution["outcomes"], engine)
-	return Preview.lines(effects, resolution["effect_outcomes"], effect_lines(state, effects))
+	return Preview.lines(effects, resolution["effect_outcomes"], effect_lines(state, effects), choice_available(state, event_id, choice_id))
 
 static func _preview_card_offers(state: Dictionary, outcomes: Array, engine: RefCounted) -> void:
 	# These are private preview outcomes. The map-event receipt keeps its authored roll.

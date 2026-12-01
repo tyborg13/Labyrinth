@@ -110,11 +110,6 @@ static func _draw_rubble_chunks(c: CanvasItem, p: Vector2, w: float, seed: int) 
 		_draw_ground_block(c, chunk["at"], chunk["size"], int(chunk["grain"]), batch)
 	if batch != null: batch.flush()
 
-# Outcrops use irregular fracture planes, fixed mineral grain and embedded chips.
-# Only their vertical dimensions rise; the footprint remains planted.
-static func draw_outcrop(c: CanvasItem, center: Vector2, width: float, seed: int, rise: float = 1.0, opacity: float = 1.0, command_sink: Callable = Callable()) -> void:
-	preload("res://scripts/stone_outcrop_art.gd").draw(c,center,width,seed,rise,opacity,command_sink)
-
 static func _draw_ground_block(c: CanvasItem, p: Vector2, size: float, seed: int, batch: StaticBatch = null, height_scale: float = 1.0, opacity: float = 1.0) -> void:
 	var wide: float = size * (1.0 + SpellFx._hash(seed + 1) * 0.40)
 	var depth: float = size * (0.43 + SpellFx._hash(seed + 2) * 0.20)

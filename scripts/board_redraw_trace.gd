@@ -116,8 +116,6 @@ func _resolved_inputs(layer: Control) -> Variant:
 				if bool(entry["terrain"]) or layer._plate_opacity(entry["unit"]) > 0.0: return null
 			"_draw_slice_hud_chips":
 				if not (layer.presentation.get("friendly_damage_chips", []) as Array).is_empty() or not (layer.presentation.get("en05_reflect_preview", {}) as Dictionary).is_empty(): return null
-			"_draw_slice_callouts":
-				if not (layer.presentation.get("intent_callouts", []) as Array).is_empty(): return null
 			"_draw_noctyrax_brazier_markers":
 				if not (layer.combat_state.get("guardian_braziers", []) as Array).is_empty(): return null
 			"_draw_isolated_path":

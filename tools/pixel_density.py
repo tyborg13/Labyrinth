@@ -242,10 +242,12 @@ def resample(im: Image.Image, scale: float | tuple[float, float] | list[float], 
 
 def process(im: Image.Image, mode: str, grid: float, frames: dict | None = None,
             scale: float | tuple[float, float] | list[float] = 1.0, alpha_class: str | None = None) -> Image.Image:
+    if mode == "preserve":
+        return im.convert("RGBA")
     if mode == "resample":
         return resample(im, scale, grid, frames, alpha_class)
     if mode not in ("clean", "regrid"):
-        raise ValueError("mode must be clean, regrid or resample")
+        raise ValueError("mode must be clean, preserve, regrid or resample")
     source = im.convert("RGBA")
     output = source.copy()
     for x, y, w, h in frame_rects(source.size, frames):

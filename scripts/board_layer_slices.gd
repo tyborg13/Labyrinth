@@ -218,7 +218,6 @@ static func _hud_operations(board: Control) -> void:
 			if bool(badge.get("danger", false)):
 				board.call("_slice_op", "_draw_slice_intent_halo", [badge], not bool(board.presentation.get("reduced_motion", false)))
 			board.call("_slice_op", "_draw_slice_intent_chip", [badge])
-	board.call("_slice_op", "_draw_slice_callouts", [])
 
 # The red threat paint of one tile: its alpha, whether it is the hero's pulsing
 # fill, and the inset diamond. Empty when the tile is not red or not seen.

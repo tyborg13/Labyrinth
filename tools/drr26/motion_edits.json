@@ -1,0 +1,17 @@
+[
+  {"part": "torso", "x": 149, "y": 181, "op": "fill", "donor": [149, 180]},
+  {"part": "torso", "x": 149, "y": 182, "op": "fill", "donor": [149, 181]},
+  {"part": "torso", "x": 149, "y": 183, "op": "fill", "donor": [149, 182]},
+  {"part": "socket_fore_near", "x": 144, "y": 165, "op": "outline"},
+  {"part": "socket_fore_near", "x": 144, "y": 166, "op": "outline"},
+  {"part": "socket_fore_near", "x": 144, "y": 167, "op": "outline"},
+  {"part": "socket_fore_near", "x": 144, "y": 168, "op": "outline"},
+  {"part": "socket_fore_near", "x": 144, "y": 169, "op": "outline"},
+  {"part": "socket_fore_near", "x": 144, "y": 170, "op": "outline"},
+  {"part": "socket_fore_near", "x": 144, "y": 171, "op": "outline"},
+  {"part": "socket_fore_near", "x": 145, "y": 171, "op": "outline"},
+  {"part": "socket_fore_near", "x": 147, "y": 171, "op": "outline"},
+  {"part": "socket_fore_near", "x": 148, "y": 171, "op": "outline"},
+  {"part": "socket_fore_near", "x": 162, "y": 159, "op": "outline"},
+  {"part": "socket_fore_near", "x": 162, "y": 160, "op": "outline"}
+]

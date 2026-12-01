@@ -1,77 +1,65 @@
 extends RefCounted
-## Shared draw/proof geometry, using the renderer's already placed actor HUDs.
+## Callout geometry in the overlay's coordinates, sampled at first paint.
 
 const Badges = preload("res://scripts/intent_badges.gd")
-const FloatingText = preload("res://scripts/floating_combat_text.gd")
 const HUD_GAP: float = 6.0
 const STATUS_ICON_GAP: float = 6.0
+const STAGE_SIDE_GAP: float = 8.0
+const CAPTION_GAP: float = 6.0
 
-static func layouts(board: Control, entries: Array, font: Font, font_size: int, outline: float) -> Array[Dictionary]:
-	var result: Array[Dictionary]
-	if entries.is_empty(): return result
-	var units: Array = board.call("_hud_layout_units")
-	var hud_entries: Array = board.get("_hud_layout_entries_cache")
-	if hud_entries.is_empty(): hud_entries = board.call("_build_hud_layout_data", units).get("entries", [])
-	var actors: Dictionary = {}
-	var hud_by_actor: Dictionary = {}
-	for hud: Dictionary in hud_entries: hud_by_actor[str(hud.get("actor_key", ""))] = hud
-	var obstacles: Array[Rect2]
-	obstacles.assign(board.call("_fixed_hud_collision_rects", units, font))
-	for unit: Dictionary in units:
-		if str(unit.get("role", "")) == "npc": continue
-		var health: Rect2 = Badges.health_rect(board, unit)
-		var key: String = str(unit.get("key", ""))
-		actors[key] = {"health": health, "intents": []}
-		if str(unit.get("role", "")) == "enemy":
-			var layout: Dictionary = hud_by_actor.get(key, {}).get("layout", {})
-			# Use the renderer's complete geometry, including leader crests,
-			# status/defense badges and the full placed intent contour.
-			obstacles.append_array(board.call("_enemy_hud_collision_rects", unit, health, layout.get("intent_rect", Rect2())))
-	for hud: Dictionary in hud_entries:
-		var key: String = str(hud.get("actor_key", ""))
-		var lines: Array = (hud.get("layout", {}) as Dictionary).get("line_rects", [])
-		if actors.has(key): actors[key]["intents"] = lines.duplicate()
-	for badge: Dictionary in Badges.layouts(board, (board.get("presentation") as Dictionary).get("threats_at_rest", {}).get("badges", [])):
-		for field: String in ["rect", "order_rect"]:
-			var rect: Rect2 = badge.get(field, Rect2())
-			if rect.has_area(): obstacles.append(rect)
-			if actors.has(str(badge["key"])): actors[str(badge["key"])]["intents"].append(rect)
-	for entry: Dictionary in entries:
-		var actor: Dictionary = actors.get(str(entry.get("actor_key", "")), {})
-		if actor.is_empty(): continue
-		result.append(place(entry, actor["health"], actor["intents"], obstacles, font, font_size, outline))
-	return result
+static func actor_geometry(board: Control, key: String, transform: Transform2D) -> Dictionary:
+	for unit: Dictionary in board._hud_layout_units():
+		if unit.get("role") != "enemy" or str(unit.get("key", "")) != key: continue
+		var body: Rect2 = board._action_caption_body_rect(unit)
+		if not body.has_area(): return {}
+		var anchor: Rect2 = transform * body
+		var body_rect: Rect2 = anchor
+		var boss_frame: Rect2 = board.presentation.get("boss_health_frame_global_rect", Rect2())
+		var health_visible: bool = boss_frame.has_area() if bool(unit.get("boss_bar", false)) else board._health_bar_owner_alpha(unit) * board._plate_opacity(unit) > 0.0
+		if health_visible:
+			var health: Rect2 = Badges.health_rect(board, unit)
+			if health.has_area(): anchor = anchor.merge(transform * health)
+		for hud: Dictionary in board._hud_layout_entries_cache:
+			if hud.get("actor_key", "") != key: continue
+			for line: Rect2 in hud.get("layout", {}).get("line_rects", []):
+				if line.has_area(): anchor = anchor.merge(transform * line)
+			break
+		for badge: Dictionary in Badges.layouts(board, board.presentation.get("threats_at_rest", {}).get("badges", [])):
+			if badge.get("key", "") == key and float(badge.get("alpha", 1.0)) > 0.0:
+				anchor = anchor.merge(transform * (badge["rect"] as Rect2))
+		return {"body": body_rect, "anchor": anchor}
+	return {}
 
-static func place(entry: Dictionary, health: Rect2, intents: Array, obstacles: Array, font: Font, font_size: int, outline: float) -> Dictionary:
-	var text: String = str(entry.get("text", ""))
-	var ink: Rect2 = _ink_rect(text, font, font_size)
-	var cap: Rect2 = _ink_rect("H", font, font_size)
-	var top: float = health.position.y
-	for rect: Rect2 in intents:
-		if rect.has_area(): top = minf(top, rect.position.y)
-	var baseline := Vector2(health.get_center().x - ink.get_center().x, top - HUD_GAP - ink.end.y - outline)
-	var text_rect := Rect2(baseline + ink.position, ink.size).grow(outline)
+static func place(entry: Dictionary, actor: Dictionary, limits: Dictionary, font: Font, font_size: int, outline: float, has_icon: bool) -> Dictionary:
+	var body: Rect2 = actor["body"]
+	var anchor: Rect2 = actor["anchor"]
+	var ink: Rect2 = _ink_rect(str(entry.get("text", "")), font, font_size)
+	var text_rect: Rect2 = ink.grow(outline)
 	var icon_rect := Rect2()
-	if not str(entry.get("icon", "")).is_empty():
-		icon_rect = Rect2(Vector2(text_rect.position.x - STATUS_ICON_GAP - cap.size.y, baseline.y + cap.position.y), Vector2.ONE * cap.size.y)
+	if has_icon:
+		var cap: Rect2 = _ink_rect("H", font, font_size)
+		icon_rect = Rect2(Vector2(text_rect.position.x - STATUS_ICON_GAP - cap.size.y, cap.position.y), Vector2.ONE * cap.size.y)
 	var bounds: Rect2 = text_rect.merge(icon_rect) if icon_rect.has_area() else text_rect
-	var lift: float = 0.0
-	# Adjacent actors can put another bar above the acting enemy's bar. Keep
-	# centring fixed and lift only as far as required, with the same 6px gap.
-	# Reserve the entire existing upward float so later frames cannot enter HUD.
-	for _pass: int in range(obstacles.size() + 1):
-		var moved: bool = false
-		for obstacle: Rect2 in obstacles:
-			var swept := Rect2(bounds.position + Vector2(0.0, lift - FloatingText.ARC_RISE_HEIGHT), bounds.size + Vector2(0.0, FloatingText.ARC_RISE_HEIGHT))
-			if obstacle.has_area() and swept.intersects(obstacle):
-				lift = obstacle.position.y - HUD_GAP - bounds.end.y
-				moved = true
-		if not moved: break
-	var motion: Vector2 = entry.get("motion_offset", Vector2.ZERO)
-	var offset := Vector2(0.0, lift + minf(0.0, motion.y))
-	return {"entry": entry, "health_rect": health, "anchor_top": top,
-		"baseline": baseline + offset, "text_rect": Rect2(text_rect.position + offset, text_rect.size),
-		"icon_rect": Rect2(icon_rect.position + offset, icon_rect.size), "rect": Rect2(bounds.position + offset, bounds.size)}
+	var baseline := Vector2(body.get_center().x - bounds.get_center().x, anchor.position.y - HUD_GAP - bounds.end.y)
+	var clamps: Array[String]
+	var stage: Rect2 = limits.get("stage", Rect2())
+	if stage.has_area():
+		var left: float = stage.position.x + STAGE_SIDE_GAP - bounds.position.x
+		var right: float = stage.end.x - STAGE_SIDE_GAP - bounds.end.x
+		if baseline.x < left:
+			baseline.x = left
+			clamps.append("left")
+		elif baseline.x > right:
+			baseline.x = right
+			clamps.append("right")
+	var minimum_y: float = float(limits.get("band_bottom", -INF)) + CAPTION_GAP - bounds.position.y
+	if baseline.y < minimum_y:
+		baseline.y = minimum_y
+		clamps.append("top")
+	return {"entry": entry, "anchor": anchor, "body": body, "clamps": clamps, "baseline": baseline,
+		"text_rect": Rect2(text_rect.position + baseline, text_rect.size),
+		"icon_rect": Rect2(icon_rect.position + baseline, icon_rect.size),
+		"rect": Rect2(bounds.position + baseline, bounds.size)}
 
 static func _ink_rect(text: String, font: Font, font_size: int) -> Rect2:
 	var line := TextLine.new()

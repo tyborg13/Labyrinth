@@ -1,0 +1,16 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 4,
+  "required_images": [
+    {
+      "pattern": "evidence.png",
+      "regions": [{"rect": [384, 216, 1152, 648], "min_luma_range": 24.0, "min_luma_stdev": 4.0}]
+    },
+    {
+      "pattern": "uncovered.png",
+      "regions": [{"rect": [384, 216, 1152, 648], "min_luma_range": 24.0, "min_luma_stdev": 4.0}]
+    },
+    {"pattern": "0000.png"},
+    {"pattern": "0149.png"}
+  ]
+}

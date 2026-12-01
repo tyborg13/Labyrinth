@@ -1,0 +1,967 @@
+{
+  "base": "codex/drr-22 fcc7d025d rear rest with fore_far, claw_fore_far, socket_fore_far, socket_claw_fore_far removed",
+  "canvas": [
+    255,
+    255
+  ],
+  "rest_target": "tools/drr26/director/rear_rest_fore_target.png",
+  "rest_target_pixel_sha256": "d7360433b907cf857c1d124fd1de32974c6d7e86bd543842623a4e1ecf6f66f7",
+  "outline_rgb": "#15171A",
+  "rule": "inside the far fore leg's rest paint dilated 3 px (8-neighbour): every retained opaque pixel with a transparent 8-neighbour and luma >= 35 becomes #15171A; the isolated torso pixel is cleared; round 3: the leftover far-fore paint under the near wing-finger tip (x 170-176, y 174-181) is cleared and the bone tip closed with #15171A at (173,173), (174,178), (175,178); and the free 1-2 px #15171A wire left between the flank and that finger tip (x 165-173, y 164-173) is cleared",
+  "counts": {
+    "claw_fore_near:outline": 3,
+    "fore_near:outline": 11,
+    "torso:clear": 1,
+    "wing_near:clear": 56,
+    "wing_near:outline": 15
+  },
+  "edits": [
+    {
+      "x": 165,
+      "y": 162,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        37,
+        38,
+        37
+      ]
+    },
+    {
+      "x": 165,
+      "y": 163,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        47,
+        43,
+        57
+      ]
+    },
+    {
+      "x": 165,
+      "y": 164,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        57,
+        79,
+        56
+      ]
+    },
+    {
+      "x": 168,
+      "y": 164,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        66,
+        64,
+        104
+      ]
+    },
+    {
+      "x": 169,
+      "y": 164,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        39,
+        40,
+        49
+      ]
+    },
+    {
+      "x": 165,
+      "y": 165,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        40,
+        40,
+        40
+      ]
+    },
+    {
+      "x": 166,
+      "y": 165,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        64,
+        64,
+        64
+      ]
+    },
+    {
+      "x": 167,
+      "y": 165,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        60,
+        60,
+        60
+      ]
+    },
+    {
+      "x": 168,
+      "y": 165,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        66,
+        64,
+        75
+      ]
+    },
+    {
+      "x": 166,
+      "y": 166,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        42,
+        42,
+        42
+      ]
+    },
+    {
+      "x": 167,
+      "y": 166,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        66,
+        97,
+        56
+      ]
+    },
+    {
+      "x": 167,
+      "y": 167,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        46,
+        61,
+        43
+      ]
+    },
+    {
+      "x": 168,
+      "y": 167,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        66,
+        58,
+        89
+      ]
+    },
+    {
+      "x": 167,
+      "y": 168,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        45,
+        45,
+        45
+      ]
+    },
+    {
+      "x": 168,
+      "y": 168,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        59,
+        72,
+        60
+      ]
+    },
+    {
+      "x": 171,
+      "y": 168,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        45,
+        42,
+        72
+      ]
+    },
+    {
+      "x": 162,
+      "y": 169,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        44,
+        42,
+        57
+      ]
+    },
+    {
+      "x": 168,
+      "y": 169,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        59,
+        75,
+        48
+      ]
+    },
+    {
+      "x": 169,
+      "y": 169,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        52,
+        58,
+        59
+      ]
+    },
+    {
+      "x": 162,
+      "y": 170,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        45,
+        50,
+        46
+      ]
+    },
+    {
+      "x": 163,
+      "y": 170,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        52,
+        56,
+        57
+      ]
+    },
+    {
+      "x": 169,
+      "y": 170,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        54,
+        65,
+        49
+      ]
+    },
+    {
+      "x": 170,
+      "y": 170,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        62,
+        58,
+        84
+      ]
+    },
+    {
+      "x": 172,
+      "y": 170,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        35,
+        34,
+        47
+      ]
+    },
+    {
+      "x": 169,
+      "y": 171,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        62,
+        75,
+        55
+      ]
+    },
+    {
+      "x": 170,
+      "y": 171,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        59,
+        67,
+        60
+      ]
+    },
+    {
+      "x": 160,
+      "y": 172,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        50,
+        53,
+        46
+      ]
+    },
+    {
+      "x": 169,
+      "y": 172,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        70,
+        86,
+        63
+      ]
+    },
+    {
+      "x": 170,
+      "y": 172,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        69,
+        86,
+        62
+      ]
+    },
+    {
+      "x": 171,
+      "y": 172,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        65,
+        68,
+        72
+      ]
+    },
+    {
+      "x": 170,
+      "y": 173,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        70,
+        88,
+        63
+      ]
+    },
+    {
+      "x": 171,
+      "y": 173,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        68,
+        85,
+        62
+      ]
+    },
+    {
+      "x": 172,
+      "y": 173,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        70,
+        87,
+        73
+      ]
+    },
+    {
+      "x": 173,
+      "y": 173,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        45,
+        58,
+        46
+      ]
+    },
+    {
+      "x": 170,
+      "y": 174,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        70,
+        85,
+        64
+      ]
+    },
+    {
+      "x": 171,
+      "y": 174,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        69,
+        85,
+        61
+      ]
+    },
+    {
+      "x": 172,
+      "y": 174,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        70,
+        96,
+        57
+      ]
+    },
+    {
+      "x": 173,
+      "y": 174,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        63,
+        90,
+        49
+      ]
+    },
+    {
+      "x": 177,
+      "y": 174,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        41,
+        44,
+        42
+      ]
+    },
+    {
+      "x": 170,
+      "y": 175,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        71,
+        84,
+        65
+      ]
+    },
+    {
+      "x": 171,
+      "y": 175,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        71,
+        85,
+        63
+      ]
+    },
+    {
+      "x": 172,
+      "y": 175,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        72,
+        95,
+        59
+      ]
+    },
+    {
+      "x": 173,
+      "y": 175,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        63,
+        93,
+        51
+      ]
+    },
+    {
+      "x": 178,
+      "y": 175,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        43,
+        45,
+        43
+      ]
+    },
+    {
+      "x": 170,
+      "y": 176,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        71,
+        83,
+        66
+      ]
+    },
+    {
+      "x": 171,
+      "y": 176,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        73,
+        85,
+        65
+      ]
+    },
+    {
+      "x": 172,
+      "y": 176,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        74,
+        94,
+        62
+      ]
+    },
+    {
+      "x": 173,
+      "y": 176,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        73,
+        101,
+        61
+      ]
+    },
+    {
+      "x": 178,
+      "y": 176,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        52,
+        54,
+        51
+      ]
+    },
+    {
+      "x": 170,
+      "y": 177,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        72,
+        84,
+        66
+      ]
+    },
+    {
+      "x": 171,
+      "y": 177,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        73,
+        86,
+        66
+      ]
+    },
+    {
+      "x": 172,
+      "y": 177,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        73,
+        87,
+        64
+      ]
+    },
+    {
+      "x": 173,
+      "y": 177,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        70,
+        87,
+        63
+      ]
+    },
+    {
+      "x": 177,
+      "y": 177,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        107,
+        109,
+        90
+      ]
+    },
+    {
+      "x": 178,
+      "y": 177,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        50,
+        54,
+        51
+      ]
+    },
+    {
+      "x": 171,
+      "y": 178,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        81,
+        93,
+        71
+      ]
+    },
+    {
+      "x": 172,
+      "y": 178,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        74,
+        86,
+        67
+      ]
+    },
+    {
+      "x": 173,
+      "y": 178,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        70,
+        84,
+        64
+      ]
+    },
+    {
+      "x": 174,
+      "y": 178,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        49,
+        61,
+        49
+      ]
+    },
+    {
+      "x": 175,
+      "y": 178,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        59,
+        68,
+        55
+      ]
+    },
+    {
+      "x": 176,
+      "y": 178,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        107,
+        111,
+        89
+      ]
+    },
+    {
+      "x": 177,
+      "y": 178,
+      "op": "outline",
+      "part": "wing_near",
+      "from": [
+        77,
+        80,
+        67
+      ]
+    },
+    {
+      "x": 171,
+      "y": 179,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        86,
+        96,
+        74
+      ]
+    },
+    {
+      "x": 172,
+      "y": 179,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        88,
+        96,
+        75
+      ]
+    },
+    {
+      "x": 173,
+      "y": 179,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        86,
+        95,
+        75
+      ]
+    },
+    {
+      "x": 174,
+      "y": 179,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        79,
+        89,
+        69
+      ]
+    },
+    {
+      "x": 175,
+      "y": 179,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        70,
+        79,
+        63
+      ]
+    },
+    {
+      "x": 176,
+      "y": 179,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        86,
+        88,
+        74
+      ]
+    },
+    {
+      "x": 171,
+      "y": 180,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        74,
+        80,
+        67
+      ]
+    },
+    {
+      "x": 172,
+      "y": 180,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        91,
+        98,
+        79
+      ]
+    },
+    {
+      "x": 173,
+      "y": 180,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        94,
+        102,
+        80
+      ]
+    },
+    {
+      "x": 174,
+      "y": 180,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        94,
+        102,
+        79
+      ]
+    },
+    {
+      "x": 175,
+      "y": 180,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        80,
+        87,
+        71
+      ]
+    },
+    {
+      "x": 176,
+      "y": 180,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        52,
+        55,
+        50
+      ]
+    },
+    {
+      "x": 175,
+      "y": 181,
+      "op": "clear",
+      "part": "wing_near",
+      "from": [
+        50,
+        53,
+        49
+      ]
+    },
+    {
+      "x": 197,
+      "y": 183,
+      "op": "clear",
+      "part": "torso",
+      "from": [
+        22,
+        23,
+        26,
+        255
+      ]
+    },
+    {
+      "x": 164,
+      "y": 184,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        87,
+        93,
+        74
+      ]
+    },
+    {
+      "x": 165,
+      "y": 185,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        41,
+        40,
+        36
+      ]
+    },
+    {
+      "x": 165,
+      "y": 186,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        77,
+        80,
+        65
+      ]
+    },
+    {
+      "x": 166,
+      "y": 187,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        41,
+        45,
+        38
+      ]
+    },
+    {
+      "x": 166,
+      "y": 188,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        82,
+        88,
+        69
+      ]
+    },
+    {
+      "x": 166,
+      "y": 189,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        95,
+        102,
+        79
+      ]
+    },
+    {
+      "x": 166,
+      "y": 190,
+      "op": "outline",
+      "part": "fore_near",
+      "from": [
+        96,
+        104,
+        80
+      ]
+    },
+    {
+      "x": 166,
+      "y": 191,
+      "op": "outline",
+      "part": "claw_fore_near",
+      "from": [
+        101,
+        106,
+        84
+      ]
+    },
+    {
+      "x": 167,
+      "y": 191,
+      "op": "outline",
+      "part": "claw_fore_near",
+      "from": [
+        102,
+        106,
+        84
+      ]
+    },
+    {
+      "x": 168,
+      "y": 191,
+      "op": "outline",
+      "part": "claw_fore_near",
+      "from": [
+        50,
+        52,
+        48
+      ]
+    }
+  ]
+}

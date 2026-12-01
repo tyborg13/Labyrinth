@@ -2571,9 +2571,9 @@
     },
     {
       "anatomy": "quadruped",
-      "art_scale": 1.82,
+      "art_scale": 2.55,
       "assembly": {
-        "density_parts_pixel_sha256": "73711b35ddde054f6bae291913b0681115b5c2c31177e6d9bd265d48673b7824",
+        "density_parts_pixel_sha256": "a73197fb6660c2b9e2481d73c54244407533df5e0de3b7ed443d659d422b5e28",
         "native_rest_pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
         "registered_source_pixel_sha256": "1e109482f37a1ceb25c271ddcadb1088b2f3ca58827c69dc99d8606abceca529"
       },
@@ -2585,6 +2585,12 @@
           "metric": "edge_light_share",
           "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
           "value": 0.25922818791946306
+        },
+        {
+          "approval": "vaeloryx-head-rig",
+          "metric": "height_drawn",
+          "reason": "The 226\u2013255 band is for single-tile units. Vaeloryx occupies 2\u00d72; the owner's vaeloryx-head-rig verdict asks for him to be bigger than the player, and the director's size ladder puts him at about 1.7\u00d7 the hero.",
+          "value": 323.84999999999997
         }
       ],
       "facing": "front",
@@ -2612,12 +2618,12 @@
         }
       },
       "metrics": {
-        "art_scale": 1.82,
+        "art_scale": 2.55,
         "chroma": 0.0699620259713384,
         "edge_light_share": 0.25922818791946306,
         "feature_px": 4.738418157473133,
         "height": 127,
-        "height_drawn": 231.14000000000001,
+        "height_drawn": 323.84999999999997,
         "lateral_axis": 33.1827553589721,
         "orphan_share": 0.13984168865435356,
         "regions": 422,
@@ -2666,28 +2672,94 @@
     },
     {
       "anatomy": "",
-      "art_scale": 1.82,
+      "art_scale": 2.311813186813186,
+      "assembly": {
+        "density_parts_pixel_sha256": "0842f672fb6a00d69244358dd19cc9cb3821c7f60739f69008f70235f2b5df63",
+        "native_rest_pixel_sha256": "b80861c755664e966cb07fabe9eac56178b4e2ffbe4d16391e886dfb2ff320ad",
+        "registered_source_pixel_sha256": "b80861c755664e966cb07fabe9eac56178b4e2ffbe4d16391e886dfb2ff320ad"
+      },
       "boss": true,
       "entry_kind": "legacy",
+      "exceptions": [
+        {
+          "approval": "vaeloryx-head-rig",
+          "metric": "height_drawn",
+          "reason": "The 226\u2013255 band is for single-tile units. Vaeloryx occupies 2\u00d72; the owner's vaeloryx-head-rig verdict asks for him to be bigger than the player, and the director's size ladder puts him at about 1.7\u00d7 the hero.",
+          "value": 356.01923076923066
+        },
+        {
+          "approval": "vaeloryx-head-rig",
+          "metric": "height_drawn",
+          "reason": "The 226\u2013255 band is for single-tile units. Vaeloryx occupies 2\u00d72; the owner's vaeloryx-head-rig verdict asks for him to be bigger than the player, and the director's size ladder puts him at about 1.7\u00d7 the hero.",
+          "value": 392.7
+        },
+        {
+          "metric": "edge_light_share",
+          "reason": "Vaeloryx's pale bone wing-fingers and spines are part of his identity. The approved front carries the same exception at 0.2592.",
+          "value": 0.12426422498364945
+        }
+      ],
       "id": "vaeloryx",
       "kind": "creature",
+      "kit_path": "spec/art_identity/adoptions/vaeloryx/rear/kit.json",
+      "kit_sha256": "7e7e375e291035f4534c2443001b81dea6bed871e306cdf6dc16386efb0eb850",
+      "kit_version": "57aecbd9b7538f2aaab7bca905ae4558ed1d1285a4cf2268f9ef65db7c7b1930",
       "metrics": {
-        "chroma": 0.19485899030405635,
-        "feature_px": 5.064328453054005,
-        "height": 214,
-        "height_drawn": 389.48,
-        "orphan_share": 0.20577042828478517,
-        "regions": 970,
-        "run_length": 1.5663774052713846,
-        "symmetry": 0.510924881913759,
-        "thin_abs": 0.044135380657609136,
-        "thin_rel": 0.1634375753677948,
-        "value": 0.5564561801985848,
-        "width": 216
+        "chroma": 0.07598909580582651,
+        "edge_light_share": 0.12426422498364945,
+        "feature_px": 5.286722822528829,
+        "height": 154,
+        "height_drawn": 356.01923076923066,
+        "orphan_share": 0.21413735343383586,
+        "regions": 534,
+        "run_length": 1.9823349714437508,
+        "symmetry": 0.5027831191174982,
+        "thin_abs": 0.016080402010050232,
+        "thin_rel": 0.0877051926298158,
+        "value": 0.31007014576148717,
+        "width": 201
       },
       "path": "assets/units/vaeloryx_cutout/rear/rest.png",
-      "pixel_sha256": "455bf06e77a9321b88b4d826fa5a54fd7f5586770a44b49128ad7f2698f884b1",
-      "size_class": "outside_reference_bands"
+      "pixel_sha256": "b80861c755664e966cb07fabe9eac56178b4e2ffbe4d16391e886dfb2ff320ad",
+      "post_steps": [
+        {
+          "match_reference": {
+            "path": "match_front.png",
+            "pixel_sha256": "66e3ecd1ae21750d3be951de7987cf14363b56e70f4b371104de2915da1d3a89"
+          },
+          "parameters": {
+            "accent_hue_bin_deg": 15,
+            "accent_hue_bin_min_share": 0.05,
+            "accent_hue_chroma_floor": 30,
+            "accent_hue_window_deg": 25,
+            "accent_lightness": 80,
+            "accent_margin": 15,
+            "accent_percentile": 90,
+            "allow_protected_share": false,
+            "exclude_green_from_protection": true,
+            "green_residue_margin": 20,
+            "max_protected_body_share": 0.25,
+            "space": "CIE Lab",
+            "std_floor": 1e-06
+          },
+          "pre_step_pixel_sha256": "c9a6a52f02feb7b2ba3b1532f9d8a2c6a90209dfb6d39521514ae8e525152615",
+          "protected_body_share": {
+            "front": 7.044237813468582e-05,
+            "rear": 0.005696460056964601
+          },
+          "reference_pixel_sha256": "66e3ecd1ae21750d3be951de7987cf14363b56e70f4b371104de2915da1d3a89",
+          "step": "palette_match"
+        }
+      ],
+      "processed_record_sha256": "96466008fafd7a35c0516cb14bfea7c073c610228ec7e30efc4461e187de68c6",
+      "raw_pixel_sha256": "6a65df1ce17cd7df861b28782f62b09d6f011c01ab4f5edb5212b2a6df3ad166",
+      "receipt_path": "spec/art_identity/adoptions/vaeloryx/rear/source.md",
+      "receipt_sha256": "d548355fbeb6ae293c094083ef5f3820aac8d068eee7cf6e01a49d7f2da18ba8",
+      "sheet_path": "spec/art_identity/adoptions/vaeloryx/rear/review.png",
+      "sheet_sha256": "c35e44ccd383bce9eca3664bc8071c392dda65a6b9d904ccc9dd673de78e5ca6",
+      "size_class": "outside_reference_bands",
+      "source_path": "spec/art_identity/adoptions/vaeloryx/rear/processed.png",
+      "source_pixel_sha256": "93187ede34d79a7ab8339e35b2492eacd01229b4d7b3fc00c4cedae8387595d6"
     },
     {
       "anatomy": "",
@@ -6944,6 +7016,56 @@
         "orphan_share": 0.003829056819682232,
         "run_length": 3.6019340519974636
       }
+    },
+    {
+      "anatomy": "plinth",
+      "art_scale": 1.0,
+      "entry_kind": "kit",
+      "id": "crag_outcrop_low",
+      "job_id": "id-crag_outcrop_low-object_plinth",
+      "judge": {
+        "date": "2026-11-30",
+        "log": "spec/art_identity/jobs/crag_outcrop_low/judge.md",
+        "verdict": "PASS"
+      },
+      "kind": "object",
+      "kit_path": "spec/art_identity/jobs/crag_outcrop_low/front/kit.json",
+      "kit_sha256": "36c2a0cfcd2e3a34942e44910aa2b3efc5efffd6faef85c0db63ed3a1d28554e",
+      "kit_version": "6a6788b05d32baefca5dd16e119b2b0792f6730f1538393355da1e994ba96d3c",
+      "owner_approval": "Director fel-66, 2026-11-30: ship take 2 unchanged (see judge record).",
+      "path": "assets/props/terrain/crag_outcrop.png",
+      "pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
+      "post_steps": [
+        {
+          "parameters": {
+            "max_luminance": 0.2,
+            "neighbours": 4,
+            "remove_isolated": true,
+            "tone": [
+              20,
+              16,
+              21
+            ]
+          },
+          "pre_step_pixel_sha256": "7ef3b0f6cd033ce0130a8ad9a2c49c1524ecf8d839b71eaa202e831fcc9afd44",
+          "step": "clean_outline"
+        }
+      ],
+      "prompt_path": "spec/art_identity/jobs/crag_outcrop_low/front/prompt.md",
+      "prompt_sha256": "f63afb2a663b8febba52e73232e52a6e22c7d0644516f10769d9d3211518f34f",
+      "raw_path": "spec/art_identity/jobs/crag_outcrop_low/front/raw_2.png",
+      "raw_sha256": "7885a93622c035f522c146f22a1c3cd69138f272e8223579e6dcb59a557d3ce8",
+      "ref_pixel_sha256": {
+        "refs/01_hero_front.png": "8780544b7e60c42bd96c63aea71d22fc400dd9e159316be54cc994cc1a31fa2f",
+        "refs/02_crag_outcrop.png": "ce89fbecf29db98f5e6aee90a50bdca51ee205f455d9963356b96e67218d2838",
+        "refs/03_raised_cover.png": "3a9ab5a799e75f41031833ac9a4d88d57a67e09d3455c72a37ed249c356741ae",
+        "refs/footprint_guide.png": "b3795573189691d7e095915504fb1e3f95bffbee4e524f65a569cbab345ffc0f"
+      },
+      "sheet_path": "spec/art_identity/jobs/crag_outcrop_low/front/sheet_2.png",
+      "size_class": "medium",
+      "source_path": "spec/art_identity/jobs/crag_outcrop_low/front/processed.png",
+      "source_pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
+      "take": 2
     }
   ],
   "version": 1

@@ -75,6 +75,14 @@ const CRD34_PANELS: Dictionary = {
 	"white_silence": ["surface_ice", "stagger"],
 }
 
+# crd-35 (owner-approved starter-flavour 2026-12-01): Shadow Step Blinks again,
+# Patch Up heals, Bloody Lunge Empowers for Health. These supersede gear-02's stacks.
+const CRD35_PANELS: Dictionary = {
+	"shadow_step": ["blink", "draw"],
+	"patch_up": ["exhaust", "heal"],
+	"bloody_lunge": ["move", "melee", "empower", "health_cost"],
+}
+
 # Gear-02's fresh starter cards supersede the historical panel stacks.
 const GEAR02_PANELS: Dictionary = {
 	"quick_stab": ["melee"],
@@ -100,6 +108,8 @@ static func entries(id: String, historical: Dictionary) -> Array:
 	if id == "ember_jab":
 		# Old decks resolve Measured Cut to Backhand Nick.
 		id = "backhand_nick"
+	if CRD35_PANELS.has(id):
+		return (CRD35_PANELS[id] as Array).map(func(icon: String) -> Dictionary: return {"icon": icon, "body_lines": 1})
 	if GEAR02_PANELS.has(id):
 		return (GEAR02_PANELS[id] as Array).map(func(icon: String) -> Dictionary: return {"icon": icon, "body_lines": 1})
 	if CRD34_PANELS.has(id):

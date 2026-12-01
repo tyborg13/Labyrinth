@@ -1,0 +1,17 @@
+{
+  "min_images": 11,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "hand_1920x1080.png", "regions": [{"rect": [400, 760, 1120, 310], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "shadow_step_hover_1920x1080.png"},
+    {"pattern": "patch_up_hover_1920x1080.png"},
+    {"pattern": "bloody_lunge_hover_1920x1080.png"},
+    {"pattern": "bloody_lunge_empower_1920x1080.png"},
+    {"pattern": "shadow_step_deck_1920x1080.png"},
+    {"pattern": "patch_up_deck_1920x1080.png"},
+    {"pattern": "bloody_lunge_deck_1920x1080.png"},
+    {"pattern": "shadow_step_grimoire_1920x1080.png"},
+    {"pattern": "patch_up_grimoire_1920x1080.png"},
+    {"pattern": "bloody_lunge_grimoire_1920x1080.png"}
+  ]
+}

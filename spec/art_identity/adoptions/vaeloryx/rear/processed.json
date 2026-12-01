@@ -1,0 +1,148 @@
+{
+  "K": 4,
+  "drawn_size": [
+    201,
+    154
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.8984375,
+  "metrics": {
+    "chroma": 0.07486294216178933,
+    "edge_light_share": 0.12715654952076677,
+    "feature_px": 5.311648575161137,
+    "height": 154,
+    "height_drawn": 154.0,
+    "orphan_share": 0.21120343071562583,
+    "regions": 529,
+    "run_length": 1.993987975951904,
+    "symmetry": 0.508063293058996,
+    "thin_abs": 0.017621440536013444,
+    "thin_rel": 0.10532663316582913,
+    "value": 0.30625678510198046,
+    "width": 201
+  },
+  "pixel_sha256": "93187ede34d79a7ab8339e35b2492eacd01229b4d7b3fc00c4cedae8387595d6",
+  "placement": [
+    28,
+    92
+  ],
+  "post_steps": [
+    {
+      "match_reference": {
+        "path": "match_front.png",
+        "pixel_sha256": "66e3ecd1ae21750d3be951de7987cf14363b56e70f4b371104de2915da1d3a89"
+      },
+      "parameters": {
+        "accent_hue_bin_deg": 15,
+        "accent_hue_bin_min_share": 0.05,
+        "accent_hue_chroma_floor": 30,
+        "accent_hue_window_deg": 25,
+        "accent_lightness": 80,
+        "accent_margin": 15,
+        "accent_percentile": 90,
+        "allow_protected_share": false,
+        "exclude_green_from_protection": true,
+        "green_residue_margin": 20,
+        "max_protected_body_share": 0.25,
+        "space": "CIE Lab",
+        "std_floor": 1e-06
+      },
+      "pre_step_pixel_sha256": "c9a6a52f02feb7b2ba3b1532f9d8a2c6a90209dfb6d39521514ae8e525152615",
+      "protected_body_share": {
+        "front": 7.044237813468582e-05,
+        "rear": 0.005696460056964601
+      },
+      "reference_pixel_sha256": "66e3ecd1ae21750d3be951de7987cf14363b56e70f4b371104de2915da1d3a89",
+      "step": "palette_match"
+    }
+  ],
+  "raw_pixel_sha256": "6a65df1ce17cd7df861b28782f62b09d6f011c01ab4f5edb5212b2a6df3ad166",
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drg20_head_edit.png",
+          "sha256": "1b412549571333263c7008a5adaf5dca019c02f9c546f533c600afebcbb81b4f"
+        },
+        "mask": {
+          "path": "raw_inputs/drg20_head_mask.png",
+          "sha256": "d2b9b1d256fedf37fcc68738d492e96c1aab153a61daea7766e009628ea4cc2f"
+        },
+        "raw": {
+          "path": "raw_inputs/rear.png",
+          "sha256": "90e2ab668dd4c22f09805a0c97a1a02fe16152257df433c887ada98287978386"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "54210920f9321cde03ef676ff9f22dc95099b0022569e2ba649fed6eef567bdd",
+      "parameters": {
+        "box": [
+          684,
+          389,
+          1088,
+          638
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    },
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drg23_foot_edit.png",
+          "sha256": "b14a87022c17350138c8ff5411711e89205923f8bd02aedfc5f2b891ed1fdcf1"
+        },
+        "mask": {
+          "path": "raw_inputs/drg23_foot_mask.png",
+          "sha256": "70db7a759eea7445130905b164ebde315c5432bc9208cf368a96433724c58a9c"
+        },
+        "raw": {
+          "previous_output_pixel_sha256": "54210920f9321cde03ef676ff9f22dc95099b0022569e2ba649fed6eef567bdd"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "a232c84b9391c94deb95a9c0e359a1b435565940fc01237c21ee79a9088caa38",
+      "parameters": {
+        "box": [
+          250,
+          855,
+          420,
+          1012
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    },
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drr26_fore_erase.png",
+          "sha256": "748363e12a8036b88e700c52226391576d64a6863c41c88c86229e12dc9f2dac"
+        },
+        "mask": {
+          "path": "raw_inputs/drr26_fore_erase_mask.png",
+          "sha256": "238040b53861aeb012a95be99253db20b849bf3e40bcf2afc8aee0bff3b4fcc0"
+        },
+        "raw": {
+          "previous_output_pixel_sha256": "a232c84b9391c94deb95a9c0e359a1b435565940fc01237c21ee79a9088caa38"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "6a65df1ce17cd7df861b28782f62b09d6f011c01ab4f5edb5212b2a6df3ad166",
+      "parameters": {
+        "box": [
+          779,
+          734,
+          988,
+          898
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "shift": [
+    0,
+    0
+  ]
+}

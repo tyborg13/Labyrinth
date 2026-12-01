@@ -354,7 +354,7 @@
     "vaeloryx": {
       "art_offset_y": 8,
       "art_path": "res://assets/art/enemies/vaeloryx.png",
-      "art_scale": 1.82
+      "art_scale": 2.55
     },
     "veilbound_acolyte": {
       "art_offset_y": -16,
@@ -4552,25 +4552,29 @@
     "assets/units/vaeloryx_cutout/front/socket_wing_far.png": "16dd9ba5fb2d53516e554903ace3a72d9f7cd4d0",
     "assets/units/vaeloryx_cutout/front/socket_wing_near.png": "efcb1c17333389cab061b0e561c0ae9f22c6f9aa",
     "assets/units/vaeloryx_cutout/front/tail_tip.png": "e9a03bcd9ed5490a594206f35086904598693789",
-    "assets/units/vaeloryx_cutout/rear.json": "8f4bbbca30d3e6bb862827e32c5d1304f44d3470",
-    "assets/units/vaeloryx_cutout/rear/arm_cap_far.png": "ed43bc91788703f221a5480277766938e2dccadb",
-    "assets/units/vaeloryx_cutout/rear/arm_cap_near.png": "829df438a961fbb59a3fe246918c6eb34f61bc2e",
-    "assets/units/vaeloryx_cutout/rear/arm_far.png": "105b99c001885db3bd0cfa23f6c7bbf0a1563485",
-    "assets/units/vaeloryx_cutout/rear/arm_near.png": "1cd924a7814057e388695338e3d5978c3903dc75",
-    "assets/units/vaeloryx_cutout/rear/claw_far.png": "479a0548e31c6b1ca9d26ecf9d62317b4e90788b",
-    "assets/units/vaeloryx_cutout/rear/claw_hind.png": "b63da2f7d606b1cead70290b2eddca2d2d6bcdea",
-    "assets/units/vaeloryx_cutout/rear/claw_near.png": "f90b329901420919e89528c0cf4b6d724817fa65",
-    "assets/units/vaeloryx_cutout/rear/head.png": "1f5ece01346bd533cce6fe6d82e08600d8e3b69a",
-    "assets/units/vaeloryx_cutout/rear/hind_cap.png": "3a25c898b61f9c38d2fbc6737f1e4836e3842a7a",
-    "assets/units/vaeloryx_cutout/rear/hind_limb.png": "76567641e8a6726f9bd224205b1138e0575e640c",
-    "assets/units/vaeloryx_cutout/rear/neck.png": "50349f3b0b47cfecc7bef04de20a9539ddeda880",
-    "assets/units/vaeloryx_cutout/rear/rest.png": "d5720209a2b0743acc741300705fbb5de8a3ac57",
-    "assets/units/vaeloryx_cutout/rear/tail.png": "110e09a81380cbb13db9bcb228af7bc95210861c",
-    "assets/units/vaeloryx_cutout/rear/torso.png": "136a849e70327697cc3801c3c0cdc2fbafdd3c04",
-    "assets/units/vaeloryx_cutout/rear/wing_far.png": "f89040f655c1baf54c733cbb025f8bd391db387e",
-    "assets/units/vaeloryx_cutout/rear/wing_near.png": "4420ee4eeabc9b8f22ed0e80dc0fbab540dbfaff",
-    "assets/units/vaeloryx_cutout/rear/wing_socket_far.png": "3a2c8369b351992db36ee10fd319848d51be7ede",
-    "assets/units/vaeloryx_cutout/rear/wing_socket_near.png": "5643bae0d850303ae5fe8a9ad25360988bd8b097",
+    "assets/units/vaeloryx_cutout/rear.json": "9a07058a02505f2abb1f5aba996c72ed55edeb1d",
+    "assets/units/vaeloryx_cutout/rear/claw_fore_near.png": "c6490690c694f4cd7e7ce66758c4927365e2ac81",
+    "assets/units/vaeloryx_cutout/rear/claw_hind_near.png": "2bae05b53140cdf0152ab349bb044d06c6c33bbc",
+    "assets/units/vaeloryx_cutout/rear/fore_near.png": "ac37be2e81abb9954a895212de6b6aa1b1d1a849",
+    "assets/units/vaeloryx_cutout/rear/head.png": "2a870e99470606b0a8487706f71035f97cd9d143",
+    "assets/units/vaeloryx_cutout/rear/hind_near.png": "4837ab6c12f06b7b00fc3c3b60a7ce7eb810a4bb",
+    "assets/units/vaeloryx_cutout/rear/neck.png": "83234a409533503d05e7b5e9dc1b00f0c7de108a",
+    "assets/units/vaeloryx_cutout/rear/rest.png": "a4ccf839a607c4a1f39b9c2d91b9726c3769c586",
+    "assets/units/vaeloryx_cutout/rear/socket_claw_fore_near.png": "7e137b6ecbaa77bc118ecbb027ed1b63a7311365",
+    "assets/units/vaeloryx_cutout/rear/socket_claw_hind_near.png": "045c92336814dd86b647c18812f6d6b05cf8eaba",
+    "assets/units/vaeloryx_cutout/rear/socket_fore_near.png": "ea37f553b7fe9eea2ccf95b63bd16bc1ec15eeaf",
+    "assets/units/vaeloryx_cutout/rear/socket_head.png": "8e07be5b46404cde59087924939db97818da4f31",
+    "assets/units/vaeloryx_cutout/rear/socket_hind_near.png": "eda8397d367b89689e2c89d35a4e8b662d93c763",
+    "assets/units/vaeloryx_cutout/rear/socket_neck.png": "92da3cd08843012237d2f74caabb6a4092cddbb7",
+    "assets/units/vaeloryx_cutout/rear/socket_tail.png": "a8099eeca131b3ad2d75a80bc10bf8c7115c432d",
+    "assets/units/vaeloryx_cutout/rear/socket_tail_tip.png": "91855da32973cb889f5e957c6513c9e790ce109c",
+    "assets/units/vaeloryx_cutout/rear/socket_wing_far.png": "68cb4d1648f60e3bdb8391c7177cfe75b8f84349",
+    "assets/units/vaeloryx_cutout/rear/socket_wing_near.png": "0806d3666fbaa6f4898c55d926e5a32d5f88db62",
+    "assets/units/vaeloryx_cutout/rear/tail.png": "575bfe5a179e74b63a458ce257cdd4874caeddce",
+    "assets/units/vaeloryx_cutout/rear/tail_tip.png": "6b8ba505a4f3b99a29173e8a2df88b88075709b8",
+    "assets/units/vaeloryx_cutout/rear/torso.png": "5fb8a493b59e00d321d47a905cae5edf514888b4",
+    "assets/units/vaeloryx_cutout/rear/wing_far.png": "4824f9f3e29515814f7b16ad45c403be7b3d13d4",
+    "assets/units/vaeloryx_cutout/rear/wing_near.png": "a7aa663d29f4cd327330efac931819a729bd30ec",
     "assets/units/veilbound_acolyte_cutout/front.json": "042cd6dd62c21ee00b5b8aacb6efbbde164ead13",
     "assets/units/veilbound_acolyte_cutout/front/cast_cap.png": "be8237f874621379b563e7a3c0c73429293511c6",
     "assets/units/veilbound_acolyte_cutout/front/cast_hand.png": "aeaf2ac3491999556c37e583ac215f1c7d0b1924",
@@ -4838,7 +4842,11 @@
     "assets/units/zekarion_cutout/rear/cap_hindleg_near.png": "2b01439e1c340f38b5726d6db31d76c8c0106d09",
     "assets/units/zekarion_cutout/rear/cap_neck_base.png": "742eee98e7f5f545c32bd6eadef04afe1a123dda",
     "assets/units/zekarion_cutout/rear/cap_tail_base.png": "7af732cd43aa6bcb0536bdf1c89ede1300636043",
-    "assets/units/zekarion_cutout/rear/tail_tip.png": "2225733e5c1644d3f5be42080f0c6009896fcec6"
+    "assets/units/zekarion_cutout/rear/tail_tip.png": "2225733e5c1644d3f5be42080f0c6009896fcec6",
+    "assets/units/vaeloryx_cutout/rear/socket_hind_far.png": "66e9194e01437503d3bc0382b62c5e7c6fb59417",
+    "assets/units/vaeloryx_cutout/rear/socket_claw_hind_far.png": "2a5c2a56df7a08820cfcbfa990d61f65946598ed",
+    "assets/units/vaeloryx_cutout/rear/hind_far.png": "67eedc0961fd91479fb014d99504e8ab7e6a22d8",
+    "assets/units/vaeloryx_cutout/rear/claw_hind_far.png": "f5fb71a2285eb11b1b79f75cb87dacf7d3b9c65e"
   },
   "ground_contact": {
     "burrow_grub": {
@@ -49764,220 +49772,268 @@
         8
       ]
     },
-    "assets/units/vaeloryx_cutout/rear/arm_cap_far.png": {
+    "assets/units/vaeloryx_cutout/rear/claw_fore_near.png": {
       "alpha_bounds": [
         0,
         0,
-        13,
+        32,
         14
       ],
       "size": [
-        14,
+        32,
         14
       ]
     },
-    "assets/units/vaeloryx_cutout/rear/arm_cap_near.png": {
+    "assets/units/vaeloryx_cutout/rear/claw_hind_near.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        31,
+        16
+      ],
+      "size": [
+        31,
+        16
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/fore_near.png": {
       "alpha_bounds": [
         0,
         0,
         18,
-        18
+        40
       ],
       "size": [
         18,
-        18
-      ]
-    },
-    "assets/units/vaeloryx_cutout/rear/arm_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        37,
-        31
-      ],
-      "size": [
-        37,
-        31
-      ]
-    },
-    "assets/units/vaeloryx_cutout/rear/arm_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        34,
-        26
-      ],
-      "size": [
-        34,
-        26
-      ]
-    },
-    "assets/units/vaeloryx_cutout/rear/claw_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        20,
-        17
-      ],
-      "size": [
-        20,
-        17
-      ]
-    },
-    "assets/units/vaeloryx_cutout/rear/claw_hind.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        25,
-        21
-      ],
-      "size": [
-        25,
-        21
-      ]
-    },
-    "assets/units/vaeloryx_cutout/rear/claw_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        22,
-        26
-      ],
-      "size": [
-        22,
-        26
+        40
       ]
     },
     "assets/units/vaeloryx_cutout/rear/head.png": {
       "alpha_bounds": [
         0,
         0,
-        58,
-        38
+        63,
+        39
       ],
       "size": [
-        58,
-        38
+        63,
+        39
       ]
     },
-    "assets/units/vaeloryx_cutout/rear/hind_cap.png": {
+    "assets/units/vaeloryx_cutout/rear/hind_near.png": {
       "alpha_bounds": [
         0,
         0,
-        18,
-        14
+        32,
+        42
       ],
       "size": [
-        18,
-        18
-      ]
-    },
-    "assets/units/vaeloryx_cutout/rear/hind_limb.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        47,
-        47
-      ],
-      "size": [
-        47,
-        47
+        32,
+        42
       ]
     },
     "assets/units/vaeloryx_cutout/rear/neck.png": {
       "alpha_bounds": [
         0,
         0,
-        53,
-        61
+        38,
+        31
       ],
       "size": [
-        53,
-        61
+        38,
+        31
       ]
     },
     "assets/units/vaeloryx_cutout/rear/rest.png": {
       "alpha_bounds": [
-        19,
-        20,
-        235,
-        234
+        28,
+        92,
+        229,
+        246
       ],
       "size": [
         255,
         255
       ]
     },
+    "assets/units/vaeloryx_cutout/rear/socket_claw_fore_near.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        17,
+        10
+      ],
+      "size": [
+        17,
+        10
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_claw_hind_near.png": {
+      "alpha_bounds": [
+        4,
+        0,
+        15,
+        12
+      ],
+      "size": [
+        15,
+        12
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_fore_near.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        19,
+        26
+      ],
+      "size": [
+        19,
+        26
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_head.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        30,
+        23
+      ],
+      "size": [
+        30,
+        23
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_hind_near.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        27,
+        22
+      ],
+      "size": [
+        27,
+        22
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_neck.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        24,
+        19
+      ],
+      "size": [
+        24,
+        19
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_tail.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        21,
+        21
+      ],
+      "size": [
+        21,
+        21
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_tail_tip.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        16,
+        11
+      ],
+      "size": [
+        16,
+        11
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_wing_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        20,
+        15
+      ],
+      "size": [
+        20,
+        15
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_wing_near.png": {
+      "alpha_bounds": [
+        0,
+        1,
+        18,
+        19
+      ],
+      "size": [
+        18,
+        19
+      ]
+    },
     "assets/units/vaeloryx_cutout/rear/tail.png": {
       "alpha_bounds": [
         0,
         0,
-        140,
-        115
+        52,
+        56
       ],
       "size": [
-        140,
-        115
+        52,
+        56
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/tail_tip.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        34,
+        25
+      ],
+      "size": [
+        34,
+        25
       ]
     },
     "assets/units/vaeloryx_cutout/rear/torso.png": {
       "alpha_bounds": [
         0,
         0,
-        36,
-        25
+        83,
+        68
       ],
       "size": [
-        36,
-        25
+        117,
+        68
       ]
     },
     "assets/units/vaeloryx_cutout/rear/wing_far.png": {
       "alpha_bounds": [
         0,
         0,
-        127,
-        144
+        108,
+        87
       ],
       "size": [
-        127,
-        144
+        108,
+        87
       ]
     },
     "assets/units/vaeloryx_cutout/rear/wing_near.png": {
       "alpha_bounds": [
         0,
         0,
-        82,
-        154
+        79,
+        67
       ],
       "size": [
-        82,
-        154
-      ]
-    },
-    "assets/units/vaeloryx_cutout/rear/wing_socket_far.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        26,
-        26
-      ],
-      "size": [
-        26,
-        26
-      ]
-    },
-    "assets/units/vaeloryx_cutout/rear/wing_socket_near.png": {
-      "alpha_bounds": [
-        0,
-        0,
-        26,
-        26
-      ],
-      "size": [
-        26,
-        26
+        79,
+        67
       ]
     },
     "assets/units/veilbound_acolyte_cutout/front/cast_cap.png": {
@@ -52911,6 +52967,54 @@
         24,
         16
       ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_hind_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        17,
+        22
+      ],
+      "size": [
+        17,
+        22
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/socket_claw_hind_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        18,
+        12
+      ],
+      "size": [
+        18,
+        12
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/hind_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        37,
+        26
+      ],
+      "size": [
+        37,
+        26
+      ]
+    },
+    "assets/units/vaeloryx_cutout/rear/claw_hind_far.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        29,
+        12
+      ],
+      "size": [
+        29,
+        12
+      ]
     }
   },
   "mirror_sole": {
@@ -53375,11 +53479,11 @@
       ],
       "height": [
         106.011766,
-        206.0
+        114.409699
       ],
       "rear": [
-        127.5,
-        227.0
+        136.238294,
+        206.409699
       ]
     },
     "veilbound_acolyte": {

@@ -46,16 +46,20 @@
     "rarity": "common",
     "burn": false,
     "health_cost": 0,
-    "time": 2,
+    "time": 3,
     "starter": true,
-    "description": "Move 4.",
+    "description": "Blink 3, then Draw 1.",
     "accent": "#53607e",
     "art_path": "res://assets/art/cards/shadow_step.png",
     "reward_pool": false,
     "actions": [
       {
-        "type": "move",
-        "range": 4
+        "type": "blink",
+        "range": 3
+      },
+      {
+        "type": "draw",
+        "amount": 1
       }
     ]
   },
@@ -227,18 +231,18 @@
   "patch_up": {
     "name": "Patch Up",
     "rarity": "common",
-    "burn": false,
+    "burn": true,
     "health_cost": 0,
     "time": 2,
     "starter": true,
-    "description": "Gain 8 Block.",
+    "description": "Exhaust. Heal 3.",
     "accent": "#698353",
     "art_path": "res://assets/art/cards/patch_up.png",
     "reward_pool": false,
     "actions": [
       {
-        "type": "block",
-        "amount": 8
+        "type": "heal",
+        "amount": 3
       }
     ]
   },
@@ -248,11 +252,24 @@
     "burn": false,
     "health_cost": 0,
     "time": 6,
-    "description": "Move 2, then Strike for 9.",
+    "description": "Move 2, then Strike for 9. Empower for 1 Health: +4 damage.",
     "accent": "#8e2f2f",
     "art_path": "res://assets/art/cards/bloody_lunge.png",
     "reward_pool": false,
     "starter": true,
+    "empower": {
+      "cost": {
+        "health": 1
+      },
+      "mods": [
+        {
+          "action": 1,
+          "add": {
+            "damage": 4
+          }
+        }
+      ]
+    },
     "actions": [
       {
         "type": "move",

@@ -256,7 +256,7 @@ func route(source: Control, method: String, args: Array, unit: Dictionary, hud: 
 		retain = inputs != null and inputs == record.get("paint_inputs") and canvas.is_visible_in_tree()
 		if not retain: record["paint_inputs"] = inputs.duplicate(true) if inputs != null else null
 		if HudRetention.health_method(method): record["plate_opacity"] = source._plate_opacity(unit)
-	_bind_canvas(source, canvas, false)
+	_bind_canvas(source, canvas)
 	canvas._render_slice_ops = [[method, args]]
 	record.unit = unit
 	_present(record)
@@ -271,34 +271,7 @@ static func _label_offset(method: String) -> int:
 		"_draw_enemy_intent_layout": return LabelInk.EXPANDED_INTENT_OFFSET
 	return 0
 
-func route_top(source: Control, method: String, args: Array) -> bool:
-	if source.has_meta("rd03_canvas"): return false
-	var id: String = "%d:%s:__top" % [source.get_instance_id(), method]
-	var canvas: Control = (canvases.get(id, {}) as Dictionary).get("canvas") as Control
-	if not is_instance_valid(canvas):
-		canvas = source.get_script().new() as Control
-		canvas.set_meta("rd03_canvas", true)
-		canvas.set_meta("rd03_top_canvas", true)
-		canvas.set("_is_dynamic_render_layer", true)
-		canvas.set("_is_layer_slice_canvas", true)
-		var root_owner: Control = source.get("_render_instrumentation_owner") as Control
-		canvas.set("_render_instrumentation_owner", root_owner if is_instance_valid(root_owner) else source)
-		canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		canvas.focus_mode = Control.FOCUS_NONE
-		canvas.z_index = LabelInk.CALLOUT_Z
-		canvas.connect("intent_callout_drawn", func(layout: Dictionary) -> void: source.emit_signal("intent_callout_drawn", layout))
-		source.add_child(canvas)
-		source.set_meta("rd03_has_children", true)
-		canvases[id] = {"canvas": canvas, "unit": {}, "hud": true, "top": true}
-	var empty: bool = (source.presentation.get("intent_callouts", []) as Array).is_empty()
-	var retain: bool = not source._confirm_draw_baseline() and empty and bool(canvas.get_meta("perf148_empty_callout", false)) and canvas.is_visible_in_tree()
-	canvas.set_meta("perf148_empty_callout", empty)
-	if not retain: _bind_canvas(source, canvas, true)
-	canvas.set("_render_slice_ops", [[method, args]])
-	_queue_canvas(source, canvas, method, retain)
-	return true
-
-func _bind_canvas(source: Control, canvas: Control, top: bool) -> void:
+func _bind_canvas(source: Control, canvas: Control) -> void:
 	canvas.size = source.size
 	canvas.material = source.material
 	var owner: Control = source.get("_render_instrumentation_owner") as Control
@@ -312,8 +285,7 @@ func _bind_canvas(source: Control, canvas: Control, top: bool) -> void:
 	if baseline or not is_same(canvas.get_meta("rd03_asset_bindings", {}), assets):
 		for field: String in assets: canvas.set(field, source.get(field))
 		canvas.set_meta("rd03_asset_bindings", assets)
-	if not top:
-		for field: String in ["plate_visibility", "_status_plate_layout", "health_ghost_tracker", "status_pop_tracker", "_art_treatment", "_art_treatment_enabled"]: canvas.set(field, source.get(field))
+	for field: String in ["plate_visibility", "_status_plate_layout", "health_ghost_tracker", "status_pop_tracker", "_art_treatment", "_art_treatment_enabled"]: canvas.set(field, source.get(field))
 	# The passive hover changes the HUD's paint inputs at the existing board
 	# projection. The source replaces its tile centers on real layout changes.
 	if (
@@ -349,8 +321,6 @@ func _queue_canvas(source: Control, canvas: Control, method: String, retain: boo
 	canvas.queue_redraw()
 
 func _present(record: Dictionary) -> void:
-	# The callout canvas never dims and keeps its topmost z.
-	if bool(record.get("top", false)): return
 	var canvas: Control = record.canvas
 	var source: Control = canvas
 	var unit: Dictionary = record.unit
@@ -400,8 +370,6 @@ func _present(record: Dictionary) -> void:
 
 func route_operation(source: Control, method: String, args: Array, direct: Variant = null) -> bool:
 	if source.has_meta("rd03_canvas"): return false
-	# Callouts clear expanded intents while combat feedback has its own higher ink.
-	if method == "_draw_slice_callouts": return route_top(source, method, args)
 	if method == "_draw_unit_hud_details":
 		var expanded: Dictionary = {}
 		for entry: Dictionary in source._hud_layout_entries_cache:

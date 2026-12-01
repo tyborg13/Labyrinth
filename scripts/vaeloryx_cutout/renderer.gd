@@ -1,9 +1,12 @@
 extends "res://scripts/dragon_body_fx/renderer.gd"
 
+const ActorPresentation = preload("res://scripts/actor_presentation.gd")
+const Data = preload("res://scripts/game_data.gd")
 const ReactionPlayback = preload("res://scripts/cutout_reaction_playback.gd")
 
 ## A persistent 512px canvas per Vaeloryx, with independently loaded painted
 ## front/rear rigs. Logical 2x2 occupancy remains entirely with the board.
+const Strike = preload("strike.gd")
 const Rig = preload("res://scripts/vaeloryx_cutout/rig.gd")
 const Motion = preload("res://scripts/vaeloryx_cutout/motion.gd")
 const EnemyFacing = preload("res://scripts/enemy_cutout_facing.gd")
@@ -13,6 +16,7 @@ const SOURCE_OFFSET := Vector2(128, 128)
 const CANVAS_SIZE := Vector2i(512, 512)
 const FRONT_MAX_TRAVEL_PER_CYCLE: float = 40.0
 const WALK_CYCLE_SECONDS: float = 0.70
+const WALK_CADENCE_ART_SCALE: float = 1.82
 const WALK_FRAME_SECONDS: float = 1.0 / 60.0
 const IDLE_CYCLE_SECONDS: float = 2.0
 const ATTACK_FRAME_SECONDS: float = 1.0 / 60.0
@@ -55,18 +59,27 @@ func _ready() -> void:
 	_mount_body_fx("vaeloryx")
 
 static func walk_cycle_distance() -> float:
-	return (Motion.walk_cycle_info({}, "front")["travel_per_cycle"] as Vector2).length()
+	# Keep the established tile clock while walk_motion fits the paws to
+	# actual travel in the resized canvas.
+	var authored_distance: float = (Motion.walk_cycle_info({}, "front")["travel_per_cycle"] as Vector2).length()
+	var draw_scale: float = float(Data.enemies()["vaeloryx"]["art_scale"])
+	return authored_distance * WALK_CADENCE_ART_SCALE / draw_scale
 
 static func walk_segment_frames(source_distance: float) -> int:
 	return maxi(1, roundi(source_distance / walk_cycle_distance() * WALK_CYCLE_SECONDS / WALK_FRAME_SECONDS))
 
-static func walk_motion(delta: Vector2i, old_phase: float, tile_progress: float, tile_travel: Vector2) -> Dictionary:
+static func walk_motion(delta: Vector2i, _old_phase: float, tile_progress: float, tile_travel: Vector2) -> Dictionary:
 	var orientation: Dictionary = direction_for_delta(delta)
+	var cycle_limit: float = FRONT_MAX_TRAVEL_PER_CYCLE
 	if orientation["facing"] == "rear":
-		return {"clip": "walk", "direction": delta, "phase": old_phase}
+		var data: RefCounted = Rig.RigData.load_source(Rig.DRAGON_BASE.path_join("rear.json"))
+		cycle_limit = float(data.layout["rear_travel_limit"])
+		# The scheduler carries neutral front units for cadence. Convert only
+		# the gait displacement to the active rear canvas's source pixels.
+		tile_travel /= ActorPresentation.facing_scale_ratio("vaeloryx", "rear")
 	if orientation["mirrored"]:
 		tile_travel.x = -tile_travel.x
-	var cycles: int = maxi(1, ceili(tile_travel.length() / FRONT_MAX_TRAVEL_PER_CYCLE))
+	var cycles: int = maxi(1, ceili(tile_travel.length() / cycle_limit))
 	return {"clip": "walk", "direction": delta, "phase": tile_progress * cycles, "source_travel": tile_travel / cycles}
 
 static func direction_for_delta(delta: Vector2i) -> Dictionary:
@@ -91,6 +104,15 @@ static func attack_pose_phase(progress: float, contact: float, authored_contact:
 	if t <= boundary:
 		return authored_contact * t / boundary
 	return lerpf(authored_contact, 1.0, (t - boundary) / (1.0 - boundary))
+
+func strike_samples(_actor: Dictionary, _effect: Dictionary, delta: Vector2i,
+		settings: Dictionary, contact: float) -> Array[Dictionary]:
+	var orientation: Dictionary = direction_for_delta(delta)
+	var rig: Node2D = rigs.get(orientation["facing"])
+	if rig == null:
+		var empty: Array[Dictionary]
+		return empty
+	return Strike.samples(rig.get("layout"), orientation, settings, contact, attack_pose_phase)
 
 func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 	active = enabled
@@ -124,7 +146,7 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 		phase = clampf(phase, 0.0, 1.0)
 	elif clip == "walk":
 		phase = fposmod(phase, 1.0)
-	elif clip == "attack" and (phase < 1.0 or (facing == "front" and motion.get("action") == "guard")):
+	elif clip == "attack" and (phase < 1.0 or motion.get("action") == "guard"):
 		clip = str(motion.get("action", "dive"))
 		if clip not in ["dive", "gale", "pull", "guard"]:
 			clip = "idle"
@@ -138,8 +160,8 @@ func present(motion: Dictionary, reduce: bool, enabled: bool = true) -> void:
 
 func _action_phase(action: String, progress: float, contact: float) -> float:
 	if action == "guard":
-		return minf(progress * UTILITY_SECONDS / GUARD_SECONDS, 1.0) if facing == "front" else progress
-	if facing == "front" and action in ["gale", "pull"]:
+		return minf(progress * UTILITY_SECONDS / GUARD_SECONDS, 1.0)
+	if action in ["gale", "pull"]:
 		# The shared area clock owns the wind ribbon and result. The pose
 		# reaches its own rest at one second, then holds through that clock.
 		var pose_end: float = float(WIND_FRAMES) * ATTACK_FRAME_SECONDS / AREA_PRESENTATION_SECONDS

@@ -64,14 +64,14 @@ func _headless_draw() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--round-two"):
-		await _test_recap_departure()
-		await _test_title_load_failure()
+		await _run_case(_test_recap_departure)
+		await _run_case(_test_title_load_failure)
 		quit(0 if _fixture_ok else 1)
 		return
 	if args.has("--round-four"):
-		await _test_recap_departure_race()
-		await _test_reward_notice_after_title_failure()
-		await _test_chronicle_notice_restore()
+		await _run_case(_test_recap_departure_race)
+		await _run_case(_test_reward_notice_after_title_failure)
+		await _run_case(_test_chronicle_notice_restore)
 		if _fixture_ok: print("QA145R4 PASS findings=3")
 		quit(0 if _fixture_ok else 1)
 		return
@@ -79,7 +79,7 @@ func _run() -> void:
 		await _test_close_during_title()
 		return
 	if args.has("--enemy-playback"):
-		await _test_enemy_playback()
+		await _run_case(_test_enemy_playback)
 		quit(0 if _fixture_ok else 1)
 		return
 	var scene := await _open_fight()
@@ -89,7 +89,10 @@ func _run() -> void:
 	if not _check(Store.flush_pending_run_saves(), "settle the fixture checkpoint before injecting failure"):
 		quit(1)
 		return
-	var blocker := _block_write(Store._run_storage_path)
+	var blocker := await _block_write(Store._run_storage_path)
+	if blocker.is_empty():
+		quit(1)
+		return
 	await scene._resolve_enemy_round("pass")
 	if not _check(scene._run_engine.is_dragon_reward(scene._run_state), "lethal fire reached the dragon reward"):
 		_unblock_write(blocker)
@@ -121,17 +124,18 @@ func _run() -> void:
 	print("QA145 VICTORY_NOTICE shown=%s retry_saved=%s" % [shown, retry_saved])
 	print("QA145 BACKGROUND_RETRY saved=%s notice_cleared=%s" % [retry_saved, not _victory_notice_visible(scene)])
 	var departure := await _test_departure(scene)
+	await _settle_case()
 	var passed := int(failed_text.is_empty() and saved_text == TOOLTIP) + int(shown and retry_saved) + int(departure)
 	if departure:
 		var capture_only := args.has("--capture-only")
 		if not capture_only:
-			await _test_resume_migration()
-			await _test_guardian()
-		await _test_event_departure()
-		await _test_recap_departure()
+			await _run_case(_test_resume_migration)
+			await _run_case(_test_guardian)
+		await _run_case(_test_event_departure)
+		await _run_case(_test_recap_departure)
 		if not capture_only:
-			await _test_enemy_playback()
-			await _test_title_load_failure()
+			await _run_case(_test_enemy_playback)
+			await _run_case(_test_title_load_failure)
 	var ok := passed == 3 and _fixture_ok
 	print("QA145 %s cases=%d" % ["PASS" if ok else "FAIL", passed])
 	quit(0 if ok else 1)
@@ -171,13 +175,17 @@ func _dragon_state(profile: Dictionary, phase: String) -> Dictionary:
 	})
 
 func _open_state(state: Dictionary, profile: Dictionary, block_resume: bool = false) -> RunScene:
+	if not await _settle_case(): return null
 	var preferences := Settings.default_settings()
 	preferences["ui_scale"] = UI_SCALE
 	preferences["display_mode"] = Settings.DISPLAY_WINDOWED
 	preferences["reduced_motion"] = false
 	Settings.save_settings(preferences)
 	if not _check(Store.save_data(profile) and Store.save_run_state(state), "save the fixture"): return null
-	var blocker := _block_write(Store._run_storage_path) if block_resume else ""
+	var blocker := ""
+	if block_resume:
+		blocker = await _block_write(Store._run_storage_path)
+		if blocker.is_empty(): return null
 	root.set_meta("labyrinth_resume_saved_run", true)
 	if not _check(change_scene_to_file(RUN_SCENE) == OK, "open the production run scene"):
 		if block_resume: _unblock_write(blocker)
@@ -195,7 +203,8 @@ func _test_departure(scene: RunScene) -> bool:
 	var pending_card := func(_state: Dictionary) -> void:
 		scene._analytics_store.write_event("card_played", {"card_id": STAGED_CARD}, {})
 	scene._pending_card_play_analytics = pending_card
-	var blocker := _block_write(Store._run_storage_path)
+	var blocker := await _block_write(Store._run_storage_path)
+	if blocker.is_empty(): return false
 	await _press_save_quit(scene)
 	var settled := await _wait_for(func() -> bool: return not Shutdown.departure_requested(self))
 	var failed_stays: bool = settled and is_instance_valid(scene) and current_scene == scene and not scene._leaving_tree
@@ -231,11 +240,13 @@ func _test_departure(scene: RunScene) -> bool:
 
 func _test_profile_write_failure(scene: RunScene) -> bool:
 	_check(Store.flush_pending_run_saves(), "settle the previous retry before staging the persistent notice")
-	var run_blocker := _block_write(Store._run_storage_path)
+	var run_blocker := await _block_write(Store._run_storage_path)
+	if run_blocker.is_empty(): return false
 	_check(not scene._persist_committed_boundary("reward_intro_complete"), "failed reveal stages a persistent notice")
 	_check(scene._has_victory_save_notice(scene._run_state), "victory notice is pending behind the pause menu")
-	var blocker := _block_write(Store._storage_path)
+	var blocker := await _block_write(Store._storage_path)
 	_unblock_write(run_blocker)
+	if blocker.is_empty(): return false
 	_save_quit_button(scene).pressed.emit()
 	var settled := await _wait_for(func() -> bool: return not Shutdown.departure_requested(self))
 	_unblock_write(blocker)
@@ -285,7 +296,8 @@ func _test_resume_migration() -> void:
 func _test_guardian() -> void:
 	var scene := await _open_fight("enemy_turn", true)
 	if scene == null: return
-	var blocker := _block_write(Store._run_storage_path)
+	var blocker := await _block_write(Store._run_storage_path)
+	if blocker.is_empty(): return
 	await scene._resolve_enemy_round("pass")
 	var trophy: bool = scene._run_state.get("mode") == "treasure" and not scene._run_state.get("guardian_reward", {}).is_empty()
 	var shown := _victory_notice_visible(scene)
@@ -318,7 +330,8 @@ func _test_enemy_playback() -> void:
 	scene._request_skill_event_analytics()
 	scene._request_run_skill_event_analytics()
 	var both_pending: bool = scene._skill_analytics_queue.busy() and scene._run_skill_analytics_queue.busy()
-	var blocker := _block_write(Store._storage_path)
+	var blocker := await _block_write(Store._storage_path)
+	if blocker.is_empty(): return
 	Store._run_writer.probe_delay_msec = PLAYBACK_WRITE_DELAY_MSEC
 	_save_quit_button(scene).pressed.emit()
 	var waiting: bool = Shutdown.departure_requested(self)
@@ -360,7 +373,8 @@ func _test_event_departure() -> void:
 	root.push_input(menu)
 	if not _check(event_open and scene._menu_scrim.visible, "menu opens over the event"): return
 	_check(Store.flush_pending_run_saves(), "settle the event before injection")
-	var blocker := _block_write(Store._run_storage_path)
+	var blocker := await _block_write(Store._run_storage_path)
+	if blocker.is_empty(): return
 	await _press_save_quit(scene)
 	var cancelled := await _wait_for(func() -> bool: return not Shutdown.departure_requested(self))
 	_unblock_write(blocker)
@@ -409,7 +423,8 @@ func _test_recap_departure() -> void:
 	scene._show_combat_log_message(VICTORY_NOTICE)
 	var ordinary_suppressed := not scene.log_overlay.is_visible_in_tree()
 	var profile_before := FileAccess.get_sha256(Store._storage_path)
-	var blocker := _block_write(Store._storage_path)
+	var blocker := await _block_write(Store._storage_path)
+	if blocker.is_empty(): return
 	await _press_save_quit(scene)
 	var settled := await _wait_for(func() -> bool: return not Shutdown.departure_requested(self))
 	_unblock_write(blocker)
@@ -437,7 +452,8 @@ func _test_recap_departure() -> void:
 		input_ok = scene._menu_scrim.is_visible_in_tree() and scene.process_mode == original_mode and not root.gui_disable_input
 		if input_ok:
 			# Raise the toast again so the Main Menu click occurs while it is visible.
-			blocker = _block_write(Store._storage_path)
+			blocker = await _block_write(Store._storage_path)
+			if blocker.is_empty(): return
 			await _press_save_quit(scene)
 			var raised_again := await _wait_for(func() -> bool: return not Shutdown.departure_requested(self))
 			_unblock_write(blocker)
@@ -541,7 +557,8 @@ func _test_recap_departure_race() -> void:
 	var cursor := root.get_node("CursorFeedback")
 	var generation: int = cursor.get("_transition_generation")
 	var menu := scene._run_end_recap.find_child("MainMenuButton", true, false) as Button
-	var blocker := _block_write(Store._storage_path)
+	var blocker := await _block_write(Store._storage_path)
+	if blocker.is_empty(): return
 	menu.pressed.emit()
 	_unblock_write(blocker)
 	var failed_released: bool = _title_guard_clear() and cursor.get("_transition_generation") == generation
@@ -605,7 +622,10 @@ func _test_reward_notice_after_title_failure() -> void:
 	var broken_title := PackedScene.new()
 	var title := _break_title(broken_title)
 	if title == null: return
-	var blocker := _block_write(Store._run_storage_path)
+	var blocker := await _block_write(Store._run_storage_path)
+	if blocker.is_empty():
+		title.take_over_path(TITLE)
+		return
 	await scene._resolve_enemy_round("pass")
 	var button := _continue_button(scene)
 	var failed := button != null and button.get_tooltip().is_empty() and _victory_notice_visible(scene)
@@ -640,7 +660,8 @@ func _test_chronicle_notice_restore() -> void:
 	var z_before := panel.z_index
 	var relative_before := panel.z_as_relative
 	var mouse_before := panel.mouse_behavior_recursive
-	var blocker := _block_write(Store._storage_path)
+	var blocker := await _block_write(Store._storage_path)
+	if blocker.is_empty(): return
 	await _press_save_quit(scene)
 	var settled := await _wait_for(func() -> bool: return not Shutdown.departure_requested(self))
 	_unblock_write(blocker)
@@ -692,6 +713,8 @@ func _test_close_during_title() -> void:
 		var saves: int = Store._run_writer.completed - completed - 1
 		var drained := Persistence.application_drained()
 		var ok: bool = _fixture_ok and guarded and not observation["title_changed"] and drained and saves == 0
+		ok = _check(_writer_idle_at(Store._run_storage_path) and _writer_idle_at(Store._storage_path),
+			"desktop close leaves the save writers idle") and ok
 		print("QA145 CLOSE_DURING_TITLE guarded=%s title_changed=%s drained=%s extra_saves=%d %s" % [
 			guarded, observation["title_changed"], drained, saves, "PASS" if ok else "FAIL",
 		])
@@ -729,12 +752,34 @@ func _save_quit_button(scene: RunScene) -> Button:
 func _continue_button(scene: RunScene) -> Button:
 	return scene.find_child("DragonRewardContinue", true, false) as Button
 
+func _run_case(test: Callable) -> void:
+	await test.call()
+	await _settle_case()
+
+func _settle_case() -> bool:
+	var run_idle := await _wait_for_idle_writer(Store._run_storage_path)
+	var profile_idle := await _wait_for_idle_writer(Store._storage_path)
+	return _check(run_idle and profile_idle, "settle save writers between cases")
+
+func _writer_idle_at(path: String) -> bool:
+	if path == Store._run_storage_path and Store._run_writer.busy(): return false
+	var temporary := ProjectSettings.globalize_path(path + ".tmp")
+	return not FileAccess.file_exists(temporary) and not DirAccess.dir_exists_absolute(temporary)
+
+func _wait_for_idle_writer(path: String) -> bool:
+	if path == Store._run_storage_path:
+		return await _wait_for(_writer_idle_at.bind(path))
+	# Profile writes go directly through the disk FIFO. Join without advancing
+	# gameplay so the enemy playback case still injects between the same slices.
+	Disk.join()
+	return _writer_idle_at(path)
+
 # Use the gfix-24/25 boundary tests' blocked temporary file, keeping the
 # previous checkpoint intact and the actual writer and retry path in play.
 func _block_write(path: String) -> String:
+	if not _check(await _wait_for_idle_writer(path), "writer idle before blocking " + path): return ""
 	var blocker := ProjectSettings.globalize_path(path + ".tmp")
-	_check(DirAccess.make_dir_absolute(blocker) == OK, "block the checkpoint temp file")
-	return blocker
+	return blocker if _check(DirAccess.make_dir_absolute(blocker) == OK, "block the checkpoint temp file") else ""
 
 func _unblock_write(blocker: String) -> void:
 	_check(DirAccess.remove_absolute(blocker) == OK, "restore checkpoint writes")

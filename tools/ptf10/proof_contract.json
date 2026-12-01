@@ -1,0 +1,78 @@
+{
+  "min_images": 14,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "hearth_arrive.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "hearth_after_linger.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_pack_rest.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_pack_item_gain_1.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_pack_item_gain_2.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_pack_blood_gain_1.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_equipped_rest.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_equipped_item_gain_1.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_equipped_item_gain_2.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_equipped_blood_gain_1.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_none_rest.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_none_item_gain_1.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_none_item_gain_2.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "door_none_blood_gain_1.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

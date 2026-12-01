@@ -11,7 +11,7 @@
     "anatomy": "quadruped",
     "kind": "creature",
     "size_class": "large",
-    "art_scale": 1.82,
+    "art_scale": 2.55,
     "boss": true,
     "exceptions": [
       {
@@ -19,6 +19,12 @@
         "value": 0.25922818791946306,
         "reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits.",
         "approval": "vaeloryx-front-2"
+      },
+      {
+        "metric": "height_drawn",
+        "value": 323.84999999999997,
+        "reason": "The 226\u2013255 band is for single-tile units. Vaeloryx occupies 2\u00d72; the owner's vaeloryx-head-rig verdict asks for him to be bigger than the player, and the director's size ladder puts him at about 1.7\u00d7 the hero.",
+        "approval": "vaeloryx-head-rig"
       }
     ],
     "judge": {
@@ -40,7 +46,7 @@
     "sheet_sha256": "e4b642b0f3c0328431fca951d37c4c7765092d0c780a2908dc02d7d03aa9dd1d",
     "assembly": {
       "registered_source_pixel_sha256": "1e109482f37a1ceb25c271ddcadb1088b2f3ca58827c69dc99d8606abceca529",
-      "density_parts_pixel_sha256": "73711b35ddde054f6bae291913b0681115b5c2c31177e6d9bd265d48673b7824",
+      "density_parts_pixel_sha256": "a73197fb6660c2b9e2481d73c54244407533df5e0de3b7ed443d659d422b5e28",
       "native_rest_pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061"
     },
     "landmarks": {
@@ -58,7 +64,7 @@
     "metrics": {
       "height": 127,
       "width": 178,
-      "height_drawn": 231.14000000000001,
+      "height_drawn": 323.84999999999997,
       "symmetry": 0.4069130468328061,
       "thin_abs": 0.026174142480211104,
       "thin_rel": 0.08939313984168862,
@@ -70,7 +76,7 @@
       "orphan_share": 0.13984168865435356,
       "run_length": 2.193287037037037,
       "lateral_axis": 33.1827553589721,
-      "art_scale": 1.82
+      "art_scale": 2.55
     },
     "owner_verdicts": [
       {

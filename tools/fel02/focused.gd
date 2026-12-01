@@ -45,7 +45,8 @@ func _capture_phases(scene: Node, id: String, tile: Vector2i) -> bool:
 	await _settle()
 	_check_draw_commands(board)
 	_check_pair(overlay)
-	_check_procedural_masks(board, overlay, tile)
+	_check_outcrop_mask(board, overlay, tile)
+	_check_spire_mask(board, overlay, tile)
 	overlay.sync_coverage()
 	_check_hero_gear(board, overlay)
 	_check_shader_bindings(overlay, reveal, false)
@@ -124,13 +125,53 @@ func _check_pair(overlay: Node) -> void:
 	_check(overlay._fill_blockers(illusion, 1, masks).is_empty(), "illusion is excluded even when a prop hides it")
 
 
-func _check_procedural_masks(board: Control, overlay: Node, tile: Vector2i) -> void:
-	for kind: String in ["crag_outcrop", "dragon_spire"]:
-		var shape: Dictionary = overlay._procedural_mask({"kind": kind, "tile": tile,
-			"width": board._tile_width(), "rise": 1.0})
-		var image: Image = shape.get("image")
-		_check(image != null and image.get_used_rect().has_area() and image.get_pixel(0, 0).a == 0.0,
-			kind + " fill mask uses the drawn facets with transparent corners")
+func _check_outcrop_mask(board: Control, overlay: Node, tile: Vector2i) -> void:
+	var recorder := RecordedPaint.new()
+	var original: RefCounted = board.get("_prop_command_cache")
+	var shown: Dictionary = board.presentation
+	var terrain := {"kind": "crag_outcrop", "id": "fel02_mask_outcrop", "pos": tile, "hp": 3, "max_hp": 3}
+	board.presentation = shown.merged({
+		"surface_feedback_events": [{"kind": "terrain_created", "terrain_id": terrain["id"]}],
+		"surface_feedback_progress": 0.425, "reduced_motion": false,
+	}, true)
+	board.set("_prop_command_cache", recorder)
+	board._draw_terrain_object(terrain)
+	board.set("_prop_command_cache", original)
+
+	var texture: Texture2D = board.get("_terrain_textures").get("crag_outcrop")
+	var drawn: Array
+	for command: Array in recorder.commands:
+		if command[0] == "polygon" and command[4] == texture:
+			drawn = command
+			break
+	var canvas: Rect2 = board._terrain_rect_for_tile(tile, texture, "crag_outcrop")
+	var sources: Array[Dictionary] = [{"kind": "terrain", "tile": tile, "data": terrain, "rect": canvas, "mask_texture": texture}]
+	var masks: Array[Dictionary] = overlay._fill_sources(sources)
+	board.presentation = shown
+
+	var matches: bool = false
+	if not drawn.is_empty() and masks.size() == 1:
+		var points: PackedVector2Array = drawn[1]
+		var uvs: PackedVector2Array = drawn[3]
+		var painted_rect := Rect2(points[0], points[2] - points[0])
+		var top: int = roundi(uvs[0].y * texture.get_height())
+		var bottom: int = roundi(uvs[2].y * texture.get_height())
+		var source_region := Rect2i(0, top, texture.get_width(), bottom - top)
+		var sampled: Image = texture.get_image().get_region(source_region)
+		sampled.convert(Image.FORMAT_RGBA8)
+		var atlas: Image = (overlay.get("_fill_atlas") as Texture2D).get_image()
+		var mask: Image = atlas.get_region(masks[0]["region"])
+		matches = source_region == Rect2i(0, 40, 255, 103) and painted_rect.is_equal_approx(masks[0]["rect"]) \
+			and mask.get_data() == sampled.get_data() and mask.get_pixel(0, 0).a == 0.0
+	_check(matches, "crag_outcrop fill mask uses the texture alpha of the drawn region with transparent corners")
+
+func _check_spire_mask(board: Control, overlay: Node, tile: Vector2i) -> void:
+	var kind: String = "dragon_spire"
+	var shape: Dictionary = overlay._procedural_mask({"kind": kind, "tile": tile,
+		"width": board._tile_width(), "rise": 1.0})
+	var image: Image = shape.get("image")
+	_check(image != null and image.get_used_rect().has_area() and image.get_pixel(0, 0).a == 0.0,
+		kind + " fill mask uses the drawn facets with transparent corners")
 
 func _check_hero_gear(board: Control, overlay: Node) -> void:
 	var sources: Array[Dictionary] = overlay.current_sources()

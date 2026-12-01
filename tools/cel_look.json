@@ -127,6 +127,17 @@
       },
       "shadow_step": 0.7
     },
+    "crag_outcrop_low/front": {
+      "note": "director fel-66: keep the painted cracks; detail look as Tharokh",
+      "kuwahara_radius": 2,
+      "value_blur": 1.2,
+      "materials": 12,
+      "colour_weight": 0.9,
+      "shadow_step": 0.7,
+      "detail_contrast": 0.4,
+      "ink_value": 0.16,
+      "highlight": {"percentile": 90, "min_value": 0.42, "min_rise": 1.0, "lift": 0.15}
+    },
     "tharokh/front": {
       "note": "owner (playtest 18): Tharokh lost his whole face; its low-contrast scales merged into one tone.",
       "kuwahara_radius": 2,

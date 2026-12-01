@@ -153,10 +153,10 @@ func _test_live_stage() -> void:
 	var completed: Dictionary = {"done": false}
 	_play_callout(scene, state, entry, completed)
 	await create_timer(REASON_CAPTURE_SECONDS).timeout
-	_expect(not ((board.get("presentation") as Dictionary).get("intent_callouts", []) as Array).is_empty(), "Callout is live during its 1.1-second interval")
+	_expect(Callouts.overlay(scene).is_visible_in_tree(), "Callout is live during its 1.1-second interval")
 	await _capture("06_shocked_1920x1080")
 	while not bool(completed["done"]): await process_frame
-	_expect(((board.get("presentation") as Dictionary).get("intent_callouts", []) as Array).is_empty(), "Expired callout clears")
+	_expect(not Callouts.overlay(scene).is_visible_in_tree(), "Expired callout clears")
 	state = Suite.staged_state(combat)
 	state["umbra"] = {"stage": "heart", "light_sources": []}
 	(state["enemies"][1] as Dictionary)["pos"] = UMBRA_PROOF_TILE

@@ -1,0 +1,229 @@
+{
+  "front": {
+    "height": {
+      "value": 127,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 178,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 323.84999999999997,
+      "band": [
+        226,
+        255
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "The 226\u2013255 band is for single-tile units. Vaeloryx occupies 2\u00d72; the owner's vaeloryx-head-rig verdict asks for him to be bigger than the player, and the director's size ladder puts him at about 1.7\u00d7 the hero."
+    },
+    "symmetry": {
+      "value": 0.4069130468328061,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.026174142480211104,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.08939313984168862,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 4.738418157473133,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 422,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.0699620259713384,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.3012305443633918,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.25922818791946306,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "The approved painting places pale horn and claw pixels at the silhouette. The brief protects those pixels from outline edits."
+    },
+    "orphan_share": {
+      "value": 0.13984168865435356,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 2.193287037037037,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 33.1827553589721,
+      "band": [
+        8,
+        40
+      ],
+      "status": "PASS"
+    },
+    "art_scale": {
+      "value": 2.55,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear": {
+    "height": {
+      "value": 154,
+      "band": null,
+      "status": "INFO"
+    },
+    "width": {
+      "value": 201,
+      "band": null,
+      "status": "INFO"
+    },
+    "height_drawn": {
+      "value": 356.01923076923066,
+      "band": [
+        226,
+        255
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "The 226\u2013255 band is for single-tile units. Vaeloryx occupies 2\u00d72; the owner's vaeloryx-head-rig verdict asks for him to be bigger than the player, and the director's size ladder puts him at about 1.7\u00d7 the hero."
+    },
+    "symmetry": {
+      "value": 0.5027831191174982,
+      "band": [
+        null,
+        0.86
+      ],
+      "status": "PASS"
+    },
+    "thin_abs": {
+      "value": 0.016080402010050232,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "PASS"
+    },
+    "thin_rel": {
+      "value": 0.0877051926298158,
+      "band": [
+        null,
+        0.12
+      ],
+      "status": "PASS"
+    },
+    "feature_px": {
+      "value": 5.286722822528829,
+      "band": [
+        4.4,
+        null
+      ],
+      "status": "PASS"
+    },
+    "regions": {
+      "value": 534,
+      "band": null,
+      "status": "INFO"
+    },
+    "chroma": {
+      "value": 0.07598909580582651,
+      "band": [
+        null,
+        0.4
+      ],
+      "status": "PASS"
+    },
+    "value": {
+      "value": 0.31007014576148717,
+      "band": [
+        0.12,
+        0.55
+      ],
+      "status": "PASS"
+    },
+    "edge_light_share": {
+      "value": 0.12426422498364945,
+      "band": [
+        null,
+        0.06
+      ],
+      "status": "EXCEPT",
+      "exception_reason": "Vaeloryx's pale bone wing-fingers and spines are part of his identity. The approved front carries the same exception at 0.2592."
+    },
+    "orphan_share": {
+      "value": 0.21413735343383586,
+      "band": null,
+      "status": "INFO"
+    },
+    "run_length": {
+      "value": 1.9823349714437508,
+      "band": null,
+      "status": "INFO"
+    },
+    "lateral_axis": {
+      "value": 12.056587035636257,
+      "band": null,
+      "status": "INFO"
+    },
+    "art_scale": {
+      "value": 2.311813186813186,
+      "band": null,
+      "status": "INFO"
+    }
+  },
+  "rear_consistency": {
+    "chroma_delta": {
+      "value": 0.00185885341908551,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    },
+    "value_delta": {
+      "value": 0.006116404474409087,
+      "band": [
+        0,
+        0.03
+      ],
+      "status": "PASS"
+    }
+  }
+}

@@ -1195,7 +1195,7 @@
     "reward_embers": 80,
     "accent": "#75c8b4",
     "art_path": "res://assets/art/enemies/vaeloryx.png",
-    "art_scale": 1.82,
+    "art_scale": 2.55,
     "art_offset_y": 8,
     "idle_sheet_columns": 4,
     "idle_sheet_rows": 4,

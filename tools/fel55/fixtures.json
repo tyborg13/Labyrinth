@@ -1,0 +1,5 @@
+{
+  "storm": ["--enemy-types", "storm_cantor,lightning_wisp,bell_tender,lightning_wisp,crawler", "--enemy-positions", "3:2,2:3,5:3,4:4,6:2"],
+  "roc": ["--enemy-types", "gallows_roc,roc_fledgling,roc_fledgling,ash_hound,ash_hound", "--enemy-positions", "3:2,2:3,5:3,4:4,6:2"],
+  "t3melee": ["--enemy-types", "warden,warden,crawler,crawler,harrier", "--enemy-positions", "2:4,4:4,3:3,5:3,4:1"]
+}

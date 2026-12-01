@@ -279,7 +279,11 @@ def paint_errors(entries: list[dict], manifest: dict) -> list[str]:
     for entry in entries:
         for path in entry["paths"]:
             image, record = derive(entry, path)
-            if not same_pixels(repo_path(path), image) or manifest.get(path) != record:
+            target = repo_path(path)
+            preserve = record["mode"] == "preserve"
+            same = (target.is_file() and target.read_bytes() == (SOURCES / path).read_bytes()
+                    if preserve else same_pixels(target, image))
+            if not same or manifest.get(path) != record:
                 stale.append(path)
     return stale
 
@@ -477,7 +481,12 @@ def main() -> int:
     for entry in entries:
         for path in entry["paths"]:
             image, record = derive(entry, path)
-            repo_path(path).write_bytes(png_bytes(image))
+            target = repo_path(path)
+            if record["mode"] == "preserve":
+                if not target.is_file() or target.read_bytes() != (SOURCES / path).read_bytes():
+                    shutil.copyfile(SOURCES / path, target)
+            else:
+                target.write_bytes(png_bytes(image))
             outputs[path] = record
     MANIFEST.write_text(json.dumps(dict(sorted(outputs.items())), indent=2) + "\n")
     print(f"PROCESSED {sum(len(e['paths']) for e in entries)} file(s)")

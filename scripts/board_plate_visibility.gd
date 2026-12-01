@@ -15,6 +15,7 @@ const CHANGE_HOLD: float = 1.2
 const FEET_RAISE: float = 0.22
 const ROW_GAP: float = 4.0
 const FRIENDLY_ORDER_BADGE: String = ""
+const HEARTH_SOURCE: String = "hearth"
 
 signal changed
 signal inspection_changed
@@ -146,6 +147,9 @@ func refresh() -> void:
 		dirty = dirty or previous != bool(entry["target"])
 		# Always restores today's rendering immediately, including mid-fight.
 		if Settings._applied_board_health_bars == Settings.BOARD_HEALTH_ALWAYS: entry["alpha"] = 1.0
+		if external_keys.get(key, {}).has(HEARTH_SOURCE):
+			dirty = dirty or float(entry["alpha"]) != 1.0
+			entry["alpha"] = 1.0
 	for key: String in departed:
 		_committed_aim_keys.erase(key)
 		var entry: Dictionary = _entry(key)

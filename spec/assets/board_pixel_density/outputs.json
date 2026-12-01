@@ -892,6 +892,13 @@
     "mode": "regrid",
     "grid": 1.72
   },
+  "assets/props/terrain/crag_outcrop.png": {
+    "pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
+    "source_pixel_sha256": "06d8e691f7b4af20f513dd90b2c737b79eb3e7e2f59600320be63143255d8b3e",
+    "id": "crag_outcrop_low",
+    "mode": "preserve",
+    "grid": 1.0
+  },
   "assets/units/acolyte_cutout/front/cast_hand.png": {
     "pixel_sha256": "924ad9967d4e7f7cc4ff8c1c6305c676a7ce5c7da0ca813fdc7ad727b34de0db",
     "source_pixel_sha256": "3e27f1bbe042cb403fe167a9e38a4fe4b9b039c358c8fac315dceb61af3a13f4",
@@ -22754,7 +22761,7 @@
     "kind": "rest",
     "id": "vaeloryx",
     "pixel_sha256": "31e54e1c0ebaa6014d081867cb0e161b3b1cfb461972a14f23787c75744a9061",
-    "parts_pixel_sha256": "73711b35ddde054f6bae291913b0681115b5c2c31177e6d9bd265d48673b7824"
+    "parts_pixel_sha256": "a73197fb6660c2b9e2481d73c54244407533df5e0de3b7ed443d659d422b5e28"
   },
   "assets/units/vaeloryx_cutout/front/socket_fore_far.png": {
     "pixel_sha256": "1b2597ef33fd53e551395e9c6708f04c5da3ec2b8058c7b7dfce255ec262744f",
@@ -22876,146 +22883,485 @@
     "grid": 0.82,
     "facing": "front"
   },
-  "assets/units/vaeloryx_cutout/rear/arm_cap_far.png": {
-    "pixel_sha256": "2aa13104e43c52dac63998b2aaf5f1c8dde95479d7d4f7984aa0385d96914e72",
-    "source_pixel_sha256": "e718909ec3b5405f06ae0a821c7f3dd38aab335a0dc1cd7e42837145164eb05d",
+  "assets/units/vaeloryx_cutout/rear/claw_fore_near.png": {
+    "pixel_sha256": "d3ebef93186061fd3f6561e4661a62a35dff4ed4bd2d49761d20714fa1771e70",
+    "source_pixel_sha256": "d3ebef93186061fd3f6561e4661a62a35dff4ed4bd2d49761d20714fa1771e70",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        157,
+        191
+      ]
+    },
     "facing": "rear"
   },
-  "assets/units/vaeloryx_cutout/rear/arm_cap_near.png": {
-    "pixel_sha256": "b5d8b9f81f20291e175281e0a6b1496376ffef6daf625ca0800b0b2ae46404a5",
-    "source_pixel_sha256": "f40092218bc28424840055b7c07eb993114594c1996936b7e8e6395345668248",
+  "assets/units/vaeloryx_cutout/rear/claw_hind_far.png": {
+    "pixel_sha256": "a83ec561d98089c2bc15f8bc1549cf8a42753a03fb056c9349aefd4e49942a00",
+    "source_pixel_sha256": "a83ec561d98089c2bc15f8bc1549cf8a42753a03fb056c9349aefd4e49942a00",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        54,
+        200
+      ]
+    },
     "facing": "rear"
   },
-  "assets/units/vaeloryx_cutout/rear/arm_far.png": {
-    "pixel_sha256": "789cf1fbca3cd57f9d33c4e7a3ece9aaa1e93185843df116e90f103474b7c92e",
-    "source_pixel_sha256": "9f79b65157ae20d473b9df4ea0c5d67bd671b2f67845a0af13bdd9e00f547cca",
+  "assets/units/vaeloryx_cutout/rear/claw_hind_near.png": {
+    "pixel_sha256": "df46b7914073c64eb7d7c6f6f1298540f039c97272d92027b2005db19fcf328d",
+    "source_pixel_sha256": "df46b7914073c64eb7d7c6f6f1298540f039c97272d92027b2005db19fcf328d",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        114,
+        209
+      ]
+    },
     "facing": "rear"
   },
-  "assets/units/vaeloryx_cutout/rear/arm_near.png": {
-    "pixel_sha256": "7e54f9d37d5174f6bfbec2c701f7066b7a8373012d7bafd54edd881475dc0dda",
-    "source_pixel_sha256": "cb13f318e107180ea63ea60a46781f65471680f46e7fbf75ef9335d9da150224",
+  "assets/units/vaeloryx_cutout/rear/fore_near.png": {
+    "pixel_sha256": "bc355338f5a41af314839c7a11abd4968f6183753a86d1e8d6b4430abc3a8a74",
+    "source_pixel_sha256": "bc355338f5a41af314839c7a11abd4968f6183753a86d1e8d6b4430abc3a8a74",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
-    "facing": "rear"
-  },
-  "assets/units/vaeloryx_cutout/rear/claw_far.png": {
-    "pixel_sha256": "1cd553d70a953e8f74d729f53593dc9575d9db4df74cdb6c726c626e5f59fc29",
-    "source_pixel_sha256": "7be150058bf2069311e9a6309e0c708f78b5002e9296b37885d3bbc81b9618d7",
-    "id": "vaeloryx",
-    "mode": "clean",
-    "grid": 0.82,
-    "facing": "rear"
-  },
-  "assets/units/vaeloryx_cutout/rear/claw_hind.png": {
-    "pixel_sha256": "04a9a4ae12dc19096a8e1779901ac3f07fef69194e85d7f5808e37fb25daf277",
-    "source_pixel_sha256": "00ea1987577171f2fdc3884064d541d5dbf662f149c21ac7944d2ef7aa8a5601",
-    "id": "vaeloryx",
-    "mode": "clean",
-    "grid": 0.82,
-    "facing": "rear"
-  },
-  "assets/units/vaeloryx_cutout/rear/claw_near.png": {
-    "pixel_sha256": "89aebaf05e4523759f370752e1472fa047e2b81160b693eb572d72bd1b12b978",
-    "source_pixel_sha256": "b1e12e675323b3a0f08f1c0ebf5bd98acd85b8fdaa697591a46b6b08c80e513e",
-    "id": "vaeloryx",
-    "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        149,
+        152
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vaeloryx_cutout/rear/head.png": {
-    "pixel_sha256": "0479909647867999c330595393cca565e0f072a5abd1841f343239bf8a871bce",
-    "source_pixel_sha256": "901b47e9a1abc72bb1080a04b9d815dc6181330846ab7b81e9dc6fca41f83ebc",
+    "pixel_sha256": "a0dca180852d348065618bde511f176f775f901cddc560ad9672e60d22906bd6",
+    "source_pixel_sha256": "a0dca180852d348065618bde511f176f775f901cddc560ad9672e60d22906bd6",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        148,
+        92
+      ]
+    },
     "facing": "rear"
   },
-  "assets/units/vaeloryx_cutout/rear/hind_cap.png": {
-    "pixel_sha256": "687d87a90cf54be60c1a1ea7e1706c3c7e4498e1ea90f1940773a48e38991880",
-    "source_pixel_sha256": "0125fc1453431860ccab8656c5a2ac547889abdbe5b6e6f3cd98e4218a42249c",
+  "assets/units/vaeloryx_cutout/rear/hind_far.png": {
+    "pixel_sha256": "648048c6256095d33ded77b395ff1e43fa7f865928d933241cad74332083445b",
+    "source_pixel_sha256": "648048c6256095d33ded77b395ff1e43fa7f865928d933241cad74332083445b",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        56,
+        176
+      ]
+    },
     "facing": "rear"
   },
-  "assets/units/vaeloryx_cutout/rear/hind_limb.png": {
-    "pixel_sha256": "6c16602281a69edc4c6278e6fcc6b3498b6219201601e9f9e08b7f76e324b7f6",
-    "source_pixel_sha256": "f70a95a202970d6d1ff2982cd178bedca888a280e072f8aa589bb09d9210c035",
+  "assets/units/vaeloryx_cutout/rear/hind_near.png": {
+    "pixel_sha256": "9883fdf9237754f321e9ac9eae9edce6ad341d1d4c691933d0f45131c1b60e86",
+    "source_pixel_sha256": "9883fdf9237754f321e9ac9eae9edce6ad341d1d4c691933d0f45131c1b60e86",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        108,
+        171
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vaeloryx_cutout/rear/neck.png": {
-    "pixel_sha256": "d07d53ed1c9c7d189882aecbfdad2cba12239ebcfd946c563dcd76e59c22e5af",
-    "source_pixel_sha256": "48de1d0dacee679979ce991b18fdea2a8c128bc42c95124f41c2a5bf3107a403",
+    "pixel_sha256": "0ea41ee680648c8cbfbefa4ecb9c0bf78898decd468a2d9843baad699d2b3432",
+    "source_pixel_sha256": "0ea41ee680648c8cbfbefa4ecb9c0bf78898decd468a2d9843baad699d2b3432",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        136,
+        115
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vaeloryx_cutout/rear/rest.png": {
     "kind": "rest",
     "id": "vaeloryx",
-    "pixel_sha256": "455bf06e77a9321b88b4d826fa5a54fd7f5586770a44b49128ad7f2698f884b1",
-    "parts_pixel_sha256": "73711b35ddde054f6bae291913b0681115b5c2c31177e6d9bd265d48673b7824"
+    "pixel_sha256": "b80861c755664e966cb07fabe9eac56178b4e2ffbe4d16391e886dfb2ff320ad",
+    "parts_pixel_sha256": "0842f672fb6a00d69244358dd19cc9cb3821c7f60739f69008f70235f2b5df63"
   },
-  "assets/units/vaeloryx_cutout/rear/tail.png": {
-    "pixel_sha256": "1ee1aec643b9f7c35f614cab99526c9993c38c56a60004016e9605f163c62c6a",
-    "source_pixel_sha256": "3f347e400d72a23953f6b28f653beee608d9f3a6223ac01bb3e3da2850a2f082",
+  "assets/units/vaeloryx_cutout/rear/socket_claw_fore_near.png": {
+    "pixel_sha256": "9909a3b5caa82c9b2e2041879f0361f75631612b71cde6782c7e63160c1e03e4",
+    "source_pixel_sha256": "9909a3b5caa82c9b2e2041879f0361f75631612b71cde6782c7e63160c1e03e4",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        157,
+        186
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_claw_hind_far.png": {
+    "pixel_sha256": "c0e3698054abd93aaf4d793c53dd29b1cb8b75129747170f413e8204afba63fd",
+    "source_pixel_sha256": "c0e3698054abd93aaf4d793c53dd29b1cb8b75129747170f413e8204afba63fd",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        57,
+        194
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_claw_hind_near.png": {
+    "pixel_sha256": "768c0e7cd03bbc769d8b10f62eca769645d6ec2950db2cf40407020d61b481d9",
+    "source_pixel_sha256": "768c0e7cd03bbc769d8b10f62eca769645d6ec2950db2cf40407020d61b481d9",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        110,
+        207
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_fore_near.png": {
+    "pixel_sha256": "bc0cda2619e2b9acfc9f6199462e1ca3ebb6bd7fee809551c95629e0055a2e2f",
+    "source_pixel_sha256": "bc0cda2619e2b9acfc9f6199462e1ca3ebb6bd7fee809551c95629e0055a2e2f",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        144,
+        146
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_head.png": {
+    "pixel_sha256": "f064e05def50b68640742f7a3be36b0f42a75d52fb80eea35a48e7f4d4fa57c0",
+    "source_pixel_sha256": "f064e05def50b68640742f7a3be36b0f42a75d52fb80eea35a48e7f4d4fa57c0",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        151,
+        111
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_hind_far.png": {
+    "pixel_sha256": "2230147b6d3fc506d22940f9f0d6efdfd786b3a050e5bf5d4d8312cdda3985b1",
+    "source_pixel_sha256": "2230147b6d3fc506d22940f9f0d6efdfd786b3a050e5bf5d4d8312cdda3985b1",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        83,
+        169
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_hind_near.png": {
+    "pixel_sha256": "2b7ada663a60fc53facb085cee9bac2341c376cd309758733cebd01bcfb59a4b",
+    "source_pixel_sha256": "2b7ada663a60fc53facb085cee9bac2341c376cd309758733cebd01bcfb59a4b",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        108,
+        161
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_neck.png": {
+    "pixel_sha256": "9db290b3277fca80da991c0012c061c017beec29704601bde7622b709e9002ec",
+    "source_pixel_sha256": "9db290b3277fca80da991c0012c061c017beec29704601bde7622b709e9002ec",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        133,
+        127
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_tail.png": {
+    "pixel_sha256": "1d17e45e0d47a3f31fb19aac9b34b4b7e221efcda2904368365b9d2f3e5ede44",
+    "source_pixel_sha256": "1d17e45e0d47a3f31fb19aac9b34b4b7e221efcda2904368365b9d2f3e5ede44",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        92,
+        170
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_tail_tip.png": {
+    "pixel_sha256": "7fb8ccadee349811fc70f631b61f9baf8737208f7dd17da567445a964769f727",
+    "source_pixel_sha256": "7fb8ccadee349811fc70f631b61f9baf8737208f7dd17da567445a964769f727",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        49,
+        220
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_wing_far.png": {
+    "pixel_sha256": "d008d58525ce860859c645efb4d42a00b409858596492d847eba10e8d3d05ac5",
+    "source_pixel_sha256": "d008d58525ce860859c645efb4d42a00b409858596492d847eba10e8d3d05ac5",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        123,
+        130
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/socket_wing_near.png": {
+    "pixel_sha256": "00f88e14f084c325dfb41ec6c7c08a569b2deb710ea02d78c0f9e3dc61ffb4a7",
+    "source_pixel_sha256": "00f88e14f084c325dfb41ec6c7c08a569b2deb710ea02d78c0f9e3dc61ffb4a7",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        146,
+        130
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/tail.png": {
+    "pixel_sha256": "f2336d0393db9b97b85fca9c96d2480559f335b93d6bad5e3ae611e757e7aa20",
+    "source_pixel_sha256": "f2336d0393db9b97b85fca9c96d2480559f335b93d6bad5e3ae611e757e7aa20",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        59,
+        173
+      ]
+    },
+    "facing": "rear"
+  },
+  "assets/units/vaeloryx_cutout/rear/tail_tip.png": {
+    "pixel_sha256": "820665d86c4bfd8c2983bad3fe1fe778cc7d4f4a4df5dcc5064fddc2fff19bee",
+    "source_pixel_sha256": "820665d86c4bfd8c2983bad3fe1fe778cc7d4f4a4df5dcc5064fddc2fff19bee",
+    "id": "vaeloryx",
+    "mode": "clean",
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        28,
+        221
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vaeloryx_cutout/rear/torso.png": {
-    "pixel_sha256": "cade5b05f5db4838e7d7b96301793d95395bb2096e2cb976b1134517f93ccb9a",
-    "source_pixel_sha256": "cc3885352c66fc9fc60634a352c1f8ccda37d0dc889f45599cc7a5f1c0b72144",
+    "pixel_sha256": "ebd7cabc42bb497e7b158f1c15d72774228cf8c62c4641ec36ba8b9c08dd3966",
+    "source_pixel_sha256": "ebd7cabc42bb497e7b158f1c15d72774228cf8c62c4641ec36ba8b9c08dd3966",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        81,
+        141
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vaeloryx_cutout/rear/wing_far.png": {
-    "pixel_sha256": "86485a36d7c30fadcb7980e5a2f2e157a1abac22ab8fae3afa5d42efa660625f",
-    "source_pixel_sha256": "f37115f46e2ceb2e0d0546c65f4b18bf9511b2a9dab1b72fe6b20087faa37faf",
+    "pixel_sha256": "153e05877725e4b12d8ea8ac9a33c998961e6ab69261ad55fa3045dc2eb748ab",
+    "source_pixel_sha256": "153e05877725e4b12d8ea8ac9a33c998961e6ab69261ad55fa3045dc2eb748ab",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        32,
+        92
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/vaeloryx_cutout/rear/wing_near.png": {
-    "pixel_sha256": "becd3669953163d277e4f2886c92f78dee81300286164d513045aa2545a62c0c",
-    "source_pixel_sha256": "5855f3e7e52f75079004c1c2e4e11c26ad412bfcc9738b70438ee2e30bcb2908",
+    "pixel_sha256": "a1e1d2843114091aee1bda043a46537f855588b9b0903d9112eaa4200c0541e8",
+    "source_pixel_sha256": "a1e1d2843114091aee1bda043a46537f855588b9b0903d9112eaa4200c0541e8",
     "id": "vaeloryx",
     "mode": "clean",
-    "grid": 0.82,
-    "facing": "rear"
-  },
-  "assets/units/vaeloryx_cutout/rear/wing_socket_far.png": {
-    "pixel_sha256": "26b6b1d6c0b227d4f227a7b9d34e26a11706ce5c4c19b2f92758e9caa88cdf27",
-    "source_pixel_sha256": "cbf9394cd20ad9ab5a9f8bd3a531ff2bff2168b1ac0f6657d5be44e91f606235",
-    "id": "vaeloryx",
-    "mode": "clean",
-    "grid": 0.82,
-    "facing": "rear"
-  },
-  "assets/units/vaeloryx_cutout/rear/wing_socket_near.png": {
-    "pixel_sha256": "14a1e309a0bb79769653426fa3afeb80626b6860d2ad37905acb81745b41d4e7",
-    "source_pixel_sha256": "635dbbba06bf90eb099bebcce2435f61a4af13ef432ac60cf1d37936cf853ee7",
-    "id": "vaeloryx",
-    "mode": "clean",
-    "grid": 0.82,
+    "grid": 0.91,
+    "source_partition": {
+      "policy": "exact_source_inside_preserved_production_outside",
+      "mask": {
+        "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+        "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+      },
+      "source_offset": [
+        150,
+        128
+      ]
+    },
     "facing": "rear"
   },
   "assets/units/veilbound_acolyte_cutout/front/cast_cap.png": {

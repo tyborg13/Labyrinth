@@ -192,6 +192,8 @@ def inventory(project):
                 # Board surfaces/structures each fit themselves. Keep existing
                 # prop/trap frame sheets on their prop's palette.
                 rest = base if category in ('props', 'traps') and base.exists() else path
-                add(path, rest, stem, category, scope)
-                assignments[path.relative_to(project).as_posix()]['tileable'] = tileable(path)
+                relative = path.relative_to(project).as_posix()
+                facing = 'crag_outcrop_low/front' if relative == 'assets/props/terrain/crag_outcrop.png' else stem
+                add(path, rest, facing, category, scope)
+                assignments[relative]['tileable'] = tileable(path)
     return sorted(assignments.values(), key=lambda e: e['path']), classifications

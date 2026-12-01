@@ -70,7 +70,6 @@ func _run() -> void:
 		_check(str(board.call("_get_tooltip", board.call("world_position_for_tile", trap_tile))).is_empty() == pending, card + ": prop hover follows choosing")
 		await create_timer(FADE_WAIT_SECONDS).timeout
 		for record: Dictionary in focus.canvases.values():
-			if bool(record.get("top", false)): continue # callout canvas: never dims, topmost
 			if not is_instance_valid(record.canvas) or not record.canvas.visible: continue
 			var affected: bool = focus.full_strength(board, record.unit)
 			var tint: Color = record.canvas.self_modulate
@@ -81,7 +80,6 @@ func _run() -> void:
 			var tile: Vector2i = enemies[0].pos
 			board.call("set_targeted_tile", tile)
 			for record: Dictionary in focus.canvases.values():
-				if bool(record.get("top", false)): continue # callout canvas: never dims, topmost
 				if not is_instance_valid(record.canvas) or not record.hud: continue
 				var on_tile: bool = board.call("_unit_footprint_tiles", record.unit).has(tile)
 				_check(record.canvas.z_index == (2 if on_tile else 1), card + ": focused HUD order")

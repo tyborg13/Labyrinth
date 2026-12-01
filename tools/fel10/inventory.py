@@ -333,7 +333,6 @@ def catalog() -> list[dict]:
         ("collision_forecast", "_draw_collision_markers", "Filled circles, ring arc and danger icon"),
         ("trajectory_forecast", "_draw_ranged_target_preview_curve", "Sampled curve and projected arrow"),
         ("blink_aim_rift", "_draw_blink_rift_effect", "Textured rift, endpoint smudge and ribbon/lines"),
-        ("intent_callout", "_draw_slice_callouts", "Intent callout text and graphic"),
         ("skyfall_marks", "_draw_meteor_mark_badges", "Mark badges and floor footprint"),
         ("unit_focus", "_draw_unit_focus", "Screen-space focus polygons and highlights"),
         ("battlefield_rule_callout", "_draw_effect_telegraphs", "Tile markers and battlefield action caption"),

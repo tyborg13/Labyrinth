@@ -10,6 +10,9 @@ var current_line: Dictionary = {}
 var preserve_painting: bool = false # The result receipt owns tone after a reward choice.
 var _fade: Tween
 var _pending_index: int = -1
+var _pending_line: Dictionary = {}
+var _pointer_refresh_queued: bool = false
+var _pointer_position: Vector2
 var _preparation_revision: int = 0
 var _preparation_viewport: SubViewport
 var _preparing: bool = false
@@ -38,19 +41,40 @@ func _notification(what: int) -> void:
 			if is_instance_valid(reward) and reward.get_parent() == null: reward.free()
 
 func prepare() -> void:
-	if view.page != "choices" or not cache.is_empty(): return
+	if view.page != "choices": return
 	for choice: Button in view.choices:
 		if not choice.available: continue
-		var line: Dictionary = Preview.hover_line(view.cached_preview_lines(choice.choice_id))
-		var key: int = hash(line)
-		if cache.has(key) or not Preview.can_build_hover_line(line): continue
-		var work: Dictionary = Preview.begin_build(line, view.run_state, false, true)
-		_builds.append(work)
-		cache[key] = work.stage
-	if cache.is_empty(): return
+		_queue_preview(Preview.hover_line(view.cached_preview_lines(choice.choice_id)))
+		for row: RichTextLabel in choice.rows:
+			_queue_preview(Preview.row_hover_line(row.get_meta("event_preview", {})))
+	if _builds.is_empty() or _preparing: return
 	_preparing = true
 	_preparation_revision += 1
 	_prepare_rendering(_preparation_revision)
+
+func _queue_preview(line: Dictionary) -> void:
+	var key: int = hash(line)
+	if cache.has(key) or not Preview.can_build_hover_line(line): return
+	var work: Dictionary = Preview.begin_build(line, view.run_state, false, true)
+	_builds.append(work)
+	cache[key] = work.stage
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventMouseMotion or not view.is_visible_in_tree() or view.page != "choices": return
+	_pointer_position = event.position
+	if _pointer_refresh_queued: return
+	_pointer_refresh_queued = true
+	# EventView routes choice hover and Godot finds the live GUI target first.
+	_show_pointer_row.call_deferred()
+
+func _show_pointer_row() -> void:
+	_pointer_refresh_queued = false
+	if not view.is_visible_in_tree() or view._closing or view._preview_input != view.PreviewInput.POINTER: return
+	var choice: Control = get_viewport().gui_get_hovered_control()
+	# The pointer can rest on non-choice controls (the art backdrop); the typed find rejects them.
+	var index: int = view.choices.find(choice) if choice is Button else -1
+	if index >= 0:
+		show_choice(index, Preview.row_hover_line(choice.preview_row_at(_pointer_position)))
 
 func _prepare_rendering(revision: int) -> void:
 	# An undisplayed viewport exercises the actual cached nodes at their native
@@ -156,6 +180,7 @@ func _warm_draws(revision: int, rendered_frame: Signal) -> void:
 func _finish_preparation(revision: int) -> void:
 	if revision != _preparation_revision: return
 	for reward: Control in cache.values():
+		if reward.get_parent() != _preparation_viewport: continue
 		reward.hide()
 		reward.reparent(self, false)
 		reward.position = view.ART_RECT.get_center() - reward.size * 0.5
@@ -169,17 +194,18 @@ func _finish_preparation(revision: int) -> void:
 func preparation_snapshot() -> Dictionary:
 	return {"active": _preparing, "phase": _preparation_phase, "pending_previews": _builds.size(), "objects_built": _preparation_objects, "draws": _preparation_draws, "last_build_ms": float(_last_build_usec) / 1000.0, "viewport_owned": is_instance_valid(_preparation_viewport) and _preparation_viewport.get_parent() == self}
 
-func show_choice(index: int) -> void:
+func show_choice(index: int, row_line: Dictionary = {}) -> void:
 	if view.page != "choices" or index < 0 or index >= view.choices.size() or not view.choices[index].available:
 		conceal()
 		return
 	if bool(view.get("_busy")) or _preparing:
 		_pending_index = index
+		_pending_line = row_line
 		return
-	var line: Dictionary = Preview.hover_line(view.cached_preview_lines(view.choices[index].choice_id))
+	var line: Dictionary = row_line if not row_line.is_empty() else Preview.hover_line(view.cached_preview_lines(view.choices[index].choice_id))
+	if line == current_line and current != null and current.visible: return
 	var key: int = hash(line)
 	if line.is_empty() or not cache.has(key): conceal(); return
-	if line == current_line and current != null and current.visible: return
 	if _fade != null: _fade.kill()
 	if current != null: current.hide()
 	current = cache[key]
@@ -206,6 +232,7 @@ func _layout_preview() -> void:
 
 func conceal(instant: bool = false) -> void:
 	_pending_index = -1
+	_pending_line = {}
 	if not instant and not view.reduced_motion and current_line.is_empty(): return
 	if _fade != null: _fade.kill()
 	current_line = {}
@@ -221,8 +248,10 @@ func conceal(instant: bool = false) -> void:
 
 func show_pending() -> void:
 	var index: int = _pending_index
+	var line: Dictionary = _pending_line
 	_pending_index = -1
-	if index >= 0: show_choice(index)
+	_pending_line = {}
+	if index >= 0: show_choice(index, line)
 
 func clear() -> void:
 	_preparation_revision += 1

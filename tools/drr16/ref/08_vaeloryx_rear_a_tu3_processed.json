@@ -1,0 +1,61 @@
+{
+  "K": 4,
+  "drawn_size": [
+    201,
+    154
+  ],
+  "fit_scale": 1.0,
+  "k_eff": 4.8984375,
+  "metrics": {
+    "chroma": 0.07452955052461921,
+    "edge_light_share": 0.10787557908669755,
+    "feature_px": 5.373294950470746,
+    "height": 154,
+    "height_drawn": 154.0,
+    "orphan_share": 0.20345672291780076,
+    "regions": 509,
+    "run_length": 2.0348933813348102,
+    "symmetry": 0.5171950841681298,
+    "thin_abs": 0.014833968426782751,
+    "thin_rel": 0.08621393576483394,
+    "value": 0.3056144774621879,
+    "width": 201
+  },
+  "pixel_sha256": "e73c98e79e8250b19ee4875305dda07a0e8f20dcda7f9242db88b0c3072f47de",
+  "placement": [
+    28,
+    92
+  ],
+  "post_steps": [
+    {
+      "parameters": {
+        "accent_hue_bin_deg": 15,
+        "accent_hue_bin_min_share": 0.05,
+        "accent_hue_chroma_floor": 30,
+        "accent_hue_window_deg": 25,
+        "accent_lightness": 80,
+        "accent_margin": 15,
+        "accent_percentile": 90,
+        "allow_protected_share": false,
+        "exclude_green_from_protection": true,
+        "green_residue_margin": 20,
+        "max_protected_body_share": 0.25,
+        "space": "CIE Lab",
+        "std_floor": 1e-06
+      },
+      "pre_step_pixel_sha256": "ace2117497389ab56ce42b72e861098e67d7c9b1de6d3be33e8e05d79b723b76",
+      "protected_body_share": {
+        "front": 7.044237813468582e-05,
+        "rear": 0.004205156486970909
+      },
+      "reference": "spec/art_identity/adoptions/vaeloryx/front/processed.png",
+      "reference_pixel_sha256": "66e3ecd1ae21750d3be951de7987cf14363b56e70f4b371104de2915da1d3a89",
+      "step": "palette_match"
+    }
+  ],
+  "raw_sha256": "90e2ab668dd4c22f09805a0c97a1a02fe16152257df433c887ada98287978386",
+  "shift": [
+    0,
+    0
+  ]
+}

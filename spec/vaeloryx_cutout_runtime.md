@@ -6,6 +6,107 @@ Current travel cadence, floor registration and room fitting are specified in [Ac
 
 Generated proof paths cited below are retained in the [external roster evidence archive](enemy_cutout_roster_integration.md#evidence-archive-and-compact-history). Editable source cases remain in this repository.
 
+## 2026-11-30 · Rear far fore leg occlusion
+
+The owner's vaeloryx-rear-leg verdict identifies the far fore leg as the
+occluded limb. The four far fore paint layers are removed from the rear
+view. Their joints still run the same gait and action poses. The original
+far hind leg and contact register are retained. The hidden fore contact is
+derived from the near fore sole plus the hind pair's far-minus-near
+offset, about (112.798, 189.866). The ground capsule is rebuilt from the
+four contacts. The authored rear floor anchor stays at
+(136.23829431438128, 206.4096989966555) to keep Vaeloryx on the same board
+point.
+
+The director's masked erase supplies the gated rear painting. The rig
+uses the retained drr-22 layers with the director's rest seam pixels
+and hidden-at-rest repairs. In drr-27, the near wing and fore leg can
+enclose a pocket of open floor mid-stride. The rear proof checks the rest
+position of each covering retained layer before counting a pocket as a
+tear. The [drr-27 proof](../tools/drr26/result.md#drr-27) records the exact
+rest, repaired pixels, remaining tears and seam candidates.
+
+## 2026-11-30 · Rear left hind paw
+
+The director's second masked rear edit changes the far hind shin and
+right-pointing paw. The four re-cut parts include the two overlap pieces.
+The ankle registers at (64, 202) in source pixels and the other joints and
+clip clocks retain their existing values. The painted sole updates the
+rear centroid and ground capsule. The sampled action envelope retains
+its board reservation. The original front pixels and certificate assets
+remain the references for the rear gate. The size exceptions bind the
+owner's vaeloryx-head-rig verdict.
+
+The staged rest is the CPU composition of the re-cut paint. The native
+launcher rebakes the 255×255 rear rest, records density and refreshes the
+shadow binding before capturing the fight. See the
+[drr-22 round 1 proof](../tools/drr22/result.md#round-1--rear-left-hind-paw).
+
+## 2026-11-30 · Board scale
+
+Vaeloryx uses front art scale 2.55 and rear scale `2.55 × (1.65 / 1.82)`.
+Both painted-sole centroids still register to the 2×2 footprint centre.
+The catalog's `art_offset_y` remains 8 and registered combat art uses its
+source-space anchors. The sampled action envelope includes both views and
+reflections and retains the previous screen-space headroom, including the
+existing framing margin. Intent clearance follows the submitted facing and
+reflection. The movement scheduler retains the 1.82 reference cadence while
+fitting whole support cycles to the new source-pixel travel per tile.
+
+The density registry records the new draw scale. Its processing settings
+and native rest receipts still describe the approved pixels. Both texture
+shadow entries reproduce from those same rests, with live dimensions
+supplied by the board. See the [drr-22 proof](../tools/drr22/result.md).
+
+## 2026-11-29 · Director's rear head edit
+
+The rear adoption replays a single masked head edit in the original
+processing frame. The production assembly combines the new gated head and
+neck with the 25 untouched rear parts. The two concealed collar fills use
+opaque neck texels so that articulation does not reproduce the foreground
+wing arm. The head stays rigid at the skull base and the collar uses the
+existing body, neck and head chain. The head edit retains the scale, floor
+registration and clip timing. See the [round 1 proof](../tools/drr17/result_1.md).
+
+## 2026-11-29 · Rear rig review fixes
+
+Intent-chip coverage and the intent contour now use the registered rear
+rectangle and reflected rear rest when Vaeloryx turns away. The cached texture
+shadow uses that same rectangle and rear rest. The reflected shadow mirrors the
+silhouette before applying the existing light projection. The approved front
+keeps its drr-12 certificate. The native rear rest carries a separate digest for
+its rear paint. See the [drr-17 proof](../tools/drr17/result.md).
+
+## 2026-11-29 · Grounded rear candidate
+
+The editable `experiments/cutouts/vaeloryx/v04` fork keeps the approved
+v03 front and binds the director's single rear painting to its grounded
+23-joint graph. The K=4 processed canvas supplies the rear paint. The final
+round sets the rear draw scale to 1.65 and keeps the front at 1.82. The
+254.10 px rear is 1.099334 times the front's drawn height. Dragon rear rests
+must stay within the gate's drawn-height band and at most 1.10 times their
+front rest's drawn height. Scale about the exact centroid of the painted
+soles, which the board registers to the two-by-two footprint centre.
+
+The rear capsule uses the two furthest contacts, the maximum perpendicular
+distance plus eight source pixels, and alpha 0.62. It projects through the
+same rear-scale body rectangle. The ground contact recipe and native
+rest pixels stay in source coordinates.
+
+The rear uses the front clip table and action clocks. The rear gait mirrors
+the diagonal support pairs and derives its travel from the painted leg
+reach. Resolved travel still fits whole cycles to each tile segment.
+Razor Dive's strike trail uses the rear near foreclaw through Vaeloryx's
+renderer. Hollow Gale and Skyhook retain their shared action routes.
+Death dissolves the last submitted grounded pose in either facing.
+
+The live board, reduced-motion rest, movement preview, intent-chip soles,
+ground contact and death submission use the new rear. The existing cached
+texture shadow still selects the front artwork. The cache also has an updated
+rear entry. The director's native bind is retained. The updated encounter
+campaign and the owner's verdict are pending. See the
+[drr-16 report](../tools/drr16/result.md) for the gate sheet and proof commands.
+
 ## 2026-11-28 · Grounded front staging
 
 The front in `experiments/cutouts/vaeloryx/v03` uses the approved single

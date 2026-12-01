@@ -9,7 +9,6 @@ const Icons = preload("res://scripts/action_icon_library.gd")
 const Assets = preload("res://scripts/asset_loader.gd")
 const ThreatFixture = preload("res://tests/suites/threats_at_rest_suite.gd")
 const Combat = preload("res://scripts/combat_engine.gd")
-const CalloutLayout = preload("res://scripts/intent_callout_layout.gd")
 const EXPECTED_WORDS: Dictionary = {"shock": "Shocked", "immobilize": "Immobilized"}
 const EXPECTED_CLASS_BORDERS: Dictionary = {"control": Palette.EMBER, "vulnerable": Palette.DANGER_BRIGHT, "buff": Palette.GOLD_BRIGHT, "trait": Palette.TEXT_2}
 const ThreatBadges = preload("res://scripts/intent_badges.gd")
@@ -163,8 +162,6 @@ static func _test_collision_consumers(expect: Callable) -> void:
 			expect.call(entries.any(func(entry: Dictionary) -> bool: return entry["icon"] == "expose"), "Expose reaches the live hero/enemy pills from combat state")
 		for entry: Dictionary in entries:
 			expect.call(geometry.has(entry["rect"]) and reserved.has(entry["rect"]), "Every painted plate/pill enters the shared HUD obstacle geometry")
-			var callout: Dictionary = CalloutLayout.place({"text": "Shocked", "actor_key": unit.get("key", "")}, frame, [], geometry, font_for_tests(), 20, 2.0)
-			expect.call(not (callout["rect"] as Rect2).intersects(entry["rect"], false), "Callout avoids plate/pill obstacles")
 		if unit.get("role") == "enemy":
 			var layout: Dictionary = board._enemy_hud_layout(unit, board._unit_center(unit), reserved, font_for_tests())
 			for line: Rect2 in layout["line_rects"]:

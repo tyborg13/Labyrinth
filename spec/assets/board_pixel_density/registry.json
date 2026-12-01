@@ -2296,25 +2296,33 @@
         "assets/units/vaeloryx_cutout/front/torso.png",
         "assets/units/vaeloryx_cutout/front/wing_far.png",
         "assets/units/vaeloryx_cutout/front/wing_near.png",
-        "assets/units/vaeloryx_cutout/rear/arm_cap_far.png",
-        "assets/units/vaeloryx_cutout/rear/arm_cap_near.png",
-        "assets/units/vaeloryx_cutout/rear/arm_far.png",
-        "assets/units/vaeloryx_cutout/rear/arm_near.png",
-        "assets/units/vaeloryx_cutout/rear/claw_far.png",
-        "assets/units/vaeloryx_cutout/rear/claw_hind.png",
-        "assets/units/vaeloryx_cutout/rear/claw_near.png",
+        "assets/units/vaeloryx_cutout/rear/claw_fore_near.png",
+        "assets/units/vaeloryx_cutout/rear/claw_hind_far.png",
+        "assets/units/vaeloryx_cutout/rear/claw_hind_near.png",
+        "assets/units/vaeloryx_cutout/rear/fore_near.png",
         "assets/units/vaeloryx_cutout/rear/head.png",
-        "assets/units/vaeloryx_cutout/rear/hind_cap.png",
-        "assets/units/vaeloryx_cutout/rear/hind_limb.png",
+        "assets/units/vaeloryx_cutout/rear/hind_far.png",
+        "assets/units/vaeloryx_cutout/rear/hind_near.png",
         "assets/units/vaeloryx_cutout/rear/neck.png",
+        "assets/units/vaeloryx_cutout/rear/socket_claw_fore_near.png",
+        "assets/units/vaeloryx_cutout/rear/socket_claw_hind_far.png",
+        "assets/units/vaeloryx_cutout/rear/socket_claw_hind_near.png",
+        "assets/units/vaeloryx_cutout/rear/socket_fore_near.png",
+        "assets/units/vaeloryx_cutout/rear/socket_head.png",
+        "assets/units/vaeloryx_cutout/rear/socket_hind_far.png",
+        "assets/units/vaeloryx_cutout/rear/socket_hind_near.png",
+        "assets/units/vaeloryx_cutout/rear/socket_neck.png",
+        "assets/units/vaeloryx_cutout/rear/socket_tail.png",
+        "assets/units/vaeloryx_cutout/rear/socket_tail_tip.png",
+        "assets/units/vaeloryx_cutout/rear/socket_wing_far.png",
+        "assets/units/vaeloryx_cutout/rear/socket_wing_near.png",
         "assets/units/vaeloryx_cutout/rear/tail.png",
+        "assets/units/vaeloryx_cutout/rear/tail_tip.png",
         "assets/units/vaeloryx_cutout/rear/torso.png",
         "assets/units/vaeloryx_cutout/rear/wing_far.png",
-        "assets/units/vaeloryx_cutout/rear/wing_near.png",
-        "assets/units/vaeloryx_cutout/rear/wing_socket_far.png",
-        "assets/units/vaeloryx_cutout/rear/wing_socket_near.png"
+        "assets/units/vaeloryx_cutout/rear/wing_near.png"
       ],
-      "r": 1.82,
+      "r": 2.55,
       "r_derivation": {
         "path": "data/enemies.json",
         "key": "vaeloryx.art_scale",
@@ -2340,10 +2348,11 @@
         },
         "rear": {
           "measurement_path": "assets/units/vaeloryx_cutout/rear/rest.png",
-          "orphan_share": 0.4474157614336124,
+          "orphan_share": 0.21413735343383586,
           "t": 1.5,
-          "grid": 0.82,
-          "mode": "clean"
+          "grid": 0.91,
+          "mode": "clean",
+          "art_scale": 2.311813186813186
         }
       },
       "source_partitions": {
@@ -2356,6 +2365,263 @@
             39,
             168
           ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_wing_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            123,
+            130
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_wing_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            146,
+            130
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_neck.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            133,
+            127
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_head.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            151,
+            111
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_tail.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            92,
+            170
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_tail_tip.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            49,
+            220
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            144,
+            146
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            108,
+            161
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_claw_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            157,
+            186
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_claw_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            110,
+            207
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/wing_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            32,
+            92
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/torso.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            81,
+            141
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/tail.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            59,
+            173
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/tail_tip.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            28,
+            221
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            108,
+            171
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/claw_hind_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            114,
+            209
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            149,
+            152
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/claw_fore_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            157,
+            191
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/neck.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            136,
+            115
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/head.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            148,
+            92
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/wing_near.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            150,
+            128
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            83,
+            169
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/socket_claw_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            57,
+            194
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            56,
+            176
+          ]
+        },
+        "assets/units/vaeloryx_cutout/rear/claw_hind_far.png": {
+          "mask": {
+            "path": "spec/art_identity/adoptions/vaeloryx/rear/source_partition_mask.png",
+            "sha256": "895bfff5d80ae70b7fe4c9c123b44a584bb79aa64ac66d785083af22df531323"
+          },
+          "source_offset": [
+            54,
+            200
+          ]
+        }
+      },
+      "rest_parts_by_facing": true,
+      "legacy_rest_parts": {
+        "assets/units/vaeloryx_cutout/front/rest.png": {
+          "recorded_sha256": "a73197fb6660c2b9e2481d73c54244407533df5e0de3b7ed443d659d422b5e28",
+          "facing_sha256": "6a0b44b152f60669dfc1a3b93f1473ba797bd51eed9ddf5f6317c9e28fb513f7"
         }
       }
     },
@@ -4242,6 +4508,26 @@
       "t": 1.0,
       "grid": 4.35,
       "mode": "regrid"
+    },
+    {
+      "id": "crag_outcrop_low",
+      "kind": "prop",
+      "paths": [
+        "assets/props/terrain/crag_outcrop.png"
+      ],
+      "r": 1.0,
+      "r_derivation": {
+        "path": "scripts/combat_board_view.gd",
+        "expression": "OUTCROP_PIXELS_PER_TILE (248) at hero density (255 / 1.03, rounded to 248)",
+        "screen_pixels_per_source_pixel_per_tile_width": 0.004032258064516129
+      },
+      "measurement_path": "assets/props/terrain/crag_outcrop.png",
+      "frames": null,
+      "orphan_share": 0.009688972667295005,
+      "t": 1.0,
+      "grid": 1.0,
+      "mode": "preserve",
+      "override": "Director fel-66, 2026-11-30: ship the approved take 2 PNG byte-for-byte at its authored density."
     },
     {
       "id": "wooden_box",

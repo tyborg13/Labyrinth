@@ -41,9 +41,5 @@ func _draw_hud_render_layer() -> void:
 	else:
 		IntentBadges.draw(self, (presentation.get("threats_at_rest", {}) as Dictionary).get("badges", []))
 	_record_render_section_time("damage_preview_overlays", section_started_usec)
-	# Intent results are the topmost board HUD, above every bar, pip and badge.
-	section_started_usec = Time.get_ticks_usec()
-	IntentCallouts.draw(self, presentation.get("intent_callouts", []))
-	_record_render_section_time("intent_callouts", section_started_usec)
 	_record_dynamic_draw_time(started_usec)
 

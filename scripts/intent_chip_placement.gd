@@ -224,6 +224,8 @@ static func unit_rest_silhouette(board: Control, unit: Dictionary) -> Dictionary
 	var center: Vector2 = board.call("_unit_center", unit)
 	var draw: Rect2 = board.call("_unit_draw_rect_for_texture", unit, center, texture)
 	if Actor.has_profile(type): draw.position = center - Actor.floor_anchor(type, view, mirrored) * draw.size / Actor.SOURCE_SIZE
+	if type == "vaeloryx" and rear and is_instance_valid(renderer):
+		draw = board.call("_unit_draw_rect_for_center", unit, center)
 	var hero: bool = type == "player" and board.call("_unit_uses_cutout", unit)
 	var dragon: bool = type in Dragons.TYPES
 	var sole_draw: Rect2 = board.call("_unit_draw_rect_for_center", unit, center) if dragon and is_instance_valid(renderer) else draw

@@ -267,7 +267,7 @@ static func _test_callouts(expect: Callable) -> void:
 		var shared: Dictionary = FloatingText.animate_entry({"kind": FloatingText.KIND_EFFECT, "text": "Redirected", "font_size": 22}, progress, false)
 		var normal: Dictionary = Callouts.frame({"text": "Redirected"}, progress * Callouts.REDIRECT_DURATION_SECONDS, false)
 		var reduced: Dictionary = Callouts.frame({"text": "Redirected"}, progress * Callouts.REDIRECT_DURATION_SECONDS, true)
-		expect.call((normal["motion_offset"] as Vector2).is_equal_approx(Vector2(0.0, minf(0.0, (shared["motion_offset"] as Vector2).y))), "Callout rises above its HUD anchor without lateral drift or falling through it at %s" % progress)
+		expect.call(normal["motion_offset"] == Vector2.ZERO, "Callout stays fixed over its actor at %s" % progress)
 		expect.call(is_equal_approx(float(normal["alpha"]), float(shared["alpha"])), "Callout fade reuses the status popup curve at %s" % progress)
 		expect.call(reduced["motion_offset"] == Vector2.ZERO and is_equal_approx(float(reduced["alpha"]), float(normal["alpha"])), "Reduced callout stays fixed with identical alpha at %s" % progress)
 

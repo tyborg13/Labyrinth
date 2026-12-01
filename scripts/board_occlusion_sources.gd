@@ -7,7 +7,6 @@ const Assets = preload("res://scripts/asset_loader.gd")
 const StaticFacing = preload("res://scripts/static_enemy_facing.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
 const Field = preload("res://scripts/board_pixel_surface_field.gd")
-const SurfacePaint = preload("res://scripts/board_surface_presentation.gd")
 const DragonProps = preload("res://scripts/dragon_board_props.gd")
 const Pathing = preload("res://scripts/path_utils.gd")
 const ThreatPaint = preload("res://scripts/board_layer_slices.gd")
@@ -351,6 +350,12 @@ static func _add_surface(board: Control, entries: Array[Dictionary], state: Dict
 	_add_floor(board, entries, "surface", tile, parts, surface_kind)
 
 
+static func brazier_marker_colors(board: Control) -> Dictionary:
+	var colors: Dictionary = {}
+	for marker: Dictionary in board._noctyrax_brazier_markers(false):
+		colors[marker["tile"]] = marker["color"]
+	return colors
+
 static func collect(board: Control, previous_content: Dictionary = {}) -> Array[Dictionary]:
 	var entries: Array[Dictionary]
 	var state: Dictionary = board.get("combat_state")
@@ -359,8 +364,13 @@ static func collect(board: Control, previous_content: Dictionary = {}) -> Array[
 	var ground: Node = board.get("_pixel_ground")
 	var depth_stamps: Dictionary = _surface_stamps_by_tile(ground)
 	var scene_props: Dictionary = board._index_dictionary_entries_by_tile(shown.get("scene_props", []), "tile")
+	var brazier_colors: Dictionary = brazier_marker_colors(board)
 	var terrain_by_tile: Dictionary = board._index_dictionary_entries_by_tile(state.get("terrain", []), "pos")
+	for terrain: Dictionary in shown.get("terrain_destruction_units", []):
+		if terrain.get("kind") == "crag_outcrop":
+			terrain_by_tile.get_or_add(terrain["pos"], []).append(terrain)
 	var lifted_loot: Dictionary = {}
+	var destroying_terrain: Dictionary = destroying_terrain_keys(board, shown)
 	var units_by_tile: Dictionary = {}
 	var tiles: Array[Vector2i] = board.call("_rendered_tiles_in_draw_order")
 	var visible: Dictionary = {}
@@ -391,7 +401,13 @@ static func collect(board: Control, previous_content: Dictionary = {}) -> Array[
 				_add_floor(board, entries, "refuge", tile)
 			for prop: Dictionary in scene_props.get(tile, []):
 				var texture: Texture2D = board.call("_texture_for_scene_prop", prop)
-				if texture != null: entries.append(_blocker(tile, board.call("_scene_prop_rect", texture, prop), str(prop.get("kind", "scene_prop")), texture))
+				if texture == null: continue
+				var kind: String = str(prop.get("kind", "scene_prop"))
+				var source: Dictionary = _blocker(tile, board.call("_scene_prop_rect", texture, prop), kind, texture)
+				if brazier_colors.has(tile) and kind in ["watch_brazier_dark", "watch_brazier_lit"]:
+					# Keep the existing prop and its place in the occluder order.
+					source.merge({"key": "brazier:%s" % str(tile), "data": {}, "brazier_color": brazier_colors[tile]})
+				entries.append(source)
 			var tile_id: String = board.call("_display_tile_id", str(grid[tile.y][tile.x]), tile)
 			if tile_id == "wall" and not board.call("_is_outer_boundary_tile", grid, tile): tile_id = "pillar"
 			if tile_id == "pillar":
@@ -408,7 +424,8 @@ static func collect(board: Control, previous_content: Dictionary = {}) -> Array[
 			var stone: Dictionary = attack_only_stone(board, grid, tile)
 			if not stone.is_empty(): entries.append(stone)
 		for terrain: Dictionary in terrain_by_tile.get(tile, []):
-			_add_object(board, entries, "terrain", terrain)
+			_add_object(board, entries, "terrain", terrain, false,
+				destroying_terrain.is_empty() or not destroying_terrain.has(board._terrain_key(terrain)))
 		for loot: Dictionary in lifted_loot.get(tile, []):
 			_add_object(board, entries, "loot", loot)
 		for unit: Dictionary in units_by_tile.get(tile, []):
@@ -426,22 +443,35 @@ static func collect(board: Control, previous_content: Dictionary = {}) -> Array[
 			entries.append(entry)
 	return entries
 
+static func destroying_terrain_keys(board: Control, shown: Dictionary) -> Dictionary:
+	var keys: Dictionary = {}
+	for terrain: Dictionary in shown.get("terrain_destruction_units", []):
+		keys[board._terrain_key(terrain)] = true
+	return keys
+
 static func _blocker(tile: Vector2i, rect: Rect2, prop_kind: String = "", texture: Texture2D = null, region: Rect2i = Rect2i()) -> Dictionary:
 	return {"tile": tile, "rect": rect, "kind": "prop", "prop_kind": prop_kind, "eligible": false, "mask_texture": texture, "mask_region": region, "mask_pose": "rest"}
 
-static func _add_object(board: Control, entries: Array[Dictionary], kind: String, data: Dictionary, ground: bool = false) -> void:
+static func _add_object(board: Control, entries: Array[Dictionary], kind: String, data: Dictionary, ground: bool = false,
+		terrain_rim_allowed: bool = true) -> void:
 	var tile: Vector2i = data.get("pos", Vector2i(-1, -1))
 	if not board.call("_board_tile_is_visible_to_player", tile): return
 	if kind == "loot" and (bool(data.get("claimed", false)) or float(board.call("_missed_equipment_disintegration_progress", data)) >= 0.0): return
-	if kind == "terrain" and not Surface.terrain_is_live(data): return
+	if kind == "terrain" and not Surface.terrain_is_live(data):
+		if data.get("kind") != "crag_outcrop" or not data.has("destruction_progress"): return
 	var entry: Dictionary = {"key": "%s:%s:%s" % [kind, str(data.get("id", "")), str(tile)],
-		"tile": tile, "kind": kind, "data": data, "ground": ground, "eligible": true, "fill": kind in ["trap", "loot"]}
+		"tile": tile, "kind": kind, "data": data, "ground": ground, "eligible": true, "fill": kind == "trap"}
 	var draw: Dictionary = drawing(board, entry)
 	if draw.is_empty(): return
 	entry["rect"] = draw["rect"]
 	entry["mask_texture"] = draw["texture"]
 	entry["mask_pose"] = "rest"
 	if kind == "terrain": entry["eligible"] = false
+	if kind == "loot" or (kind == "terrain" and terrain_rim_allowed and int(data.get("max_hp", 0)) > 0):
+		entry["object_xray"] = true
+	if kind == "terrain" and data.get("kind") == "crag_outcrop":
+		entry = _outcrop_geometry(board, entry, data)
+		if not (entry["mask_region"] as Rect2i).has_area(): return
 	entries.append(entry)
 
 static func _unit_mask(board: Control, unit: Dictionary) -> Dictionary:
@@ -514,6 +544,10 @@ static func attack_body_drawing(board: Control, source: Dictionary) -> Dictionar
 	return drawing(board, source)
 
 static func drawing(board: Control, entry: Dictionary) -> Dictionary:
+	if entry.has("object_xray_draw"): return entry["object_xray_draw"]
+	if entry.has("brazier_color"):
+		# The standing prop texture excludes the separately painted flame.
+		return {"texture": entry["mask_texture"], "rect": entry["rect"]}
 	var data: Dictionary = entry["data"]
 	var tile: Vector2i = entry["tile"]
 	var texture: Texture2D
@@ -638,7 +672,11 @@ static func static_content_geometry(board: Control, source: Dictionary, alpha: R
 		return source.merged({"rect": door["rect"], "mask": alpha.mask_for(door)}, true)
 	var terrain: Dictionary = source.get("data", {})
 	var kind: String = terrain.get("kind", "")
-	if kind not in ["crag_outcrop", "dragon_spire"]: return source
+	if kind == "crag_outcrop":
+		var paint: Dictionary = source.duplicate(false) if source.has("mask_region") else _outcrop_geometry(board, source, terrain)
+		paint["mask"] = alpha.mask_for(paint) if (paint["mask_region"] as Rect2i).has_area() else {}
+		return paint
+	if kind != "dragon_spire": return source
 	var tile: Vector2i = source["tile"]
 	var width: float = board._tile_width()
 	var rise: float = board._procedural_terrain_rise(terrain) if board.has_method("_procedural_terrain_rise") else 1.0
@@ -648,18 +686,22 @@ static func static_content_geometry(board: Control, source: Dictionary, alpha: R
 	rect.position += board._tile_center(tile)
 	return source.merged({"rect": rect, "mask": alpha.mask_from_image(shape["image"], str([kind, tile, width, rise]))}, true)
 
-# The live terrain renderer paints these two bodies as opaque stone facets,
-# rather than using the placeholder sprite in the resting coverage sources.
+static func _outcrop_geometry(board: Control, source: Dictionary, terrain: Dictionary) -> Dictionary:
+	var region: Rect2i = board._outcrop_paint_region(terrain)
+	return source.merged({
+		"rect": board._outcrop_paint_rect(source["rect"], region),
+		"mask_region": region,
+	}, true)
+
+# The live spire renderer paints opaque stone facets over its reference sprite.
 static func procedural_mask(board: Control, asset: Dictionary) -> Dictionary:
+	if asset["kind"] != "dragon_spire": return {}
 	var faces: Array[PackedVector2Array]
 	var record := func(command: Array) -> void:
 		if command[0] == "polygon": faces.append(command[1])
 	var tile: Vector2i = asset["tile"]
 	var seed: int = tile.x * 101 + tile.y * 307
-	if asset["kind"] == "dragon_spire":
-		DragonProps.draw_spire(board, Vector2.ZERO, asset["width"], seed, asset["rise"], 1.0, record)
-	else:
-		SurfacePaint.draw_outcrop(board, Vector2.ZERO, asset["width"], seed, asset["rise"], 1.0, record)
+	DragonProps.draw_spire(board, Vector2.ZERO, asset["width"], seed, asset["rise"], 1.0, record)
 	if faces.is_empty(): return {}
 	var bounds := Rect2(faces[0][0], Vector2.ZERO)
 	for face: PackedVector2Array in faces:

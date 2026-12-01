@@ -7,6 +7,9 @@ const Palette = preload("res://scripts/ui_palette.gd")
 const Typography = preload("res://scripts/ui_typography.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Layout = preload("res://scripts/intent_callout_layout.gd")
+const Shutdown = preload("res://scripts/application_shutdown.gd")
+const Persistence = preload("res://scripts/run_persistence.gd")
+const OVERLAY_NAME: String = "EnemyReasonOverlay"
 const HOLD_SECONDS: float = 0.8
 const FADE_SECONDS: float = 0.3
 const DURATION_SECONDS: float = HOLD_SECONDS + FADE_SECONDS
@@ -248,7 +251,7 @@ static func _positions(state: Dictionary) -> Dictionary:
 			result["%s_%s" % [collection, unit.get("id", -1)]] = unit.get("pos", Vector2i.ZERO)
 	return result
 
-static func frame(entry: Dictionary, elapsed: float, reduced_motion: bool) -> Dictionary:
+static func frame(entry: Dictionary, elapsed: float, _reduced_motion: bool) -> Dictionary:
 	var result: Dictionary = entry.duplicate(true)
 	var reason: bool = not str(entry.get("no_action_reason", "")).is_empty()
 	var progress: float = clampf(elapsed / (DURATION_SECONDS if reason else REDIRECT_DURATION_SECONDS), 0.0, 1.0)
@@ -257,38 +260,131 @@ static func frame(entry: Dictionary, elapsed: float, reduced_motion: bool) -> Di
 	var fade_progress: float = clampf((elapsed - HOLD_SECONDS) / FADE_SECONDS, 0.0, 1.0)
 	var tail: Dictionary = FloatingText.animate_entry({"kind": MOTION_STYLE, "text": entry.get("text", ""), "font_size": FONT_SIZE}, lerpf(FloatingText.DAMAGE_FADE_START, 1.0, fade_progress), false)
 	result["alpha"] = tail["alpha"] if reason else popup["alpha"]
-	result["motion_offset"] = Vector2.ZERO if reduced_motion else Vector2(0.0, minf(0.0, (popup["motion_offset"] as Vector2).y))
+	result["motion_offset"] = Vector2.ZERO
 	return result
+
+class ReasonOverlay:
+	extends Control
+
+	signal reason_drawn(layout: Dictionary)
+	var entry: Dictionary = {}
+	var layout: Dictionary = {}
+	var _scene: Control
+	var _board: Control
+	var _icon: Texture2D
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		z_as_relative = false
+		z_index = RenderingServer.CANVAS_ITEM_Z_MAX
+		hide()
+
+	func present(scene: Control, board: Control, value: Dictionary) -> void:
+		entry = value
+		layout = {}
+		_scene = scene
+		_board = board
+		var icon_id: String = str(entry.get("icon", ""))
+		_icon = Icons.icon_texture(icon_id) if not icon_id.is_empty() else null
+		set_opacity(1.0)
+		show()
+		queue_redraw()
+
+	func set_opacity(alpha: float) -> void:
+		modulate.a = alpha
+
+	func clear() -> void:
+		entry = {}
+		layout = {}
+		hide()
+
+	func _exit_tree() -> void:
+		clear()
+
+	func _draw() -> void:
+		if entry.is_empty() or not is_instance_valid(_board) or not _board.is_visible_in_tree(): return
+		var font: Font = Typography.ui_font()
+		if layout.is_empty():
+			var canvas_to_local: Transform2D = get_global_transform_with_canvas().affine_inverse()
+			var board_to_local: Transform2D = canvas_to_local * _board.get_global_transform_with_canvas()
+			var actor: Dictionary = Layout.actor_geometry(_board, str(entry.get("actor_key", "")), board_to_local)
+			if actor.is_empty(): return
+			layout = Layout.place(entry, actor, _limits(canvas_to_local), font, FONT_SIZE, FloatingText.EFFECT_OUTLINE_SIZE, _icon != null)
+		var text: String = str(entry.get("text", ""))
+		if _icon != null: draw_texture_rect(_icon, layout["icon_rect"], false)
+		var origin: Vector2 = layout["baseline"]
+		draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, FloatingText.EFFECT_OUTLINE_SIZE, Color("1d0c08"))
+		draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Palette.TEXT_2)
+		reason_drawn.emit(layout)
+
+	func _limits(canvas_to_local: Transform2D) -> Dictionary:
+		var stage: Control = _scene.get("stage_root")
+		var band_bottom: float = -INF
+		var banner: Label = _scene.get("action_banner")
+		if banner != null and banner.is_visible_in_tree():
+			var scrim: Control = banner.get_node("ActionCaptionScrim")
+			var band: Rect2 = canvas_to_local * scrim.get_global_transform_with_canvas() * scrim.caption_scrim_rect()
+			band_bottom = band.end.y
+		var boss: Control = _scene.get("_boss_health_overlay")
+		if boss != null and boss.is_visible_in_tree():
+			var frame: Rect2 = canvas_to_local * boss.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, boss.size)
+			band_bottom = maxf(band_bottom, frame.end.y)
+		return {"stage": canvas_to_local * stage.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, stage.size),
+			"band_bottom": band_bottom}
+
+static func overlay(scene: Control) -> Control:
+	return scene.get_node_or_null("BoardUnderlay/" + OVERLAY_NAME)
+
+static func cancel(scene: Control) -> void:
+	var reason: Control = overlay(scene)
+	if reason != null: reason.clear()
 
 static func play(scene: Control, state: Dictionary, entry: Dictionary) -> void:
 	if not _playback_active(scene, state): return
+	entry = entry.duplicate(false)
 	var tree: SceneTree = scene.get_tree()
-	var clock := PresentationClock.new()
 	var board: Control = scene.get_node_or_null("BoardUnderlay/CombatBoard")
-	var draw_owner: Control = board.get("_hud_render_layer") if is_instance_valid(board) else null
-	if draw_owner == null: draw_owner = board
-	if is_instance_valid(draw_owner): draw_owner.connect("draw", clock.drawn)
+	var reason: Control = overlay(scene)
+	if reason == null and board != null:
+		reason = ReasonOverlay.new()
+		reason.name = OVERLAY_NAME
+		board.get_parent().add_child(reason)
+	var clock := PresentationClock.new()
+	if board != null:
+		scene.call("_render_board_state", state, {})
+	if reason != null:
+		reason.reason_drawn.connect(clock.drawn)
+		reason.present(scene, board, entry)
 	var previous_frame: int = preload("res://scripts/presentation_clock.gd").ticks_usec()
 	var duration: float = DURATION_SECONDS if not str(entry.get("no_action_reason", "")).is_empty() else REDIRECT_DURATION_SECONDS
 	while clock.elapsed < duration and _playback_active(scene, state):
-		if is_instance_valid(board) and board.is_inside_tree():
-			scene.call("_render_board_state", state, {"intent_callouts": [frame(entry, clock.elapsed, bool(scene.call("_reduced_motion_enabled")))]})
-		if not _playback_active(scene, state): break
+		if is_instance_valid(reason):
+			if not is_same(reason.entry, entry): break
+			reason.set_opacity(float(frame(entry, clock.elapsed, false)["alpha"]))
 		await tree.process_frame
 		if not _playback_active(scene, state): break
 		var now: int = preload("res://scripts/presentation_clock.gd").ticks_usec()
 		var delta: float = float(now - previous_frame) / 1000000.0
-		# Normal frames keep their existing cadence. A long first draw must not
-		# charge time spent compiling before the callout was painted.
+		# Do not charge time spent compiling before the first draw.
 		if delta > MAX_PRESENTATION_DELTA_SECONDS and clock.first_draw_usec >= previous_frame:
 			delta = float(now - clock.first_draw_usec) / 1000000.0
 		clock.advance(delta)
 		previous_frame = now
-	if is_instance_valid(draw_owner) and draw_owner.is_connected("draw", clock.drawn): draw_owner.disconnect("draw", clock.drawn)
-	if _playback_active(scene, state) and is_instance_valid(board) and board.is_inside_tree(): scene.call("_render_board_state", state, {})
+	if is_instance_valid(reason):
+		if reason.reason_drawn.is_connected(clock.drawn): reason.reason_drawn.disconnect(clock.drawn)
+		if not is_same(reason.entry, entry): return
+		reason.clear()
+	if _playback_active(scene, state) and is_instance_valid(board) and board.is_inside_tree():
+		scene.call("_render_board_state", state, {})
 
 static func _playback_active(scene: Variant, state: Dictionary) -> bool:
 	if not is_instance_valid(scene) or not scene.is_inside_tree() or scene.is_queued_for_deletion(): return false
+	if (
+		scene.get("_leaving_tree") == true
+		or scene.get("_run_abandoned") == true
+		or scene.has_meta(Persistence.DEPARTURE_META)
+		or Shutdown.departure_requested(scene.get_tree())
+	): return false
 	var run: Variant = scene.get("_run_state")
 	if run is Dictionary and run.has("mode") and str(run["mode"]) != "combat": return false
 	var engine: Variant = scene.get("_combat_engine")
@@ -297,20 +393,3 @@ static func _playback_active(scene: Variant, state: Dictionary) -> bool:
 		var current: Variant = scene.get("_combat_state")
 		if current is Dictionary and current.has("player") and str(engine.combat_outcome(current)) != "": return false
 	return true
-
-static func layouts(board: Control, entries: Array) -> Array[Dictionary]:
-	return Layout.layouts(board, entries, Typography.ui_font(), FONT_SIZE, FloatingText.EFFECT_OUTLINE_SIZE)
-
-static func draw(board: Control, entries: Array) -> void:
-	var font: Font = Typography.ui_font()
-	for layout: Dictionary in layouts(board, entries):
-		var entry: Dictionary = layout["entry"]
-		var text: String = str(entry.get("text", ""))
-		var alpha: float = float(entry.get("alpha", 1.0))
-		var icon: Texture2D = Icons.icon_texture(str(entry["icon"])) if not str(entry.get("icon", "")).is_empty() else null
-		if icon != null:
-			board.draw_texture_rect(icon, layout["icon_rect"], false, Color(Color.WHITE, alpha))
-		var origin: Vector2 = layout["baseline"]
-		board.draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, FloatingText.EFFECT_OUTLINE_SIZE, Color(Color("1d0c08"), alpha))
-		board.draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color(Palette.TEXT_2, alpha))
-		board.emit_signal("intent_callout_drawn", layout)

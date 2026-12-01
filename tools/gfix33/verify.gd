@@ -192,7 +192,7 @@ func _measure(board: Control, units: Dictionary) -> Dictionary:
 	var enemy_z: Dictionary = {}
 	# Use the live retained painters to distinguish fallback from a covered hero.
 	for record: Dictionary in board._aim_focus.canvases.values():
-		if not record.get("hud", false) or record.get("top", false): continue
+		if not record.get("hud", false): continue
 		var canvas: Control = record["canvas"]
 		if not is_instance_valid(canvas) or not canvas.is_visible_in_tree() or canvas._render_slice_ops.is_empty(): continue
 		var actor: String = record["unit"]["key"]

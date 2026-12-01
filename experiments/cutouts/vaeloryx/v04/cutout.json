@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "character_id": "vaeloryx",
+  "source_size": [
+    255,
+    255
+  ],
+  "canvas_size": [
+    512,
+    512
+  ],
+  "source_offset": [
+    128,
+    128
+  ],
+  "default_facing": "front",
+  "layouts": {
+    "front": "layouts/front.json",
+    "rear": "layouts/rear.json"
+  },
+  "motion": "motion.gd",
+  "clips": {
+    "idle": {
+      "duration": 2,
+      "loop": true,
+      "frames": 120,
+      "preview_cycles": 2
+    },
+    "walk": {
+      "duration": 0.7,
+      "loop": true,
+      "frames": 42,
+      "preview_cycles": 2,
+      "travel": "motion"
+    },
+    "dive": {
+      "duration": 0.8,
+      "loop": false,
+      "frames": 49
+    },
+    "gale": {
+      "duration": 1,
+      "loop": false,
+      "frames": 61
+    },
+    "pull": {
+      "duration": 1,
+      "loop": false,
+      "frames": 61
+    },
+    "guard": {
+      "duration": 0.48,
+      "loop": false,
+      "frames": 30
+    },
+    "roar": {
+      "duration": 1.9,
+      "loop": false,
+      "frames": 115
+    },
+    "hit": {
+      "duration": 0.36,
+      "loop": false,
+      "frames": 23
+    },
+    "death": {
+      "duration": 0.64232,
+      "loop": false,
+      "frames": 40
+    }
+  },
+  "rigid_bones": [
+    "head",
+    "wing_far",
+    "wing_near",
+    "tail_tip"
+  ],
+  "contact_feet": [],
+  "sources": [
+    "front_motion.gd",
+    "front_support.gd",
+    "source/front_drr08_fit.json",
+    "source/front_drr08_ownership.json",
+    "source/front_drr08_registered.png",
+    "source/front_drr08_skin.json",
+    "source/imagegen_request.json",
+    "source/production_motion.gd",
+    "source/rear_drr16_ownership.json",
+    "source/rear_drr16_registered.png",
+    "source/rear_drr16_registration.json",
+    "source/rear_drr16_skin.json",
+    "source/rear_drr17_repaint.json",
+    "source/rear_drr22_registered.png",
+    "source/rear_drr22_foot.json"
+  ],
+  "source_baseline": {
+    "kind": "case_fork",
+    "character_id": "vaeloryx",
+    "files": {
+      "assets/front/claw_fore_far.png": "dd419750f9549e17187540e883f40bc31afeaf22012c5d5113a6244ae4df1b03",
+      "assets/front/claw_fore_near.png": "5212707858311a2867de97aa3e68996e1aef80407dcdb1298f6a8bac46bd6ff7",
+      "assets/front/claw_hind_far.png": "c41dd70ff37ad7d9141616fe9e5999aec45623ba3c7a20b4f83eaa6c4ace2400",
+      "assets/front/claw_hind_near.png": "f2f5dccae72eea06a7ab4fa733d5cab0d8c6d3f39431d8e778c4f463800f01d7",
+      "assets/front/fore_far.png": "6e270dc9667ed6743c84b65f555e4521e77b3c30354db81996c392ac0de4f575",
+      "assets/front/fore_near.png": "5ef843be6e1a529d83989685e40dd5e12a3f8c9aa232a081ea70e31152e90f3e",
+      "assets/front/head.png": "095bce1799ea00de522bf3b18f8649fa86f5614676b90eb76148d4b8a1646aa9",
+      "assets/front/hind_far.png": "cfc1d214ce57492a5a9ff04fdd48e47a885d47be6f64520ff2f0d56436365327",
+      "assets/front/hind_near.png": "93160397efece04d956a6ecf9ee349d67962f8d129b7decd845440a71d67d933",
+      "assets/front/neck.png": "a32406ca74ec8a9f2d6a42f775860f98d9d7f8cd251242b6acaec908d34a18bf",
+      "assets/front/rest.png": "d6733aef9a9a4973a88ccd44ca12525c558f113ae1c6bf5e55621937f9aa3c13",
+      "assets/front/socket_fore_far.png": "2677c15328f43766c0cecf1a98e73942f4e2befdc17448035d9a8e6b47b52e7b",
+      "assets/front/socket_fore_near.png": "faf7dc65b0cccd00ca15ebd67c45f0b197bd94a426c255d41f2ab24f3b9de4b4",
+      "assets/front/socket_head.png": "9db90d7aad7d018c5c524e9c8773782cb1675a3188505ea103f20b549217ad49",
+      "assets/front/socket_hind_far.png": "de41c2fc9bd329751a20046da20bf823c01cba764bc8f5970f5b1610975c6140",
+      "assets/front/socket_hind_near.png": "493388afffe5a1bc839b4231657f45257ae485b2b0d86d9144f120436f251dbf",
+      "assets/front/socket_neck.png": "05380c67322e96fbf46d627a4bc66d124f9bb99813ff39964fac22a8d7f5b7e7",
+      "assets/front/socket_tail.png": "11ebd25e12c6e46d2226855df12e006deecff72e88f499135e3ec0e8fc55dcf7",
+      "assets/front/socket_tail_tip.png": "efa5126ec544eee7f33667c17b13b9d198fd2953962e8490ce3c6c78dcd437c7",
+      "assets/front/socket_wing_far.png": "ff7eb31c476cc38fd264130495e2ea8c4e232e610ea92029bc546320a6ed75d6",
+      "assets/front/socket_wing_near.png": "1d29b3ba32b01aac0e792276aac53532759278ee5967274d9ce2cdece1604678",
+      "assets/front/tail.png": "14bb20497ae4a45ba1fcf4e049ab22f65bd0ef6807124dd5ce0b7b085c5a60b3",
+      "assets/front/tail_tip.png": "0bac20b401541e59e371a0b45b28a1e4d99d556f67f96f7a006d3aa0da375ca1",
+      "assets/front/torso.png": "431534a90dec493b76ae0142df8f1c8a33692371a187b7320250a4942d6ca89f",
+      "assets/front/wing_far.png": "51f0ed6ed2245b186dba9478ca4458129d4e0b1c57fe758578e6bc5b10a9b480",
+      "assets/front/wing_near.png": "72a9a01b9f4ef17ee3c9cfb75989d39d8828c96a64b3272fe10e10f8639b9b21",
+      "assets/rear/arm_far.png": "843356c0506804aef0b1eb70bd9944aa928d51db42db453ccfbf059bf430a02a",
+      "assets/rear/arm_near.png": "710f5d491dc6c8561b2a6b36c80ef7cdcda458aaf25634e2ad07e010465df5e6",
+      "assets/rear/claw_far.png": "d399930e1becb6e6f5025d33ef4ac784f8787db13a55cee1e2ebae52daa672fc",
+      "assets/rear/claw_hind.png": "5302c4001ebc138b48204407910468bdc847dffe0ab64b5e94355a9186ac7812",
+      "assets/rear/claw_near.png": "156f188f651326cc45e5d7035359355ac17bac2bec52fe7a3de0b5d55444c922",
+      "assets/rear/head.png": "a7959e882ace7aa832e0001a36ea7a3a57e96a5d6c5d8f97c45aa42c18a0cd49",
+      "assets/rear/hind_limb.png": "a7fd3bc959827f2912e8195f384cbd3df8ebf50222e1beec342c6f799886314c",
+      "assets/rear/neck.png": "f457cd9fd1602d61d12c6412c0992979cc632c6407f9b3d6cb9387cf0de0b2ff",
+      "assets/rear/rest.png": "60e800de9dfb9d2d8eede61f12685c28e183d662ce7a5abcb439b220a3610590",
+      "assets/rear/tail.png": "fb75868b1436bb02a441c817b5ce852217b31ff35638fa0a5cf7a8a6aaabb204",
+      "assets/rear/torso.png": "32fdc7337436a2f4ee56a6c711f882f0d2a38be3d36a9aa54a245ff3e659f3a5",
+      "assets/rear/wing_far.png": "484f9e7ab593666dacf8f3f27a58ecac21afa0d1d496559ccbe0c4489449ca17",
+      "assets/rear/wing_near.png": "9ae22b70db1d7efdba7a30c08393ee78aaf6748f0d32dab12565bd2d01eb87b3",
+      "cutout.json": "368c3b30e92daa0d5f1c0590e04723e8545eaf5ebae8c8fe13352bf35815a735",
+      "front_motion.gd": "349e1673d161fed46fe7e0b55473e46ee5b4072c6b89b1e7248c8e5bad85f1f9",
+      "front_support.gd": "b90221587b063c00a6bf74a34cab97d1697b114deedc88714421ab04192051da",
+      "layouts/front.json": "5ae58a4e57313a0e157fa1f9406f449ee9f23c29780e2b037796c0593884901f",
+      "layouts/rear.json": "80dd43d845ff8d53e3c93744b2011863a8de16ca168d40ef03a16b59c1c7650d",
+      "motion.gd": "b8ff5be336b335742937fcba1942185f11c135c0d7864a54a7cafd03cb07f34b",
+      "source/front_drr08_fit.json": "abfb75a3d7d735afb37d2e2d448ba2a52e7913e93bb5f159413848011d60bc19",
+      "source/front_drr08_ownership.json": "f2bb9e6b3f559e153e3131b99b073a9c45261e74a3bb3eb34648b658e8cc062f",
+      "source/front_drr08_registered.png": "d6733aef9a9a4973a88ccd44ca12525c558f113ae1c6bf5e55621937f9aa3c13",
+      "source/front_drr08_skin.json": "d4a7882e7c775aa427b139ef17eb1d2f1d44a1ae2df03f2f68f8d2ec6d346e67",
+      "source/imagegen_request.json": "0109bbdf6574796e43e402c373660acf4358891ebe3ee638578cb7bedf982425",
+      "source/production_motion.gd": "dc985098dd5b9e3acab0fde107887e5f562b411d90fea1d43f92a3f807850a2c",
+      "source/rear_corrected_generated.png": "6b1b7aafb273d572679680e5a510e9e917e993af5a1e93094f505aacff7b179f",
+      "source/rear_corrected_registered.png": "6474f940e16b072ae201e1726f1d8d03272ba5f080aa26818693f059aab6ce18",
+      "source/rear_ownership.json": "675411cd98ab021115304b3abc1657472907da782b00391b31d46ec5f1168580",
+      "source/rear_registration.json": "92532aeccf0ffd2a118ffd40526e5c931ac119d7641489b397b2999e5d9d589d",
+      "source/rear_skin_recipe.json": "757061c20358550fe946bbef929614cd0a4453552c2b1092e3df643867637d10"
+    }
+  }
+}

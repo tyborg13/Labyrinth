@@ -1,0 +1,108 @@
+{
+  "K": 4,
+  "anatomy": "quadruped",
+  "id": "vaeloryx",
+  "job_id": "id-vaeloryx-creature_rear",
+  "kind": "creature",
+  "kit_kind": "adoption",
+  "kit_version": "57aecbd9b7538f2aaab7bca905ae4558ed1d1285a4cf2268f9ef65db7c7b1930",
+  "match_reference": {
+    "path": "match_front.png",
+    "pixel_sha256": "66e3ecd1ae21750d3be951de7987cf14363b56e70f4b371104de2915da1d3a89"
+  },
+  "peers": [
+    "burrow_grub_front",
+    "ember_tick_front"
+  ],
+  "raw_steps": [
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drg20_head_edit.png",
+          "sha256": "1b412549571333263c7008a5adaf5dca019c02f9c546f533c600afebcbb81b4f"
+        },
+        "mask": {
+          "path": "raw_inputs/drg20_head_mask.png",
+          "sha256": "d2b9b1d256fedf37fcc68738d492e96c1aab153a61daea7766e009628ea4cc2f"
+        },
+        "raw": {
+          "path": "raw_inputs/rear.png",
+          "sha256": "90e2ab668dd4c22f09805a0c97a1a02fe16152257df433c887ada98287978386"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "54210920f9321cde03ef676ff9f22dc95099b0022569e2ba649fed6eef567bdd",
+      "parameters": {
+        "box": [
+          684,
+          389,
+          1088,
+          638
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    },
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drg23_foot_edit.png",
+          "sha256": "b14a87022c17350138c8ff5411711e89205923f8bd02aedfc5f2b891ed1fdcf1"
+        },
+        "mask": {
+          "path": "raw_inputs/drg23_foot_mask.png",
+          "sha256": "70db7a759eea7445130905b164ebde315c5432bc9208cf368a96433724c58a9c"
+        },
+        "raw": {
+          "previous_output_pixel_sha256": "54210920f9321cde03ef676ff9f22dc95099b0022569e2ba649fed6eef567bdd"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "a232c84b9391c94deb95a9c0e359a1b435565940fc01237c21ee79a9088caa38",
+      "parameters": {
+        "box": [
+          250,
+          855,
+          420,
+          1012
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    },
+    {
+      "inputs": {
+        "edit": {
+          "path": "raw_inputs/drr26_fore_erase.png",
+          "sha256": "748363e12a8036b88e700c52226391576d64a6863c41c88c86229e12dc9f2dac"
+        },
+        "mask": {
+          "path": "raw_inputs/drr26_fore_erase_mask.png",
+          "sha256": "238040b53861aeb012a95be99253db20b849bf3e40bcf2afc8aee0bff3b4fcc0"
+        },
+        "raw": {
+          "previous_output_pixel_sha256": "a232c84b9391c94deb95a9c0e359a1b435565940fc01237c21ee79a9088caa38"
+        }
+      },
+      "kind": "composite_region",
+      "output_raw_pixel_sha256": "6a65df1ce17cd7df861b28782f62b09d6f011c01ab4f5edb5212b2a6df3ad166",
+      "parameters": {
+        "box": [
+          779,
+          734,
+          988,
+          898
+        ],
+        "preserve_processing_frame": true,
+        "resample": "LANCZOS"
+      }
+    }
+  ],
+  "receipt_path": "source.md",
+  "receipt_sha256": "d548355fbeb6ae293c094083ef5f3820aac8d068eee7cf6e01a49d7f2da18ba8",
+  "reference_note": "Director-supplied original, head edit and binary mask. Canon is used for the review sheet.",
+  "refs": [],
+  "size_class": "large",
+  "target_h": 127,
+  "view": "creature_rear"
+}

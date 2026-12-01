@@ -1,0 +1,232 @@
+{
+  "fills": [
+    {
+      "part": "torso",
+      "x": 149,
+      "y": 182,
+      "op": "fill",
+      "donor": [
+        148,
+        182
+      ],
+      "step": 1
+    },
+    {
+      "part": "torso",
+      "x": 160,
+      "y": 152,
+      "op": "fill",
+      "donor": [
+        159,
+        152
+      ],
+      "step": 1
+    },
+    {
+      "part": "torso",
+      "x": 161,
+      "y": 152,
+      "op": "fill",
+      "donor": [
+        160,
+        152
+      ],
+      "step": 2
+    },
+    {
+      "part": "torso",
+      "x": 162,
+      "y": 152,
+      "op": "fill",
+      "donor": [
+        161,
+        152
+      ],
+      "step": 3
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 152,
+      "op": "fill",
+      "donor": [
+        162,
+        152
+      ],
+      "step": 4
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 153,
+      "op": "fill",
+      "donor": [
+        163,
+        152
+      ],
+      "step": 5
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 154,
+      "op": "fill",
+      "donor": [
+        163,
+        153
+      ],
+      "step": 6
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 155,
+      "op": "fill",
+      "donor": [
+        163,
+        154
+      ],
+      "step": 7
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 156,
+      "op": "fill",
+      "donor": [
+        163,
+        155
+      ],
+      "step": 8
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 157,
+      "op": "fill",
+      "donor": [
+        163,
+        156
+      ],
+      "step": 9
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 158,
+      "op": "fill",
+      "donor": [
+        163,
+        157
+      ],
+      "step": 10
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 159,
+      "op": "fill",
+      "donor": [
+        163,
+        158
+      ],
+      "step": 11
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 160,
+      "op": "fill",
+      "donor": [
+        163,
+        159
+      ],
+      "step": 12
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 161,
+      "op": "fill",
+      "donor": [
+        163,
+        160
+      ],
+      "step": 13
+    }
+  ],
+  "outlines": [
+    {
+      "part": "socket_fore_near",
+      "x": 144,
+      "y": 165,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 144,
+      "y": 166,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 144,
+      "y": 167,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 144,
+      "y": 168,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 144,
+      "y": 169,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 144,
+      "y": 170,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 144,
+      "y": 171,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 145,
+      "y": 171,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 148,
+      "y": 171,
+      "op": "outline"
+    },
+    {
+      "part": "socket_fore_near",
+      "x": 162,
+      "y": 159,
+      "op": "outline"
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 160,
+      "op": "outline"
+    },
+    {
+      "part": "torso",
+      "x": 163,
+      "y": 161,
+      "op": "outline"
+    }
+  ]
+}

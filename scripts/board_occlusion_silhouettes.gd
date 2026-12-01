@@ -52,6 +52,16 @@ const UNIT_ALPHA: float = 0.85
 const UNIT_FILL_ALPHA: float = 0.75 # On-cell alpha of the dither.
 const CONTENT_SHOW_ALPHA: float = 0.75
 const OBJECT_ALPHA: float = 0.70
+const PICKUP_XRAY_COLOR := Palette.TEXT
+const PICKUP_XRAY_CHECKER_ALPHA: float = 0.50
+const BREAKABLE_XRAY_COLOR := Palette.GOLD
+const BREAKABLE_XRAY_CHECKER_ALPHA: float = 0.60
+# These can change a standing subject or occluder while an actor is moving.
+const OBJECT_STANDING_FIELDS := ["surface_feedback_events", "throw_surface_frames", "combat_feel_surface_frames",
+	"surface_feedback_progress", "door_opening", "umbra_visible_tiles", "umbra_stage", "scene_props",
+	"missed_equipment_ids", "death_site_embers", "reduced_motion"]
+const ACTOR_POSITION_FIELDS := ["unit_world_positions", "unit_throw_ground_positions",
+	"unit_footprint_world_positions", "unit_draw_tiles", "unit_texture_origins"]
 # The production shaders still compute the original texture and palette
 # colours. Their content variants apply this last, in board-local coordinates.
 const CONTENT_MASK_CODE = """
@@ -200,6 +210,11 @@ var _body_pose_dirty: bool = false
 var _rim_candidates: Array[Dictionary]
 var _rim_units: Array[Dictionary]
 var _rim_targets: Array[int]
+var _rim_braziers: Array[int]
+var _object_rim_bodies: Dictionary
+var _object_standing_cache: Dictionary
+var _object_rim_shader: Shader
+var _destroying_terrain: Dictionary
 var _registered_bodies: Dictionary
 var _body_row_inputs: Dictionary
 var _rim_props: Array[int]
@@ -236,7 +251,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	alpha_masks._actions.cancel_preparation()
 
-func invalidate() -> void:
+func invalidate(standing_changed: bool = true) -> void:
+	if standing_changed: _object_standing_cache.clear()
 	coverage_dirty = true
 	_sources_changed()
 	set_process(tool_enabled)
@@ -255,6 +271,7 @@ func _collect_sources() -> Array[Dictionary]:
 	var combat: Dictionary = board.get("combat_state")
 	var room: Variant = combat.get("room_coord")
 	if _mask_room != room:
+		_object_standing_cache.clear()
 		if is_instance_valid(hole_masks): hole_masks.clear_static()
 		alpha_masks._actions.cancel_preparation()
 		alpha_masks = Alpha.new()
@@ -271,6 +288,7 @@ func _collect_sources() -> Array[Dictionary]:
 	_rim_candidates.clear()
 	_rim_units.clear()
 	_rim_targets.clear()
+	_rim_braziers.clear()
 	_rim_props.clear()
 	for index: int in latest_sources.size():
 		var source: Dictionary = latest_sources[index]
@@ -278,7 +296,10 @@ func _collect_sources() -> Array[Dictionary]:
 		if kind in ["unit", "attack_body"]:
 			_rim_units.append(source)
 			if source["eligible"]: _rim_candidates.append(source)
-		if kind in ["unit", "loot", "trap"]: _rim_targets.append(index)
+		if source.has("brazier_color"):
+			_rim_braziers.append(index)
+			_rim_targets.append(index)
+		elif kind in ["unit", "trap"] or source.has("object_xray"): _rim_targets.append(index)
 		if kind in ["prop", "terrain"]: _rim_props.append(index)
 	alpha_masks._actions.wake_preparation = _wake_preparation
 	alpha_masks.prepare(latest_sources)
@@ -296,6 +317,7 @@ func submission_changed(structural: bool, changes: Dictionary, registrations: Di
 		coverage_dirty = true
 		_sources_changed()
 		return
+	if structural and not _rim_braziers.is_empty(): _sync_submitted_brazier_colors()
 	var death_visibility_changed: bool = changes.has("visible_enemy_ids") or changes.has("umbra_visible_tiles") or changes.has("umbra_action_actor_clips")
 	if changes.has("death_animation_units") or ((structural or death_visibility_changed or changes.has("reduced_motion"))
 			and not board.presentation.get("death_animation_units", []).is_empty()):
@@ -307,10 +329,18 @@ func submission_changed(structural: bool, changes: Dictionary, registrations: Di
 	if is_instance_valid(_unit_attacks) and _unit_attacks.submission_changed(board, structural, changes):
 		_unit_attacks_dirty = true
 		set_process(true)
-	if is_instance_valid(_unit_attacks) and edge_mode == EDGE_OFF and changes.has("door_opening"):
+	var door_changed: bool = changes.has("door_opening")
+	if is_instance_valid(_unit_attacks) and edge_mode == EDGE_OFF and door_changed and _object_rim_bodies.is_empty():
 		_unit_attack_prop_masks = _fill_sources(current_sources())
 		_unit_attacks_dirty = true
 		set_process(true)
+	var destruction_changed: bool = false
+	if changes.has("terrain_destruction_units"):
+		var destroying: Dictionary = Sources.destroying_terrain_keys(board, board.presentation)
+		destruction_changed = destroying != _destroying_terrain
+		_destroying_terrain = destroying
+	if structural or destruction_changed or changes.has("umbra_visible_tiles") or changes.has("umbra_stage"):
+		if not _object_rim_bodies.is_empty(): _hide_removed_object_rims()
 	if structural or changes.has("umbra_visible_tiles") or changes.has("umbra_stage"):
 		for tile: Vector2i in _content_order:
 			var painter: Variant = _content_tiles.get(tile, {}).get("painter")
@@ -321,10 +351,25 @@ func submission_changed(structural: bool, changes: Dictionary, registrations: Di
 		for key: String in entries: _refresh_ink(entries[key])
 		for key: String in team.entries: team.refresh_alpha(key)
 		if edge_mode == EDGE_WINDOW: _refresh_window_edges()
-	if structural or not registrations.is_empty() or (edge_mode != EDGE_OFF and changes.has("door_opening")):
+	if structural or destruction_changed or (door_changed and (edge_mode != EDGE_OFF or not _object_rim_bodies.is_empty())):
 		invalidate()
 		return
-	for key: String in ["surface_feedback_events", "throw_surface_frames", "combat_feel_surface_frames", "surface_feedback_progress", "unit_world_positions", "unit_throw_ground_positions", "unit_footprint_world_positions", "unit_draw_tiles", "unit_texture_origins",
+	if changes.has("terrain_destruction_units") and (
+		board.presentation.get("terrain_destruction_units", []).any(func(terrain: Dictionary) -> bool: return terrain.get("kind") == "crag_outcrop")
+		or latest_sources.any(func(source: Dictionary) -> bool: return source.get("data", {}).has("destruction_progress"))
+	):
+		invalidate()
+		return
+	var actors_moved: bool = not registrations.is_empty()
+	if not actors_moved:
+		for field: String in ACTOR_POSITION_FIELDS:
+			if changes.has(field):
+				actors_moved = true
+				break
+	if actors_moved:
+		invalidate(_standing_inputs_changed(changes))
+		return
+	for key: String in ["surface_feedback_events", "throw_surface_frames", "combat_feel_surface_frames", "surface_feedback_progress",
 		"visible_enemy_ids", "umbra_visible_tiles", "umbra_stage", "umbra_action_actor_clips", "scene_props", "death_animation_units", "missed_equipment_ids", "equipped_equipment", "static_enemy_facings", "death_site_embers", "objective_exit_target_tiles", "threats_at_rest", "floor_threats_at_rest", "floor_threats", "floor_threat_hero_tile", "floor_lob_aim", "reduced_motion"]:
 		if changes.has(key):
 			invalidate()
@@ -334,9 +379,14 @@ func submission_changed(structural: bool, changes: Dictionary, registrations: Di
 	for key: String in changes:
 		if key.ends_with("_motion"):
 			var next_sets: Array = Sources.pose_set_signature(board)
-			if next_sets != _pose_sets: invalidate()
+			if next_sets != _pose_sets: invalidate(_standing_inputs_changed(changes))
 			elif not _rim_actions.is_empty(): set_process(true)
 			break
+
+static func _standing_inputs_changed(changes: Dictionary) -> bool:
+	for field: String in OBJECT_STANDING_FIELDS:
+		if changes.has(field): return true
+	return false
 
 func invalidate_pose(tile: Vector2i, ground: bool = false) -> void:
 	if not ground: team.refresh_tile(tile)
@@ -370,6 +420,9 @@ static func switched_on(coverage: float, was_on: bool, _unit: bool) -> bool:
 	return coverage >= (UNIT_OFF if was_on else UNIT_ON)
 
 static func team_color(entry: Dictionary) -> Color:
+	if entry.has("brazier_color"): return Color(entry["brazier_color"], UNIT_ALPHA)
+	if entry.has("object_xray"):
+		return Color(PICKUP_XRAY_COLOR if entry["kind"] == "loot" else BREAKABLE_XRAY_COLOR, OBJECT_ALPHA)
 	if str(entry["kind"]) != "unit": return Color(Palette.TEXT, OBJECT_ALPHA)
 	return Color(Palette.DANGER if str((entry["data"] as Dictionary).get("role", "")) == "enemy" else Palette.ALLY, UNIT_ALPHA)
 
@@ -386,6 +439,7 @@ func sync_coverage(force_unit_attacks: bool = false) -> void:
 	if edge_mode != EDGE_OFF: _sync_edge_sprites(masks)
 	_sync_content(sources, masks, fill_grid)
 	_sync_unit_attacks(sources, fill_grid, force_unit_attacks)
+	_register_object_rims(sources, masks)
 	_sync_rims(sources, masks, fill_grid)
 
 func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid: Vector4, action_stamps: Variant = null) -> void:
@@ -406,8 +460,11 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 		var kind: String = source["kind"]
 		var key: String = source["key"]
 		var unit: bool = kind == "unit"
+		var brazier: bool = source.has("brazier_color")
+		var object_xray: bool = source.has("object_xray")
+		var checker: bool = unit or brazier or object_xray
 		var previous: Dictionary = entries.get(key, {})
-		if action_stamps != null and not unit:
+		if action_stamps != null and not checker:
 			if not previous.is_empty(): retained[key] = previous
 			continue
 		var dying: bool = unit and not previous.is_empty() and bool(source["data"].get("death_animation", false))
@@ -415,9 +472,10 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 		if retain_death and (not board._dying_unit_is_visible(source["data"])
 				or (not previous.has("death_start_alpha") and float(previous["alpha"]) <= 0.0)): continue
 		if unit and source.get("time_coverage", false) and not retain_death: continue
-		if not source["eligible"] and not dying: continue
-		var body: Dictionary = bodies.get(key, {})
-		if unit and body.is_empty() and not dying: continue
+		if not source["eligible"] and not dying and not brazier and not object_xray: continue
+		var body: Dictionary = _brazier_body(source) if brazier else bodies.get(key, {})
+		if object_xray: body = _object_rim_bodies.get(index, {})
+		if checker and body.is_empty() and not dying: continue
 		if action_stamps != null and not dying and not _body_dependencies_changed(key, body, dirty_bodies, previous_bodies):
 			if not previous.is_empty():
 				for blocker_key: String in previous["body_blockers"]:
@@ -431,10 +489,10 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 		var amount: float = 0.0
 		var coverage_source: Dictionary = source
 		var coverage_inputs: Array = []
-		if unit:
+		if checker:
 			# Keep the fading subject's previous registration and alpha inputs.
 			if dying: coverage_source = previous["source"]
-			elif not body.is_empty(): coverage_source = body["coverage_source"]
+			elif unit or object_xray: coverage_source = body["coverage_source"]
 			front = _front_bodies(coverage_source, body, bodies)
 			coverage_inputs = [Alpha._geometry(coverage_source), airborne, dying]
 			for blocker: Dictionary in front:
@@ -446,30 +504,38 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 				if pose_tiles.has(source["tile"]): _update_pose(previous)
 				retained[key] = previous
 				continue
-			if not dying: amount = _unit_coverage(source, coverage_source, index, sources, front, airborne)
+			if not dying:
+				if object_xray:
+					amount = _object_coverage(coverage_source, body["props"], front)
+				else:
+					var brazier_bounds: Rect2 = body["opaque"] if brazier else Rect2()
+					amount = _unit_coverage(source, coverage_source, index, sources, front, airborne, brazier_bounds)
 		else:
 			amount = alpha_masks.coverage_for(sources, index)
-		var on: bool = not dying and switched_on(amount, bool(previous.get("on", false)), unit)
+		var on: bool = not dying and switched_on(amount, bool(previous.get("on", false)), checker)
 		if not on and previous.is_empty(): continue
 		var entry: Dictionary = previous
 		if entry.is_empty():
 			var sprite := Sprite2D.new()
 			var ink := ShaderMaterial.new()
-			ink.shader = Outline
+			ink.shader = _hidden_object_outline() if object_xray else Outline
 			sprite.material = ink
 			sprite.self_modulate.a = 0.0
 			add_child(sprite)
 			entry = {"sprite": sprite, "alpha": 0.0}
-		entry.merge({"source": coverage_source if dying else source, "coverage": amount, "on": on}, true)
-		if unit:
+		entry.merge({"source": coverage_source if dying or object_xray else source, "coverage": amount, "on": on}, true)
+		if object_xray: (entry["sprite"] as Sprite2D).show()
+		if checker:
 			entry["coverage_inputs"] = coverage_inputs
 			(entry["sprite"] as Sprite2D).z_index = Throw.AIRBORNE_Z if raised else 0
 		var prop_index: int = sources.size() if airborne else index
-		if not _edges.is_empty() or entry.has("edge_rows"):
+		if not object_xray and (not _edges.is_empty() or entry.has("edge_rows")):
 			_configure_rim_edges(entry, prop_index)
-		if not unit: entry["rim_blockers"] = _later_rim_blockers(sources, index)
-		if unit:
-			var props: Array[Dictionary] = _fill_blockers(source, prop_index, masks)
+		if not checker: entry["rim_blockers"] = _later_rim_blockers(sources, index)
+		if checker:
+			var props: Array[Dictionary]
+			if object_xray: props = body["props"]
+			else: props = _fill_blockers(source, prop_index, masks)
 			entry["fill_blockers"] = props
 			entry["body_blockers"] = _bind_front_bodies(coverage_source, front)
 			var ink: ShaderMaterial = entry["sprite"].material
@@ -477,7 +543,7 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 				ink.set_shader_parameter("fill_grid", fill_grid)
 				ink.set_shader_parameter("fill_opaque_threshold", Alpha.OPAQUE_ALPHA)
 			_update_fill(entry)
-			if edge_mode == EDGE_WINDOW:
+			if unit and edge_mode == EDGE_WINDOW:
 				var windows: Array[Dictionary]
 				for blocker: Dictionary in props:
 					if blocker.has("edge_rect") and alpha_masks.coverage_cached(coverage_source,
@@ -503,10 +569,93 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 	_rims_fading = not entries.is_empty()
 	for key: String in team.entries: team.refresh_alpha(key)
 
+func _hide_removed_object_rims() -> void:
+	for key: String in entries:
+		var entry: Dictionary = entries[key]
+		var source: Dictionary = entry["source"]
+		if not source.has("object_xray"): continue
+		var tile: Vector2i = source["tile"]
+		var visible_tile: bool = board._board_tile_is_visible_to_player(tile)
+		if visible_tile and source["kind"] == "terrain":
+			var terrain_key: String = board._terrain_key(source["data"])
+			visible_tile = not _destroying_terrain.has(terrain_key) and board._terrain_by_tile.get(tile, []).any(
+				func(terrain: Dictionary) -> bool:
+					return (board._terrain_key(terrain) == terrain_key and int(terrain.get("hp", 0)) > 0
+						and int(terrain.get("max_hp", 0)) > 0))
+		if not visible_tile: (entry["sprite"] as Sprite2D).hide()
+
+# Ground pickups paint before every standing canvas. Lifted pickups and
+# terrain paint on their tile canvas, before its retained unit children.
+func _register_object_rims(sources: Array[Dictionary], masks: Array[Dictionary]) -> void:
+	_object_rim_bodies.clear()
+	for index: int in _rim_targets:
+		var source: Dictionary = sources[index]
+		if not source.has("object_xray"): continue
+		var tile: Vector2i = source["tile"]
+		var canvas: Control = board._scene_render_layers_by_tile.get(tile)
+		if not is_instance_valid(canvas): continue
+		var ground: bool = source.get("ground", false)
+		var floating: bool = source["kind"] == "loot" and not ground
+		var key: String = source["key"]
+		var standing: Dictionary = _object_standing_cache.get(key, {})
+		if standing.is_empty():
+			standing = _object_standing_source(source, index, masks, floating)
+			_object_standing_cache[key] = standing
+		var target: Dictionary = source if floating else standing["source"]
+		var opaque: Rect2 = Alpha.opaque_bounds(target) if floating else standing["opaque"]
+		if not opaque.has_area(): continue
+		var order := Vector3i(0, -1, -1) if ground else Vector3i(canvas.z_index, canvas.get_index(), -1)
+		var props: Array[Dictionary] = standing["props"]
+		if floating and not props.is_empty():
+			# Preserve the original gate and live bobbing draw rectangle. The
+			# cached list covers the entire bob and normally has very few rows.
+			var reach: Rect2 = source["rect"]
+			var drawing: Dictionary = Sources.drawing(board, source)
+			if not drawing.is_empty(): reach = reach.merge(drawing["rect"])
+			props = props.filter(func(mask: Dictionary) -> bool: return reach.intersects(mask["rect"]))
+		_object_rim_bodies[index] = {"order": order, "opaque": opaque, "coverage_source": target, "props": props}
+
+func _object_standing_source(source: Dictionary, index: int, masks: Array[Dictionary], floating: bool) -> Dictionary:
+	var target: Dictionary = source
+	if source["kind"] == "terrain":
+		for mask: Dictionary in masks:
+			if mask["index"] == index:
+				target = mask["coverage_source"]
+				break
+	var reach: Rect2 = target["rect"]
+	if floating:
+		var rect: Rect2 = board._loot_rect_for_tile(source["tile"], source["mask_texture"], source["data"])
+		var raised := Rect2(rect.position + board._equipment_pickup_bob_offset(1.0), rect.size)
+		var lowered := Rect2(rect.position + board._equipment_pickup_bob_offset(0.0), rect.size)
+		reach = reach.merge(raised).merge(lowered)
+	var props: Array[Dictionary]
+	for mask: Dictionary in masks:
+		if int(mask["index"]) > index and reach.intersects(mask["rect"]): props.append(mask)
+	return {"source": target, "opaque": Alpha.opaque_bounds(target), "props": props}
+
+func _object_coverage(source: Dictionary, props: Array[Dictionary], front: Array[Dictionary]) -> float:
+	var blockers: Array[Dictionary]
+	var bounds: Rect2 = source["rect"]
+	for prop: Dictionary in props:
+		var candidate: Dictionary = prop["coverage_source"]
+		if bounds.intersects(candidate["rect"]): blockers.append(candidate)
+	for body: Dictionary in front:
+		var candidate: Dictionary = body["coverage_source"]
+		if bounds.intersects(candidate["rect"]): blockers.append(candidate)
+	return alpha_masks.coverage_cached(source, blockers, source["key"] + ":object")
+
 func _unit_coverage(rest: Dictionary, shown: Dictionary, index: int, sources: Array[Dictionary],
-		front: Array[Dictionary], airborne: bool) -> float:
+		front: Array[Dictionary], airborne: bool, brazier_bounds: Rect2 = Rect2()) -> float:
 	var bodies: Array[Dictionary]
-	for blocker: Dictionary in front: bodies.append(blocker["coverage_source"])
+	var cull_front: bool = brazier_bounds.has_area()
+	for blocker: Dictionary in front:
+		var cover: Dictionary = blocker["coverage_source"]
+		# Bodies admitted for the wider rim kernel can still miss every
+		# opaque sample. Keep those moving bodies out of the coverage key.
+		if cull_front and not brazier_bounds.intersects(blocker["opaque"]) \
+				and not Alpha.opaque_samples_may_meet(shown, cover):
+			continue
+		bodies.append(cover)
 	var key: String = rest["key"]
 	var live: bool = not is_same(rest, shown)
 	if airborne:
@@ -598,7 +747,7 @@ func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 		var key: Variant
 		var terrain: Dictionary = source.get("data", {})
 		var kind: String = terrain.get("kind", "")
-		if kind in ["crag_outcrop", "dragon_spire"]:
+		if kind == "dragon_spire":
 			var rise: float = board._procedural_terrain_rise(terrain)
 			var width: float = board._tile_width()
 			key = [kind, tile, width, rise]
@@ -606,12 +755,21 @@ func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 			mask["min_alpha"] = board.PROCEDURAL_TERRAIN_REVEAL_FLOOR
 			mask["origin"] = board._tile_center(tile)
 		else:
-			var door: Dictionary = Sources.opening_door_mask(board, grid, source)
-			if not door.is_empty():
-				mask["rect"] = door["rect"]
-				mask["coverage_override"] = alpha_masks.mask_for(door)
-				texture = door["mask_texture"]
-				region = Rect2i()
+			if kind == "crag_outcrop":
+				var paint: Dictionary = Sources.static_content_geometry(board, source, alpha_masks)
+				region = paint["mask_region"]
+				if not region.has_area(): continue
+				mask["rect"] = paint["rect"]
+				mask["coverage_override"] = paint["mask"]
+				mask["min_alpha"] = board.PROCEDURAL_TERRAIN_REVEAL_FLOOR
+				mask["outcrop_subject"] = source.get("object_xray", false)
+			else:
+				var door: Dictionary = Sources.opening_door_mask(board, grid, source)
+				if not door.is_empty():
+					mask["rect"] = door["rect"]
+					mask["coverage_override"] = alpha_masks.mask_for(door)
+					texture = door["mask_texture"]
+					region = Rect2i()
 			if texture == null: continue
 			key = [texture, region]
 			if not assets.has(key): assets[key] = {"texture": texture, "region": region}
@@ -622,6 +780,7 @@ func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 		masks.append(mask)
 	var signature: Array = assets.keys()
 	if _fill_room != _mask_room or signature != _fill_signature:
+		_object_standing_cache.clear()
 		_fill_room = _mask_room
 		_fill_signature = signature
 		_build_fill_atlas(assets)
@@ -644,6 +803,18 @@ func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 			var actual: Dictionary = mask["coverage_source"].duplicate(false)
 			actual["rect"] = mask["rect"]
 			actual["mask"] = asset.get("coverage", mask.get("coverage_override", {}))
+			if mask.get("outcrop_subject", false):
+				# The breakable-prop rim also needs the live cropped alpha.
+				var silhouette: AtlasTexture = asset.get("outcrop_silhouette")
+				if silhouette == null:
+					silhouette = AtlasTexture.new()
+					silhouette.atlas = _fill_atlas
+					silhouette.region = asset["region"]
+					silhouette.filter_clip = true
+					asset["outcrop_silhouette"] = silhouette
+				actual["object_xray_draw"] = {"texture": silhouette, "rect": mask["rect"]}
+			elif actual.has("object_xray") and asset.has("silhouette"):
+				actual["object_xray_draw"] = {"texture": asset["silhouette"], "rect": mask["rect"]}
 			mask["coverage_source"] = actual
 		drawable.append(mask)
 	return drawable
@@ -675,6 +846,12 @@ func _build_fill_atlas(assets: Dictionary) -> void:
 	for key: Variant in packed["regions"]:
 		var asset: Dictionary = _fill_regions.get(key, {})
 		asset["region"] = packed["regions"][key]
+		if asset.has("coverage"):
+			# Reuse the standing mask atlas for procedural x-ray subjects.
+			var silhouette := AtlasTexture.new()
+			silhouette.atlas = _fill_atlas
+			silhouette.region = asset["region"]
+			asset["silhouette"] = silhouette
 		_fill_regions[key] = asset
 
 func _sync_edge_atlas(assets: Dictionary, body_images: Dictionary) -> void:
@@ -752,6 +929,9 @@ func _update_fill(entry: Dictionary) -> void:
 	var source: Dictionary = entry["source"]
 	var has_fill: bool = not blockers.is_empty() or not entry.get("body_blockers", []).is_empty()
 	var opacity: float = UNIT_FILL_ALPHA * _rim_unit_alpha(source) if has_fill else 0.0
+	if has_fill and source.has("object_xray"):
+		var checker_alpha: float = PICKUP_XRAY_CHECKER_ALPHA if source["kind"] == "loot" else BREAKABLE_XRAY_CHECKER_ALPHA
+		opacity = checker_alpha * _blocker_alpha(source)
 	ink.set_shader_parameter("fill_alpha", opacity)
 	ink.set_shader_parameter("fill_count", blockers.size())
 	if blockers.is_empty(): return
@@ -777,6 +957,12 @@ func body_order(key: String) -> Vector3i:
 	var canvas: Control = team.bodies.get(key)
 	if not is_instance_valid(canvas): return Vector3i(-1, -1, -1)
 	return Vector3i(canvas.z_index, canvas.get_parent().get_index(), canvas.get_index())
+
+func _brazier_body(source: Dictionary) -> Dictionary:
+	var canvas: Control = board._scene_render_layers_by_tile.get(source["tile"])
+	if not is_instance_valid(canvas): return {}
+	# The prop is drawn on the tile canvas, before its unit children.
+	return {"order": Vector3i(canvas.z_index, canvas.get_index(), -1), "opaque": Alpha.opaque_bounds(source)}
 
 static func _above(a: Vector3i, b: Vector3i) -> bool:
 	if a.x != b.x: return a.x > b.x
@@ -824,6 +1010,18 @@ func _rim_bodies(action_stamps: Variant = null) -> Dictionary:
 			var blocker: Dictionary = body if front else other
 			if not blocker["covers"] or target["kind"] != "unit": continue
 			if not target["eligible"] and not entries.has(target["key"]): continue
+			needed[key] = _rim_actions[key]
+			break
+		if needed.has(key) or not body["covers"]: continue
+		for index: int in _object_rim_bodies:
+			var target: Dictionary = _object_rim_bodies[index]
+			if _above(body["order"], target["order"]) and reach.intersects(target["opaque"]):
+				needed[key] = _rim_actions[key]
+				break
+		if needed.has(key): continue
+		for index: int in _rim_braziers:
+			var prop: Dictionary = _brazier_body(latest_sources[index])
+			if prop.is_empty() or not _above(body["order"], prop["order"]) or not reach.intersects(prop["opaque"]): continue
 			needed[key] = _rim_actions[key]
 			break
 	alpha_masks.retain_action_masks(needed)
@@ -998,7 +1196,7 @@ func _update_pose(entry: Dictionary) -> void:
 	var ink: ShaderMaterial = sprite.material
 	ink.set_shader_parameter("rim_color", color)
 	configure_rim(ink, texture, rect)
-	if entry["source"]["kind"] == "unit": bind_body_holes(sprite, draw)
+	if entry["source"]["kind"] == "unit" or entry["source"].has("brazier_color"): bind_body_holes(sprite, draw)
 	ink.set_shader_parameter("object_rect", Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
 	pose_updates += 1
 
@@ -1038,6 +1236,7 @@ func xray_opacity(key: String) -> float:
 	return float(entry["alpha"]) * UNIT_ALPHA * _rim_unit_alpha(entry["source"])
 
 func _rim_unit_alpha(source: Dictionary) -> float:
+	if source.has("brazier_color"): return supplied_alpha_multiplier(source["key"]) * _blocker_alpha(source)
 	return unit_alpha_multiplier(source["key"]) * Sources.death_alpha(board, source["data"])
 
 # Rims follow the supplied hook value and the unit's occ-02 reveal alpha.
@@ -1072,13 +1271,28 @@ func _refresh_ink(entry: Dictionary) -> void:
 
 func rim_color(source: Dictionary) -> Color:
 	var result: Color = team_color(source)
-	if str(source["kind"]) == "unit": result.a *= _rim_unit_alpha(source)
+	if str(source["kind"]) == "unit" or source.has("brazier_color"): result.a *= _rim_unit_alpha(source)
 	else:
 		# An object's rim fades with the object when the focus reveal fades it.
 		var reveal: Node = board.get("_occlusion_reveal")
 		var category: String = Reveal.category_for(source)
 		if is_instance_valid(reveal) and not category.is_empty(): result.a *= float(reveal.prop_alpha(category, source["tile"]))
 	return result
+
+func _sync_submitted_brazier_colors() -> void:
+	# State can land after the process tick. Update retained ink before the
+	# HUD paints the new marker, without rebuilding coverage here.
+	var colors: Variant = null
+	for index: int in _rim_braziers:
+		var source: Dictionary = latest_sources[index]
+		var entry: Dictionary = entries.get(source["key"], {})
+		if entry.is_empty(): continue
+		if colors == null: colors = Sources.brazier_marker_colors(board)
+		var tile: Vector2i = source["tile"]
+		(entry["sprite"] as Sprite2D).visible = colors.has(tile)
+		if colors.has(tile) and entry["source"]["brazier_color"] != colors[tile]:
+			entry["source"]["brazier_color"] = colors[tile]
+			_update_pose(entry)
 
 func _wake_preparation() -> void:
 	if tool_enabled: set_process(true)
@@ -1982,6 +2196,19 @@ func _configure_rim_edges(entry: Dictionary, index: int) -> void:
 	entry["edge_rows"] = blockers
 	_bind_rim_edge_geometry(entry, ink)
 	if edge_mode == EDGE_ALWAYS: _update_rim_edge_opacity(entry)
+
+func _hidden_object_outline() -> Shader:
+	if _object_rim_shader == null:
+		_object_rim_shader = Shader.new()
+		_object_rim_shader.code = Outline.code.replace(
+			"COLOR = vec4(rim_color.rgb, residual + fill * (1.0 - residual));",
+			"""if (residual > 0.0) {
+		float cover = fill_count > 0 ? object_cover(point) : 0.0;
+		if (body_count > 0 && cover < 1.0) cover = body_cover(point, cover);
+		residual *= cover;
+	}
+	COLOR = vec4(rim_color.rgb, residual + fill * (1.0 - residual));""")
+	return _object_rim_shader
 
 func _outline_with_edge() -> Shader:
 	if _rim_edge_shader == null:

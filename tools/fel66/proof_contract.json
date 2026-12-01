@@ -1,0 +1,18 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 11,
+  "required_images": [
+    {"pattern": "rest.png", "width": 1920, "height": 1080},
+    {"pattern": "rise_010.png", "width": 1920, "height": 1080},
+    {"pattern": "rise_030.png", "width": 1920, "height": 1080},
+    {"pattern": "rise_060.png", "width": 1920, "height": 1080},
+    {"pattern": "rise_100.png", "width": 1920, "height": 1080},
+    {"pattern": "sink_030.png", "width": 1920, "height": 1080},
+    {"pattern": "sink_070.png", "width": 1920, "height": 1080},
+    {"pattern": "sink_090.png", "width": 1920, "height": 1080},
+    {"pattern": "rubble.png", "width": 1920, "height": 1080},
+    {"pattern": "enemy_xray.png", "width": 1920, "height": 1080},
+    {"pattern": "hero_reveal.png", "width": 1920, "height": 1080},
+    {"pattern": "tooltip.png", "width": 1920, "height": 1080, "min_count": 0}
+  ]
+}

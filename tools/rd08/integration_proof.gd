@@ -78,7 +78,6 @@ func _run() -> void:
 	_check(stepped_back > 0, "Real aimed card leaves foes out of reach")
 	# Exercise the production outline transition at exact half/full duration.
 	for record: Dictionary in focus.canvases.values():
-		if bool(record.get("top", false)): continue # callout canvas: never dims, topmost
 		if focus.full_strength(board, record.unit): continue
 		var actor: String = record.unit.key
 		overlay.set_unit_alpha_multiplier(actor, 1.0)
