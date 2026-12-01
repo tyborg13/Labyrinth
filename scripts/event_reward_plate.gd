@@ -18,6 +18,7 @@ static var _light_material: CanvasItemMaterial
 static func make() -> PanelContainer:
 	var plate := PanelContainer.new()
 	plate.name = "EventRewardPlate"
+	plate.set_meta("event_reward_plate", true)
 	plate.custom_minimum_size.x = WIDTH
 	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var skin := UiSkin.new()
@@ -41,7 +42,7 @@ static func make() -> PanelContainer:
 static func contents(plate: PanelContainer) -> VBoxContainer:
 	return plate.get_node("Contents")
 
-static func with_icon(art: TextureRect, title: String, accent: Color, subtitle: String = "", description: String = "") -> PanelContainer:
+static func with_icon(art: TextureRect, title: String, accent: Color, subtitle: String = "", description: String = "", title_color: Color = Palette.GOLD_BRIGHT) -> PanelContainer:
 	var plate: PanelContainer = make()
 	var box: VBoxContainer = contents(plate)
 	_add_icon(box, art, accent)
@@ -54,7 +55,7 @@ static func with_icon(art: TextureRect, title: String, accent: Color, subtitle: 
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.add_theme_font_override("font", Typography.ui_font())
 	Typography.set_label_size(name_label, Typography.SIZE_SECTION)
-	name_label.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	name_label.add_theme_color_override("font_color", title_color)
 	name_label.add_theme_color_override("font_outline_color", Palette.TEXT_OUTLINE)
 	name_label.add_theme_constant_override("outline_size", 3)
 	box.add_child(name_label)

@@ -111,7 +111,9 @@ static func rows(summary: Dictionary, portraits: Array[Dictionary], inks: Dictio
 		result.append({"parts": [_part("defiance", "−%d → %s/%s" % [int(summary["defiance_spent"]), str(hp) if hp >= 0 else "?", str(max_hp) if max_hp > 0 else "?"], inks["defiance"])]})
 	for status: String in preload("res://scripts/pass_forecast_statuses.gd").FIELDS:
 		var gain: int = int(summary.get("status_gains", {}).get(status, 0))
-		if gain > 0: result.append({"parts": [_part(status, "+%d" % gain, inks["health"])], "status_gain": status})
+		if gain > 0:
+			result.append({"parts": [_part(status, "+%d" % gain, inks["health"])],
+				"status_gain": status, "status_amount": summary.get("status_amounts", {}).get(status)})
 	# Any losses above stay as a known minimum, followed by the one Umbra "?" row.
 	if umbra_row:
 		result.append({"parts": [_part("umbra", "?", inks["unknown"])]})
@@ -223,7 +225,7 @@ static func configure(chip: Button, data: Array[Dictionary]) -> void:
 				var icon_node: TextureRect = _icon(Icons.icon_texture(part["icon"]), ICON_SIZE)
 				if status_gain:
 					icon_node.mouse_filter = Control.MOUSE_FILTER_PASS
-					icon_node.tooltip_text = Icons.tooltip(str(part["icon"]))
+					icon_node.tooltip_text = Icons.tooltip(str(part["icon"]), row_data.get("status_amount"))
 					row.mouse_filter = Control.MOUSE_FILTER_PASS
 					column.mouse_filter = Control.MOUSE_FILTER_PASS
 				row.add_child(icon_node)

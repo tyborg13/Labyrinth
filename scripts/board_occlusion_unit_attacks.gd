@@ -90,7 +90,7 @@ func sync(manager: Node2D, sources: Array[Dictionary], masks: Array[Dictionary],
 		if source.get("attack_active", false): attacks.append(source)
 		if source["kind"] not in ["unit", "attack_body"]: continue
 		var key: String = source["key"]
-		var renderer: Node = source.get("renderer")
+		var renderer: Variant = source.get("renderer")
 		var action: bool = _in_action(renderer)
 		var moving: bool = action or _motion.has(key) or not source["eligible"]
 		var rest: Dictionary
@@ -312,7 +312,7 @@ static func _source_draws_in_front(a: Dictionary, b: Dictionary) -> bool:
 		return a.get("on_top", false)
 	return a["index"] > b["index"]
 
-static func _in_action(renderer: Node) -> bool:
+static func _in_action(renderer: Variant) -> bool:
 	if not is_instance_valid(renderer): return false
 	var clip: String = Alpha.ActorInputs.clip(renderer)
 	return clip not in ["idle", "rest"]
@@ -439,7 +439,7 @@ func _position_changed(board: Control) -> bool:
 	return false
 
 func _process(delta: float) -> void:
-	var clip_ended: bool = _active_clips.values().any(func(renderer: Node) -> bool: return not _in_action(renderer))
+	var clip_ended: bool = _active_clips.values().any(func(renderer: Variant) -> bool: return not _in_action(renderer))
 	if clip_ended or not _pose_tiles.is_empty():
 		_manager.refresh_unit_attack_poses(clip_ended)
 	var step: float = delta / fade_seconds

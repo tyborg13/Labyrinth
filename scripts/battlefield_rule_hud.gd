@@ -81,11 +81,14 @@ func set_combat_state(state: Dictionary, engine: RefCounted) -> bool:
 	# Only these rules emit a direction. The board owns the full beat forecast
 	# for every rule, so the text panel need not simulate a non-directional beat.
 	var rule: String = str(instance["rule"])
-	if engine != null and (rule == "gust" or (rule == "wildfire" and instance.get("dials", {}).get("spread") == "toward_player")):
+	var dials: Dictionary = instance.get("dials", {})
+	var damage: Variant = dials.get("damage")
+	var stagger: int = int(dials.get("stagger", 0))
+	if engine != null and (rule == "gust" or (rule == "wildfire" and dials.get("spread") == "toward_player")):
 		var forecast: Dictionary = BattlefieldRules.forecast(engine, state)
 		if forecast.has("direction"):
 			heading = WindView.screen_direction(forecast["direction"])
-	var next_signature: String = "%s|%s|%s|%s|%s" % [panel["icon"], kicker_text, panel["name"], panel["sentence"], heading]
+	var next_signature: String = "%s|%s|%s|%s|%s|%s|%d" % [panel["icon"], kicker_text, panel["name"], panel["sentence"], heading, damage, stagger]
 	if visible and next_signature == _signature:
 		return false
 	_signature = next_signature
@@ -98,7 +101,9 @@ func set_combat_state(state: Dictionary, engine: RefCounted) -> bool:
 	_arrow.queue_redraw()
 	var sentence: String = str(panel["sentence"])
 	_set_detail(sentence)
-	tooltip_text = Icons.tooltip(str(panel["icon"]))
+	tooltip_text = Icons.tooltip(str(panel["icon"]), damage)
+	if rule == "frostbite" and int(dials.get("damage", 0)) == 0 and stagger > 0:
+		tooltip_text = tooltip_text.get_slice("\n", 0) + "\nOn each Frostbite beat, each unit on Ice is Staggered %d." % stagger
 	if _detail_pattern != null: tooltip_text += "\n" + PatternText.display_rules(sentence)
 	visible = true
 	return true

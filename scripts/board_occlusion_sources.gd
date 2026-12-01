@@ -219,7 +219,7 @@ class BodyAtlas extends SubViewport:
 		return pose
 
 static func rim_action(source: Dictionary) -> bool:
-	var renderer: Node = source.get("renderer")
+	var renderer: Variant = source.get("renderer")
 	if not is_instance_valid(renderer) or bool(renderer.get("reduced_motion")): return false
 	var clip: String = BodyAlpha.ActorInputs.clip(renderer)
 	return clip not in ["rest", "idle", "walk", "death"]
@@ -583,7 +583,7 @@ static func drawing(board: Control, entry: Dictionary) -> Dictionary:
 	if texture == null or rect.get_area() <= 0.0: return {}
 	var draw := {"texture": texture, "rect": rect}
 	if texture is ViewportTexture:
-		var renderer: Node = entry.get("renderer") if entry.has("renderer") else board.call("unit_cutout_renderer", data)
+		var renderer: Variant = entry.get("renderer") if entry.has("renderer") else board.call("unit_cutout_renderer", data)
 		if is_instance_valid(renderer): draw["renderer"] = renderer
 	return draw
 

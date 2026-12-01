@@ -39,10 +39,11 @@ class Strip:
 	extends CardStrip
 	var host: Node
 	var source_kind: String
+	var list_column_width: float
 
 	func _layout() -> void:
 		super._layout()
-		custom_minimum_size.x = Typography.scaled_value(self, CardStrip.LIST_WIDTH)
+		custom_minimum_size.x = list_column_width
 
 	func _init() -> void:
 		super._init()

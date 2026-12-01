@@ -91,23 +91,11 @@ static func mark_entries(view: Control) -> Dictionary:
 	var result: Dictionary = {}
 	var state: Dictionary = view.combat_state
 	var player_tile: Vector2i = state.get("player", {}).get("pos", Vector2i(-1, -1))
-	var meteors: Dictionary = {}
-	for mark: Dictionary in state.get("meteor_marks", []):
-		var seen_tiles: Dictionary = {}
-		var source: Dictionary = mark.get("source", {})
-		var key: String = _enemy_key(int(source.get("actor_id", -1))) if source.get("actor_kind") == "enemy" else ""
-		for tile: Vector2i in mark.get("tiles", []):
-			if seen_tiles.has(tile): continue
-			seen_tiles[tile] = true
-			var combined: Dictionary = meteors.get(tile, {"damage": 0, "surface": "", "sources": {}})
-			combined["damage"] = int(combined["damage"]) + int(mark.get("damage", 0))
-			combined["surface"] = str(mark.get("surface", combined["surface"]))
-			combined["sources"][key] = true
-			meteors[tile] = combined
+	var meteors: Dictionary = meteorfall_areas(state)["tiles"]
 	for tile: Vector2i in meteors:
 		var mark: Dictionary = meteors[tile]
-		var surface: String = str(mark["surface"])
-		_append_mark(result, tile, mark["sources"].keys(), from_text("Marked\nAt the start of your next turn this tile takes %d damage%s.%s" % [int(mark["damage"]), " and becomes %s" % surface.capitalize() if not surface.is_empty() else "", _standing_line(tile, player_tile)], "marked"))
+		var text: String = meteorfall_text(mark, tile == player_tile)
+		_append_mark(result, tile, mark["sources"].keys(), from_text(text, "marked"))
 	var icefall: Dictionary = Icefall.marks(view)
 	for tile: Vector2i in icefall:
 		var amount: int = Icefall.landing_damage(state, icefall[tile])
@@ -154,6 +142,39 @@ static func _append_mark(target: Dictionary, tile: Vector2i, sources: Array, ent
 
 static func _standing_line(tile: Vector2i, player_tile: Vector2i) -> String:
 	return "\nYou are standing on it." if tile == player_tile else ""
+
+static func meteorfall_areas(state: Dictionary) -> Dictionary:
+	var tiles: Dictionary = {}
+	var areas: Array[Dictionary]
+	for value: Variant in state.get("meteor_marks", []):
+		if not value is Dictionary: continue
+		var mark: Dictionary = value
+		var area: Dictionary = {}
+		var source: Dictionary = mark.get("source", {})
+		var key: String = _enemy_key(int(source.get("actor_id", -1))) if source.get("actor_kind") == "enemy" else ""
+		var damage: int = maxi(0, int(mark.get("damage", 0)))
+		var surface: String = str(mark.get("surface", ""))
+		for tile: Vector2i in mark.get("tiles", []):
+			if area.has(tile): continue
+			area[tile] = true
+			var entry: Dictionary = tiles.get_or_add(tile, {"damage": 0, "surface": "", "sources": {}, "mixed_damage": false})
+			entry["damage"] += damage
+			if not surface.is_empty(): entry["surface"] = surface
+			entry["sources"][key] = true
+		if not area.is_empty(): areas.append(area)
+	for area: Dictionary in areas:
+		var first_damage: int = tiles[area.keys()[0]]["damage"]
+		for tile: Vector2i in area:
+			if tiles[tile]["damage"] == first_damage: continue
+			for affected: Vector2i in area: tiles[affected]["mixed_damage"] = true
+			break
+	return {"tiles": tiles, "areas": areas}
+
+static func meteorfall_text(mark: Dictionary, standing: bool) -> String:
+	# vrb-02 wording: each tile states its own total, so overlapping casts stay true per tile.
+	var surface: String = mark["surface"]
+	var becomes: String = " and becomes %s" % surface.capitalize() if not surface.is_empty() else ""
+	return "Marked\nAt the start of your next turn this tile takes %d damage%s.%s" % [int(mark["damage"]), becomes, "\nYou are standing on it." if standing else ""]
 
 static func _append_for_tile(target: Dictionary, tile: Vector2i, entry: Dictionary) -> void:
 	if not target.has(tile):

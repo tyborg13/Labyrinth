@@ -350,6 +350,8 @@ const OUTCROP_CANVAS_SIZE := Vector2(255.0, 255.0)
 const OUTCROP_PIXELS_PER_TILE: float = 248.0
 const OUTCROP_CANVAS_ANCHOR := Vector2(128.0, 190.4)
 const OUTCROP_ART_TOP: int = 40
+# The Health bar sits halfway between the canvas top and the raised painting's top (owner 2026-12-01: "split the difference").
+const OUTCROP_BAR_TOP_ROW: int = 20
 const OUTCROP_ART_BASELINE: int = 246
 const OUTCROP_COLLAPSE_END_PROGRESS: float = 0.4
 const LOOT_DRAW_TILE_WIDTH_SCALE: float = 0.34
@@ -6953,7 +6955,7 @@ func _draw_umbra_light_source_markers(time_seconds: float) -> void:
 		var orb_radius: float = clampf(_tile_width() * 0.115, 11.0, 20.0) * breath
 		_draw_umbra_light_orb(orb_center, orb_radius, glow_brightness, source_seed, time_seconds)
 		var marker_rect := Rect2(orb_center - Vector2.ONE * orb_radius * 1.65, Vector2.ONE * orb_radius * 3.3)
-		var tooltip: String = ActionIcons.tooltip("illuminate")
+		var tooltip: String = ActionIcons.tooltip("illuminate", radius_tiles)
 		var diagram: String = "@pattern(diamond:%d) %s" % [radius_tiles, tooltip]
 		_register_tile_tooltip(marker_rect, tooltip, tile, str(source.get("id", "light")), diagram)
 		_begin_umbra_shape_batch()
@@ -8841,24 +8843,8 @@ func _draw_slice_meteor_mark(tile: Vector2i, burrow_marks: Variant, burst_tiles:
 
 func _draw_meteor_mark_badges(include_burrow: bool = true) -> void:
 	if include_burrow: BurrowView.draw_badges(self)
-	# Retain the displayed total on overlaps. Each original entry still owns its
-	# groups, splitting wherever neighboring tiles show different totals.
-	var by_source: Array[Dictionary]
-	var marks: Dictionary = {}
-	for mark_var: Variant in combat_state.get("meteor_marks", []):
-		if typeof(mark_var) != TYPE_DICTIONARY:
-			continue
-		var mark: Dictionary = mark_var as Dictionary
-		var source_tiles: Dictionary = {}
-		for tile_var: Variant in mark.get("tiles", []):
-			var tile: Vector2i = tile_var
-			if source_tiles.has(tile): continue
-			source_tiles[tile] = null
-			var entry: Dictionary = marks.get(tile, {"damage": 0, "surface": ""}) as Dictionary
-			entry["damage"] = int(entry["damage"]) + int(mark.get("damage", 0))
-			entry["surface"] = str(mark.get("surface", entry["surface"]))
-			marks[tile] = entry
-		by_source.append(source_tiles)
+	var meteorfall: Dictionary = BoardTileTooltip.meteorfall_areas(combat_state)
+	var marks: Dictionary = meteorfall["tiles"]
 	if marks.is_empty():
 		return
 	var mark_icon: Texture2D = ActionIcons.marker_texture("meteorfall")
@@ -8866,28 +8852,24 @@ func _draw_meteor_mark_badges(include_burrow: bool = true) -> void:
 	var player_tile: Vector2i = (combat_state.get("player", {}) as Dictionary).get("pos", Vector2i(-1, -1))
 	var badge_groups := preload("res://scripts/mark_badge_groups.gd")
 	var groups: Array[Dictionary]
-	for source_tiles: Dictionary in by_source:
-		for tile: Vector2i in source_tiles:
-			var damage: int = marks[tile]["damage"]
-			source_tiles[tile] = damage if damage > 0 else null
-		groups.append_array(badge_groups.groups(self, source_tiles))
+	# Keep each cast's badges and split groups wherever their tooltip differs.
+	for area: Dictionary in meteorfall["areas"]:
+		for tile: Vector2i in area:
+			var mark: Dictionary = marks[tile]
+			area[tile] = [mark["damage"], mark["surface"], mark["mixed_damage"]]
+		groups.append_array(badge_groups.groups(self, area))
 	for group: Dictionary in groups:
 		_drew_mark_group_badge = true
 		var tile: Vector2i = group["anchor"]
 		var entry: Dictionary = marks[tile] as Dictionary
 		var damage: int = int(entry["damage"])
-		var surface: String = str(entry["surface"])
 		var icon_size: float = clampf(_tile_width() * 0.22, 24.0, 40.0)
 		var radius: float = icon_size * 0.62
 		var center: Vector2 = _tile_center(tile) + Vector2(-_tile_width() * 0.16, _tile_height() * 0.22)
 		draw_circle(center + Vector2(0.0, 2.0), radius + 2.0, Color(0.0, 0.0, 0.0, 0.40))
 		draw_circle(center, radius, COLLISION_MARKER_FILL)
 		draw_arc(center, radius - 1.0, 0.0, TAU, 32, COLLISION_MARKER_RING, 2.0, true)
-		var tooltip: String = "Marked\nAt the start of your next turn this tile takes %d damage%s.%s" % [
-			damage,
-			" and becomes %s" % surface.capitalize() if not surface.is_empty() else "",
-			"\nYou are standing on it." if player_tile in group["tiles"] else ""
-		]
+		var tooltip: String = BoardTileTooltip.meteorfall_text(entry, tile == player_tile)
 		var rect := Rect2(center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size)
 		if mark_icon != null:
 			draw_texture_rect(mark_icon, rect, false, Color.WHITE)
@@ -10191,18 +10173,27 @@ func _terrain_draw_width_scale(terrain_kind: String) -> float:
 		return TERRAIN_CRATE_DRAW_WIDTH_SCALE
 	return TERRAIN_BOX_DRAW_WIDTH_SCALE
 
-func _draw_terrain_health_bar(terrain: Dictionary, terrain_rect: Rect2, bar_alpha: float = 1.0) -> void:
-	if not terrain.has("destruction_progress") and not _should_show_terrain_health_bar(terrain):
-		return
-	var frame_rect := Rect2(
-		Vector2(terrain_rect.get_center().x - TERRAIN_HEALTH_BAR_SIZE.x * 0.5, terrain_rect.position.y - TERRAIN_HEALTH_BAR_TOP_OFFSET),
+func _terrain_health_bar_frame(terrain_rect: Rect2, kind: String) -> Rect2:
+	var top: float = terrain_rect.position.y
+	# The canvas also holds the empty rows above the fully raised painting.
+	if kind == "crag_outcrop":
+		top += OUTCROP_BAR_TOP_ROW * (terrain_rect.size.x / OUTCROP_CANVAS_SIZE.x)
+	return Rect2(
+		Vector2(terrain_rect.get_center().x - TERRAIN_HEALTH_BAR_SIZE.x * 0.5, top - TERRAIN_HEALTH_BAR_TOP_OFFSET),
 		TERRAIN_HEALTH_BAR_SIZE
 	)
+
+func _terrain_health_bar_content_rect(frame_rect: Rect2) -> Rect2:
 	var insets: Vector4 = TERRAIN_HEALTH_CONTENT_INSETS
-	var bar_rect := Rect2(
+	return Rect2(
 		frame_rect.position + frame_rect.size * Vector2(insets.x, insets.y),
 		frame_rect.size * Vector2(1.0 - insets.x - insets.z, 1.0 - insets.y - insets.w)
 	)
+
+func _draw_terrain_health_bar(terrain: Dictionary, frame_rect: Rect2, bar_alpha: float = 1.0) -> void:
+	if not terrain.has("destruction_progress") and not _should_show_terrain_health_bar(terrain):
+		return
+	var bar_rect: Rect2 = _terrain_health_bar_content_rect(frame_rect)
 	var preview: Dictionary = {} if terrain.has("destruction_progress") else _terrain_damage_preview(terrain)
 	var max_hp: int = maxi(1, int(terrain.get("max_hp", 1)))
 	# The bar has no number, so each notch is one hit point the player can count.
@@ -11118,7 +11109,7 @@ func _build_hud_intent_entries(units_to_draw: Array[Dictionary], reserved_rects:
 				if typeof(rect_var) == TYPE_RECT2 and not reserved_rects.has(rect_var):
 					reserved_rects.append(rect_var)
 		else:
-			health_rect = _status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, center))["frame"]
+			health_rect = _status_plate_layout.resolve_shown(self, unit, _unit_health_bar_rect(unit, center))["frame"]
 			entries.append({"actor_key": actor_key, "kind": "unit", "center": center, "health_rect": health_rect})
 		if not actor_key.is_empty():
 			health_rects[actor_key] = health_rect
@@ -11211,8 +11202,9 @@ func _append_terrain_health_bar_entry(entries: Array[Dictionary], terrain: Dicti
 	var kind: String = str(terrain.get("kind", ""))
 	var texture: Texture2D = _terrain_textures.get(kind, null)
 	if texture == null: return
-	var rect: Rect2 = _terrain_rect_for_tile(tile, texture, kind)
-	if rect.size.y > 0.0: entries.append({"unit": terrain, "rect": rect, "tile": tile, "terrain": true, "rank": entries.size()})
+	var body: Rect2 = _terrain_rect_for_tile(tile, texture, kind)
+	if body.size.y > 0.0:
+		entries.append({"unit": terrain, "rect": _terrain_health_bar_frame(body, kind), "tile": tile, "terrain": true, "rank": entries.size()})
 
 func _draw_depth_ordered_health_bars(units: Array[Dictionary]) -> void:
 	for entry: Dictionary in _health_bar_draw_entries(units):
@@ -11222,7 +11214,7 @@ func _draw_depth_ordered_health_bars(units: Array[Dictionary]) -> void:
 
 func _draw_health_bar_entry(entry: Dictionary) -> void:
 	var unit: Dictionary = entry["unit"]
-	if bool(entry["terrain"]): plate_visibility.draw_terrain_statuses(self, unit)
+	if bool(entry["terrain"]): plate_visibility.draw_terrain_statuses(self, unit, entry["rect"])
 	var alpha: float = _health_bar_owner_alpha(unit)
 	alpha *= plate_visibility.opacity(plate_visibility.terrain_key(unit)) if bool(entry["terrain"]) else _plate_opacity(unit)
 	if alpha <= 0.0: return
@@ -11253,7 +11245,7 @@ func _health_bar_owner_alpha(unit: Dictionary) -> float:
 	return 1.0 - progress
 
 func _draw_health_bar(unit: Dictionary, rect: Rect2, bar_alpha: float = 1.0) -> void:
-	var status_layout: Dictionary = _status_plate_layout.resolve(self, unit, rect)
+	var status_layout: Dictionary = _status_plate_layout.resolve_shown(self, unit, rect)
 	rect = status_layout["frame"]
 	var font: Font = get_theme_default_font()
 	var preview: Dictionary = _unit_damage_preview(unit)
@@ -11694,7 +11686,7 @@ func _unit_health_bar_rect(unit: Dictionary, center: Vector2) -> Rect2:
 func _draw_unit_statuses(unit: Dictionary, health_rect: Rect2) -> void:
 	var alpha: float = 1.0
 	var status_layout: Dictionary = _status_plate_layout.resolve(self, unit, health_rect)
-	plate_visibility.draw_pips(self, unit, status_layout["frame"], alpha)
+	plate_visibility.draw_pips(self, unit, status_layout.get("pip_frame", status_layout["frame"]), alpha)
 	var actor_key: String = str(unit.get("key", ""))
 	status_pop_tracker.observe(actor_key, status_layout["statuses"])
 	var still: bool = bool(presentation.get("reduced_motion", false))
@@ -12094,7 +12086,7 @@ func _enemy_hud_reserved_rects(units_to_draw: Array[Dictionary], font: Font, con
 		if art_rect.size.x > 0.0 and art_rect.size.y > 0.0:
 			rects.append(art_rect)
 		if str(unit.get("role", "")) == "enemy" and not bool(unit.get("boss_bar", false)):
-			var group: Dictionary = _status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, center))
+			var group: Dictionary = _status_plate_layout.resolve_shown(self, unit, _unit_health_bar_rect(unit, center))
 			groups[key] = group
 			rects.append_array(group["group_rects"])
 	contour_context["centers"] = centers
@@ -12105,7 +12097,7 @@ func _enemy_hud_reserved_rects(units_to_draw: Array[Dictionary], font: Font, con
 func _enemy_hud_layout(unit: Dictionary, center: Vector2, occupied_rects: Array, font: Font = null, contour_context: Dictionary = {}) -> Dictionary:
 	var group: Dictionary = contour_context.get("groups", {}).get(unit.get("key", ""), {})
 	if group.is_empty():
-		group = _status_plate_layout.resolve(self, unit, _unit_health_bar_rect(unit, center))
+		group = _status_plate_layout.resolve_shown(self, unit, _unit_health_bar_rect(unit, center))
 	var health_rect: Rect2 = group["frame"]
 	var intent: Dictionary = unit.get("intent", {})
 	var rows: Array = []
@@ -12350,7 +12342,7 @@ func _leader_marker_rect(unit: Dictionary, health_rect: Rect2, intent_rect: Rect
 	return Rect2(Vector2(health_rect.get_center().x - LEADER_CREST_SIZE * 0.5, top - LEADER_CREST_SIZE + LEADER_CREST_SEAT), Vector2.ONE * LEADER_CREST_SIZE)
 
 func _health_bar_collision_rects(unit: Dictionary, health_rect: Rect2) -> Array[Rect2]:
-	var layout: Dictionary = _status_plate_layout.resolve(self, unit, health_rect)
+	var layout: Dictionary = _status_plate_layout.resolve_shown(self, unit, health_rect)
 	var rects: Array[Rect2]
 	rects.append(layout["frame"])
 	rects.append_array(layout["status_rects"])
@@ -17389,6 +17381,7 @@ func _action_caption_projected_plates(health: Array[Rect2], destinations: Dictio
 	for unit: Dictionary in units:
 		var plates: Dictionary = projected.cached_group(str(unit.get("key", "")))
 		if plates.is_empty() or not _umbra_actor_clip_for_unit(unit).is_empty(): continue
+		plates = projected.resolve(self, unit, plates["anchor_frame"])
 		for rect: Rect2 in _action_caption_visible_plates(unit, plates):
 			if not health.has(rect): health.append(rect)
 
@@ -18426,10 +18419,26 @@ func _intent_rows_for_unit(unit: Dictionary, intent: Dictionary) -> Array:
 				light_expose = int(threat.get("light_start_expose", 0))
 				break
 		if light_expose > 0:
-			result.append([ActionIcons.token_for("illuminate"), ActionIcons.token_for("expose", light_expose, "neutral", ActionIcons.tooltip("illuminate"))])
+			var exposure: String = ActionIcons.tooltip("expose", light_expose)
+			result.append([ActionIcons.token_for("illuminate", null, "neutral", _light_expose_source_tooltip(unit, exposure)), ActionIcons.token_for("expose", light_expose)])
 	result.append_array(_move_rows_for_unit(unit, intent))
 	preload("res://scripts/enemy_mechanics/split_trait_text.gd").append_rows(result, unit, INTENT_POPUP_ROW_FONT_SIZE)
 	return result
+
+func _light_expose_source_tooltip(unit: Dictionary, exposure: String) -> String:
+	var covering_radius: int = 0
+	var from_illusion: bool = false
+	for source: Dictionary in presentation.get("umbra_light_sources", []):
+		var radius: int = int(source.get("radius", 0))
+		var pos: Vector2i = source.get("pos", Vector2i(-1, -1))
+		if radius < 1 or _support_unit_distance_to_tile(unit, pos) > radius: continue
+		var is_illusion: bool = str(source.get("id", "")).begins_with("illusion:")
+		if radius > covering_radius or (radius == covering_radius and not is_illusion):
+			covering_radius = radius
+			from_illusion = is_illusion
+	if covering_radius == 0: return exposure
+	var tooltip: String = ActionIcons.tooltip("illuminate", covering_radius)
+	return tooltip.replace("for the rest of combat", "while that Illusion lasts") if from_illusion else tooltip
 
 func _move_rows_for_unit(unit: Dictionary, intent: Dictionary) -> Array:
 	var rows: Array = _own_move_rows_for_unit(unit, intent)
@@ -19135,7 +19144,6 @@ func _release_room_surface_layers() -> void:
 		set(field, null)
 	_release_surface_feedback_layers()
 
-# rd-05: painting changes only; all legacy HUD geometry remains reserved.
 func refresh_plate_visibility() -> void:
 	if not _is_dynamic_render_layer: plate_visibility.refresh()
 
@@ -19145,6 +19153,7 @@ func _flush_plate_visibility() -> void:
 
 func _plate_visibility_changed() -> void:
 	if plate_visibility.opacity_only and is_instance_valid(_hud_render_layer) and _hud_render_layer._hud_direct_ops != null:
+		_status_plate_layout.refresh_badge_paint(self, _aim_focus.canvases)
 		_aim_focus.update_plate_opacity(_hud_render_layer)
 		return
 	if _hover_refresh_owns_plates or (_hover_hud_refresh_pending and not (_focus_submission_baseline or _board_redraw_baseline())):

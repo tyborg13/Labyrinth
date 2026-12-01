@@ -245,6 +245,8 @@ static func save_for_departure(scene: Node) -> bool:
 		if not held and str(scene._run_state.get("mode", "")) not in ["victory", "defeat"]:
 			scene._stage_skill_analytics_outbox()
 		state = scene._committed_run_state()
+		var map_flow: RefCounted = scene.get("_start_room_map")
+		if not held and map_flow != null: map_flow.capture_departure(scene, state)
 		scene._run_play_clock.sample_scene_play_time(scene, state)
 	while scene._save_in_progress: await tree.process_frame
 	var pending_saved := await ProgressionStore.flush_pending_run_saves_in_tree(tree)

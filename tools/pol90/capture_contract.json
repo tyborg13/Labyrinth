@@ -1,0 +1,55 @@
+{
+  "min_images": 7,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "placed_light.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "meteorfall.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "boss_area.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "event_wrap.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            1200,
+            230,
+            550,
+            640
+          ],
+          "min_luma_range": 8,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "chronicle_empty.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "your_kit.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "noctyrax_lineup.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

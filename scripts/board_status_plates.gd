@@ -15,6 +15,7 @@ const CLASS_ORDER: PackedStringArray = ["control", "vulnerable", "buff", "trait"
 const PLATE_HEIGHT: float = 24.0
 const PILL_HEIGHT: float = 22.0
 const PLATE_GAP: float = 3.0
+const HIDDEN_PLATE_GAP: float = 2.0
 const PILL_GAP: float = 4.0
 const PILL_ROW_GAP: float = 3.0
 const PILL_ROW_WIDTH: float = 260.0
@@ -82,6 +83,20 @@ static func defense_entries(unit: Dictionary, frame: Rect2, preview: Dictionary 
 			"presentation_alpha": 1.0, "hud_forecast": Forecast.field_is_preview(unit, key, preview), "defense_plate": true, "tooltip": Icons.tooltip(key)})
 		x = rect.end.x + PLATE_GAP
 	return result
+
+static func centered_defenses(entries: Array[Dictionary], center: Vector2) -> Array[Dictionary]:
+	var row: Array[Dictionary]
+	if entries.is_empty(): return row
+	var width: float = HIDDEN_PLATE_GAP * (entries.size() - 1)
+	for entry: Dictionary in entries: width += (entry["rect"] as Rect2).size.x
+	var x: float = center.x - width * 0.5
+	for entry: Dictionary in entries:
+		var chip: Dictionary = entry.duplicate()
+		var size: Vector2 = (entry["rect"] as Rect2).size
+		chip["rect"] = Rect2(Vector2(x, center.y - size.y * 0.5), size)
+		row.append(chip)
+		x += size.x + HIDDEN_PLATE_GAP
+	return row
 
 static func status_entries(badges: Array[Dictionary], fill: Rect2, hero: bool) -> Array[Dictionary]:
 	var result: Array[Dictionary]

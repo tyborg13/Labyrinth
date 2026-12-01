@@ -1,0 +1,8 @@
+{
+	"1": "Light reveals within X tiles for the rest of combat and gives enemies starting in Light Expose 2. | On each Frostbite beat, each unit on Ice takes X damage. | On each Lightning Storm beat, each unit on an Electrified tile takes X damage. | The next hit that damages an Exposed unit deals X more damage. | Delay the target's next turn by X Time. | The next hit that damages an Exposed unit deals X more damage. | Light reveals within X tiles for the rest of combat and gives enemies starting in Light Expose 2. | Light reveals within 2 tiles for the rest of combat and gives enemies starting in Light Expose 2. | static_soles: For X turns, each hidden enemy is visible to you. | eclipse_mantle: A decoy with X Health that enemies target when at least as close as you. | waxen_effigy: A decoy with X Health that enemies target when at least as close as you. | vaulting_sigil: Delay the target's next turn by X Time.",
+	"2": "At the start of your next turn this tile takes 8 damage and becomes Fire. You are standing on it. | badge: At the start of your next turn this tile takes 8 damage and becomes Fire. You are standing on it.",
+	"3": "You are standing on it.",
+	"4": "Bane: Kindled. Start each combat standing on  . (2 | fights)",
+	"5": "GEAR | RELICS",
+	"6": "190px columns, kit=404px, name=109px, count=15px, gap=0px, rows right=1479, Health right=1495, enemy width=633, Noctyrax tags=+2 / Ranged / Last Eclipse / Summon"
+}

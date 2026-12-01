@@ -23,6 +23,12 @@ const Lineup = preload("res://scripts/pre_battle_lineup.gd")
 const LiveActor = preload("res://scripts/live_actor_presentation.gd")
 const ObjectiveHeading = preload("res://scripts/pre_battle_objective_heading.gd")
 const PLAYER_PORTRAIT_PATH: String = "res://assets/art/portraits/player_reaver.png"
+const KIT_COUNT_SAMPLE: String = "×3"
+const KIT_NAME_MIN_SIZE: int = 14
+const KIT_COLUMN_WIDTH: float = 231.0
+const KIT_COLUMN_GAP: int = 8
+# Keep the count slot clear of the fitted name.
+const KIT_NAME_COUNT_GAP: float = 6.0
 
 static func texture_manifest(combat: Dictionary) -> Dictionary:
 	var textures: Dictionary = {objective_icon_path(combat.get("objective", {})): false, PLAYER_PORTRAIT_PATH: false}
@@ -89,8 +95,8 @@ static func _append_kit_shell(host: Node, panel: Control, body: Control, state: 
 
 static func _append_kit_card(host: Node, body: Control, group: Dictionary) -> void:
 	var started: int = Time.get_ticks_usec()
-	var grid: Node = body.get_node("PreBattleDeckSection/PreBattleDeckScroll/PreBattleDeckFlow")
-	grid.add_child(_card_strip(host, group, "deck"))
+	var grid: Control = body.get_node("PreBattleDeckSection/PreBattleDeckList/PreBattleDeckScroll/PreBattleDeckFlow")
+	grid.add_child(_card_strip(host, group, "deck", grid))
 	host.call("_record_runtime_performance_phase", "pre_battle_deck_section", started)
 
 static func _run_foe_job(host: Node, job: Callable) -> void:
@@ -508,7 +514,6 @@ static func action(host: Node, node_name: String, text: String, callback: String
 static func build_kit(host: Node, future_state: Dictionary = {}, defer_cards: bool = false) -> Control:
 	var kit := VBoxContainer.new()
 	kit.name = "PreBattleDeckSection"
-	kit.custom_minimum_size.x = Typography.scaled_value(host, 404.0)
 	kit.add_theme_constant_override("separation", 6)
 	kit.add_child(section("YOUR KIT"))
 	kit.add_child(build_health(host, future_state))
@@ -517,6 +522,10 @@ static func build_kit(host: Node, future_state: Dictionary = {}, defer_cards: bo
 	# Every owned spell is already in the deck, so the kit lists each card once.
 	var deck: Array = state.get("deck_cards", []) as Array
 	kit.add_child(loadout_header("ACTIVE DECK", "%d cards" % deck.size()))
+	var list := MarginContainer.new()
+	list.name = "PreBattleDeckList"
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	kit.add_child(list)
 	var scroll := ScrollContainer.new()
 	scroll.name = "PreBattleDeckScroll"
 	scroll.set_meta("deck_entry_count", deck.size())
@@ -525,10 +534,25 @@ static func build_kit(host: Node, future_state: Dictionary = {}, defer_cards: bo
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.follow_focus = true
-	kit.add_child(scroll)
+	list.add_child(scroll)
+	kit.custom_minimum_size.x = 2.0 * ceilf(Typography.scaled_value(host, KIT_COLUMN_WIDTH)) + KIT_COLUMN_GAP
+	var scrollbar: VScrollBar = scroll.get_v_scroll_bar()
+	scrollbar.visibility_changed.connect(_extend_kit_scroll_into_margin.bind(list, scrollbar))
+	_extend_kit_scroll_into_margin(list, scrollbar)
 	var grid_deck: Array = [] if defer_cards else deck
 	scroll.add_child(card_grid(host, grid_deck, "deck", "PreBattleDeckFlow"))
 	return kit
+
+static func _kit_count_slot(host: Control, count: int) -> float:
+	var font: Font = Typography.ui_font()
+	var font_size: int = Typography.scaled_size(host, Controls.CardStrip.COUNT_FONT_SIZE)
+	var caption: String = "×%d" % count if count >= 10 else KIT_COUNT_SAMPLE
+	return ceilf(font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+
+static func _extend_kit_scroll_into_margin(list: MarginContainer, scrollbar: VScrollBar) -> void:
+	# Give the track room beyond the rows without growing the kit's body column.
+	var track: int = ceili(scrollbar.get_combined_minimum_size().x) if scrollbar.visible else 0
+	list.add_theme_constant_override("margin_right", -track)
 
 static func _gear_row(host: Node, future_state: Dictionary = {}) -> Control:
 	var gear_row := HBoxContainer.new()
@@ -568,11 +592,25 @@ static func card_grid(host: Node, ids: Array, source_kind: String, node_name: St
 	var grid := HFlowContainer.new()
 	grid.name = node_name
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("h_separation", KIT_COLUMN_GAP)
 	grid.add_theme_constant_override("v_separation", 4)
+	grid.resized.connect(_size_kit_columns.bind(grid))
 	for group: Dictionary in host.call("_pre_battle_card_groups", ids):
-		grid.add_child(_card_strip(host, group, source_kind))
+		grid.add_child(_card_strip(host, group, source_kind, grid))
 	return grid
+
+static func _kit_column_width(grid: Control, index: int) -> float:
+	# ScrollContainer gives the flow the remaining width when its scrollbar opens.
+	var columns_width: float = maxf(0.0, floorf(grid.size.x) - grid.get_theme_constant("h_separation"))
+	var left_width: float = floorf(columns_width * 0.5)
+	return left_width if index % 2 == 0 else columns_width - left_width
+
+static func _size_kit_columns(grid: Control) -> void:
+	for strip: Controls.Strip in grid.get_children():
+		var width: float = _kit_column_width(grid, strip.get_index())
+		if strip.list_column_width != width:
+			strip.list_column_width = width
+			strip.custom_minimum_size.x = width
 
 
 # The current kit owns its controls in their final parents. Changed cards use
@@ -581,10 +619,11 @@ static func card_grid(host: Node, ids: Array, source_kind: String, node_name: St
 static func _refresh_kit(host: Node, kit: Control, state: Dictionary, previous: Dictionary, current: Dictionary) -> bool:
 	if kit == null or kit.get_child_count() != 5 or not _kit_idle(kit): return false
 	var gear: HBoxContainer = kit.get_child(2) as HBoxContainer
-	var scroll: ScrollContainer = kit.get_child(4) as ScrollContainer
+	var scroll: ScrollContainer = kit.get_node("PreBattleDeckList/PreBattleDeckScroll")
 	if gear == null or scroll == null or gear.get_child_count() != 2 or scroll.get_child_count() != 1: return false
 	var deck: HFlowContainer = scroll.get_child(0) as HFlowContainer
 	if deck == null: return false
+	var deck_ids: Array = state.get("deck_cards", []) as Array
 	var health_fields: Array[String]
 	health_fields.assign(["player_hp", "player_max_hp", "defiance_capacity", "defiance_remaining"])
 	var health_changed: bool = false
@@ -594,7 +633,6 @@ static func _refresh_kit(host: Node, kit: Control, state: Dictionary, previous: 
 	if previous.get("equipped_equipment") != current.get("equipped_equipment") or previous.get("equipment") != current.get("equipment"):
 		# This small socket row retains its original slot order and constructor.
 		_replace_component(host, kit, 2, _gear_row(host, state))
-	var deck_ids: Array = state.get("deck_cards", []) as Array
 	if previous.get("deck_cards") != current.get("deck_cards"):
 		_replace_component(host, kit, 3, loadout_header("ACTIVE DECK", "%d cards" % deck_ids.size()))
 	_refresh_card_grid(host, deck, deck_ids, "deck")
@@ -627,7 +665,7 @@ static func _refresh_card_grid(host: Node, grid: HFlowContainer, ids: Array, sou
 		var id: String = str(group["card_id"])
 		var strip: Control = available.get(id) as Control
 		if strip == null or strip.get_meta("presentation_input", []) != _card_strip_input(host, group, source_kind):
-			strip = _card_strip(host, group, source_kind)
+			strip = _card_strip(host, group, source_kind, grid)
 			grid.add_child(strip)
 		grid.move_child(strip, retained.size())
 		retained.append(strip)
@@ -650,24 +688,42 @@ static func _refresh_card_grid(host: Node, grid: HFlowContainer, ids: Array, sou
 			if named != null:
 				grid.add_child(named)
 				grid.move_child(named, displaced_index)
+	_size_kit_columns(grid)
 
-static func _card_strip(host: Node, group: Dictionary, source_kind: String) -> Control:
+static func _card_strip(host: Node, group: Dictionary, source_kind: String, grid: Control) -> Control:
 	var strip := Controls.Strip.new()
 	strip.host = host
 	strip.name = "PreBattleDeckBadge"
 	strip.source_kind = source_kind
+	var count: int = int(group["count"])
+	strip.fixed_count_slot = _kit_count_slot(host, count)
+	strip.fixed_count_gap = KIT_NAME_COUNT_GAP
+	strip.list_column_width = _kit_column_width(grid, grid.get_child_count())
 	var id: String = str(group["card_id"])
 	var definition: Dictionary = GameData.card_def(id)
-	strip.setup(id, str(definition.get("name", id)), int(group["count"]))
+	strip.setup(id, str(definition.get("name", id)), count)
+	var title: Label = strip.get_node("Name")
+	title.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	# The strip lays out its count slot before fitting the name.
+	strip.ready.connect(_fit_kit_name.bind(title), CONNECT_ONE_SHOT)
+	strip.resized.connect(_fit_kit_name.bind(title))
 	strip.set_meta("card_id", id)
 	strip.set_meta("source_kind", source_kind)
-	strip.set_meta("card_count", int(group["count"]))
+	strip.set_meta("card_count", count)
 	strip.set_meta("display_name", str(definition.get("name", id)))
 	strip.tooltip_text = "card:%s" % id
-	# Reserve scrollbar width so both columns remain stable when scrolling.
-	strip.custom_minimum_size.x = Typography.scaled_value(host, Controls.CardStrip.LIST_WIDTH)
 	strip.set_meta("presentation_input", _card_strip_input(host, group, source_kind))
 	return strip
+
+static func _fit_kit_name(title: Label) -> void:
+	var font: Font = title.get_theme_font("font")
+	for candidate: int in range(Controls.CardStrip.NAME_FONT_SIZE, KIT_NAME_MIN_SIZE - 1, -1):
+		var pixels: int = Typography.scaled_size(title, candidate)
+		var fits: bool = font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x <= title.size.x
+		if fits or candidate == KIT_NAME_MIN_SIZE:
+			if title.get_theme_font_size("font_size") != pixels:
+				Typography.set_label_size(title, candidate)
+			return
 
 static func build_health(host: Node, future_state: Dictionary = {}) -> Control:
 	var row := HBoxContainer.new()

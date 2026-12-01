@@ -214,7 +214,9 @@ class TextBudgetTest(unittest.TestCase):
                 self.assertEqual(token_errors(value, keys), [], f"{path.relative_to(ROOT)}: invalid token")
         # The vrb-02 count predates ptf-10's approved event previews, which
         # add four Health tokens across HP, Heal and Max Health outcomes.
-        self.assertEqual(checked, 402)
+        # ptf-13 folds two code-side @icon(health) lookups into one generic
+        # caption replace, which spells its token without a literal.
+        self.assertEqual(checked, 400)
 
     def test_token_validation_rejects_punctuation_whitespace_and_malformed_cases(self):
         cases = read("tests/fixtures/inline_token_cases.json")

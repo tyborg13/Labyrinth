@@ -1883,6 +1883,7 @@ var _item_inventory_drop_panel: Control
 var _item_swap_animation_active: bool = false
 var _return_to_emaciated_service: bool = false
 var _dialogue_active: bool = false
+var _dialogue_automatic: bool = false
 var _dialogue_script: Dictionary = {}
 var _dialogue_line_index: int = -1
 var _dialogue_char_progress: float = 0.0
@@ -6934,7 +6935,7 @@ func _dialogue_cursor_feedback_context(local_position: Vector2) -> String:
 		return "inert"
 	return "action"
 
-func _start_dialogue(dialogue: Dictionary) -> void:
+func _start_dialogue(dialogue: Dictionary, automatic: bool = false, first_line: int = 0) -> void:
 	if dialogue.is_empty():
 		return
 	_invalidate_hand_hover_rest()
@@ -6947,12 +6948,13 @@ func _start_dialogue(dialogue: Dictionary) -> void:
 	_close_card_upgrade_overlay()
 	_dialogue_script = dialogue.duplicate(true)
 	_dialogue_active = true
+	_dialogue_automatic = automatic
 	_start_room_map.dialogue_started(self, dialogue)
 	_dialogue_suppresses_choices = not _current_room_merchant_kind().is_empty() or str(dialogue.get("npc_id", "")) == "emaciated_man"
 	_dialogue_overlay.open()
 	if _dialogue_suppresses_choices:
 		_refresh_choice_bar()
-	_show_dialogue_line(0)
+	_show_dialogue_line(first_line)
 	if is_inside_tree(): _refresh_stage_view()
 
 func _show_dialogue_line(index: int) -> void:
@@ -7051,6 +7053,7 @@ func _close_dialogue() -> void:
 	_maybe_mark_fire_rest_dialogue_seen()
 	_maybe_mark_umbra_warning_seen()
 	_dialogue_active = false
+	_dialogue_automatic = false
 	_dialogue_suppresses_choices = false
 	_dialogue_script.clear()
 	_dialogue_line_index = -1
@@ -10287,6 +10290,7 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 			push_error("Failed to persist migrated run content, combat units, or surface rules.")
 	elif _loading_saved_checkpoint and not _reward_save_key.is_empty() and Persistence.reward_checkpoint_key(next_run_state) == _reward_save_key:
 		_record_reward_checkpoint(_reward_save_key, true, false)
+	_start_room_map.load_departure(_run_state)
 	_sync_analytics_combat_tracker()
 	_reset_card_resolution()
 	_victory_carry_processed = false
@@ -12735,7 +12739,7 @@ func _refresh_boss_status_row(boss: Dictionary) -> void:
 		var count: int = int(boss.get(key,0))
 		(entry["cell"] as Control).visible = count > 0
 		(entry["label"] as Label).text = ActionIcons.label(key) if key == "immobilize" else "%s %d" % [ActionIcons.label(key),count]
-		(entry["cell"] as Control).tooltip_text = ActionIcons.tooltip(key)
+		(entry["cell"] as Control).tooltip_text = ActionIcons.tooltip(key, count)
 
 func _boss_unit_for_health_overlay(display_state: Dictionary) -> Dictionary:
 	if _boss_health_candidate_revision != _combat_preview_revision:
@@ -15384,12 +15388,17 @@ func _pass_preview_summary_for_phase_result(source_state: Dictionary, phase_resu
 		"skipped_turns": int(phase_result.get("skipped_turns", 0))
 	}
 	var status_gains: Dictionary = (summary["status_gains"] as Dictionary).duplicate()
-	var source_status: Dictionary = preload("res://scripts/pass_forecast_statuses.gd").mark(source_state)
-	var current_status: Dictionary = preload("res://scripts/pass_forecast_statuses.gd").mark(_combat_state)
+	const Statuses = preload("res://scripts/pass_forecast_statuses.gd")
+	var source_status: Dictionary = Statuses.mark(source_state)
+	var current_status: Dictionary = Statuses.mark(_combat_state)
+	var status_amounts: Dictionary = Statuses.amounts(after_state)
 	for field: String in source_status:
 		var gain: int = maxi(0, int(source_status[field]) - int(current_status[field]))
-		if gain > 0: status_gains[field] = int(status_gains.get(field, 0)) + gain
+		if gain > 0:
+			status_gains[field] = int(status_gains.get(field, 0)) + gain
+			if not status_amounts.has(field): status_amounts[field] = source_status[field]
 	summary["status_gains"] = status_gains
+	summary["status_amounts"] = status_amounts
 	# atk-03: counted repeat activations and which foes the simulation saw hurt you.
 	summary.merge(preload("res://scripts/pass_forecast_repeats.gd").summary_fields(phase_result))
 	# Presentation corrections for the announced move.
@@ -34603,6 +34612,13 @@ func _maybe_auto_trigger_room_dialogue() -> void:
 		return
 	var current_room: Dictionary = _run_engine.room_metadata(_run_state, _run_state.get("current_room", Vector2i.ZERO))
 	var trigger_key: String = _dialogue_trigger_key(current_room)
+	var presentation: Dictionary = _start_room_map.take_resume_presentation()
+	if presentation.get("map_open") == true and SectionMapGraph.enabled(_run_state):
+		# The visit already reached its map handoff. A later refresh or map
+		# dismissal must not start automatic narration for the same visit.
+		_last_auto_dialogue_key = trigger_key
+		_start_room_map.resume_open_map(self)
+		return
 	# Boons begin on deliberate conversation, not the automatic room narration.
 	# That conversation replaces this visit's narration, so it never replays after.
 	if OpeningBoonRules.pending(_run_state) or _opening_boon_flow.active():
@@ -34615,7 +34631,7 @@ func _maybe_auto_trigger_room_dialogue() -> void:
 	if dialogue.is_empty():
 		return
 	_last_auto_dialogue_key = trigger_key
-	_start_dialogue(dialogue)
+	_start_dialogue(dialogue, true, _start_room_map.resumed_dialogue_line(presentation, dialogue))
 
 func _dialogue_trigger_key(room: Dictionary) -> String:
 	var coord: Vector2i = room.get("coord", Vector2i.ZERO)

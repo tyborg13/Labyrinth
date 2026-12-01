@@ -41,7 +41,7 @@ static func limit_stagger_rows(rows: Array, allowance: int) -> void:
 			row[index] = updated
 
 static func begin(state: Dictionary) -> void:
-	if not state.has(KEY): state[KEY] = {"last": mark(state), "gains": {}}
+	if not state.has(KEY): state[KEY] = {"last": mark(state), "gains": {}, "amounts": {}}
 
 static func observe(state: Dictionary) -> void:
 	if not state.has(KEY): return
@@ -49,7 +49,10 @@ static func observe(state: Dictionary) -> void:
 	var now: Dictionary = mark(state)
 	for field: String in FIELDS:
 		var gain: int = maxi(0, int(now[field]) - int(receipt["last"].get(field, 0)))
-		if gain > 0: receipt["gains"][field] = int(receipt["gains"].get(field, 0)) + gain
+		if gain > 0:
+			receipt["gains"][field] = int(receipt["gains"].get(field, 0)) + gain
+			# Keep the total at the gain boundary, even if the status is spent later.
+			receipt["amounts"][field] = now[field]
 	receipt["last"] = now
 	state[KEY] = receipt
 
@@ -60,3 +63,6 @@ static func callback(engine: RefCounted, accepted: Callable = Callable()) -> Cal
 
 static func gains(state: Dictionary) -> Dictionary:
 	return (state.get(KEY, {}).get("gains", {}) as Dictionary).duplicate()
+
+static func amounts(state: Dictionary) -> Dictionary:
+	return (state.get(KEY, {}).get("amounts", {}) as Dictionary).duplicate()

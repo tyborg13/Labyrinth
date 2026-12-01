@@ -57,12 +57,15 @@ func configure(index: int, definition: Dictionary, lines: Array[Dictionary], rea
 		content.add_child(row)
 		if line.has("controller_text"):
 			preload("res://scripts/input_wording.gd").bind_label(row, {"pointer_text": line["text"], "controller_text": line["controller_text"]})
+		else:
+			Text.rebalance_choice_detail(row, false, true)
 		row.position = Vector2(58, y + 4)
 		y += 4 + Text.height(row)
 		rows.append(row)
 	if not available:
 		var explanation: RichTextLabel = Text.label(reason, 472, 17, Palette.TEXT_3, true)
 		content.add_child(explanation)
+		Text.rebalance_choice_detail(explanation, true)
 		explanation.position = Vector2(58, y + 3)
 		y += 3 + Text.height(explanation)
 		rows.append(explanation)
@@ -96,13 +99,6 @@ func refresh_emphasis() -> void:
 	_skin.apply_choice_finish(plate, Palette.GOLD_DIM, emphasized, true)
 	queue_redraw()
 	emphasis_refreshed.emit(emphasized)
-
-func preview_row_at(point: Vector2) -> Dictionary:
-	for row: RichTextLabel in rows:
-		var local: Vector2 = row.get_global_transform_with_canvas().affine_inverse() * point
-		if Rect2(Vector2.ZERO, row.size).has_point(local):
-			return row.get_meta("event_preview", {})
-	return {}
 
 func _draw() -> void:
 	if available and (hovered or has_focus()):

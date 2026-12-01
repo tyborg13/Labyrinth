@@ -6,7 +6,7 @@ const Icons = preload("res://scripts/action_icon_library.gd")
 const Badge = preload("res://scripts/enemy_mechanics/lob_view.gd")
 const BadgeGroups = preload("res://scripts/mark_badge_groups.gd")
 const ICON: String = "marked"
-const STANDING_LINE: String = "\nYou are standing on it."
+const STANDING_LINE: String = "\nYou are standing in the area."
 
 static func tiles(state: Dictionary, enemy: Dictionary) -> Array[Vector2i]:
 	var result: Array[Vector2i]

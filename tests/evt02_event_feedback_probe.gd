@@ -134,8 +134,8 @@ func _check_fixtures() -> void:
 	_add_debug_scout()
 	for fixture: Array in Suite.CASES:
 		var state: Dictionary = _fixture(fixture[0])
-		var line: Dictionary = preload("res://scripts/event_reward_preview.gd").first_concrete(Events.preview_lines(state, fixture[0], fixture[1]))
-		_expect(line.get("kind", "") == fixture[2], "Preview fixture: " + fixture[2])
+		var line: Dictionary = preload("res://scripts/event_reward_preview.gd").hover_line(Events.preview_lines(state, fixture[0], fixture[1]))
+		_expect(Suite.picture_order(line) == Suite.CHOICE_DEFAULT_PICTURES["%s/%s" % [fixture[0], fixture[1]]], "Preview fixture: " + fixture[2])
 	for fixture: Array in PROOF_BEATS:
 		_expect(_outcome_index(Events.preview_choice(_fixture(fixture[0]), fixture[1]), fixture[2]) >= 0, "Mid-beat fixture: " + fixture[2])
 	_finish("EVT02 proof fixtures")

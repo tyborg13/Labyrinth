@@ -186,30 +186,30 @@ func actors() -> Array[Dictionary]:
 		result.append(actor)
 	return result
 
-func status_entries(unit: Dictionary) -> Array[Dictionary]:
+func status_entries(unit: Dictionary, terrain_frame: Rect2 = Rect2()) -> Array[Dictionary]:
 	if str(unit.get("role", "")) != "terrain":
 		var layout: Dictionary = board.get("_status_plate_layout").resolve(board, unit, board.call("_unit_health_bar_rect", unit, board.call("_unit_center", unit)))
 		var fixed: Array[Dictionary] = rest_entries(layout, Rect2())
 		fixed.append_array(Countdown.entries(board, unit))
 		return fixed
-	var kind: String = board.call("_terrain_art_kind", str(unit.get("kind", "")))
-	var texture: Texture2D = board.get("_terrain_textures").get(kind)
 	var result: Array[Dictionary]
-	if texture == null: return result
-	var body: Rect2 = board.call("_terrain_rect_for_tile", unit.pos, texture, kind)
-	var frame := Rect2(Vector2(body.get_center().x - board.TERRAIN_HEALTH_BAR_SIZE.x * 0.5, body.position.y - board.TERRAIN_HEALTH_BAR_TOP_OFFSET), board.TERRAIN_HEALTH_BAR_SIZE)
-	var insets: Vector4 = board.TERRAIN_HEALTH_CONTENT_INSETS
-	var fill := Rect2(frame.position + frame.size * Vector2(insets.x, insets.y), frame.size * Vector2(1.0 - insets.x - insets.z, 1.0 - insets.y - insets.w))
-	result.append_array(Plates.defense_entries(unit, frame, board.call("_terrain_damage_preview", unit)))
+	if not terrain_frame.has_area():
+		var kind: String = board.call("_terrain_art_kind", str(unit.get("kind", "")))
+		var texture: Texture2D = board.get("_terrain_textures").get(kind)
+		if texture == null: return result
+		var body: Rect2 = board.call("_terrain_rect_for_tile", unit.pos, texture, kind)
+		terrain_frame = board.call("_terrain_health_bar_frame", body, kind)
+	var fill: Rect2 = board.call("_terrain_health_bar_content_rect", terrain_frame)
+	result.append_array(Plates.defense_entries(unit, terrain_frame, board.call("_terrain_damage_preview", unit)))
 	result.append_array(Plates.status_entries(board.call("_unit_status_presentation_badges", unit), fill.grow(-Plates.HEALTH_BAR_BORDER_WIDTH), false))
 	return result
 
-func draw_terrain_statuses(view: Control, terrain: Dictionary) -> void:
+func draw_terrain_statuses(view: Control, terrain: Dictionary, frame: Rect2) -> void:
 	if terrain.has("destruction_progress"): return
 	var unit: Dictionary = terrain.duplicate(false)
 	unit["role"] = "terrain"
 	unit["key"] = terrain_key(terrain)
-	for entry: Dictionary in status_entries(unit):
+	for entry: Dictionary in status_entries(unit, frame):
 		Plates.draw_entry(view, entry, view.get("_keyword_icon_textures").get(str(entry["icon"])), 1.0, -1.0, false, view.presentation)
 
 func inspected(key: String) -> bool:

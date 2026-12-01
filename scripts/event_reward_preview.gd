@@ -10,6 +10,9 @@ const Omens = preload("res://scripts/omen_badges.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Plate = preload("res://scripts/event_reward_plate.gd")
 const Separation = preload("res://scripts/event_reward_separation.gd")
+const Formatter = preload("res://scripts/event_preview.gd")
+const Text = preload("res://scripts/event_view_text.gd")
+const Glossary = preload("res://scripts/glossary.gd")
 const MAX_WIDTH: float = 940.0
 const ICON_SIZE: float = 128.0
 const GEAR_CARD_SCALE: float = 0.6
@@ -21,32 +24,33 @@ static func first_concrete(lines: Array) -> Dictionary:
 		if str(line.get("kind", "plain")) != "plain" and not (line.get("ids", []) as Array).is_empty(): return line.duplicate(true)
 	return {}
 
-## Controller focus belongs to the choice. Show its named rewards together in
-## authored order, using the existing multi-reward layout.
+## The same ordered tradeoff is shown for every way of inspecting a choice.
 static func hover_line(lines: Array) -> Dictionary:
-	var gains: Array[Dictionary]
+	var parts: Array[Dictionary]
 	var ids: Array[String]
-	for line: Dictionary in lines:
-		if line.get("kind") in ["relic", "equipment", "card", "card_choice", "item"] and can_build_hover_line(line):
-			gains.append(line)
-			ids.append_array(line["ids"])
-	if gains.size() == 1: return gains[0]
-	if gains.size() > 1: return {"kind": "group", "ids": ids, "parts": gains}
-	var concrete: Dictionary = first_concrete(lines)
-	if not concrete.is_empty(): return concrete
-	for line: Dictionary in lines:
-		var gain: Dictionary = row_hover_line(line)
-		if not gain.is_empty(): return gain
+	for line: Dictionary in Formatter.display_rows(lines):
+		var part: Dictionary = row_hover_line(line)
+		if part.is_empty(): continue
+		parts.append(part)
+		ids.append_array(part["ids"])
+	if parts.size() == 1: return parts[0]
+	if parts.size() > 1: return {"kind": "group", "ids": ids, "parts": parts}
 	return {}
 
 static func row_hover_line(line: Dictionary) -> Dictionary:
 	if can_build_hover_line(line): return line
 	var text: String = str(line.get("text", ""))
-	if text.begins_with("Gain ") and text.ends_with(" Embers."):
-		return {"kind": "gain", "ids": ["ember"], "text": text}
-	if text.contains("@icon(health)") and (text.begins_with("Heal ") or text.begins_with("+")):
-		return {"kind": "gain", "ids": ["health"], "text": text.replace("@icon(health)", Icons.label("health"))}
-	return {}
+	var amount: int = int(line.get("amount", 0))
+	var resource: String = str(line.get("resource", ""))
+	# An empty reward pool yields an existing plain Ember substitution row.
+	if resource.is_empty() and text.begins_with("Gain ") and text.ends_with(" Embers."):
+		resource = "ember"
+		amount = text.trim_prefix("Gain ").trim_suffix(" Embers.").to_int()
+	if amount == 0 or resource.is_empty(): return {}
+	return {"kind": "cost" if amount < 0 else "gain", "ids": [resource], "text": _caption(text, resource)}
+
+static func _caption(text: String, icon: String) -> String:
+	return text.replace("@%s(%s)" % ["icon", icon], Icons.label(icon))
 
 static func can_build_hover_line(line: Dictionary) -> bool:
 	var kind: String = str(line.get("kind", ""))
@@ -64,7 +68,7 @@ static func can_build_hover_line(line: Dictionary) -> bool:
 				if Data.equipment_def(id).is_empty(): return false
 			"relic", "omen", "defiance":
 				if _definition(kind, id).is_empty(): return false
-			"gain":
+			"gain", "cost":
 				if id not in ["ember", "health"]: return false
 			_: return false
 	return true
@@ -76,6 +80,7 @@ static func outcome_line(outcome: Dictionary) -> Dictionary:
 	if outcome.has("to"): ids.assign([str(outcome["from"]), str(outcome["to"])])
 	elif outcome.has("id"): ids.append(str(outcome["id"]))
 	elif outcome.has("cards"): ids.assign(outcome["cards"])
+	elif kind == "defiance": ids.append(kind)
 	return {"kind": kind, "ids": ids}
 
 static func build(line: Dictionary, state: Dictionary, beat_only: bool = false) -> Control:
@@ -111,23 +116,60 @@ static func begin_build(line: Dictionary, state: Dictionary, beat_only: bool = f
 		pairs.name = "Rewards"
 		stage.add_child(pairs)
 		content = pairs
-		for index: int in range(0, mini(ids.size(), 6), 2):
-			if index + 1 >= ids.size(): break
-			var pair := HBoxContainer.new()
-			pair.alignment = BoxContainer.ALIGNMENT_CENTER
-			pairs.add_child(pair)
-			var object_kind: String = "equipment" if kind == "reforge" else "card"
-			var factor: float = TRANSFORM_SCALE if kind == "transform" else 1.0
-			jobs.append(_object_job(pair, 0, object_kind, str(ids[index]), factor))
-			pair.add_child(_label("→", Typography.SIZE_SECTION, Palette.GOLD))
-			jobs.append(_object_job(pair, 2, object_kind, str(ids[index + 1]), factor))
+		_queue_pairs(pairs, kind, ids, jobs)
 	elif kind == "group":
+		var column: VBoxContainer
+		var slot: int = 0
 		for part: Dictionary in line["parts"]:
-			for id: String in part["ids"]:
-				jobs.append(_object_job(row, jobs.size(), part["kind"], id, 1.0))
+			var part_ids: Array = part["ids"]
+			if part["kind"] in ["transform", "reforge"]:
+				if column == null:
+					column = VBoxContainer.new()
+					column.alignment = BoxContainer.ALIGNMENT_CENTER
+					column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					row.add_child(column)
+					slot += 1
+				_queue_pairs(column, part["kind"], part_ids, jobs)
+				continue
+			column = null
+			if part_ids.size() > 1:
+				# Card offers keep their alternatives together as one choice row.
+				var alternatives := HBoxContainer.new()
+				alternatives.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				row.add_child(alternatives)
+				_queue_plates(alternatives, 0, part, jobs)
+			else:
+				# Native plates already use SIZE_SHRINK_CENTER vertically.
+				_queue_plates(row, slot, part, jobs)
+			slot += 1
 	else:
-		for index: int in range(ids.size()): jobs.append(_object_job(row, index, kind, str(ids[index]), 1.0, beat_only))
+		_queue_plates(row, 0, line, jobs, beat_only)
 	return {"stage": stage, "content": content, "jobs": jobs, "line": line, "state": state, "beat_only": beat_only, "hover_cards": hover_cards}
+
+static func _queue_pairs(parent: VBoxContainer, kind: String, ids: Array, jobs: Array[Dictionary]) -> void:
+	for index: int in range(0, ids.size() - 1, 2):
+		_queue_pair(parent, kind, ids[index], ids[index + 1], jobs)
+
+static func _queue_pair(parent: Control, kind: String, before: String, after: String, jobs: Array[Dictionary]) -> void:
+	var pair := HBoxContainer.new()
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
+	parent.add_child(pair)
+	var object_kind: String = "equipment" if kind == "reforge" else "card"
+	var factor: float = TRANSFORM_SCALE if kind == "transform" else 1.0
+	var source: Dictionary = _object_job(pair, 0, object_kind, before, factor)
+	var destination: Dictionary = _object_job(pair, 2, object_kind, after, factor)
+	source["pair_kind"] = kind
+	destination["pair_kind"] = kind
+	jobs.append(source)
+	pair.add_child(_label("→", Typography.SIZE_SECTION, Palette.GOLD))
+	jobs.append(destination)
+
+static func _queue_plates(parent: Control, start: int, line: Dictionary, jobs: Array[Dictionary], beat_only: bool = false) -> void:
+	var ids: Array = line.get("ids", [])
+	for index: int in range(ids.size()):
+		var job: Dictionary = _object_job(parent, start + index, str(line.get("kind", "plain")), str(ids[index]), 1.0, beat_only)
+		job["text"] = str(line.get("text", ""))
+		jobs.append(job)
 
 static func _object_job(parent: Control, index: int, kind: String, id: String, factor: float, beat_only: bool = false) -> Dictionary:
 	return {"parent": parent, "index": index, "kind": kind, "id": id, "factor": factor, "beat_only": beat_only}
@@ -139,13 +181,14 @@ static func build_next(work: Dictionary) -> bool:
 	if not jobs.is_empty():
 		var job: Dictionary = jobs.pop_front()
 		var dimensions_scale: float = job.factor
+		var pair_kind: String = job.get("pair_kind", "")
 		# Enlarge only card art in hover previews, including gear's granted cards.
 		# Result beats, transform pairs, relics, gear icons and items stay native.
-		if not bool(work.beat_only) and bool(work.hover_cards) and str(work.line.get("kind", "")) in ["card", "card_choice", "equipment", "group"] and str(job.kind) in ["card", "card_choice"]:
+		if not bool(work.beat_only) and bool(work.hover_cards) and pair_kind.is_empty() and str(job.kind) in ["card", "card_choice"]:
 			dimensions_scale = (Builder.CARD_TOOLTIP_SIZE.x / Builder.CARD_BASE_SIZE.x if is_equal_approx(dimensions_scale, 1.0) else dimensions_scale) * HOVER_CARD_SCALE
 		var child: Control
 		if job.beat_only or job.get("embedded", false):
-			child = _bare_object(job.kind, job.id, work.state, dimensions_scale, job.beat_only, work.line.get("kind") == "transform")
+			child = _bare_object(job.kind, job.id, work.state, dimensions_scale, job.beat_only, pair_kind == "transform")
 		else:
 			child = _reward_plate(job, work, dimensions_scale)
 		var parent: Control = job.parent
@@ -188,7 +231,7 @@ static func _reward_plate(job: Dictionary, work: Dictionary, factor: float) -> C
 	if kind in ["card", "card_choice", "item", "lose_item"]:
 		# Item rewards are native cards too, with run-specific rules and costs.
 		var plate: PanelContainer = Plate.make()
-		var face: Control = _bare_object(kind, id, work.state, factor, false, work.line.get("kind") == "transform")
+		var face: Control = _bare_object(kind, id, work.state, factor, false, job.get("pair_kind", "") == "transform")
 		if kind in ["item", "lose_item"]:
 			var card: Control = face.find_child("CardWidget", true, false)
 			var accent := Color(Data.card_def(id).get("accent", Data.card_rarity_accent(Data.card_rarity(id))))
@@ -196,15 +239,21 @@ static func _reward_plate(job: Dictionary, work: Dictionary, factor: float) -> C
 		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		Plate.contents(plate).add_child(face)
 		return plate
-	if kind == "gain":
+	if kind in ["gain", "cost"]:
 		var accent: Color = Palette.EMBER if id == "ember" else Palette.ALLY
-		return Plate.with_icon(icon_control(Icons.icon_path(id)), str(work.line.text), accent)
+		var caption: String = job["text"]
+		var tone: Color = Text.tone(caption) if kind == "cost" else Palette.GOLD_BRIGHT
+		return Plate.with_icon(icon_control(Icons.icon_path(id)), caption, accent, "", "", tone)
 	var definition: Dictionary = _definition(kind, id)
 	var accent: Color = _accent(kind, id, definition)
 	var rarity: String = str(definition.get("rarity", "")).capitalize()
 	var description: String = str(definition.get("description", ""))
 	var subtitle: String = str(definition.get("kind", "")).capitalize() if kind == "omen" else rarity
-	var plate: PanelContainer = Plate.with_icon(icon_control(_icon_path(kind, id, definition)), str(definition.get("name", id)), accent, subtitle, description)
+	var title: String = str(definition.get("name", id))
+	if kind == "defiance":
+		if not str(job["text"]).is_empty(): title = _caption(job["text"], id)
+		description = Glossary.definition(id)
+	var plate: PanelContainer = Plate.with_icon(icon_control(_icon_path(kind, id, definition)), title, accent, subtitle, description)
 	plate.set_meta("reward_id", id)
 	plate.set_meta("reward_description", description)
 	var contents: VBoxContainer = Plate.contents(plate)
@@ -218,6 +267,7 @@ static func _reward_plate(job: Dictionary, work: Dictionary, factor: float) -> C
 		for card_id: String in Data.equipment_cards(id, work.state):
 			var embedded: Dictionary = _object_job(cards, index, "card", card_id, GEAR_CARD_SCALE)
 			embedded["embedded"] = true
+			embedded["pair_kind"] = job.get("pair_kind", "")
 			work.jobs.append(embedded)
 			index += 1
 	return plate

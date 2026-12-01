@@ -12,8 +12,9 @@ static func build(stage: Control) -> Control:
 	# Keep the shared tooltip ornament (at z -1) above the event painting.
 	host.z_index = 1
 	var seen: Dictionary = {}
-	for node: Node in stage.find_children("EventRewardPlate", "PanelContainer", true, false):
-		for id: String in Inline.concept_keys(str(node.get_meta("reward_description", ""))):
+	for node: Node in stage.find_children("*", "PanelContainer", true, false):
+		if not node.has_meta("reward_description"): continue
+		for id: String in Inline.concept_keys(str(node.get_meta("reward_description"))):
 			if seen.has(id): continue
 			seen[id] = true
 			host.add_child(Inline.glossary_panel(Inline.ActionIcons.tooltip(id)))

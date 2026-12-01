@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 2 ]]; then
+    echo "Usage: $0 <release worktree> <fresh output directory>" >&2
+    exit 2
+fi
+
+task_dir="$(cd "$(dirname "$0")/../.." && pwd -P)"
+release_dir="$(cd "$1" && pwd -P)"
+if [[ "$release_dir" == "$task_dir" || ! -f "$release_dir/project.godot" ]]; then
+    echo "Supply a separate release Godot worktree." >&2
+    exit 2
+fi
+mkdir -p "$2"
+output_dir="$(cd "$2" && pwd -P)"
+capture_timeout_seconds=90
+for revision in release branch; do
+    if [[ -e "$output_dir/$revision" || -e "$output_dir/$revision.json" ]]; then
+        echo "Capture already exists for $revision. Supply a fresh output directory." >&2
+        exit 2
+    fi
+done
+
+capture() {
+    local revision="$1"
+    local project="$2"
+    shift 2
+    LABYRINTH_CEL_LOOK=all python3 tools/visual_probe_runner.py \
+        --project "$project" --task-id "${LABYRINTH_TASK_ID:-ptf-11}" \
+        --no-headless --display-driver macos --audio-driver Dummy \
+        --timeout "$capture_timeout_seconds" \
+        --expect-size 1920x1080 --proof-contract tools/ptf11/proof_contract.json \
+        --result-manifest "$output_dir/$revision.json" \
+        "$task_dir/tools/ptf11/focus_capture.gd" -- --capture "$output_dir/$revision" "$@"
+}
+
+cd "$task_dir"
+capture release "$release_dir" --baseline
+capture branch "$task_dir"

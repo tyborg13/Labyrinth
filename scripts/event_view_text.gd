@@ -52,7 +52,31 @@ static func label(text: String, width: float, font_size: int, color: Color = Pal
 	label.add_theme_constant_override("line_separation", maxi(0, int(round(font_size * line_height - native_height))))
 	label.custom_minimum_size.x = width
 	label.size.x = width
-	if italic: label.push_font(italics, font_size)
+	_fill_label(label, text, italic, toned)
+	label.set_meta("event_source_text", text)
+	return label
+
+static func rebalance_choice_detail(label: RichTextLabel, italic: bool = false, toned: bool = false) -> void:
+	var line_count: int = label.get_line_count()
+	if line_count < 2 or _last_line_word_count(label, line_count) != 1: return
+	var text: String = label.get_meta("event_source_text")
+	var separator: int = text.strip_edges(false).rfind(" ")
+	if separator < 0: return
+	# Keep the final pair together in the same shaped rich text, with its
+	# existing inline icons, term hints and tone spans.
+	var joined: String = text.substr(0, separator) + "\u00a0" + text.substr(separator + 1)
+	_fill_label(label, joined, italic, toned)
+	if label.get_line_count() != line_count or _last_line_word_count(label, line_count) < 2:
+		_fill_label(label, text, italic, toned)
+
+static func _last_line_word_count(label: RichTextLabel, line_count: int) -> int:
+	var span: Vector2i = label.get_line_range(line_count - 1)
+	var line: String = label.get_parsed_text().substr(span.x, span.y - span.x)
+	return line.strip_edges().replace("\u00a0", " ").split(" ", false).size()
+
+static func _fill_label(label: RichTextLabel, text: String, italic: bool, toned: bool) -> void:
+	label.clear()
+	if italic: label.push_font(label.get_theme_font("italics_font"), label.get_theme_font_size("italics_font_size"))
 	if toned:
 		var colors := RegEx.new()
 		colors.compile("\\[color=(#[0-9a-f]+)\\](.*?)\\[/color\\]")
@@ -63,8 +87,6 @@ static func label(text: String, width: float, font_size: int, color: Color = Pal
 	else:
 		_append_icons(label, text)
 	if italic: label.pop()
-	label.set_meta("event_source_text", text)
-	return label
 
 static func height(label: RichTextLabel) -> float:
 	var result: float = maxf(label.get_content_height(), label.get_theme_font("normal_font").get_height(label.get_theme_font_size("normal_font_size")))

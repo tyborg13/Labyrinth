@@ -602,10 +602,7 @@ func set_reduced_motion(enabled: bool) -> void:
 	panel.position = PANEL_RECT.position
 	_set_zoom(1.0)
 	if result_beats != null: finish_result_beats()
-	if hover_preview != null:
-		hover_preview.preserve_painting = false
-		var index: int = _preview_index()
-		if not hover_preview.current_line.is_empty(): hover_preview.conceal(true); hover_preview.show_choice(index)
+	if hover_preview != null: hover_preview.settle_motion()
 
 func preview_choice(index: int) -> void:
 	if _building_column or _closing: return

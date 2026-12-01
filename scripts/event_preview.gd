@@ -12,18 +12,23 @@ static func lines(effects: Array, groups: Array, plain: Array[String], available
 		var outcomes: Array = groups[index]
 		var ids: Array[String]
 		var names: Array[String]
-		var kind: String = type if type in ["relic", "card", "card_choice", "equipment", "item", "omen", "reforge", "lose_item"] else "transform" if type == "transform_magic" else "plain"
+		var kind: String = type if type in ["relic", "card", "card_choice", "equipment", "item", "omen", "reforge", "lose_item", "defiance"] else "transform" if type == "transform_magic" else "plain"
 		var text: String = _resolved_amount(type, plain[index], outcomes[0]) if available and not outcomes.is_empty() else plain[index]
 		var controller_text: String = ""
+		var replacements: int = 0
 		for outcome: Dictionary in outcomes:
 			if outcome.has("id"): ids.append(str(outcome["id"]))
 			elif outcome.has("cards"):
 				for id: String in outcome["cards"]: ids.append(id)
 			elif outcome.has("from"):
+				if kind == "transform" and not outcome.has("to"): continue
 				ids.append(str(outcome["from"]))
-				if outcome.has("to"): ids.append(str(outcome["to"]))
+				if outcome.has("to"):
+					ids.append(str(outcome["to"]))
+					replacements += 1
 		for id: String in ids: names.append(_name(type, id))
-		if not outcomes.is_empty() and outcomes[0].has("substitution_for"):
+		var substitution: bool = not outcomes.is_empty() and outcomes[0].has("substitution_for")
+		if substitution:
 			kind = "plain"
 			text = "Gain %d Embers." % int(outcomes[0]["amount"])
 		elif kind in ["relic", "equipment", "card", "item"]:
@@ -34,16 +39,28 @@ static func lines(effects: Array, groups: Array, plain: Array[String], available
 			text = "Lose %s." % names[0] if not names.is_empty() else "Lose an item."
 		elif kind == "reforge":
 			text = "Your %s becomes %s." % [names[0], names[1]] if names.size() == 2 else "Reforge your gear."
+		elif kind == "defiance":
+			ids.append("defiance")
 		elif kind == "transform":
-			if outcomes.size() == 1 and outcomes[0].has("to"): text = "%s becomes %s." % [names[0], names[1]]
-			elif outcomes.size() > 1 and outcomes.all(func(outcome: Dictionary) -> bool: return outcome.has("to")):
-				text = "%d spells change: hover to see." % outcomes.size()
-				controller_text = "%d spells change: focus to see." % outcomes.size()
+			if replacements == 1: text = "%s becomes %s." % [names[0], names[1]]
+			elif replacements > 1:
+				text = "%d spells change: hover to see." % replacements
+				controller_text = "%d spells change: focus to see." % replacements
 			else: text = "Transform a spell." if outcomes.is_empty() else "Nothing changes."
 		var line: Dictionary = {"text": text, "kind": kind, "ids": ids}
+		if available and kind == "plain" and not substitution and not outcomes.is_empty():
+			var resource: String = _plate_resource(type)
+			if not resource.is_empty():
+				line["resource"] = resource
+				line["amount"] = outcomes[0]["amount"]
 		if not controller_text.is_empty(): line["controller_text"] = controller_text
 		result.append(line)
 	return result
+
+static func _plate_resource(type: String) -> String:
+	if type == "embers": return "ember"
+	if type in ["hp", "heal", "heal_percent", "max_hp"]: return "health"
+	return ""
 
 static func _resolved_amount(type: String, authored_text: String, outcome: Dictionary) -> String:
 	var amount: int = int(outcome.get("amount", 0))
@@ -58,7 +75,7 @@ static func _resolved_amount(type: String, authored_text: String, outcome: Dicti
 			return "Pay %d Embers." % -amount if authored_text.begins_with("Pay ") else "Gain %d Embers." % amount
 	return authored_text
 
-static func display_rows(lines: Array[Dictionary]) -> Array[Dictionary]:
+static func display_rows(lines: Array) -> Array[Dictionary]:
 	var rows: Array[Dictionary]
 	for line: Dictionary in lines:
 		var kind: String = line["kind"]

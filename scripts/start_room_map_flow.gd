@@ -11,6 +11,7 @@ const Intro = preload("res://scripts/section_map_intro.gd")
 const Run = preload("res://scripts/run_engine.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Tutorial = preload("res://scripts/contextual_combat_tutorial.gd")
+const DEPARTURE_PRESENTATION_KEY: String = "departure_room_presentation"
 
 # Later section thresholds currently have no NPC/narration. The owner supplies
 # any opening script here; an empty script preserves their existing map handoff.
@@ -37,6 +38,7 @@ var _hint_row: HBoxContainer
 var _label: Label
 var _glyph: Control
 var _intro: Node
+var _resume_presentation: Dictionary = {}
 
 func reset() -> void:
 	if is_instance_valid(_intro): _intro.cancel()
@@ -45,7 +47,35 @@ func reset() -> void:
 	_pending_visit = ""
 	_presented_visits.clear()
 	_hint_visit = ""
+	_resume_presentation.clear()
 	if is_instance_valid(_hint): _hint.hide()
+
+func capture_departure(host: Node, state: Dictionary) -> void:
+	if str(state.get("mode", "")) != "room": return
+	var scrim: Control = host.get("_large_map_scrim")
+	if Graph.enabled(state) and scrim != null and scrim.visible:
+		state[DEPARTURE_PRESENTATION_KEY] = {"map_open": true}
+	elif host.get("_dialogue_active") and host.get("_dialogue_automatic"):
+		var dialogue: Dictionary = host.get("_dialogue_script")
+		var id: String = str(dialogue.get("id", ""))
+		var line: int = host.get("_dialogue_line_index")
+		if not id.is_empty() and line >= 0:
+			state[DEPARTURE_PRESENTATION_KEY] = {"dialogue_id": id, "line_index": line}
+
+func load_departure(state: Dictionary) -> void:
+	var presentation: Variant = state.get(DEPARTURE_PRESENTATION_KEY)
+	state.erase(DEPARTURE_PRESENTATION_KEY)
+	if presentation is Dictionary: _resume_presentation = presentation
+
+func take_resume_presentation() -> Dictionary:
+	var presentation := _resume_presentation
+	_resume_presentation = {}
+	return presentation
+
+func resumed_dialogue_line(presentation: Dictionary, dialogue: Dictionary) -> int:
+	if presentation.get("dialogue_id") != dialogue.get("id", ""): return 0
+	var line: Variant = presentation.get("line_index")
+	return line if line is int and line >= 0 and line < (dialogue.get("lines", []) as Array).size() else 0
 
 func opening_dialogue(room: Dictionary, dialogue: Dictionary) -> Dictionary:
 	return TODO_DESIGN_SECTION_START_NARRATION if dialogue.is_empty() and str(room.get("type", "")) == "start" else dialogue
@@ -81,10 +111,18 @@ func transition_opens_map(host: Node, destination: Vector2i) -> bool:
 	return allows_auto_open(host, prospective)
 
 func present_transition_map(host: Node) -> void:
+	_present_map(host, true)
+
+func resume_open_map(host: Node) -> void:
+	# The section was consumed when this map first opened. The normal open
+	# path restores the centered, unlocked view and refreshes tutorial input.
+	_present_map(host, false)
+
+func _present_map(host: Node, after_transition: bool) -> void:
 	var state: Dictionary = host.get("_run_state")
 	host.set("_section_map_presented_key", "%s:%s" % [str(state.get("current_room")), str(state.get("mode"))])
 	map_presented(host)
-	host.call("_open_large_map", false, true)
+	host.call("_open_large_map", false, after_transition)
 
 func begin_intro(host: Control, after_transition: bool) -> void:
 	var state: Dictionary = host.get("_run_state")

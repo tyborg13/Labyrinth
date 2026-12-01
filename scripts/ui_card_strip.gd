@@ -13,6 +13,10 @@ const AssetLoader = preload("res://scripts/asset_loader.gd")
 const GameData = preload("res://scripts/game_data.gd")
 # Width of one strip in a deck list (the fight preview and the Character screen).
 const LIST_WIDTH: float = 190.0
+const NAME_FONT_SIZE: int = 15
+const COUNT_FONT_SIZE: int = 14
+const NAME_LEFT: float = 60.0
+const COUNT_RIGHT: float = 6.0
 
 static var _art_crops: Dictionary = {}
 
@@ -26,6 +30,8 @@ var locked: bool = false:
 		disabled = value
 		queue_redraw()
 var card_id: String = ""
+var fixed_count_slot: float = 0.0
+var fixed_count_gap: float = 0.0
 var _art := TextureRect.new()
 var _name := Label.new()
 var _count := Label.new()
@@ -93,21 +99,23 @@ static func _center_band(source: Texture2D) -> Texture2D:
 	return _art_crops[source] as Texture2D
 
 func _layout() -> void:
-	Surface.label_style(_name, 15, Palette.TEXT_3 if disabled or locked else Palette.TEXT)
-	Surface.label_style(_count, 14, Palette.GOLD_BRIGHT)
-	var count_width: float = _count.get_minimum_size().x + Typography.scaled_value(self, 6.0) if _count.visible else 0.0
+	Surface.label_style(_name, NAME_FONT_SIZE, Palette.TEXT_3 if disabled or locked else Palette.TEXT)
+	Surface.label_style(_count, COUNT_FONT_SIZE, Palette.GOLD_BRIGHT)
+	var count_width: float = _count.get_minimum_size().x + Typography.scaled_value(self, COUNT_RIGHT) if _count.visible else 0.0
 	custom_minimum_size = Vector2(Typography.scaled_value(self, 86.0) + count_width, Typography.scaled_value(self, 30.0))
 	var layout_scale: float = Typography.ui_scale(self)
 	_art.position = Vector2.ZERO
 	_art.size = Vector2(54.0, 30.0) * layout_scale
 	_art_material.set_shader_parameter("content_width", _art.size.x)
 	_finish.size = size
-	_count.size = Vector2(_count.get_minimum_size().x, size.y)
-	_count.position = Vector2(size.x - _count.size.x - 6.0 * layout_scale, 0.0)
-	_name.position = Vector2(60.0 * layout_scale, 0.0)
-	var name_end: float = _count.position.x if _count.visible else size.x - 6.0 * layout_scale
+	var slot_width: float = fixed_count_slot if fixed_count_slot > 0.0 else _count.get_minimum_size().x
+	_count.size = Vector2(slot_width, size.y)
+	_count.position = Vector2(size.x - _count.size.x - COUNT_RIGHT * layout_scale, 0.0)
+	_name.position = Vector2(NAME_LEFT * layout_scale, 0.0)
+	var name_end: float = _count.position.x if fixed_count_slot > 0.0 or _count.visible else size.x - COUNT_RIGHT * layout_scale
+	if fixed_count_slot > 0.0: name_end -= fixed_count_gap * layout_scale
 	_name.size = Vector2(maxf(0.0, name_end - _name.position.x), size.y)
-	_fit_name()
+	if fixed_count_slot == 0.0: _fit_name()
 	queue_redraw()
 
 # Keep the usual fitting steps. A fixed-width deck row uses 12 px only

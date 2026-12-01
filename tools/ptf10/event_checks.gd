@@ -131,7 +131,9 @@ static func _audit_choice(view: Control, state: Dictionary, id: String, index: i
 		_add(defects, key + ": preview differs from commit")
 	var transaction: Dictionary = Events.apply_effects(state, effects, Events.rng_for(state, "choice|%s" % button.choice_id), engine)
 	var cursor: int = 0
-	var expected_focus_ids: Array[String]
+	var preview_ids: Array[String]
+	var preview_kinds: Array[String]
+	var pointer_points: Array[Vector2]
 	for effect_index: int in range(lines.size()):
 		var line: Dictionary = lines[effect_index]
 		var outcomes: Array = transaction["effect_outcomes"][effect_index]
@@ -147,6 +149,9 @@ static func _audit_choice(view: Control, state: Dictionary, id: String, index: i
 			cursor += 1
 			continue
 		for entry: Dictionary in expected:
+			if not entry.get("ids", []).is_empty():
+				preview_ids.append_array(entry["ids"])
+				preview_kinds.append(entry["kind"])
 			if cursor >= visible.size():
 				_add(defects, key + ": missing rendered row " + str(entry["text"]))
 				break
@@ -154,23 +159,20 @@ static func _audit_choice(view: Control, state: Dictionary, id: String, index: i
 			cursor += 1
 			if row.get_parsed_text() != entry["text"]:
 				_add(defects, "%s: expected %s saw %s" % [key, entry["text"], row.get_parsed_text()])
-			var kind: String = entry.get("kind", "")
-			var ids: Array = entry.get("ids", [])
-			if kind.is_empty() or ids.is_empty(): continue
-			await pointer(view, row_point(row))
-			var current: String = shown(view)
-			if current != "%s:%s" % [kind, ",".join(ids)]:
-				_add(defects, key + ": hover for %s shows %s" % [kind, current])
-			if kind in ["relic", "equipment", "card", "card_choice", "item", "transform"]:
-				expected_focus_ids.append_array(ids)
+			pointer_points.append(row_point(row))
 	if cursor != visible.size():
 		_add(defects, key + ": extra rendered rows")
-	if not expected_focus_ids.is_empty():
-		_focus(view, index)
-		var focused: Array = view.hover_preview.current_line.get("ids", [])
-		for id_in_focus: String in expected_focus_ids:
-			if not focused.has(id_in_focus):
-				_add(defects, key + ": focus omits " + id_in_focus)
+	var expected_preview: String = ""
+	if not preview_kinds.is_empty():
+		var preview_kind: String = "group" if preview_kinds.size() > 1 else preview_kinds[0]
+		expected_preview = "%s:%s" % [preview_kind, ",".join(preview_ids)]
+	for point: Vector2 in pointer_points:
+		await pointer(view, point)
+		if shown(view) != expected_preview:
+			_add(defects, "%s: expected hover %s saw %s" % [key, expected_preview, shown(view)])
+	_focus(view, index)
+	if shown(view) != expected_preview:
+		_add(defects, "%s: expected focus %s saw %s" % [key, expected_preview, shown(view)])
 
 static func _expected_rows(line: Dictionary, outcomes: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary]
@@ -187,17 +189,22 @@ static func _expected_rows(line: Dictionary, outcomes: Array) -> Array[Dictionar
 			var verb: String = "Lose" if kind == "lose_item" else "Gain"
 			result.append({"text": "%s %s." % [verb, definition["name"]], "kind": kind, "ids": [id]})
 		return result
-	if kind == "transform" and not outcomes.is_empty() and outcomes.all(func(outcome: Dictionary) -> bool: return outcome.has("to")):
+	if kind == "transform":
 		for outcome: Dictionary in outcomes:
+			if not outcome.has("to"): continue
 			var before: String = outcome["from"]
 			var after: String = outcome["to"]
 			result.append({"text": "%s becomes %s." % [Data.card_def(before)["name"], Data.card_def(after)["name"]],
 				"kind": kind, "ids": [before, after]})
-		return result
+		if not result.is_empty(): return result
 	var text: String = line["text"]
+	var resource: String = ""
+	var amount: int = 0
 	if not outcomes.is_empty():
 		var outcome: Dictionary = outcomes[0]
-		var amount: int = int(outcome.get("amount", 0))
+		amount = int(outcome.get("amount", 0))
+		if outcome["type"] in ["hp", "heal", "heal_percent", "max_hp"]: resource = "health"
+		if outcome["type"] == "embers": resource = "ember"
 		match str(outcome["type"]):
 			"hp": text = "Lose %d @icon(health)." % absi(amount) if text.begins_with("Lose") else "Heal %d @icon(health)." % amount
 			"heal", "heal_percent": text = "Heal %d @icon(health)." % amount
@@ -205,8 +212,10 @@ static func _expected_rows(line: Dictionary, outcomes: Array) -> Array[Dictionar
 			"embers": text = "Pay %d Embers." % absi(amount) if text.begins_with("Pay") else "Gain %d Embers." % amount
 	# RichTextLabel returns a space for inline images.
 	text = _inline_icon_pattern.sub(text, " ", true)
-	if kind == "card_choice" or kind == "reforge":
+	if kind in ["card_choice", "reforge", "omen", "defiance"] and not ids.is_empty():
 		result.append({"text": text, "kind": kind, "ids": ids})
+	elif not resource.is_empty() and amount != 0:
+		result.append({"text": text, "kind": "cost" if amount < 0 else "gain", "ids": [resource]})
 	else:
 		result.append({"text": text})
 	return result

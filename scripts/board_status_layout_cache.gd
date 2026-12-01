@@ -6,10 +6,13 @@ const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Plates = preload("res://scripts/board_status_plates.gd")
 const Groups = preload("res://scripts/board_hud_group_placement.gd")
 const Clearance = preload("res://scripts/board_hero_hud_clearance.gd")
+const Settings = preload("res://scripts/settings_store.gd")
 const MAX_ACTORS: int = 128
+const HIDDEN_CHOICES_PER_ACTOR: int = 2
 var fixed_order_rects: Array[Rect2]
 var group_obstacles: Dictionary = {}
 var _actors: Dictionary = {}
+var _alternate_actors: Dictionary = {}
 var _protected_groups: Dictionary = {}
 var _group_order: Array[String]
 var _previous_order_rects: Array[Rect2]
@@ -27,6 +30,13 @@ var plan_max_usec: int = 0
 var pass_usec: int = 0
 var rebuilds: int = 0
 var hits: int = 0
+var hidden_plan_count: int = 0
+var _hidden_badges_dirty: bool = true
+var _hidden_badges: Dictionary = {}
+var _hidden_choices: Dictionary = {}
+var _badge_samples: Dictionary = {}
+var _hidden_keys: Dictionary = {}
+var _badge_clips: Dictionary = {}
 
 func prepare_groups(view: Control, units: Array[Dictionary]) -> void:
 	var started: int = Time.get_ticks_usec()
@@ -47,6 +57,7 @@ func prepare_groups(view: Control, units: Array[Dictionary]) -> void:
 	for key: String in _group_order:
 		if not keys.has(key): changed[key] = true
 	if board_area == next_area and reserved_ui == next_ui and changed.size() <= 1 and not _group_order.is_empty():
+		if _group_order != keys: _hidden_badges_dirty = true
 		_group_order = keys
 		if not changed.is_empty() or fixed_order_rects != _previous_order_rects:
 			_motion_context.clear()
@@ -57,6 +68,7 @@ func prepare_groups(view: Control, units: Array[Dictionary]) -> void:
 	_motion_context.clear()
 	_previous_order_rects = TypedArrays.rects(fixed_order_rects.duplicate())
 	_intent_obstacles.clear()
+	_hidden_badges_dirty = true
 	_group_order.clear()
 	group_obstacles.clear()
 	board_area = next_area
@@ -128,6 +140,7 @@ func protect_hero(units: Array[Dictionary], discs: Dictionary, half_tile: float,
 			affected[key] = true
 	for key: String in previous:
 		if not _protected_groups.has(key): affected[key] = true
+	if not affected.is_empty(): _hidden_badges_dirty = true
 	return affected
 
 
@@ -143,6 +156,8 @@ func restore_groups(snapshot: Dictionary) -> void:
 	# status changes and paint queries must not alter any historical plan.
 	var restored: Dictionary = snapshot.duplicate(true)
 	_actors = restored["actors"]
+	_alternate_actors.clear()
+	_hidden_choices.clear()
 	_protected_groups = restored["protected_groups"]
 	_group_order.assign(restored["order"])
 	group_obstacles = restored["obstacles"]
@@ -157,6 +172,7 @@ func restore_groups(snapshot: Dictionary) -> void:
 	last_updated_keys.clear()
 	_interpolating = false
 	_motion_x = 0.0
+	_hidden_badges_dirty = true
 
 func refresh_moving(view: Control, units: Array[Dictionary], moving: Dictionary, interpolation: bool = true) -> Dictionary:
 	# One bounded neighborhood pass, no propagation from displaced neighbors.
@@ -178,6 +194,7 @@ func refresh_moving(view: Control, units: Array[Dictionary], moving: Dictionary,
 	for rect: Rect2 in fixed_order_rects:
 		if not _previous_order_rects.has(rect): touched.append(rect)
 	_previous_order_rects = TypedArrays.rects(fixed_order_rects.duplicate())
+	_hidden_badges_dirty = true
 	_intent_obstacles.clear()
 	if contextual_intents:
 		var by_actor: Dictionary = view._units_by_key(units)
@@ -197,6 +214,8 @@ func refresh_moving(view: Control, units: Array[Dictionary], moving: Dictionary,
 	for key: String in moving:
 		if not by_key.has(key) or not _has_group(by_key[key]):
 			_actors.erase(key)
+			_alternate_actors.erase(key)
+			_hidden_choices.erase(key)
 			group_obstacles.erase(key)
 			continue
 		var unit: Dictionary = by_key[key]
@@ -291,14 +310,150 @@ func _source_inputs(view: Control, unit: Dictionary, frame: Rect2) -> Array:
 		(presentation.get("surface_status_preview", {}) as Dictionary).get(key, {}), unit.get("is_leader", false)]
 
 func resolve(view: Control, unit: Dictionary, frame: Rect2, anchor_input: bool = false) -> Dictionary:
+	var shown: Dictionary = resolve_shown(view, unit, frame, anchor_input)
+	return _display_badges(view, str(unit.get("key", "")), shown) if _has_group(unit) else shown
+
+func resolve_shown(view: Control, unit: Dictionary, frame: Rect2, anchor_input: bool = false) -> Dictionary:
 	var projected: Dictionary = _protected_groups.get(str(unit.get("key", "")), {})
 	if not anchor_input and not projected.is_empty() and (frame == projected["anchor_frame"] or frame == projected["frame"]):
 		return projected
 	return _resolve_group(view, unit, frame, anchor_input)
 
+# Keep the legacy shown plan as the origin for health and intent paint. The
+# hidden endpoint only seats persistent ink against other painted pieces.
+func _update_hidden_keys(view: Control) -> void:
+	var keys: Dictionary = {}
+	for key: String in _group_order:
+		if view.plate_visibility.opacity(key) < 1.0: keys[key] = true
+	if keys != _hidden_keys:
+		_hidden_keys = keys
+		_hidden_badges_dirty = true
+
+func _prepare_hidden_badges(view: Control) -> void:
+	_update_hidden_keys(view)
+	_hidden_badges_dirty = false
+	_hidden_badges.clear()
+	_badge_samples.clear()
+	# The shown plan still reserves the old ordinal seats. Only painted
+	# groups occupy space in the hidden plan.
+	var occupied: Array[Rect2]
+	var keys: Array = _group_order if not _group_order.is_empty() else _actors.keys()
+	for key: String in keys:
+		if not (_badge_clips.get(key, {}) as Dictionary).is_empty(): continue
+		var shown: Dictionary = cached_group(key)
+		if shown.is_empty(): continue
+		if view.plate_visibility.opacity(key) >= 1.0:
+			occupied.append_array(shown["group_rects"])
+		else:
+			var raw: Dictionary = shown["raw"]
+			var crest: Rect2 = raw["crest"]
+			if crest.has_area():
+				crest.position += (shown["frame"] as Rect2).position - (raw["anchor"] as Rect2).position
+				occupied.append(crest)
+	for key: String in keys:
+		if not (_badge_clips.get(key, {}) as Dictionary).is_empty(): continue
+		var shown: Dictionary = cached_group(key)
+		if shown.is_empty() or view.plate_visibility.opacity(key) >= 1.0: continue
+		var home: Rect2 = shown["anchor_frame"]
+		var defenses: Array[Dictionary] = Plates.centered_defenses(shown["defenses"], home.get_center())
+		var statuses: Array[Dictionary]
+		statuses.assign(shown["statuses"].duplicate(true))
+		var home_shift: Vector2 = home.position - (shown["frame"] as Rect2).position
+		Groups.translate_entries(statuses, home_shift)
+		var pips: Array[Rect2] = Groups.translate_rects(shown["pip_rects"], home_shift)
+		var pieces: Array[Rect2] = Plates.rects(defenses)
+		pieces.append_array(Plates.rects(statuses))
+		pieces.append_array(pips)
+		if pieces.is_empty(): continue
+		var reserved: Array[Rect2] = _piece_reservations(pieces, home.size.y, shown["raw"]["above_soil"])
+		var offset: Vector2 = _hidden_offset(key, pieces, occupied, reserved, home.size.y)
+		Groups.translate_entries(defenses, offset)
+		Groups.translate_entries(statuses, offset)
+		occupied.append_array(Groups.translate_rects(pieces, offset))
+		_hidden_badges[key] = {"defenses": defenses, "statuses": statuses, "offset": offset}
+
+func _hidden_offset(key: String, pieces: Array[Rect2], occupied: Array[Rect2], reserved: Array[Rect2], height: float) -> Vector2:
+	var near: Array[Rect2] = Groups.near_obstacles(pieces, occupied, height)
+	var inputs: Array = [pieces, near, board_area, reserved, height]
+	var choices: Array = _hidden_choices.get(key, [])
+	# The tooltip/forecast pair can use different chip widths and therefore
+	# different seats. Neighbor changes only matter within the solver's reach.
+	for choice: Dictionary in choices:
+		if choice["inputs"] == inputs: return choice["offset"]
+	var placement: Dictionary = Groups.choose(pieces, near, board_area, reserved, height, true, false, true)
+	hidden_plan_count += 1
+	inputs[3] = reserved.duplicate()
+	if choices.size() == HIDDEN_CHOICES_PER_ACTOR: choices.pop_front()
+	var offset: Vector2 = placement["offset"]
+	choices.append({"inputs": inputs, "offset": offset})
+	_hidden_choices[key] = choices
+	return offset
+
+func _display_badges(view: Control, key: String, shown: Dictionary) -> Dictionary:
+	if shown.is_empty() or Settings._applied_board_health_bars == Settings.BOARD_HEALTH_ALWAYS: return shown
+	var alpha: float = view.plate_visibility.opacity(key)
+	if alpha >= 1.0: return shown
+	var clips: Dictionary = view.presentation.get("umbra_action_actor_clips", {})
+	if _badge_clips != clips:
+		_badge_clips = clips.duplicate(true)
+		_hidden_badges_dirty = true
+	if _hidden_badges_dirty: _prepare_hidden_badges(view)
+	if not _hidden_badges.has(key): return shown
+	# Visibility advances alpha linearly at the fade's rate. Easing that
+	# fraction also keeps a reversal continuous.
+	var progress: float = (1.0 + cos(PI * alpha)) * 0.5
+	if alpha > 0.0 and bool(view.presentation.get("reduced_motion", false)):
+		var entry: Dictionary = view.plate_visibility._entries.get(key, {})
+		progress = 0.0 if bool(entry.get("target", false)) or float(entry.get("hold", 0.0)) > 0.0 else 1.0
+	if progress <= 0.0: return shown
+	var sample: Dictionary = _badge_samples.get(key, {})
+	if sample.get("progress") == progress and is_same(sample["shown"], shown): return sample["group"]
+	var endpoint: Dictionary = _hidden_badges[key]
+	var group: Dictionary = shown.duplicate(false)
+	var target: Rect2 = shown["anchor_frame"]
+	var frame: Rect2 = shown["frame"]
+	target.position += endpoint["offset"]
+	var shift: Vector2 = frame.position.lerp(target.position, progress) - frame.position
+	frame.position += shift
+	group["pip_frame"] = frame
+	group["pip_rects"] = Groups.translate_rects(shown["pip_rects"], shift)
+	group["hidden_badge_offset"] = endpoint["offset"]
+	for field: String in ["defenses", "statuses"]:
+		var entries: Array[Dictionary]
+		var starts: Array = shown[field]
+		var ends: Array = endpoint[field]
+		for index: int in range(starts.size()):
+			var entry: Dictionary = starts[index].duplicate()
+			var rect: Rect2 = entry["rect"]
+			rect.position = rect.position.lerp((ends[index]["rect"] as Rect2).position, progress)
+			entry["rect"] = rect
+			entries.append(entry)
+		group[field] = entries
+	group["defense_rects"] = Plates.rects(group["defenses"])
+	group["status_rects"] = Plates.rects(group["statuses"])
+	_badge_samples[key] = {"progress": progress, "shown": shown, "group": group}
+	return group
+
+func refresh_badge_paint(view: Control, canvases: Dictionary) -> void:
+	_update_hidden_keys(view)
+	for record: Dictionary in canvases.values():
+		if not record.hud or not is_instance_valid(record.canvas): continue
+		var canvas: Control = record.canvas
+		if not canvas.visible: continue
+		var ops: Array = canvas._render_slice_ops
+		if ops.is_empty() or ops[0][0] != "_draw_unit_hud_details": continue
+		var key: String = str(record.unit.get("key", ""))
+		var shown: Dictionary = cached_group(key)
+		var group: Dictionary = _display_badges(view, key, shown)
+		var projected: Variant = null if is_same(group, shown) else group
+		if is_same(projected, record.get("badge_geometry")): continue
+		record["badge_geometry"] = projected
+		canvas.queue_redraw()
+
 func _resolve_group(view: Control, unit: Dictionary, frame: Rect2, anchor_input: bool) -> Dictionary:
 	var key: String = str(unit.get("key", ""))
 	var cached: Dictionary = _actors.get(key, {})
+	var requested_frame: Rect2 = frame
 	# Render/collision consumers may pass the placed frame. Normalize it to the
 	# original anchor; the joint pass explicitly supplies new anchors on motion.
 	if not anchor_input and not cached.is_empty() and frame == cached["frame"]: frame = cached["anchor_frame"]
@@ -311,6 +466,19 @@ func _resolve_group(view: Control, unit: Dictionary, frame: Rect2, anchor_input:
 	if not cached.is_empty() and cached["signature"] == signature:
 		hits += 1
 		return cached
+	var alternate: Dictionary = _alternate_actors.get(key, {})
+	if not _interpolating and not alternate.is_empty():
+		if not anchor_input and requested_frame == alternate["frame"]:
+			signature[0] = alternate["anchor_frame"]
+		if alternate["signature"] == signature:
+			_activate_group(key, alternate)
+			# A motion certificate must describe the active variant.
+			_motion_context.clear()
+			_choice_memos.erase(key + ":normal")
+			_choice_memos.erase(key + ":compact")
+			hits += 1
+			return alternate
+		signature[0] = frame
 	var content_signature: Array = inputs.slice(1)
 	content_signature.append(unit.get("is_leader", false))
 	content_signature.append(frame.size)
@@ -336,7 +504,7 @@ func _resolve_group(view: Control, unit: Dictionary, frame: Rect2, anchor_input:
 		var compact_pieces: Array[Rect2] = TypedArrays.rects(pieces.duplicate())
 		pieces.append_array(Plates.rects(statuses))
 		compact_pieces.append_array(Plates.rects(compact))
-		raw = {"anchor": frame, "defenses": defenses, "statuses": statuses, "compact": compact, "pips": pips, "pieces": pieces, "compact_pieces": compact_pieces, "bounds": Groups.pieces_bounds(pieces).merge(Groups.pieces_bounds(compact_pieces))}
+		raw = {"anchor": frame, "defenses": defenses, "statuses": statuses, "compact": compact, "pips": pips, "crest": crest, "above_soil": bool(unit.get("burrowed", false)), "pieces": pieces, "compact_pieces": compact_pieces, "bounds": Groups.pieces_bounds(pieces).merge(Groups.pieces_bounds(compact_pieces))}
 	var movement: Vector2 = frame.position - (raw["anchor"] as Rect2).position
 	var pieces: Array[Rect2] = Groups.translate_rects(raw["pieces"], movement)
 	var obstacles: Array[Rect2] = TypedArrays.rects(fixed_order_rects.duplicate())
@@ -373,21 +541,34 @@ func _resolve_group(view: Control, unit: Dictionary, frame: Rect2, anchor_input:
 	cached = {"inputs": inputs.duplicate(true), "raw": raw, "content_signature": content_signature.duplicate(true), "compacted": compacted, "placement": placement, "signature": signature.duplicate(true), "anchor_frame": frame, "frame": Rect2(frame.position + offset, frame.size), "offset": offset,
 		"group_bounds": view._rects_bounds(placed), "group_rects": placed, "pip_rects": Groups.translate_rects(raw["pips"], movement + offset), "defenses": defenses, "statuses": statuses,
 		"defense_rects": Plates.rects(defenses), "status_rects": Plates.rects(statuses)}
-	if not _actors.has(key) and _actors.size() >= MAX_ACTORS: _actors.clear()
-	_actors[key] = cached
+	_activate_group(key, cached)
 	rebuilds += 1
 	return cached
 
+func _activate_group(key: String, group: Dictionary) -> void:
+	# Queries may alternate between committed and forecast inputs. Keep the
+	# previous group under the same actor bound as the active group.
+	if _actors.has(key):
+		_alternate_actors[key] = _actors[key]
+	elif _actors.size() >= MAX_ACTORS:
+		_actors.clear()
+		_alternate_actors.clear()
+		_hidden_choices.clear()
+	_actors[key] = group
+	_hidden_badges_dirty = true
+
+
+func _piece_reservations(pieces: Array[Rect2], height: float, above_soil: bool) -> Array[Rect2]:
+	if not above_soil: return reserved_ui
+	# A lower row would cross the mound even when the home seat clears it.
+	var group: Rect2 = Groups.pieces_bounds(pieces)
+	var reserved: Array[Rect2] = reserved_ui.duplicate()
+	reserved.append(Rect2(Vector2(group.position.x - Groups.MAX_HORIZONTAL, group.end.y),
+		Vector2(group.size.x + 2.0 * Groups.MAX_HORIZONTAL, height + Groups.ROW_GAP)))
+	return reserved
 
 func _choose(key: String, pieces: Array[Rect2], obstacles: Array[Rect2], height: float, above_soil: bool) -> Dictionary:
-	var reserved: Array[Rect2] = reserved_ui
-	if above_soil:
-		# Leave lateral and upward seats available. A lower row would cross
-		# the mound even though the authored health frame clears the peak.
-		var group: Rect2 = Groups.pieces_bounds(pieces)
-		reserved = reserved_ui.duplicate()
-		reserved.append(Rect2(Vector2(group.position.x - Groups.MAX_HORIZONTAL, group.end.y),
-			Vector2(group.size.x + 2.0 * Groups.MAX_HORIZONTAL, height + Groups.ROW_GAP)))
+	var reserved: Array[Rect2] = _piece_reservations(pieces, height, above_soil)
 	if not _interpolating: return Groups.choose(pieces, obstacles, board_area, reserved, height, true, key.ends_with(":normal"))
 	if not _choice_memos.has(key): _choice_memos[key] = {}
 	var memo: Dictionary = _choice_memos[key]
@@ -438,6 +619,7 @@ func _reuse_motion_cell(view: Control, units: Array[Dictionary], key: String, ce
 		Groups.translate_entries(entries, delta)
 		moved[field] = entries
 	_actors[key] = moved
+	_hidden_badges_dirty = true
 	last_updated_keys = affected
 	for actor: String in last_updated_keys:
 		var group: Dictionary = _actors[actor].duplicate(false)

@@ -16,6 +16,11 @@ static var _amount_placeholder := RegEx.create_from_string("\\bX\\b")
 static var _amount_article := RegEx.create_from_string("\\b([Aa])n? X\\b")
 static var _following_amount := RegEx.create_from_string("^\\s+[+]?(\\d+)(?![\\w%]|\\.\\d)")
 static var _preceding_amount := RegEx.create_from_string("(?<![\\w.-])[+]?(\\d+)\\s+$")
+static var _contextual_amounts: Dictionary = {
+	"vision": RegEx.create_from_string("^\\s+for\\s+(\\d+)\\s+turns?\\b"),
+	"illusion": RegEx.create_from_string("^\\s+with\\s+(?:@term\\(health\\)|Health)\\s+(\\d+)\\b"),
+	"stagger": RegEx.create_from_string("^\\s+each enemy you pass through by\\s+(\\d+)\\b"),
+}
 
 static func _ensure_loaded() -> void:
 	if _loaded:
@@ -138,16 +143,19 @@ static func amount_in_text(id: String, text: String) -> Variant:
 	var plain: String = text
 	for token: RegExMatch in TokenSyntax.tokens(text):
 		if str(_entry(token.get_string(2)).get("id", "")) == id:
-			_collect_text_amount(text, token, amounts)
+			_collect_text_amount(id, text, token, amounts)
 		plain = plain.substr(0, token.get_start()) + " ".repeat(token.get_end() - token.get_start()) + plain.substr(token.get_end())
 	for term: Dictionary in _terms:
 		if term["id"] != id: continue
 		for token: RegExMatch in (term["pattern"] as RegEx).search_all(plain):
-			_collect_text_amount(text, token, amounts)
+			_collect_text_amount(id, text, token, amounts)
 	return amounts.keys()[0] if amounts.size() == 1 else null
 
-static func _collect_text_amount(text: String, token: RegExMatch, amounts: Dictionary) -> void:
-	var after: RegExMatch = _following_amount.search(text.substr(token.get_end()))
+static func _collect_text_amount(id: String, text: String, token: RegExMatch, amounts: Dictionary) -> void:
+	var suffix: String = text.substr(token.get_end())
+	var contextual: RegEx = _contextual_amounts.get(id)
+	var after: RegExMatch = contextual.search(suffix) if contextual != null else null
+	if after == null: after = _following_amount.search(suffix)
 	var before: RegExMatch = _preceding_amount.search(text.substr(0, token.get_start()))
 	var found: RegExMatch = after if after != null else before
 	if found != null:

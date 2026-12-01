@@ -19,9 +19,10 @@ static func offset_for(pieces: Array[Rect2], obstacles: Array[Rect2]) -> Vector2
 	var reserved: Array[Rect2]
 	return choose(pieces, obstacles, Rect2(), reserved, pieces[0].size.y if not pieces.is_empty() else 0.0)["offset"]
 
-static func candidates(bar_height: float) -> Array[Vector2]:
+static func candidates(bar_height: float, within_bar_height: bool = false) -> Array[Vector2]:
 	var result: Array[Vector2]
-	for y: float in [0.0, -(bar_height + ROW_GAP), bar_height + ROW_GAP]:
+	var row_height: float = bar_height if within_bar_height else bar_height + ROW_GAP
+	for y: float in [0.0, -row_height, row_height]:
 		result.append(Vector2(0.0, y))
 		for direction: float in [1.0, -1.0]:
 			for step: int in range(1, int(MAX_HORIZONTAL / HORIZONTAL_STEP) + 1):
@@ -44,12 +45,12 @@ static func pieces_bounds(pieces: Array[Rect2]) -> Rect2:
 	for piece: Rect2 in pieces: bounds = piece if not bounds.has_area() else bounds.merge(piece)
 	return bounds
 
-static func choose(pieces: Array[Rect2], obstacles: Array[Rect2], bounds: Rect2, reserved: Array[Rect2], bar_height: float, prefiltered: bool = false, clear_only: bool = false) -> Dictionary:
+static func choose(pieces: Array[Rect2], obstacles: Array[Rect2], bounds: Rect2, reserved: Array[Rect2], bar_height: float, prefiltered: bool = false, clear_only: bool = false, within_bar_height: bool = false) -> Dictionary:
 	var near: Array[Rect2] = TypedArrays.rects(obstacles if prefiltered else near_obstacles(pieces, obstacles, bar_height))
 	# The anchored spot is always allowed. Most actors need no search at all.
 	if overlap_area(pieces, Vector2.ZERO, near, 1.0) == 0.0:
 		return {"offset": Vector2.ZERO, "overlap_area": 0.0, "legal": true}
-	var points: Array[Vector2] = candidates(bar_height)
+	var points: Array[Vector2] = candidates(bar_height, within_bar_height)
 	var columns: int = points.size() / 3
 	var group_bounds: Rect2 = pieces_bounds(pieces)
 	var ui_pairs: Array[Rect2]
@@ -70,6 +71,7 @@ static func choose(pieces: Array[Rect2], obstacles: Array[Rect2], bounds: Rect2,
 	var best: Dictionary = {}
 	for index: int in range(points.size()):
 		var offset: Vector2 = points[index]
+		if within_bar_height and offset.length_squared() > bar_height * bar_height: continue
 		if offset != Vector2.ZERO:
 			if bounds.has_area() and not bounds.encloses(Rect2(group_bounds.position + offset, group_bounds.size)): continue
 			var blocked: bool = false

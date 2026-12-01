@@ -5,6 +5,7 @@ const Data = preload("res://scripts/game_data.gd")
 const Run = preload("res://scripts/run_engine.gd")
 const Preview = preload("res://scripts/event_reward_preview.gd")
 const Plate = preload("res://scripts/event_reward_plate.gd")
+const Icons = preload("res://scripts/action_icon_library.gd")
 const TooltipStack = preload("res://scripts/card_focus_tooltip_stack.gd")
 const Feedback = preload("res://scripts/event_scene_feedback.gd")
 const Fixtures = preload("res://tests/suites/event_view_suite.gd")
@@ -50,8 +51,19 @@ const CASES: Array = [
 	["fallen_lantern_bearer", "satchel", "item"], ["bloodletters_basin", "bleed", "relic"],
 	["ossuary_gamblers", "wager_embers", "equipment"], ["shrine_last_door", "candle", "omen"],
 	["mirror_of_skins", "hand", "transform"], ["abandoned_forge", "weapon", "reforge"],
-	["starving_pilgrim", "item", "lose_item"]
+	["starving_pilgrim", "item", "gain"]
 ]
+const CHOICE_DEFAULT_PICTURES: Dictionary = {
+	"whispering_well/ember": "cost:ember|card:plasma_arc",
+	"moth_library/search": "card_choice:volt_surge,plasma_arc,spark_dart",
+	"fallen_lantern_bearer/satchel": "item:flash_powder|item:bone_ward_charm",
+	"bloodletters_basin/bleed": "cost:health|relic:coalheart_crucible",
+	"ossuary_gamblers/wager_embers": "cost:ember|equipment:duelist_rapier",
+	"shrine_last_door/candle": "omen:ember_ward",
+	"mirror_of_skins/hand": "transform:threaded_path,ember_rain",
+	"abandoned_forge/weapon": "reforge:training_sword,windlass_repeater|cost:health",
+	"starving_pilgrim/item": "lose_item:thunderstone|gain:health",
+}
 
 static func run(expect: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
@@ -104,15 +116,23 @@ static func _checks(tree: SceneTree, expect: Callable) -> void:
 			expect.call(warmups[-1].get_ref() == null, "Completed warm-up viewport is freed")
 		var index: int = _choice_index(view, fixture[1])
 		expect.call(index >= 0, "Choice fixture exists")
-		var line: Dictionary = Preview.first_concrete(Events.preview_lines(state, fixture[0], fixture[1]))
+		var choice_key: String = "%s/%s" % [fixture[0], fixture[1]]
+		var line: Dictionary = Preview.hover_line(Events.preview_lines(state, fixture[0], fixture[1]))
+		var parts: Array = line.get("parts", [line])
+		var wanted: String = CHOICE_DEFAULT_PICTURES[choice_key]
+		var expected_row: String = "%s %s" % [choice_key, wanted]
+		expect.call(picture_order(line) == wanted, "Fixture includes the exact ordered tradeoff: " + expected_row)
 		var prepared: Control = view.hover_preview.cache.get(hash(line))
 		var prepared_count: int = view.hover_preview.cache.size()
-		expect.call(prepared != null and not prepared.visible, "Opening prepares the exact reward widget without revealing it: " + fixture[2])
+		expect.call(prepared != null and not prepared.visible, "Opening prepares the exact reward widget without revealing it: " + expected_row)
 		if prepared != null:
 			var synchronous: Control = Preview.build(line, state)
 			synchronous.hide()
 			viewport.add_child(synchronous)
 			await tree.process_frame
+			# Compare the settled fit on both paths, including expanded gear cards.
+			Preview.refit(synchronous)
+			Preview.refit(prepared)
 			expect.call(synchronous.size.is_equal_approx(prepared.size), "Sliced construction retains the native preview extent: %s sync=%s sliced=%s" % [fixture[2], synchronous.size, prepared.size])
 			var cold_cards: Array[Node] = synchronous.find_children("CardWidget", "", true, false)
 			var warm_cards: Array[Node] = prepared.find_children("CardWidget", "", true, false)
@@ -127,18 +147,23 @@ static func _checks(tree: SceneTree, expect: Callable) -> void:
 		motion.position = view.choices[index].get_global_transform_with_canvas() * (view.choices[index].size * 0.5)
 		view.handle_input(motion)
 		var shown: Control = view.hover_preview.current
-		expect.call(shown == prepared and view.hover_preview.cache.size() == prepared_count, "First hover builds no reward widgets: " + fixture[2])
-		expect.call(shown != null and shown.get_meta("preview_line") == line, "Hover shows first concrete line: " + fixture[2])
+		expect.call(shown == prepared and view.hover_preview.cache.size() == prepared_count, "First hover builds no reward widgets: " + expected_row)
+		expect.call(shown != null and shown.get_meta("preview_line") == line, "Choice default shows the expected row: " + expected_row)
 		if shown == null: continue
-		kinds[str(line["kind"])] = true
-		expect.call(line["kind"] == fixture[2], "Fixture covers " + fixture[2])
+		var covers_kind: bool = parts.any(func(part: Dictionary) -> bool: return part.get("kind") == fixture[2])
+		if covers_kind: kinds[str(fixture[2])] = true
+		expect.call(covers_kind, "Fixture covers " + fixture[2])
 		var rendered_ids: Array[String]
 		_rendered_ids(shown, rendered_ids)
 		var expected_ids: Array[String]
-		for concrete_id: String in line["ids"]:
-			expected_ids.append(concrete_id)
-			if line["kind"] in ["equipment", "reforge"]: expected_ids.append_array(Data.equipment_cards(concrete_id, state))
-		expect.call(rendered_ids == expected_ids, "Actual widgets and icons match concrete ids: " + fixture[2])
+		for part: Dictionary in parts:
+			for concrete_id: String in part["ids"]:
+				expected_ids.append(concrete_id)
+				if part["kind"] in ["equipment", "reforge"]: expected_ids.append_array(Data.equipment_cards(concrete_id, state))
+		expect.call(rendered_ids == expected_ids, "Actual widgets and icons match concrete ids: " + expected_row)
+		if choice_key == "starving_pilgrim/item":
+			var titles: Array[Node] = shown.find_children("RewardName", "Label", true, false)
+			expect.call(titles.size() == 1 and titles[0].text == "+3 max Health.", "Gain plate shows the exact amount: " + expected_row)
 		expect.call(shown.size.x <= Preview.MAX_WIDTH and shown.size.y <= view.ART_RECT.size.y, "Concrete preview fits painting: " + fixture[2] + " " + str(shown.size))
 		var stage_rect: Rect2 = TooltipStack._visual_global_rect(shown)
 		expect.call(stage_rect.get_center().is_equal_approx(TooltipStack._visual_global_rect(view.art).get_center()), "Reward group stays centred on the painting: " + fixture[2])
@@ -151,7 +176,7 @@ static func _checks(tree: SceneTree, expect: Callable) -> void:
 		view.choices[index].mouse_exited.emit()
 		view.choices[index].grab_focus()
 		view.move_focus(0)
-		expect.call(view.hover_preview.current == shown and shown.visible and view.hover_preview.cache.size() == prepared_count, "Focus reuses exact hover widget: " + fixture[2])
+		expect.call(view.hover_preview.current == shown and shown.visible and view.hover_preview.cache.size() == prepared_count, "Focus reuses exact hover widget: " + expected_row)
 		_expect_ignores_input(shown, expect)
 		expect.call(is_equal_approx(view.health.size.x, 240) and view.health.hp == state["player_hp"], "Choices show current Health")
 		var after: Dictionary = engine.resolve_map_event(state, fixture[1])
@@ -186,7 +211,9 @@ static func _checks(tree: SceneTree, expect: Callable) -> void:
 	expect.call(view.hover_preview.current_line.get("kind") == "gain", "An Embers gain has a reward plate")
 	view.preview_choice(1)
 	expect.call(view.hover_preview.current_line.is_empty(), "Surveying without a reward has no preview")
-	view.present(_fixture(fixture_base, "moth_library"), true)
+	var wounded: Dictionary = _fixture(fixture_base, "moth_library")
+	wounded["player_hp"] -= 1
+	view.present(wounded, true)
 	view.finish_animation_for_test()
 	view.preview_choice(_choice_index(view, "burn"))
 	expect.call(view.hover_preview.current_line.get("ids") == ["health"], "A Health gain has a reward plate")
@@ -594,7 +621,16 @@ static func _omen_application_checks(expect: Callable) -> void:
 static func _rendered_ids(node: Node, ids: Array[String]) -> void:
 	if node.has_method("set_card_definition"): ids.append(str(node.get("card_id")))
 	elif node is PanelContainer and node.has_meta("reward_id"): ids.append(str(node.get_meta("reward_id")))
+	elif node is TextureRect and node.get_meta("event_reward_icon", false) and node.texture != null:
+		for resource: String in ["health", "ember"]:
+			if node.texture == Icons.icon_texture(resource): ids.append(resource)
 	for child: Node in node.get_children(): _rendered_ids(child, ids)
+
+static func picture_order(line: Dictionary) -> String:
+	var pictures: Array[String]
+	for part: Dictionary in line.get("parts", [line]):
+		pictures.append("%s:%s" % [part.get("kind", ""), ",".join(part.get("ids", []))])
+	return "|".join(pictures)
 
 static func _choice_index(view: Control, cid: String) -> int:
 	for index: int in range(view.choices.size()):

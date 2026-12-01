@@ -18,7 +18,8 @@ static func bounds(view: Control, stage: Control, expect: Callable, context: Str
 	var usable: Rect2 = art
 	usable.end.x = minf(usable.end.x, choices.position.x - gap)
 	expect.call(panel.encloses(reward) and usable.grow(TOLERANCE).encloses(reward) and not choices.intersects(reward), "Reward fits the event art bounds: " + context)
-	for plate: PanelContainer in stage.find_children("EventRewardPlate", "PanelContainer", true, false):
+	for plate: PanelContainer in stage.find_children("*", "PanelContainer", true, false):
+		if not plate.get_meta("event_reward_plate", false): continue
 		var plate_rect: Rect2 = Stack._visual_global_rect(plate)
 		expect.call(usable.grow(TOLERANCE).encloses(plate_rect) and not choices.intersects(plate_rect), "Each plate clears the event column: " + context)
 		var description: RichTextLabel = plate.get_node_or_null("Contents/RewardDescription")
@@ -93,7 +94,7 @@ static func sweep(viewport: SubViewport, expect: Callable) -> Dictionary:
 					height += tooltip.get_combined_minimum_size().y + Stack.STACK_SEPARATION
 				height -= Stack.STACK_SEPARATION
 				if height > tallest.height:
-					tallest = {"height": height, "count": host.get_child_count(), "case": context, "ids": line.ids, "columns": columns}
+					tallest = {"height": height, "count": host.get_child_count(), "case": context, "ids": line.ids, "columns": columns, "scaled_height": height * stage.get_node("Rewards").scale.y, "art_height": view.ART_RECT.size.y}
 	view.queue_free()
 	await tree.process_frame
 	return {"events": Data.events().size(), "choices": choices, "previews": previews, "tallest": tallest}

@@ -196,9 +196,8 @@ func _capture_door() -> void:
 				if not _baseline:
 					var expected: String = ""
 					if choice.available:
-						var line: Dictionary = row.get_meta("event_preview")
-						expected = "gain:ember" if line["kind"] == "plain" else "%s:%s" % [line["kind"], ",".join(line["ids"])]
-					_expect(Events.shown(view) == expected, "Hover image matches " + row.get_parsed_text())
+						expected = "group:crimson_draught,reinforced_shield,ember" if choice.choice_id == "item" else "group:health,ember"
+					_expect(Events.shown(view) == expected, "Hover shows the whole choice at " + row.get_parsed_text())
 				await _capture("door_%s_%s_gain_%d.png" % [inventory, choice.choice_id, gain_index])
 	view.queue_free()
 	await process_frame

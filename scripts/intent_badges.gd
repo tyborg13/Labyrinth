@@ -412,8 +412,7 @@ static func terrain_health_rects(board: Control) -> Array[Rect2]:
 		if texture == null: continue
 		var body: Rect2 = board.call("_terrain_rect_for_tile", tile, texture, kind)
 		if body.size.y <= 0.0: continue
-		var size: Vector2 = board.TERRAIN_HEALTH_BAR_SIZE
-		result.append(Rect2(Vector2(body.get_center().x - size.x * 0.5, body.position.y - board.TERRAIN_HEALTH_BAR_TOP_OFFSET), size))
+		result.append(board.call("_terrain_health_bar_frame", body, kind))
 	return result
 
 static func layouts(board: Control, badges: Array) -> Array[Dictionary]:

@@ -578,6 +578,9 @@ func _build_path(record: Dictionary, parent: VBoxContainer) -> void:
 		_spacer(parent, 8)
 
 func _build_items(parent: Node, ids: Array, relics: bool) -> void:
+	if ids.is_empty():
+		parent.add_child(_label("No relics this time." if relics else "No gear this time.", 17, Palette.TEXT_3))
+		return
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 8)
 	flow.add_theme_constant_override("v_separation", 8)

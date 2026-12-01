@@ -1,0 +1,20 @@
+{
+  "min_images": 14,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "starving_pilgrim_item_focus.png", "width": 1920, "height": 1080},
+    {"pattern": "starving_pilgrim_item_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "weeping_statue_gem_focus.png", "width": 1920, "height": 1080},
+    {"pattern": "weeping_statue_gem_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "shrine_last_door_kneel_focus.png", "width": 1920, "height": 1080},
+    {"pattern": "shrine_last_door_kneel_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "hungry_door_blood_focus.png", "width": 1920, "height": 1080},
+    {"pattern": "hungry_door_blood_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "patient_surgeon_stitches_focus.png", "width": 1920, "height": 1080},
+    {"pattern": "patient_surgeon_stitches_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "ash_confessional_all_focus.png", "width": 1920, "height": 1080},
+    {"pattern": "ash_confessional_all_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "abandoned_forge_weapon_focus.png", "width": 1920, "height": 1080},
+    {"pattern": "abandoned_forge_weapon_hover.png", "width": 1920, "height": 1080}
+  ]
+}

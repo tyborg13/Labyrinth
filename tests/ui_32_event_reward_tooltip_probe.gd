@@ -34,10 +34,10 @@ const FIXTURE_LEVEL: int = 1
 const BASIN: String = "bloodletters_basin"
 const POINTER_PARK := Vector2(8, 8)
 const CASES: Array = [
-	["whispering_well", "ember", "card", "plasma_arc", "chain_card", "whispering_well"],
-	[BASIN, "bleed", "relic", "coalheart_crucible", "", "basin_choice_1_hover"],
-	["sealed_sarcophagus", "reach", "item", "storm_jar", "chain_card", "sealed_sarcophagus_item"],
-	["lost_cartographer", "embers", "gain", "ember", "", "lost_cartographer_embers"],
+	["whispering_well", "ember", "card", "plasma_arc", "chain_card", "whispering_well", "cost:ember|card:plasma_arc"],
+	[BASIN, "bleed", "relic", "coalheart_crucible", "", "basin_choice_1_hover", "cost:health|relic:coalheart_crucible"],
+	["sealed_sarcophagus", "reach", "item", "storm_jar", "chain_card", "sealed_sarcophagus_item", "item:storm_jar|cost:health"],
+	["lost_cartographer", "embers", "gain", "ember", "", "lost_cartographer_embers", "gain:ember"],
 ]
 
 var _semantics_only: bool
@@ -99,7 +99,8 @@ func _run() -> void:
 		if compact: _column_wrap()
 		var report: Dictionary = await LayoutChecks.sweep(_viewport, _expect)
 		var tallest: Dictionary = report.tallest
-		_expect(tallest.get("columns", []).size() == 2, "The tallest authored tooltip set wraps into two columns")
+		var expected_columns: int = 2 if tallest.scaled_height > tallest.art_height else 1
+		_expect(tallest.get("columns", []).size() == expected_columns, "The tallest authored tooltip set wraps if its fitted height exceeds the painting")
 		print("UI-36 catalog %dx%d at %.2f: %d events, %d choices, %d previews" % [_physical_size.x, _physical_size.y, settings["ui_scale"], report.events, report.choices, report.previews])
 		print("UI-36 tallest tooltip set: %s %s, %d panels, %.1f px before layout, columns=%s" % [tallest.get("case", ""), tallest.get("ids", []), tallest.get("count", 0), tallest.height, tallest.get("columns", [])])
 	# Let RunScene's unrelated deferred inventory preparation reach its
@@ -151,7 +152,7 @@ func _capture_choice(fixture: Array) -> void:
 	await _settle()
 	var stage: Control = view.hover_preview.current
 	var line: Dictionary = view.hover_preview.current_line
-	_expect(stage != null and stage.is_visible_in_tree() and line.get("kind") == fixture[2] and line.get("ids", []).has(fixture[3]), "Hover presents the real rolled reward: " + event_id)
+	_expect(stage != null and stage.is_visible_in_tree() and Feedback.picture_order(line) == fixture[6], "Hover presents the exact ordered tradeoff: " + event_id)
 	if stage == null: return
 	await _settle_preview(view)
 	_check_layout(view, stage, str(fixture[2]), str(fixture[3]), event_id)
@@ -161,16 +162,24 @@ func _capture_choice(fixture: Array) -> void:
 	await _capture(str(fixture[5]))
 
 func _check_layout(view: Control, stage: Control, kind: String, reward_id: String, context: String) -> void:
-	var plate: PanelContainer = stage.find_child("EventRewardPlate", true, false)
+	var plate: PanelContainer
+	var content: Control = stage.get_node("Rewards")
+	var plates: Array[PanelContainer]
+	for candidate: PanelContainer in stage.find_children("*", "PanelContainer", true, false):
+		if not candidate.get_meta("event_reward_plate", false): continue
+		plates.append(candidate)
+		var card: Control = candidate.find_child("CardWidget", true, false)
+		if candidate.get_meta("reward_id", "") == reward_id or (card != null and card.card_id == reward_id) or kind == "gain":
+			plate = candidate
 	var columns: Array[Rect2] = LayoutChecks.bounds(view, stage, _expect, context)
-	_expect(plate != null and stage.find_children("EventRewardPlate", "PanelContainer", true, false).size() == 1, "One plate frames one reward: " + context)
+	_expect(plate != null and plates.size() == view.hover_preview.current_line.get("parts", [view.hover_preview.current_line]).size(), "One plate frames each row in this tradeoff: " + context)
 	if plate == null: return
 	var bounds: Rect2 = Stack._visual_global_rect(plate)
 	var viewport: Rect2 = _viewport.get_visible_rect()
 	var art: Rect2 = Stack._visual_global_rect(view.art)
 	var right_column: Rect2 = Stack._visual_global_rect(view.column)
-	var local_scale: float = stage.get_global_transform_with_canvas().get_scale().x
-	_expect(bounds.get_center().distance_to(art.get_center()) <= LAYOUT_TOLERANCE, "Plate is centred on the painting: " + context)
+	var local_scale: float = content.get_global_transform_with_canvas().get_scale().x
+	_expect(Stack._visual_global_rect(stage).get_center().distance_to(art.get_center()) <= LAYOUT_TOLERANCE, "Choice preview is centred on the painting: " + context)
 	_expect(art.grow(LAYOUT_TOLERANCE).encloses(bounds) and viewport.encloses(bounds) and not right_column.intersects(bounds), "Plate fits the painting and clears the event column: " + context)
 	_expect(is_equal_approx(plate.custom_minimum_size.x, Plate.WIDTH), "Plate uses the relic offer width: " + context)
 	_expect(plate.has_node("ChoiceSurfaceFinish") and not plate.get_meta("tooltip_surface", false), "Plate has the native choice finish: " + context)
@@ -312,7 +321,7 @@ func _input_proof() -> void:
 	_expect(view.focused_choice_index() == 1 and _preview_matches(view, 1), "Controller Down shows choice 2")
 	view.choices[0].mouse_exited.emit()
 	_expect(_preview_matches(view, 1), "A GUI hover exit without mouse motion preserves deliberate controller focus")
-	_expect(view.hover_preview.current_line.get("kind") == "relic", "Basin choice 2 retains the authored common relic reward")
+	_expect(Feedback.picture_order(view.hover_preview.current_line) == "cost:health|relic:rubblewalker_greaves", "Basin choice 2 shows its Health cost and authored common relic")
 	await _capture("basin_choice_2_controller")
 	_press_controller(JOY_BUTTON_DPAD_UP)
 	await _settle_preview(view)
@@ -344,7 +353,7 @@ func _input_proof() -> void:
 	_expect(_scene.get("_run_state").get("mode") != "event", "Continue leaves the result page")
 
 func _preview_matches(view: Control, index: int) -> bool:
-	var line: Dictionary = Preview.first_concrete(view.cached_preview_lines(view.choices[index].choice_id))
+	var line: Dictionary = Preview.hover_line(view.cached_preview_lines(view.choices[index].choice_id))
 	var current: Control = view.hover_preview.current
 	return not line.is_empty() and view.hover_preview.current_line == line and is_instance_valid(current) and current.is_visible_in_tree() and current.has_node("EventRewardTooltips")
 
