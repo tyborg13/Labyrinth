@@ -21,6 +21,7 @@ EXPECTED_GRIMOIRE_TOPIC_ICONS = {
     "basic:loadout": "loadout",
     "basic:rewards": "rewards",
     "basic:relics": "relics",
+    "basics:umbra_depth": "umbra",
     "combat:board": "combat_board",
     "combat:turn_clock": "turn_clock",
     "combat:card_plays": "card_play",
@@ -226,7 +227,7 @@ class IconIdentityPolicyTests(unittest.TestCase):
         concepts: dict[str, str] = {
             f"keyword:{key}": path
             for key, path in registry.items()
-            if not key.startswith("skill_")
+            if not key.startswith("skill_") or key == "skill_point"
         }
 
         toolbar_variants = _action_icon_paths("toolbar_path")
@@ -255,16 +256,16 @@ class IconIdentityPolicyTests(unittest.TestCase):
         self.assertEqual(set(omen_icons), set(omen_catalog), "Every omen needs its own registered seal")
         concepts.update({f"omen:{key}": path for key, path in omen_icons.items()})
 
-        skills = json.loads((REPO_ROOT / "data/skills.json").read_text(encoding="utf-8"))
+        skills = json.loads((REPO_ROOT / "data/skills.json").read_text(encoding="utf-8"))["skills"]
+        self.assertEqual(len(skills), 19)
+        expected_skill_icons = {"skill_point"}
         for skill_id, skill in skills.items():
-            if skill.get("retired"):
-                self.assertEqual(skill_id, "layaway", "Only the approved deleted skill is excluded")
-                self.assertNotIn("skill_layaway", registry)
-                continue
-            icon_key = skill.get("icon", "")
-            self.assertEqual(icon_key, f"skill_{skill_id}", f"{skill_id} must use its purpose-built skill icon key")
-            self.assertIn(icon_key, registry, f"{skill_id} icon key must be registered")
-            concepts[f"skill:{skill_id}"] = registry[icon_key]
+            key = f"skill_{skill_id}"
+            self.assertEqual(skill["icon"], key)
+            self.assertEqual(registry[key], f"res://assets/art/icons/skill_tree/{skill_id}.png")
+            concepts[f"skill:{skill_id}"] = registry[key]
+            expected_skill_icons.add(key)
+        self.assertEqual({key for key in registry if key.startswith("skill_")}, expected_skill_icons)
 
         for filename, field, family in (
             ("relics.json", "icon_path", "relic"),

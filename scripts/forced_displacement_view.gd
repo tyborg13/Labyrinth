@@ -1,4 +1,5 @@
 extends RefCounted
+
 ## The shared production wind-push slide, without inventing a walk or throw.
 static func animate(scene: Control, before: Dictionary, after: Dictionary, actors: Array[Dictionary], base: Dictionary = {}) -> void:
 	var engine: RefCounted = scene._combat_engine

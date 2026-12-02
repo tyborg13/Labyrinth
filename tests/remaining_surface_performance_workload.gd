@@ -14,7 +14,7 @@ const ACTION_GUARD_FRAMES: int = 1800
 const RUN_PATH: String = "res://scenes/run_scene.tscn"
 const TITLE_PATH: String = "res://scenes/main_menu.tscn"
 const PROFILE_FIELDS: Array = [
-	"embers", "level", "skill_ids", "moltshards", "moltshard_award_ids",
+	"embers", "level", "skill_ranks", "moltshards", "moltshard_award_ids",
 	"progression_revision", "run_counter", "rested_at_fire", "recovery_marker",
 	"run_bests", "last_run_result", "completed_run_results",
 ]
@@ -47,7 +47,7 @@ func run(probe: SceneTree, instance: Node, sampler: Node) -> Dictionary:
 	_probe.root.set_meta("labyrinth_performance_probe_seed", NEXT_RUN_SEED)
 	await _settings_and_piles()
 	await _large_inventory()
-	await _curator_reservation()
+	await _treasure_claim()
 	if not await _embrace_and_restart():
 		return _report()
 	for outcome: String in ["victory", "defeat"]:
@@ -63,7 +63,7 @@ func final_instance() -> Node:
 func _report() -> Dictionary:
 	return {
 		"schema_version": 1,
-		"workload_id": "remaining_native_surfaces_and_scene_routes_v1",
+		"workload_id": "remaining_native_surfaces_and_scene_routes_v2",
 		"viewport": "1920x1080",
 		"ui_scale": 1.0,
 		"cpu_profile": OS.get_environment("LABYRINTH_PERF_CPU_PROFILE"),
@@ -379,36 +379,21 @@ func _routed_drag(source: Control, destination: Control) -> void:
 	viewport.push_input(release, true)
 
 
-func _curator_reservation() -> void:
+func _treasure_claim() -> void:
 	var fixture: Dictionary = _route_fixture("treasure")
-	_check(not fixture.is_empty(), "Curator fixture needs reachable generated treasure")
+	_check(not fixture.is_empty(), "Treasure fixture needs reachable generated treasure")
 	if fixture.is_empty():
 		return
-	var profile: Dictionary = (fixture["state"]["progression"] as Dictionary).duplicate(true)
-	profile["level"] = 5
-	profile["skill_ids"] = ["quick_wits", "discerning_eye", "deferred_choice", "curators_patience"]
-	fixture["state"] = _engine.apply_progression_update(fixture["state"], profile)
-	await _enter_route_fixture(fixture, "remaining/curator")
+	await _enter_route_fixture(fixture, "remaining/treasure")
 	var before: Dictionary = (_instance.get("_run_state") as Dictionary).duplicate(true)
-	var offers: Array = before.get("pending_relics", []) as Array
-	_check(offers.size() >= 2, "Curator requires two unowned relic choices")
-	if offers.size() < 2:
+	var offers: Array = before.get("pending_relics", [])
+	_check(not offers.is_empty(), "Treasure exposes an unowned relic")
+	if offers.is_empty():
 		return
 	var chosen: String = str(offers[0])
-	var deferred: String = str(offers[1])
-	var expected: Dictionary = _engine.claim_relic(before, chosen, deferred)
-	await _measure("remaining/curator/open_choice", func() -> void: _click(_instance.find_child("RelicChoice_" + chosen, true, false)), 18)
-	_check((_instance.get("_skill_choice_scrim") as Control).visible, "Curator must expose its deferred-relic choice")
-	var option: Button = _choice_button("Save " + str(Data.relic_def(deferred).get("name", deferred)))
-	_check(option != null, "Curator must expose the second offered relic by name")
-	await _probe.call("_save_root_screenshot", "remaining_curator_choice.png")
-	var phase: Dictionary = await _measure("remaining/curator/claim_and_reserve", func() -> void: _click(option), 90)
-	_assert_persisted_state_fields(expected, phase, ["mode", "pending_relics", "relics", "player_hp", "player_max_hp", "defiance_capacity", "defiance_remaining", "skill_state"])
-	var actual: Dictionary = _instance.get("_run_state") as Dictionary
-	_check((actual.get("relics", []) as Array).has(chosen) and not (actual.get("relics", []) as Array).has(deferred), "Curator must grant only the selected relic")
-	_check(str((actual.get("skill_state", {}) as Dictionary).get("pending_relic", "")) == deferred, "Curator must preserve the second relic for the next offer")
-	_check(not (_instance.get("_skill_choice_scrim") as Control).visible, "Curator commit must close its choice dialog")
-
+	var expected: Dictionary = _engine.claim_relic(before, chosen)
+	var phase: Dictionary = await _measure("remaining/treasure/claim", func() -> void: _click(_instance.find_child("RelicChoice_" + chosen, true, false)), 90)
+	_assert_persisted_state_fields(expected, phase, ["mode", "pending_relics", "relics", "player_hp", "player_max_hp", "defiance_capacity", "defiance_remaining"])
 
 func _enter_route_fixture(fixture: Dictionary, prefix: String) -> void:
 	await _install(fixture["state"])

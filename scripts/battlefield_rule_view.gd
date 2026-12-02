@@ -2,6 +2,7 @@ extends RefCounted
 ## The next battlefield beat's tiles, marked like any other threat at rest (el-04).
 ## Snares keep their own pressure view; Warband orders and ordinary sources preview
 ## here. Each board update shows the geometry the beat would affect now.
+const EnemyActivation = preload("res://scripts/enemy_activation_rules.gd")
 const Combat = preload("res://scripts/combat_engine.gd")
 const BattlefieldRules = preload("res://scripts/battlefield_rules/dispatcher.gd")
 const WindView = preload("res://scripts/enemy_mechanics/wind_view.gd")
@@ -66,6 +67,8 @@ static func presentation_for(state: Dictionary, original: Dictionary, accepted_i
 static func _due_tiles(state: Dictionary, board_sight: Dictionary = {}) -> Array:
 	var tiles: Array = []
 	var instance: Dictionary = BattlefieldRules.active(state)
+	if instance.get("cadence", {}).get("anchor") == "on_intent" and not EnemyActivation.bound_beat_available(_engine(), state, instance):
+		return tiles
 	var rule: String = str(instance.get("rule", ""))
 	if rule in ["wildfire", "frostbite", "lightning_storm"]:
 		var visible: Variant = board_sight["umbra_visible_tiles"] if board_sight.has("umbra_visible_tiles") else _engine().umbra_visible_tiles(state)

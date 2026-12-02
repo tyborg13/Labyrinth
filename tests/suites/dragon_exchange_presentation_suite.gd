@@ -117,7 +117,10 @@ static func run(tree: SceneTree, scene: Node, expect: Callable, capture: Callabl
 	scene.set("fail_next_ack",true)
 	scene.call("_exchange_moltshard_at_entrance")
 	expect.call(bool(scene.get("blocked_ack_observed")),"Acknowledgment failure was exercised")
-	expect.call(scene.get("_molt_exchange_feedback").active and (scene.get("heard_cues") as Array).count(Sfx.HEARTH_STRENGTH_ID)==1 and int(Store.load_data()["embers"])==350,"Committed purchase still celebrates when analytics acknowledgment retries")
+	var disk: Dictionary = Store.load_data()
+	var receipt := Store.latest_run_wallet_receipt(disk, Run.legacy_result_id(scene.get("_run_state")))
+	expect.call(scene.get("_molt_exchange_feedback").active and (scene.get("heard_cues") as Array).count(Sfx.HEARTH_STRENGTH_ID)==1 and int(receipt.get("balance", 0))==350,"Committed purchase still celebrates when analytics acknowledgment retries")
+	expect.call(int(disk["embers"])==100,"A durable trade keeps the original profile bank even when acknowledgment fails")
 	if capture.is_valid(): await capture.call("exchange_ack_retry_success")
 	else: await tree.create_timer(.18).timeout
 	scene.call("_on_dialogue_option_pressed",{"action":"close"})
@@ -125,10 +128,11 @@ static func run(tree: SceneTree, scene: Node, expect: Callable, capture: Callabl
 	await tree.create_timer(1.0).timeout
 	expect.call(not bool(scene.get("_dialogue_active")),"Expired receipt cannot reopen a closed dialogue")
 	await setup(tree,scene,2)
+	var level_cost: int = Store.next_level_cost(Store.load_data())
 	scene.call("_exchange_moltshard_at_entrance")
 	scene.call("_on_dialogue_option_pressed",{"action":"emaciated_level_up"})
 	expect.call(not scene.get("_molt_exchange_feedback").active and (scene.get("_upgrade_scrim") as Control).visible,"Level-up remains usable during the fanfare and cancels it")
-	expect.call(Run.new().held_embers(scene.get("_run_state"))==170 and int((scene.get("_progression") as Dictionary)["level"])==2,"Immediate level-up uses the newly credited Embers once")
+	expect.call(Run.new().held_embers(scene.get("_run_state"))==350-level_cost and int((scene.get("_progression") as Dictionary)["level"])==2,"Immediate level-up uses the newly credited Embers once")
 	await tree.create_timer(1.0).timeout
 	expect.call((scene.get("_upgrade_scrim") as Control).visible,"Expired receipt cannot steal level-up focus")
 	scene.call("_close_card_upgrade_overlay")

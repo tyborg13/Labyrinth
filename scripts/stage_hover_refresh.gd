@@ -17,7 +17,7 @@ func clear() -> void:
 func cancel_forecast() -> void:
 	_forecast_cursor = {}
 
-func rest_badges(host: Node, preview: Dictionary, focus: String, committed_override: Variant = null, skill_surface_events: Array = []) -> Dictionary:
+func rest_badges(host: Node, preview: Dictionary, focus: String, committed_override: Variant = null) -> Dictionary:
 	var engine: RefCounted = host._combat_engine
 	var committed: Dictionary = host._combat_state if committed_override == null else committed_override as Dictionary
 	var catalog: Dictionary = host.GameData.enemies()
@@ -56,21 +56,18 @@ func rest_badges(host: Node, preview: Dictionary, focus: String, committed_overr
 	var Red: GDScript = preload("res://scripts/pass_forecast_red_tiles.gd")
 	var revision: int = host._combat_preview_revision
 	var at_rest: bool = is_same(preview, host._combat_state)
-	var hovering_skill: bool = host._hovering_surface_skill()
 	var marks: Dictionary
 	var hovered_marks: Dictionary
-	if hovering_skill or not at_rest:
+	if not at_rest:
 		var hovered: Dictionary = host._hover_red_forecast()
 		if not hovered.is_empty(): hovered_marks = Discs.record(hovered, revision)
-	marks = host._rest_pass_disc_marks if at_rest or hovering_skill else hovered_marks
+	marks = host._rest_pass_disc_marks if at_rest else hovered_marks
 	if int(marks.get("revision", -1)) != revision: marks = {}
 	var result: Dictionary = Discs.apply(badges, marks, revision, true)
 	var floor_marks: Dictionary = marks
-	if hovering_skill:
-		floor_marks = Red.skill_contact_marks(marks, skill_surface_events, hovered_marks.get("hero_red_contacts", {}))
 	var floor: Variant = Red.floor_override(badges, result, floor_marks)
 	var present_rows: Array = badges.get("threats", [])
-	var marker_override: bool = (not at_rest or hovering_skill) and present_rows != result.get("threats", [])
+	var marker_override: bool = (not at_rest) and present_rows != result.get("threats", [])
 	if not result.has(Red.FLOOR_KEY) and floor == null and not marker_override: return result
 	if is_same(result, badges): result = result.duplicate(false)
 	if floor == null: result.erase(Red.FLOOR_KEY)
@@ -138,11 +135,12 @@ func _warm_hidden_paths(host: Node, paths: Array) -> void:
 		host.board_view.prepare_intent_path_geometry(path)
 	host._record_runtime_performance_phase("stage_hidden_path_warmup", started)
 
-# Ordinary compass summaries only read visible, living actors' ids/intents.
+# Ordinary compass summaries read visible actors' ids, intents and due actions.
 # Bramble fallback, Lob scaling and Warband projected attacks use the complete
 # board/catalog instead. Do not invalidate an ordinary summary with journals,
 # card payment, animation poses or an unrelated actor's position/durability.
 func _compass_inputs(state: Dictionary, visible_ids: Array) -> Array:
+	const ShockRules = preload("res://scripts/shock_rules.gd")
 	var intents: Array = []
 	var filter_visibility: bool = not visible_ids.is_empty() or state.has("umbra")
 	var full_board: bool = preload("res://scripts/warband_combat_rules.gd").active(state)
@@ -156,7 +154,8 @@ func _compass_inputs(state: Dictionary, visible_ids: Array) -> Array:
 		if str(enemy.get("type", "")) == "briar_weaver" and str(intent.get("id", "")) == "root_mend": full_board = true
 		var primary: Dictionary = preload("res://scripts/enemy_intent_compass.gd")._primary_action(intent)
 		if preload("res://scripts/enemy_mechanics/marked_strike.gd").is_lob(primary): full_board = true
-		intents.append([id, intent])
+		var landing_actions: Variant = ShockRules.warning_actions(enemy, intent, state) if ShockRules.has_activation_status(enemy) else null
+		intents.append([id, intent, landing_actions])
 	if full_board: return [state, visible_ids, preload("res://scripts/game_data.gd").enemies()]
 	return [intents]
 

@@ -42,6 +42,19 @@ static func samples_for(resolved: Dictionary) -> Array[Dictionary]:
 static func size_scale(board: Control, actor: Dictionary) -> float:
 	return board.protagonist_source_pixel_scale() * clampf(float(board.call("_unit_art_scale", actor)), 0.9, 1.6)
 
+## Keep the measured forward part of a swing. The inner edge can cross
+## the divider even when the tip is forward, so trim its reach separately.
+static func forward_sweep(samples: Array[Dictionary], center: Vector2, axis: Vector2) -> Array[Dictionary]:
+	var result: Array[Dictionary]
+	for sample: Dictionary in samples:
+		var tip: Vector2 = sample["tip"]
+		if (tip - center).dot(axis) <= 0.0:
+			continue
+		var inner: Vector2 = sample["inner"]
+		var trim: float = minf(0.0, (inner - center).dot(axis))
+		result.append({"progress": sample["progress"], "tip": tip, "inner": inner - axis * trim})
+	return result
+
 static func path_span(samples: Array[Dictionary]) -> float:
 	var span: float = 0.0
 	for i: int in range(samples.size()):
@@ -67,7 +80,7 @@ static func resolve(samples: Array[Dictionary], kind: String, attacker: Vector2,
 		"sweep":
 			if short_path:
 				kind = "arc"
-				result = _anchored_arc(anchor, target_direction, scale, Trail.CONTACT, ARC_WINDOW)
+				result = anchored_arc(anchor, target_direction, scale, Trail.CONTACT, ARC_WINDOW)
 		"streak":
 			# Live reach classification/travel uses screen_reach_test; the
 			# source-cache API retains its final argument for existing callers.
@@ -88,7 +101,7 @@ static func resolve(samples: Array[Dictionary], kind: String, attacker: Vector2,
 		"anchor":anchor, "strike_point":strike_point, "target_anchor":false,
 		"direction":direction, "target_direction":to_target}
 
-static func _anchored_arc(anchor: Vector2, direction: Vector2, scale: float,
+static func anchored_arc(anchor: Vector2, direction: Vector2, scale: float,
 		contact: float, window: Vector2) -> Array[Dictionary]:
 	var canonical := Vector2(window.x / contact * Trail.CONTACT,
 		Trail.CONTACT + (window.y - contact) / (1.0 - contact) * (1.0 - Trail.CONTACT))

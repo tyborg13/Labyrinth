@@ -5,9 +5,14 @@ const TAIL: float = 0.14
 const FADE: float = 0.08
 const SPARK_LIFETIME: float = 0.10
 const CONTACT: float = 0.42
+const CONTACT_GLINT_DURATION: float = 0.10
+# The ordinary and echo attack fallback in RunScene uses six poses.
+const FALLBACK_ATTACK_POSES: int = 6
+const SWEEP_LEAD_FRAMES: int = 6
 const SAMPLE_STEP: float = 1.0 / 240.0
 const ARC_RADIUS: float = 44.0
 const ARC_BODY_HEIGHT: float = 80.0
+const KNEE_HEIGHT_FRACTION: float = 0.30
 const Pixel = preload("res://scripts/pixel_fx_layer.gd")
 const ClawMarks = preload("res://scripts/enemy_claw_marks.gd")
 const PALETTES: Dictionary = {
@@ -17,6 +22,78 @@ const PALETTES: Dictionary = {
 	"lightning": [Color8(248, 240, 255), Color8(186, 150, 255), Color8(80, 50, 170)],
 	"air": [Color8(240, 255, 246), Color8(150, 230, 200), Color8(40, 110, 90)],
 	"earth": [Color8(255, 240, 214), Color8(214, 160, 96), Color8(110, 70, 30)]}
+
+## One event per presented attack. Repeated retained-layer syncs of the
+## crossing pose share its contact frame; later poses use their normal clock.
+class ContactEvent:
+	var _delivery: Array
+	var _last_progress: float = -1.0
+	var _contact_seen: bool
+	var _replay_frame: int = -1
+
+	func clear() -> void:
+		_delivery.clear()
+		_last_progress = -1.0
+		_contact_seen = false
+		_replay_frame = -1
+
+	func replay(effect: Dictionary, progress: float, sampled_peak: float, boundary: float) -> bool:
+		var delivery: Array = [effect.get("kind"), effect.get("actor_key"), effect.get("intent_id"),
+			effect.get("from"), effect.get("to"), effect.get("illusion_echo"), effect.get("protagonist_weapon_motion")]
+		if delivery != _delivery or progress < _last_progress:
+			clear()
+			_delivery = delivery
+		var frame: int = Engine.get_process_frames()
+		if not _contact_seen and progress >= boundary - 0.000001:
+			_contact_seen = true
+			if progress > sampled_peak + 0.000001 or progress >= boundary + CONTACT_GLINT_DURATION:
+				_replay_frame = frame
+		elif not is_equal_approx(_last_progress, progress):
+			_replay_frame = -1
+		_last_progress = progress
+		return _replay_frame == frame
+
+static func sampled_contact(boundary: float, frame_count: int) -> float:
+	return float(ceili((boundary - 0.0001) * frame_count)) / float(frame_count) if frame_count > 0 else boundary
+
+## Use the board's unpadded draw rect and the target's registered board foot.
+static func target_body(board: Control, tile: Vector2i) -> Dictionary:
+	var player: Dictionary = board.combat_state.get("player", {})
+	if player.get("pos", Vector2i(-1, -1)) == tile:
+		return _body_registration(board, player.merged({"type": "player", "key": "player", "role": "player"}, true), tile)
+	for enemy: Dictionary in board.combat_state.get("enemies", []):
+		if Rect2i(enemy["pos"], board.call("_resolved_unit_footprint", enemy)).has_point(tile):
+			return _body_registration(board, enemy.merged({"key": "enemy_%d" % int(enemy["id"])}), tile)
+	for unit: Dictionary in board.presentation.get("death_animation_units", []):
+		var origin: Vector2i = unit.get("pos", Vector2i(-1, -1))
+		if origin.x >= 0 and Rect2i(origin, board.call("_resolved_unit_footprint", unit)).has_point(tile):
+			return _body_registration(board, unit, tile)
+	for illusion: Dictionary in board.combat_state.get("illusions", []):
+		if illusion["pos"] == tile:
+			return _body_registration(board, illusion.merged({"type": "player", "key": "illusion_%s" % illusion["id"], "role": "illusion"}, true), tile)
+	for terrain: Dictionary in board.combat_state.get("terrain", []):
+		if terrain["pos"] != tile: continue
+		var kind: String = terrain.get("kind", "")
+		var texture: Texture2D = board.get("_terrain_textures").get(kind)
+		var rect: Rect2 = board.call("_terrain_rect_for_tile", tile, texture, kind)
+		return {"rect": rect, "knee_y": board.world_position_for_tile(tile).y - KNEE_HEIGHT_FRACTION * rect.size.y}
+	return {}
+
+static func _body_registration(board: Control, unit: Dictionary, tile: Vector2i) -> Dictionary:
+	var foot: Vector2 = board.world_position_for_unit_origin(unit, unit["pos"])
+	var body: Rect2 = board.call("_unit_draw_rect_for_center", unit, board.call("_unit_center", unit))
+	var height: float = body.size.y
+	if board.call("_resolved_unit_footprint", unit) != Vector2i.ONE:
+		var hero: Dictionary = {"type": "player", "key": "player", "role": "player"}
+		var hero_body: Rect2 = board.call("_unit_draw_rect_for_center", hero, board.world_position_for_tile(tile))
+		height = hero_body.size.y
+	return {"rect": body, "knee_y": board.world_position_for_tile(tile).y - KNEE_HEIGHT_FRACTION * height,
+		"contact": Vector2(body.get_center().x, (body.position.y + foot.y) * 0.5)}
+
+static func with_knee_clip(batches: Array[Dictionary], target: Dictionary) -> Array[Dictionary]:
+	if not batches.is_empty() and target.has("knee_y"):
+		batches[0]["knee_y"] = target["knee_y"]
+	return batches
 
 static func motion_settings(motion: String) -> Dictionary:
 	match motion:
@@ -125,9 +202,9 @@ static func geometry(samples: Array[Dictionary], kind: String, progress: float,
 
 static func pixel_geometry(samples: Array[Dictionary], kind: String, progress: float,
 		contact: float, window: Vector2, element: String, scale: float, seed: int,
-		streak_length: float = 48.0, previous_progress: float = -1.0, glint_anchor: Variant = null, contact_tail: float = -1.0) -> Array[Dictionary]:
+		streak_length: float = 48.0, previous_progress: float = -1.0, glint_anchor: Variant = null, contact_tail: float = -1.0, claw_contact: Dictionary = {}, sweep_peak: float = -1.0) -> Array[Dictionary]:
 	var batches: Array[Dictionary]
-	var alpha: float = envelope(progress, window, contact)
+	var alpha: float = envelope(progress, window, sweep_peak if sweep_peak >= 0.0 else contact)
 	if contact_tail > 0.0 and progress >= contact:
 		alpha = 0.0 if progress >= contact+contact_tail-0.000001 else maxf(0.0,1.0-(progress-contact)/contact_tail)
 	if alpha <= 0.0 or scale <= 0.0:
@@ -168,15 +245,15 @@ static func pixel_geometry(samples: Array[Dictionary], kind: String, progress: f
 					points.append((sample["tip"] as Vector2) + Vector2(-axis.y, axis.x) * float(lane) * 4.0 * scale)
 				batches.append(_stroke(points, ramp, alpha, 1.6 * scale))
 		"claw_marks":
-			var point: Dictionary = sample_at(samples, contact)
+			var point: Dictionary = claw_contact if not claw_contact.is_empty() else sample_at(samples, contact)
 			var marks: Dictionary = ClawMarks.geometry(point["tip"], (point["tip"] as Vector2) - (point["inner"] as Vector2), ramp, alpha, scale, progress)
 			if not marks.is_empty(): batches.append(marks)
 	for spark: Dictionary in sparks(samples, progress, window, scale, seed):
 		batches.append({"shape": "spark", "point": spark["point"], "radius": spark["radius"],
 			"ink": Color(ramp[-2], float(spark["alpha"]) * 0.8)})
-	if progress >= contact and (progress < contact + 0.10 or crossed_contact):
+	if progress >= contact and (progress < contact + CONTACT_GLINT_DURATION or crossed_contact):
 		var point: Vector2 = sample_at(samples, contact)["tip"] if glint_anchor == null else glint_anchor
-		var age: float = 0.0 if crossed_contact else (progress - contact) / 0.10
+		var age: float = 0.0 if crossed_contact else (progress - contact) / CONTACT_GLINT_DURATION
 		batches.append({"shape": "glint", "point": point, "age": age})
 	return batches
 
@@ -211,7 +288,7 @@ static func bounds(batches: Array[Dictionary]) -> Rect2:
 			result = result.merge(box) if result.has_area() else box
 	return result
 
-static func draw(canvas: Node2D, batches: Array[Dictionary]) -> void:
+static func draw(canvas: Node2D, batches: Array[Dictionary], include_glint: bool = true) -> void:
 	canvas.begin_trail()
 	for batch: Dictionary in batches:
 		match batch["shape"]:
@@ -225,7 +302,7 @@ static func draw(canvas: Node2D, batches: Array[Dictionary]) -> void:
 			"spark":
 				canvas.trail_spark(batch["point"], batch["radius"], batch["ink"])
 			"glint":
-				canvas.trail_glint(batch["point"], batch["age"])
+				if include_glint: canvas.trail_glint(batch["point"], batch["age"])
 
 static func _stroke(points: PackedVector2Array, ramp: PackedColorArray, alpha: float, width: float) -> Dictionary:
 	var vertices := PackedVector2Array()

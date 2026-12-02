@@ -57,7 +57,7 @@ static func retained_block(effects: Array, previous: int) -> int:
 static func turn_start(engine: RefCounted, state: Dictionary) -> Dictionary:
 	for effect: Dictionary in engine._relic_effects(state):
 		if str(effect.get("type", "")) == "turn_start_surface_stoneskin" and Surface.unit_on(state, state["player"], str(effect.get("surface", ""))):
-			var amount: int = Data.fixed_point_amount(int(effect.get("amount", 0)))
+			var amount: int = engine.player_stoneskin_gain(state, Data.fixed_point_amount(int(effect.get("amount", 0))))
 			state["player"]["stoneskin"] = int(state["player"].get("stoneskin", 0)) + amount
 			state = engine._trigger_stoneskin_relics(state, amount)
 	return state

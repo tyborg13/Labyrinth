@@ -154,7 +154,7 @@ var test_sequence: Script
 	relic_state["relics"] = []
 	relic_state["pending_relics"] = ["iron_lung"]
 	instance.set("_run_state", relic_state)
-	await instance.call("_claim_relic_with_deferred", "iron_lung", "", Rect2())
+	await instance.call("_claim_relic", "iron_lung", Rect2())
 	expect.call((instance.get("_run_state") as Dictionary).get("relics", []).has("iron_lung"), "Relic reward fixture should claim the selected relic")
 	expect.call(_played_sfx_count(instance, RunSfxLibrary.REWARD_ACCEPTED_ID) >= 2, "Card and relic claims should each emit their own accepted-reward cue")
 

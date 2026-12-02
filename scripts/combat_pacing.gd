@@ -39,6 +39,7 @@ var _enemy_action_active: bool = false
 var _hurry_inputs: Dictionary = {}
 var _left_press_in_enemy_turn: bool = false
 var _scope: String = ""
+var _scope_generation: int = 0
 var hero_trailing: bool = false
 var _base_scale: float = 1.0
 var _applied_scale: float = 1.0
@@ -252,12 +253,16 @@ func present_turn_order(before: Array, after: Array, defeated: Dictionary = {}) 
 	if serial == _order_serial: _order_running = false
 
 func finish_enemies() -> void:
+	var generation: int = _scope_generation
 	_change_phase("hero hand-off")
-	while _order_running: await get_tree().process_frame
+	while _order_running:
+		await get_tree().process_frame
+		if generation != _scope_generation: return
 	# Snapshot the last bounded feedback deadline. No new actor work starts here.
 	var deadline: int = _overlay_deadline(presentation_usec())
 	while not _scope.is_empty() and is_inside_tree() and not _leaving_tree and presentation_usec() < deadline:
 		await get_tree().process_frame
+		if generation != _scope_generation: return
 	# Submit the terminal feedback state before retiring the scope. A skipped
 	# render frame must not leave the last partial dissolve on the board.
 	_refresh_overlays()
@@ -288,6 +293,7 @@ func restore_time_scale() -> void:
 		_applied_scale = _base_scale
 
 func end_scope() -> void:
+	_scope_generation += 1
 	var owns_scale: bool = not _scope.is_empty() or (hit_stop != null and hit_stop.active)
 	restore_time_scale()
 	_scope = ""
@@ -408,10 +414,13 @@ static func activation_has_action(actor: String, steps: Array) -> bool:
 	return false
 
 func _wait_until(deadline: int) -> void:
+	var generation: int = _scope_generation
 	while not _scope.is_empty() and is_inside_tree() and not _leaving_tree and presentation_usec() < deadline:
 		await get_tree().process_frame
+		if generation != _scope_generation: return
 
 func before_step(step: Dictionary, activation_steps: Array = []) -> void:
+	var generation: int = _scope_generation
 	var kind: String = str(step.get("kind", ""))
 	if kind == "commit":
 		return
@@ -426,6 +435,7 @@ func before_step(step: Dictionary, activation_steps: Array = []) -> void:
 	# Only an actor or target that depends on a dissolving body waits for it.
 	while _death_dependency(step) or _surface_dependency(step):
 		await get_tree().process_frame
+		if generation != _scope_generation: return
 	if kind == "intent":
 		var first_enemy: bool = _actor.is_empty()
 		_close_phase()
@@ -441,6 +451,7 @@ func before_step(step: Dictionary, activation_steps: Array = []) -> void:
 			_change_phase("pre-action delay")
 			var deadline: int = _banner_clock + int(BANNER_LEAD_SECONDS * 1000000.0) if first_enemy else presentation_usec() + int(ENEMY_ACTION_LEAD_SECONDS * 1000000.0)
 			await _wait_until(deadline)
+			if generation != _scope_generation: return
 		_change_phase("intent")
 	elif kind == "intent_callout" and step.has("turn_caption") and not bool(step.get("hidden_by_umbra", false)):
 		# Frozen/Petrified skip the intent step entirely. Establish their caption
@@ -460,15 +471,18 @@ func caption_text(text: String) -> String:
 	return text
 
 func after_step(step: Dictionary) -> void:
+	var generation: int = _scope_generation
 	if debug_baseline and str(step.get("kind", "")) == "intent": _change_phase("wind-up")
 	if enemies_active and is_action_step(step):
 		# A view may retain feedback beyond its own coroutine (including a
 		# staggered popup or hit-stop release). Settle starts after that deadline.
 		await _wait_until(_overlay_deadline(presentation_usec(), true))
+		if generation != _scope_generation: return
 		_mark("feedback complete")
 		_set_enemy_action_active(false)
 		_change_phase("post-action settle")
 		await _wait_until(presentation_usec() + int(ENEMY_ACTION_SETTLE_SECONDS * 1000000.0))
+		if generation != _scope_generation: return
 		_change_phase("hand-off gap")
 
 func walk_frame_seconds(actor_key: String, counts: Array[int], authored: float) -> float:

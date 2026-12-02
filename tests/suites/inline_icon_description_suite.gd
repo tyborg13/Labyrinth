@@ -7,29 +7,8 @@ const UiTypography = preload("res://scripts/ui_typography.gd")
 const UiPalette = preload("res://scripts/ui_palette.gd")
 const EventText = preload("res://scripts/event_view_text.gd")
 
-const ICONLESS_SKILLS: Array[String] = [
-	"curators_patience",
-	"deferred_choice",
-	"discerning_eye",
-	"layaway",
-	"makeshift_tool",
-	"open_arsenal",
-	"salvager",
-]
-
-# txt-20 keeps these two approved descriptions in plain prose.
+# txt-20 keeps these approved descriptions in plain prose.
 const ICONLESS_RELICS: Array[String] = ["overflow_censer", "funeral_bell"]
-# vrb-02 r1 replaces Makeshift Tool's Consume icon with the word-only Item term.
-const SKILL_ICON_COUNT: int = 46
-# The first mention carries the concept. Repeated nouns, the source Blink
-# verb, and the ordinary ground-moving verb stay in the approved prose.
-const SKILL_PLAIN_PHRASES: Dictionary = {
-	"carry_the_guard": "that Block",
-	"afterimage": "you Blinked from",
-	"witchlight": "that Illusion",
-	"afterglow": "that Illusion's tile",
-	"confluence": "move ground",
-}
 
 const DEDICATED_ICON_TERM_PATTERNS: Array = [
 	{"label": "Fire", "pattern": "(?i)\\bfire\\b"},
@@ -120,6 +99,10 @@ static func run(expect: Callable) -> void:
 	# vrb-03 fix 9 pins these exact replacements in the shared approval fixture.
 	for relic_id: String in vrb02["relic_copy"]:
 		approved[relic_id]["description"] = vrb02["relic_copy"][relic_id]
+	# txt-47 (wording batch 1, owner APPROVED) rewords three Illusion relics.
+	var txt47: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/txt47_relic_copy.json"))
+	for relic_id: String in txt47:
+		approved[relic_id]["description"] = txt47[relic_id]
 	var relic_icon_count: int = 0
 	for relic_id: String in GameData.relic_ids():
 		var description: String = str(GameData.relic_def(relic_id).get("description", ""))
@@ -129,19 +112,12 @@ static func run(expect: Callable) -> void:
 		expect.call(InlineIconText.invalid_icon_keys(description).is_empty(), "Relic %s resolves every explicit concept" % relic_id)
 	expect.call(relic_icon_count >= 180, "The full relic audit should retain broad explicit-concept coverage")
 
-	var skill_icon_count: int = 0
-	var iconless_skills: Array[String]
 	for skill_id: String in SkillTreeLibrary.ordered_ids():
-		var description: String = SkillTreeLibrary.description(skill_id)
-		var icon_keys: Array[String] = InlineIconText.icon_keys(description)
-		skill_icon_count += icon_keys.size()
-		if icon_keys.is_empty():
-			iconless_skills.append(skill_id)
-		_audit_description(expect, skill_id, description)
-	iconless_skills.sort()
-	expect.call(SkillTreeLibrary.description("makeshift_tool") == vrb02["makeshift_definition"], "Makeshift Tool keeps the approved sentence and Item term")
-	expect.call(iconless_skills == ICONLESS_SKILLS, "Only abilities without an exact card-action concept should remain text-only: %s" % str(iconless_skills))
-	expect.call(skill_icon_count == SKILL_ICON_COUNT, "The full ability audit retains exactly %d icons" % SKILL_ICON_COUNT)
+		for rank: int in range(1, SkillTreeLibrary.max_rank(skill_id) + 1):
+			var description: String = SkillTreeLibrary.description(skill_id, rank)
+			var resolved: String = InlineIconText.plain_text(description)
+			expect.call(not resolved.is_empty() and not resolved.contains("{N}"), "Ranked skill text resolves: %s %d" % [skill_id, rank])
+			expect.call(InlineIconText.invalid_icon_keys(description).is_empty(), "Explicit concepts resolve: %s %d" % [skill_id, rank])
 
 	_test_concept_tokens(expect)
 	_test_token_syntax(expect)
@@ -154,22 +130,6 @@ static func run(expect: Callable) -> void:
 	expect.call(int(rendered.get_meta("inline_icon_font_size", 0)) == UiTypography.SIZE_BODY_LARGE, "Inline icon rules should retain the enlarged rules-text size")
 	expect.call(float(rendered.get_meta("inline_icon_size", 0.0)) > float(UiTypography.SIZE_BODY_LARGE), "Inline mechanic icons should render larger than their surrounding rules text")
 	rendered.free()
-
-
-static func _audit_description(expect: Callable, skill_id: String, description: String) -> void:
-	var source: String = "ability " + skill_id
-	expect.call(InlineIconText.invalid_icon_keys(description).is_empty(), "%s should resolve every inline icon key" % source)
-	var plain_source: String = _without_icon_tokens(description)
-	if SKILL_PLAIN_PHRASES.has(skill_id):
-		plain_source = plain_source.replace(SKILL_PLAIN_PHRASES[skill_id], "")
-	plain_source = plain_source.replace("draw pile", "pile").replace("Draw pile", "Pile")
-	for pattern_def: Dictionary in DEDICATED_ICON_TERM_PATTERNS:
-		var regex := RegEx.new()
-		var compile_error: Error = regex.compile(str(pattern_def.get("pattern", "")))
-		expect.call(compile_error == OK, "Inline-icon audit pattern should compile for %s" % str(pattern_def.get("label", "term")))
-		if compile_error != OK:
-			continue
-		expect.call(regex.search(plain_source) == null, "%s still spells out the dedicated %s icon concept: %s" % [source, str(pattern_def.get("label", "term")), plain_source])
 
 
 static func _without_icon_tokens(markup: String) -> String:

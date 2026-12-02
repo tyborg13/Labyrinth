@@ -9,12 +9,14 @@ class_name RiteRules
 ## See spec/card_keywords_wave3.md.
 
 const Surfaces = preload("res://scripts/board_surface_rules.gd")
+const Skills = preload("res://scripts/skill_tree_library.gd")
 
 const OUTCROP_PULSE: String = "turn_start_outcrop_pulse"
 
 const ACTIVE_KEY: String = "active_rites"
 const SIGNATURE_KEY: String = "active_rites_signature"
 const RELIC_ID_PREFIX: String = "rite:"
+const DESCRIPTION_PREFIX: String = "Rite: "
 const ATTACK_ACTION_TYPES: Array = ["melee", "ranged", "aoe", "push", "pull", "detonate"]
 const TARGET_STATE_CONDITIONS: Array = ["target_in_light", "target_surface", "target_status"]
 
@@ -137,6 +139,14 @@ static func effects_of_type(effects: Array, effect_type: String) -> Array[Dictio
 ## player; signed `surface_damage_bonus` adjusts entry and turn-start damage.
 ## Optional `actor_kind` restricts the recipient, and `owner: player` restricts
 ## the creator. Damage never falls below zero.
+static func fire_contact_damage(state: Dictionary, effects: Array, actor_kind: String, start: bool, source: Dictionary, scale: int, fireproof: bool = false) -> int:
+	if actor_kind == "player" and fireproof:
+		return 0
+	var base: int = Surfaces.FIRE_START_DAMAGE if start else Surfaces.FIRE_ENTRY_DAMAGE
+	if actor_kind == "enemy":
+		base += Skills.effect_value(state.get("skill_ranks", {}), "ground_damage_bonus")
+	return surface_tile_damage(effects, "fire", actor_kind, base * scale, source, scale)
+
 static func surface_tile_damage(effects: Array, surface: String, actor_kind: String, amount: int, surface_source: Dictionary = {}, scale: int = 1) -> int:
 	if amount <= 0:
 		return amount
@@ -170,6 +180,24 @@ static func player_light_radius(effects: Array) -> int:
 		if str(effect.get("type", "")) == "player_light_aura":
 			radius += maxi(0, int(effect.get("radius", 0)))
 	return radius
+
+# Both callers supply authored text and effects. The active Rite keeps those
+# base values in its save, so projecting the badge after Continue is idempotent.
+static func ranked_description(state: Dictionary, text: String, authored_effects: Array) -> String:
+	var ranks: Dictionary = state.get("skill_ranks", {})
+	if ranks.is_empty(): return text
+	var light_bonus: int = Skills.effect_value(ranks, "light_radius_bonus")
+	var stoneskin_bonus: int = Skills.effect_value(ranks, "stoneskin_gain_bonus")
+	for effect: Dictionary in authored_effects:
+		if light_bonus > 0 and effect.get("type") == "player_light_aura":
+			var radius: int = int(effect.get("radius", 0))
+			if radius > 0: text = text.replace("Light %d" % radius, "Light %d" % (radius + light_bonus))
+		if stoneskin_bonus <= 0: continue
+		for reward: Dictionary in effect.get("rewards", []):
+			if reward.get("type") == "stoneskin":
+				var amount: int = int(reward.get("amount", 0))
+				if amount > 0: text = text.replace("%d Stoneskin" % amount, "%d Stoneskin" % (amount + stoneskin_bonus))
+	return text
 
 static func card_time_discount(effects: Array, card: Dictionary = {}) -> int:
 	var total: int = 0
@@ -254,9 +282,13 @@ static func hud_entries(state: Dictionary) -> Array[Dictionary]:
 		if typeof(rite_var) != TYPE_DICTIONARY:
 			continue
 		var rite: Dictionary = rite_var as Dictionary
+		var description: String = ranked_description(state, str(rite.get("description", "")), rite.get("effects", []))
+		if description.begins_with(DESCRIPTION_PREFIX):
+			description = description.trim_prefix(DESCRIPTION_PREFIX)
+			description = description.left(1).to_upper() + description.substr(1)
 		result.append({
 			"card_id": str(rite.get("card_id", "")),
 			"icon": "rite",
-			"tooltip": "%s\n%s\nRite: Exhaust. Lasts for the rest of this combat." % [str(rite.get("name", "")), str(rite.get("description", ""))]
+			"tooltip": "%s\n%s\nLasts for the rest of combat." % [str(rite.get("name", "")), description]
 		})
 	return result

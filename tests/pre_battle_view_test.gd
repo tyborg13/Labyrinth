@@ -101,14 +101,14 @@ func _run_input_proof() -> void:
 	var coord: Vector2i = _first_available_combat_coord(engine, state)
 	var progression: Dictionary = state["progression"].duplicate(true)
 	progression["level"] = 5
-	progression["skill_ids"] = ["ghost_stride", "sure_footed", "discerning_eye", "true_bearing"]
+	progression["skill_ranks"] = {"reavers_edge": 2}
 	state["progression"] = progression
 	state = _pre_battle_state_for_room(engine, state, coord)
 	state = engine._apply_collected_equipment_to_owned_state(state, {"collected_equipment": ["ward_kite"]})
 	state = engine.grant_magic_to_deck(state, "spark_dart")
 	var instance: Node = await _instance(state)
 	var panel := instance.get("_pre_battle_panel") as Control
-	_expect(panel.find_child("TrueBearingButton", true, false) != null, "Position action must remain present")
+	_expect(panel.find_child("TrueBearingButton", true, false) == null, "The retired Position action is absent")
 	var router: Node = root.get_node("InputRouter")
 	router.call("set_forced_state_for_test", "pointer", "xbox")
 	var foe := panel.find_child("PreBattleEnemyCard", true, false) as Control
@@ -193,35 +193,31 @@ func _run_entry_focus_proof() -> void:
 	var router: Node = root.get_node("InputRouter")
 	router.call("set_forced_state_for_test", "controller", "xbox")
 	var engine := RunEngine.new()
-	for with_position: bool in [false, true]:
-		var state: Dictionary = _run_with_available_combat(engine)
-		var coord: Vector2i = _first_available_combat_coord(engine, state)
-		var progression: Dictionary = state["progression"].duplicate(true)
-		progression["level"] = 5
-		var skills: Array = ["ghost_stride", "sure_footed", "discerning_eye"]
-		if with_position:
-			skills.append("true_bearing")
-		progression["skill_ids"] = skills
-		state["progression"] = progression
-		state = _pre_battle_state_for_room(engine, state, coord)
-		var instance: Node = await _instance(state)
-		var panel := instance.get("_pre_battle_panel") as Control
-		var target_name: String = "TrueBearingButton" if with_position else "PreBattleEquipButton"
-		_expect(_viewport.gui_get_focus_owner() == panel.find_child(target_name, true, false), "Controller entry must focus %s" % target_name)
-		await _joy(JOY_BUTTON_DPAD_UP)
-		var foe: Control = _viewport.gui_get_focus_owner()
-		var flow := panel.find_child("PreBattleEnemyFlow", true, false) as Control
-		var foe_reached: bool = foe != null and flow.is_ancestor_of(foe) and foe.get("enemy") is Dictionary
-		_expect(foe_reached, "Foes must remain reachable from the entry action with controller Up (got %s)" % (str(foe.name) if foe != null else "no focus"))
-		if foe_reached:
-			await _joy(JOY_BUTTON_A)
-			await _settle()
-			var pinned := instance.get("_pinned_tooltip_panel") as Control
-			_expect(pinned != null and str(pinned.get_meta("inspection_kind", "")) == "enemy", "Controller A must inspect the reachable foe")
-			await _joy(JOY_BUTTON_B)
-			await _settle()
-		instance.queue_free()
-		await process_frame
+	var state: Dictionary = _run_with_available_combat(engine)
+	var coord: Vector2i = _first_available_combat_coord(engine, state)
+	var progression: Dictionary = state["progression"].duplicate(true)
+	progression["level"] = 5
+	progression["skill_ranks"] = {"reavers_edge": 1}
+	state["progression"] = progression
+	state = _pre_battle_state_for_room(engine, state, coord)
+	var instance: Node = await _instance(state)
+	var panel := instance.get("_pre_battle_panel") as Control
+	var target_name: String = "PreBattleEquipButton"
+	_expect(_viewport.gui_get_focus_owner() == panel.find_child(target_name, true, false), "Controller entry must focus %s" % target_name)
+	await _joy(JOY_BUTTON_DPAD_UP)
+	var foe: Control = _viewport.gui_get_focus_owner()
+	var flow := panel.find_child("PreBattleEnemyFlow", true, false) as Control
+	var foe_reached: bool = foe != null and flow.is_ancestor_of(foe) and foe.get("enemy") is Dictionary
+	_expect(foe_reached, "Foes must remain reachable from the entry action with controller Up (got %s)" % (str(foe.name) if foe != null else "no focus"))
+	if foe_reached:
+		await _joy(JOY_BUTTON_A)
+		await _settle()
+		var pinned := instance.get("_pinned_tooltip_panel") as Control
+		_expect(pinned != null and str(pinned.get_meta("inspection_kind", "")) == "enemy", "Controller A must inspect the reachable foe")
+		await _joy(JOY_BUTTON_B)
+		await _settle()
+	instance.queue_free()
+	await process_frame
 	router.call("clear_forced_state_for_test")
 
 func _run_native_hover_dismissal_proof(instance: Node, foe: Control) -> void:

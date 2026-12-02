@@ -8,9 +8,11 @@ const Data = preload("res://scripts/game_data.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
 const Cards = preload("res://scripts/illusion_card_rules.gd")
 const Paths = preload("res://scripts/path_utils.gd")
+const SkillRules = preload("res://scripts/combat_skill_rules.gd")
 const INVALID := Vector2i(-1, -1)
 const PENDING := "illusion_relic_pending_echo"
 const USED := "illusion_relic_attack_used"
+const ECHO_SOURCE := "illusion_echo"
 const TRADE_SEARCH := "_movement_trade_search"
 
 static func effect(engine: RefCounted, state: Dictionary, type: String) -> Dictionary:
@@ -129,13 +131,20 @@ static func puppet_collision(engine: RefCounted, state: Dictionary, kind: String
 	var batch: bool = bool(state.get("_surface_damage_batch", false))
 	state["_surface_damage_batch"] = true
 	var context: Dictionary = cause.duplicate(true)
+	var owned: bool = not state.has(SkillRules.ECHO_ORIGIN) and SkillRules.player_force(cause)
+	var damage: int = health + preload("res://scripts/combat_skill_rules.gd").collision_damage_bonus(engine, state, lost, owned)
+	# Keep shatter analytics while giving the skill hit the same force classification.
 	context["source_kind"] = "illusion_force_shatter"
+	if preload("res://scripts/combat_skill_rules.gd").learned(state, "creeping_frost"):
+		context["player_force"] = owned
 	state["damage_context"] = context
 	engine._damage_illusion(state, id, health)
-	engine._damage_enemy(state, engine._enemy_index_for_id(state, int(enemy_blocker["id"])), health, false, false, false)
+	engine._damage_enemy(state, engine._enemy_index_for_id(state, int(enemy_blocker["id"])), damage, false, false, false)
 	var blocker: Dictionary = enemy_blocker.duplicate(true)
-	blocker["damage"] = health
-	Surface.record_event(state, {"kind": "force_collision", "tile": contact.get("blocked_tile", INVALID) - direction, "anchor": illusion.get("pos", INVALID), "blocked_tile": contact.get("blocked_tile", INVALID), "direction": direction, "force": "push" if pushing else "pull", "actor_kind": kind, "id": id, "actor_key": engine._illusion_key(illusion), "lost_tiles": lost, "damage": health, "target_damage": 0, "blocker_kind": "enemy", "blocker_key": blocker.get("key", ""), "blocker_damage": health, "blockers": [blocker], "total_damage": health, "source": cause.duplicate(true)})
+	blocker["damage"] = damage
+	var event: Dictionary = {"kind": "force_collision", "tile": contact.get("blocked_tile", INVALID) - direction, "anchor": illusion.get("pos", INVALID), "blocked_tile": contact.get("blocked_tile", INVALID), "direction": direction, "force": "push" if pushing else "pull", "actor_kind": kind, "id": id, "actor_key": engine._illusion_key(illusion), "lost_tiles": lost, "damage": damage, "target_damage": 0, "blocker_kind": "enemy", "blocker_key": blocker.get("key", ""), "blocker_damage": damage, "blockers": [blocker], "total_damage": damage, "source": cause.duplicate(true)}
+	preload("res://scripts/combat_skill_rules.gd").add_collision_stagger(engine, state, event, owned)
+	Surface.record_event(state, event)
 	state["damage_context"] = cause
 	state["_surface_damage_batch"] = batch
 	if not batch: engine._flush_surface_deaths(state)
@@ -191,7 +200,7 @@ static func note_attack(engine: RefCounted, state: Dictionary, action: Dictionar
 	# Only the attack geometry, damage, defense piercing and forces repeat.
 	for key: String in ["type", "range", "pattern", "rotate", "chain", "push", "pull", "amount", "pierce", "element", "ignore_los", "force_direction", "_detonate_surface", "detonate_surface", "_card_element", "_card_id", "status_only"]:
 		if action.has(key): echo[key] = action[key]
-	echo["damage"] = engine.final_damage_for_player_action(state, action)
+	echo["damage"] = engine.final_damage_for_player_action(state, action, false)
 	echo["_illusion_echo"] = true
 	echo["_surface_resolved"] = true
 	state[PENDING] = echo
@@ -271,11 +280,7 @@ static func finish_echoes(engine: RefCounted, state: Dictionary, trace: Dictiona
 		spent[id] = true
 		var before: Dictionary = state.duplicate(true) if trace.has("echoes") else {}
 		var attack_trace: Dictionary = {"chain_hits": []} if trace.has("echoes") else {}
-		var surface_sequence: int = int(state.get("surface_event_sequence", 0))
 		state = resolve_echo(engine, state, choice, attack_trace)
-		# The shared resolver serves hover, animation and card-end commit.
-		# Echoes can Expend ground after the ordinary action collector ran.
-		state = preload("res://scripts/surface_variety_relic_rules.gd").collect_removals(state, surface_sequence, engine._relic_effects(state))
 		if trace.has("echoes"):
 			(trace["echoes"] as Array).append({"before": before, "state": state.duplicate(true), "choice": choice, "chain_hits": attack_trace["chain_hits"], "burst_tiles": attack_trace.get("burst_tiles", [])})
 	state.erase(PENDING)
@@ -295,7 +300,10 @@ static func resolve_echo(engine: RefCounted, state: Dictionary, choice: Dictiona
 	action["_echo_attacker_id"] = illusion_id
 	var previous: Dictionary = (state.get("damage_context", {}) as Dictionary).duplicate(true)
 	var context: Dictionary = engine._surface_source(state, action)
-	context["source_kind"] = "illusion_echo"
+	var surface_sequence: int = int(state.get("surface_event_sequence", 0))
+	var prior_echo: int = int(state.get(SkillRules.ECHO_ORIGIN, SkillRules.NO_ECHO))
+	SkillRules.set_echo_origin(state, illusion_id)
+	context["source_kind"] = ECHO_SOURCE
 	context["illusion_id"] = choice["illusion_id"]
 	state["damage_context"] = context
 	if str(action.get("type", "")) == "detonate":
@@ -307,9 +315,12 @@ static func resolve_echo(engine: RefCounted, state: Dictionary, choice: Dictiona
 		state = engine._resolve_board_attack(state, action, choice["target"], "player", -1, trace, impact)
 	else:
 		state = engine._resolve_board_attack(state, action, choice["target"], "player", -1, trace)
-	Surface.record_event(state, {"kind": "illusion_echo", "illusion_id": choice["illusion_id"], "from": choice["from"], "target": choice["target"], "source": context})
+	Surface.record_event(state, {"kind": ECHO_SOURCE, "illusion_id": choice["illusion_id"], "from": choice["from"], "target": choice["target"], "source": context})
 	state = engine._damage_illusion(state, illusion_id, Data.fixed_point_amount(1))
 	state["damage_context"] = previous
+	# Echoes can Expend ground after the ordinary action collector runs.
+	state = preload("res://scripts/surface_variety_relic_rules.gd").collect_removals(state, surface_sequence, engine._relic_effects(state))
+	SkillRules.set_echo_origin(state, prior_echo)
 	return state
 
 static func echo_forces(action: Dictionary) -> Dictionary:

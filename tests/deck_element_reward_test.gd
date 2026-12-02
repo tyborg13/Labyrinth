@@ -7,7 +7,6 @@ const Deck = preload("res://scripts/run_deck.gd")
 const Progression = preload("res://scripts/progression_store.gd")
 const Analytics = preload("res://scripts/analytics_store.gd")
 const Snapshots = preload("res://scripts/analytics_snapshots.gd")
-const Skills = preload("res://tests/suites/skill_run_suite.gd")
 const Fixture = preload("res://tests/helpers/deck_element_reward_fixture.gd")
 const GuardianInspection = preload("res://tools/guardian_inspection.gd")
 const Combat = preload("res://scripts/combat_engine.gd")
@@ -21,6 +20,7 @@ const REWARD_SEED_COUNT: int = 64
 const LEGACY_OFFERS: Array[String] = Array(["gust_step", "dust_devil", Fixture.ICE_CARD], TYPE_STRING, "", null)
 const BUFFET: String = "buffet"
 const LAMPLIGHTER_ROOM := Vector2i(22, -18)
+const LAMPLIGHTER_PROFILE_SEED: int = 73021
 const LAMPLIGHTER_REWARD_SEED: int = 25171
 const FIREBOMB: String = "pitch_firebomb"
 const STORM_JAR: String = "storm_jar"
@@ -35,10 +35,10 @@ func _initialize() -> void:
 	_test_deck_element()
 	_test_starter_buffet()
 	_test_slots()
-	_test_enhanced_and_reroll()
+	_test_enhanced_rewards()
 	_test_save_resume_and_analytics()
 	_test_deferred_keeps_deck_match()
-	_test_lamplighter_reroll_exclusions()
+	_test_lamplighter_reward_fallback()
 	_test_stow_duplicate_item()
 	_test_equipped_donation()
 	_test_pack_sale()
@@ -116,7 +116,7 @@ func _test_slots() -> void:
 	var neutral_room_cards: Array[String] = engine._generate_card_rewards(state, FIXTURE_ROOM)
 	_check(neutral_room_cards.size() == 3 and Data.card_element(neutral_room_cards[0]) == Elements.FIRE, "The first general draw redirects in a neutral room")
 
-func _test_enhanced_and_reroll() -> void:
+func _test_enhanced_rewards() -> void:
 	var state: Dictionary = _roll_state(Elements.AIR, [Fixture.FIRE_CARD])
 	var ordinary: Array[String] = engine._generate_card_rewards(state, FIXTURE_ROOM)
 	var room: Dictionary = state["rooms"]["1,0"]
@@ -126,14 +126,6 @@ func _test_enhanced_and_reroll() -> void:
 	if enhanced.size() == 4:
 		_check(enhanced.slice(0, 3) == ordinary and Data.card_element(enhanced[3]) == Elements.AIR, "Enhanced offers use the same redirected slot and an extra Air card")
 		_check(enhanced.any(func(id: String) -> bool: return Data.card_rarity(id) != "common"), "Enhanced offers retain the rarity floor")
-	var reroll: Dictionary = Skills._new_run(engine, ["discerning_eye"])
-	reroll.merge(state, true)
-	reroll["mode"] = "reward"
-	reroll["current_room"] = FIXTURE_ROOM
-	reroll["pending_reward"] = {"cards": enhanced}
-	var replacement: Array = engine.reroll_card_reward(reroll)["pending_reward"]["cards"]
-	_check(replacement.size() == 4 and Data.card_element(replacement[2]) == Elements.FIRE, "Discerning Eye uses the deck slot for enhanced rerolls")
-	_check(replacement.all(func(id: String) -> bool: return not enhanced.has(id)), "Discerning Eye excludes the original offers")
 
 func _test_save_resume_and_analytics() -> void:
 	var combat: Dictionary = Fixture.combat(engine, Elements.AIR, true)
@@ -159,12 +151,8 @@ func _test_deferred_keeps_deck_match() -> void:
 	var combat: Dictionary = Fixture.combat(engine, Elements.AIR, true)
 	var coord: Vector2i = combat["current_room"]
 	_check(coord == Vector2i(1, -1), "Deferred Choice reaches the seed 7319 Air room")
-	var skill_state: Dictionary = Skills._new_run(engine, ["deferred_choice"])
-	skill_state["mode"] = "reward"
-	skill_state["pending_reward"] = {"cards": [Fixture.ICE_CARD]}
-	skill_state = engine.skip_reward_for_heal(skill_state, Fixture.ICE_CARD)
-	combat[Run.SKILL_STATE_KEY] = skill_state[Run.SKILL_STATE_KEY]
-	combat["progression"] = skill_state["progression"]
+	# A legacy save already earned the card before the skill tree changed.
+	combat[Run.SKILL_STATE_KEY]["pending_card"] = Fixture.ICE_CARD
 	var board: Dictionary = Fixture.victory(combat)
 	var reward: Dictionary = engine.finish_combat(combat, board)
 	var cards: Array = reward["pending_reward"]["cards"]
@@ -184,8 +172,10 @@ func _test_deferred_keeps_deck_match() -> void:
 	event_reward = engine.resolve_map_event(combat, "continue")
 	_check(event_reward["pending_reward"]["cards"] == ["hearth_rush", Fixture.ICE_CARD], "All-matching event offers keep the original deferral slot")
 
-func _test_lamplighter_reroll_exclusions() -> void:
-	var skilled: Dictionary = Skills._new_run(engine, ["discerning_eye"])
+func _test_lamplighter_reward_fallback() -> void:
+	var profile: Dictionary = Progression.default_data()
+	profile["level"] = 2
+	var skilled: Dictionary = engine.create_new_run(LAMPLIGHTER_PROFILE_SEED, profile)
 	skilled = engine.grant_magic_to_deck(skilled, Fixture.FIRE_CARD)
 	var state: Dictionary = GuardianInspection.build(engine, Combat.new(), skilled, {
 		"guardian_id": "last_lamplighter", "guardian_case": "encounter", "attuned_magic": "keep", "equip": "keep"
@@ -195,9 +185,6 @@ func _test_lamplighter_reroll_exclusions() -> void:
 	var reward: Dictionary = engine.finish_combat(state, Fixture.victory(state))
 	var initial: Array = reward["pending_reward"]["cards"]
 	_check(state["current_room"] == LAMPLIGHTER_ROOM and initial == ["wildfire_halo", "salamander_heart", "capacitor"], "Lamplighter trophy fallback exhausts the Fire legendaries in the initial offer")
-	var replacement: Array = engine.reroll_card_reward(reward)["pending_reward"]["cards"]
-	_check(replacement.size() == 3 and _unique(replacement) and replacement.all(func(id: String) -> bool: return not initial.has(id)), "Lamplighter reroll excludes prior offers from all three slots")
-	_check(Data.card_element(replacement[0]) == Elements.FIRE, "Lamplighter reroll still draws its Fire slot")
 
 func _test_stow_duplicate_item() -> void:
 	var state: Dictionary = engine.create_new_run(Fixture.SEED, Progression.default_data())

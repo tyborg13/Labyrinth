@@ -220,25 +220,6 @@ static func _test_spatial_radiance_relics(expect: Callable) -> void:
 	(noon_state.get("umbra", {}) as Dictionary)["light_sources"] = []
 	expect.call(combat.effective_umbra_stage(noon_state) == CombatEngine.UMBRA_STAGE_PRESSING, "Captured Noon suppression should reverse immediately when its sources expire")
 
-	var tether_state: Dictionary = _state(combat, ["tectonic_abacus"])
-	tether_state["skill_ids"] = ["witchlight"]
-	(tether_state.get("umbra", {}) as Dictionary)["stage"] = CombatEngine.UMBRA_STAGE_PRESSING
-	tether_state["illusions"] = [
-		{"id": 41, "pos": Vector2i(2, 2), "hp": 2, "max_hp": 2},
-		{"id": 42, "pos": Vector2i(4, 2), "hp": 2, "max_hp": 2},
-		{"id": 43, "pos": Vector2i(6, 2), "hp": 2, "max_hp": 2}
-	]
-	expect.call(combat.effective_umbra_stage(tether_state) == CombatEngine.UMBRA_STAGE_ADVANCING, "Captured Noon should count tethered illusion Light as real active sources")
-	var tethered_sources: Array[Dictionary] = combat.effective_light_sources(tether_state)
-	var tooltip_board := CombatBoardView.new()
-	expect.call(tethered_sources.size() == 3, "Each living Witchlight illusion should contribute a tethered Light source")
-	if not tethered_sources.is_empty():
-		var tethered_tooltip: String = tooltip_board.call("_tethered_light_tooltip", tethered_sources[0])
-		expect.call(tethered_tooltip.contains("Witchlight: +1"), "A tethered Light tooltip should name the skill's contribution")
-	tooltip_board.free()
-	tether_state = combat._damage_illusion(tether_state, 42, 2)
-	expect.call(not bool(combat.call("_light_source_covers_tile", tether_state, Vector2i(4, 3))), "Tethered Light should end immediately when its illusion is removed")
-
 static func _test_light_reveal_delta_equivalence(expect: Callable) -> void:
 	var combat := CombatEngine.new()
 	var limited_state: Dictionary = _state(combat, [])
@@ -260,15 +241,6 @@ static func _test_light_reveal_delta_equivalence(expect: Callable) -> void:
 	vision_state["umbra"] = vision_umbra
 	vision_state["enemies"] = limited_state.get("enemies", []).duplicate(true)
 	_expect_light_reveal_matches_generic(expect, combat, vision_state, Vector2i(6, 4), 2, "Vision enemy visibility")
-
-	var open_sky_state: Dictionary = _state(combat, [])
-	open_sky_state["skill_ids"] = ["open_sky"]
-	var open_sky_umbra: Dictionary = (open_sky_state.get("umbra", {}) as Dictionary).duplicate(true)
-	open_sky_umbra["stage"] = CombatEngine.UMBRA_STAGE_DEEP
-	open_sky_state["umbra"] = open_sky_umbra
-	open_sky_state["enemies"] = limited_state.get("enemies", []).duplicate(true)
-	var player_pos: Vector2i = (open_sky_state.get("player", {}) as Dictionary).get("pos", Vector2i.ZERO)
-	_expect_light_reveal_matches_generic(expect, combat, open_sky_state, player_pos, 1, "Open Sky global Truesight transition")
 
 	var suppression_state: Dictionary = _state(combat, ["tectonic_abacus"])
 	var suppression_umbra: Dictionary = (suppression_state.get("umbra", {}) as Dictionary).duplicate(true)

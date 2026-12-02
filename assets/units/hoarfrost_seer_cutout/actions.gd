@@ -42,19 +42,24 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary, actor: 
 	await scene._play_timed_animation_frames(count, 0.0 if reduced else duration / count, func(frame: int) -> void:
 		var phase: float = 1.0 if reduced else phase_at(frame, count, contact)
 		var elapsed: float = phase * duration
-		if phase >= contact and not fired["contact"]:
+		var landing_sample: bool = phase >= contact and not fired["contact"]
+		if landing_sample:
 			fired["contact"] = true
-			if clip in ["mark", "land"]:
+			if clip == "mark":
 				state.clear()
 				state.merge(step["en02_state_after"].duplicate(true), true)
 			else: scene._apply_animation_step(state, step)
-			if clip == "land": scene._play_sfx(Sfx.entry_for_enemy_step(step))
+			if clip == "land":
+				scene._enemy_impact_ground.begin_break(scene, state, step, elapsed - contact_seconds)
+				scene._play_sfx(Sfx.entry_for_enemy_step(step))
 		var presentation: Dictionary = {"maquette_explicit_clip": true,
 			type + "_motion": {key: {"clip": clip, "phase": phase, "direction": direction}}}
-		if clip == "land" and (reduced or (elapsed >= contact_seconds - Icefall.FALL_SECONDS and elapsed < contact_seconds + Icefall.PUFF_SECONDS)):
+		var in_effect_window: bool = reduced or (elapsed >= contact_seconds - Icefall.FALL_SECONDS and elapsed < contact_seconds + Icefall.PUFF_SECONDS)
+		# A skipped puff still lands the pending spear once through the board's cue.
+		if clip == "land" and (in_effect_window or landing_sample):
 			step["icefall_phase"] = "fall" if phase < contact else "puff"
 			presentation["effect"] = step
-			presentation["effect_progress"] = (elapsed - contact_seconds + Icefall.FALL_SECONDS) / (Icefall.FALL_SECONDS + Icefall.PUFF_SECONDS)
+			presentation["effect_progress"] = (elapsed - contact_seconds + Icefall.FALL_SECONDS) / (Icefall.FALL_SECONDS + Icefall.PUFF_SECONDS) if in_effect_window else 1.0
 		if phase >= contact:
 			presentation["floating_texts"] = Floating.animate_entries(texts, elapsed - contact_seconds, reduced)
 		scene._render_board_state(state, scene._attack_feedback_death_hold_presentation(before, state, presentation), true)

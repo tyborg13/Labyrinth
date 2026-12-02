@@ -6,6 +6,8 @@ extends RefCounted
 const Combat = preload("res://scripts/combat_engine.gd")
 const GameData = preload("res://scripts/game_data.gd")
 const ActionIcons = preload("res://scripts/action_icon_library.gd")
+const SurfaceRules = preload("res://scripts/board_surface_rules.gd")
+const FIRE_CONDITION_TILE: String = "card_display_fire_condition_tile"
 const CardKeywordRules = preload("res://scripts/card_keyword_rules.gd")
 const TempoRules = preload("res://scripts/tempo_rules.gd")
 const DefenseRules = preload("res://scripts/defense_relic_rules.gd")
@@ -14,6 +16,7 @@ const State = preload("res://scripts/card_display_state.gd")
 const Bindings = preload("res://scripts/card_display_bindings.gd")
 const ItemText = preload("res://scripts/item_rules_text.gd")
 const CardArea = preload("res://scripts/card_area_presentation.gd")
+const Rites = preload("res://scripts/rite_rules.gd")
 # Initialize on first use in case CombatEngine is still loading this script.
 static var _engine_instance: RefCounted = null
 
@@ -93,11 +96,7 @@ static func for_card(card_id: String, state: Dictionary, definition: Dictionary 
 		if has_state_modifiers:
 			action = _engine()._action_with_player_state_relic_modifiers(preview_state, action, true)
 			action = DefenseRules.suppress_card_block(action, effects)
-		# Reuse combat's duration rule; presentation never changes the definition
-		# or spends a skill. Long Dawn also affects items such as Seer's Candle.
-		if action_type == "vision":
-			action = action.duplicate(false)
-			action["duration"] = _engine().vision_duration_for_player(preview_state, int(action.get("duration", 1)))
+		action = _project_skill_dials(preview_state, action)
 		action = _project_card_block(preview_state, action)
 		match action_type:
 			"melee", "ranged", "aoe", "detonate", "convert_surface", "discharge", "all_enemies", "meteor_marks":
@@ -152,7 +151,8 @@ static func for_card(card_id: String, state: Dictionary, definition: Dictionary 
 			summary_rows.append(CardArea.tokens(rider, action, card.get("actions", [])))
 		_advance_face_state(preview_state, action)
 	summary_rows.append_array(ActionIcons.keyword_rows_for_card(card, keyword_state, project_empower_actions.bind(state)))
-	summary_rows.append_array(ActionIcons.rules_text_rows_for_card(card))
+	summary_rows.append_array(ActionIcons.rules_text_rows_for_card(_project_rite_text(card, state)))
+	_project_skill_tooltips(summary_rows, state)
 	summary_rows = CardArea.patterns(summary_rows)
 	var summary_text: String = ActionIcons.plain_text_for_rows(summary_rows)
 	if summary_text.is_empty():
@@ -186,9 +186,55 @@ static func project_empower_actions(actions: Array, state: Dictionary) -> Array:
 		if action.has("damage") and not bool(action.get("status_only", false)):
 			action["damage"] = _engine().final_damage_for_player_action(preview_state, original)
 			consume_preview_damage_modifiers(preview_state, original)
+		action = _project_skill_dials(preview_state, action)
 		action = _project_card_block(preview_state, action)
 		projected.append(action)
 		_advance_face_state(preview_state, action)
+	return projected
+
+static func _project_skill_tooltips(rows: Array, state: Dictionary) -> void:
+	if (state.get("skill_ranks", {}) as Dictionary).is_empty() and Rites.active_rites(state).is_empty() and (state.get("relics", []) as Array).is_empty():
+		return
+	var glossary: GDScript = preload("res://scripts/glossary.gd")
+	for row: Array in rows:
+		for token: Dictionary in row:
+			var id: String = str(token.get("icon", ""))
+			if id not in ["surface_fire", "surface_ice", "collision"]:
+				continue
+			var contextual: String
+			if id == "surface_fire" and token.get("kind") == "surface_condition":
+				var aimed_tile: Variant = state.get(FIRE_CONDITION_TILE)
+				contextual = glossary.definition(id)
+				if aimed_tile is Vector2i and SurfaceRules.element_at(state, aimed_tile) == "fire":
+					var source: Dictionary = SurfaceRules.surface_at(state, aimed_tile).get("elemental_source", {})
+					var immune: bool = preload("res://scripts/maneuver_rules.gd").player_fire_immune(state)
+					contextual = glossary.combat_definition(id, state, source, immune)
+				token["contextual_tooltip"] = "%s\n%s" % [glossary.name_for(id), contextual]
+				continue
+			contextual = glossary.combat_definition(id, state, {"actor_kind": "player"})
+			if contextual != glossary.definition(id):
+				token["contextual_tooltip"] = "%s\n%s" % [glossary.name_for(id), contextual]
+
+static func _project_rite_text(card: Dictionary, state: Dictionary) -> Dictionary:
+	if not ActionIcons.card_is_rite(card) or (state.get("skill_ranks", {}) as Dictionary).is_empty():
+		return card
+	var projected: Dictionary = card.duplicate(false)
+	projected["description"] = Rites.ranked_description(state, str(card.get("description", "")), card.get("rite", {}).get("effects", []))
+	return projected
+
+static func _project_skill_dials(state: Dictionary, action: Dictionary) -> Dictionary:
+	if (state.get("skill_ranks", {}) as Dictionary).is_empty():
+		return action
+	var projected: Dictionary = action.duplicate(false)
+	var engine: RefCounted = _engine()
+	if int(action.get("chain", 0)) > 0:
+		projected["chain"] = engine.player_chain_reach(state, int(action["chain"]))
+	if str(action.get("type", "")) == "illuminate":
+		projected["radius"] = engine.player_light_radius(state, maxi(1, int(action.get("radius", action.get("amount", 1)))))
+	if int(action.get("illuminate_radius", 0)) > 0:
+		projected["illuminate_radius"] = engine.player_light_radius(state, int(action["illuminate_radius"]))
+	if str(action.get("type", "")) == "stoneskin":
+		projected["amount"] = engine.player_stoneskin_gain(state, int(action.get("amount", 0)))
 	return projected
 
 static func _project_card_block(state: Dictionary, action: Dictionary) -> Dictionary:

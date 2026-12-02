@@ -125,7 +125,7 @@ func _parse_args() -> Dictionary:
 func _print_help() -> void:
 	print("Manual headless playtest console")
 	print("Usage: godot --headless --path . --script tools/headless_playtest.gd -- [--seed N] [--output-dir res://playtest/headless] [--resume] [--hero-facing persist|snap]")
-	print("Commands: snare BIOME TIER [seed] [case], warband BIOME TIER [seed], state, map, moves, move N, scout N, event [choice_id|continue], graft KEEP_ID DONOR_ID SOURCE_INDEX TARGET_INDEX, cards, card N, click N, drag N play, walk x,y, target N|x,y, skip, force up|right|down|left, pass, continue, skills, skill SKILL_ID [KIND x,y [origin_x,origin_y]], learn SKILL_ID, reward N|heal, relic N, linger, level, leave, rest, note TEXT, new [seed], analytics, help, quit")
+	print("Commands: snare BIOME TIER [seed] [case], warband BIOME TIER [seed], state, map, moves, move N, scout N, event [choice_id|continue], graft KEEP_ID DONOR_ID SOURCE_INDEX TARGET_INDEX, cards, card N, click N, drag N play, walk x,y, target N|x,y, skip, force up|right|down|left, pass, continue, skills, learn SKILL_ID, reward N|heal, relic N, linger, level, leave, rest, note TEXT, new [seed], analytics, help, quit")
 	print("Card flow: `card N`/`click N` starts printed text; target prompts commit after `target`. Re-run `cards` after each resolved play because hand indexes can shift.")
 	print("Combat movement: `walk x,y` spends the independent movement pool; it may be used before, between, or after card plays.")
 	print("Board: P player, 0-9 enemies, I illusion, B box, C crate, H potion, S shield, T trap, # wall/pillar, D door")
@@ -272,8 +272,6 @@ func _handle_command(command: String) -> void:
 			_command_pass()
 		"skills":
 			_print_skills()
-		"skill":
-			_command_skill(parts)
 		"learn":
 			_command_learn(parts)
 		"reward":
@@ -572,7 +570,6 @@ func _print_combat_state() -> void:
 	print("Ground: %s" % _surface_text(_combat_state))
 	print("Order: %s" % _turn_order_text(_combat_state))
 	_print_turn_clock()
-	_print_manual_skill_summary()
 	if plays_remaining <= 0 and not restriction_status.is_empty():
 		print("Turn locked by %s." % restriction_status)
 	_print_board()
@@ -585,7 +582,7 @@ func _print_combat_state() -> void:
 	if not _pending.is_empty():
 		_print_pending()
 	else:
-		print("Commands: card N, click N, drag N play, walk x,y, skills, skill SKILL_ID [KIND x,y [origin_x,origin_y]], pass, note TEXT")
+		print("Commands: card N, click N, drag N play, walk x,y, skills, pass, note TEXT")
 
 func _print_board() -> void:
 	var grid: Array = _combat_state.get("grid", [])
@@ -838,44 +835,15 @@ func _print_cards() -> void:
 			timing_suffix
 		])
 
-func _print_manual_skill_summary() -> void:
-	var summaries: Array[String]
-	for skill_state: Dictionary in _combat_engine.manual_skill_states(_combat_state):
-		var skill_id: String = str(skill_state.get("skill_id", ""))
-		summaries.append("%s %s" % [skill_id, _manual_skill_status(skill_id)])
-	if not summaries.is_empty():
-		print("Manual skills: %s. Use `skills` for details." % ", ".join(summaries))
-
 func _print_skills() -> void:
-	var learned_skill_ids: Array[String]
-	var progression: Dictionary = _progression
-	if str(_run_state.get("mode", "")) == "combat":
-		learned_skill_ids = _combat_engine.skill_ids(_combat_state)
-	else:
-		progression = _run_state.get("progression", _progression) as Dictionary
-		learned_skill_ids = ProgressionStore.selected_skill_ids(progression)
-		print("Skill points: %d unspent. Use `learn SKILL_ID` outside combat." % ProgressionStore.unspent_skill_points(progression))
-	if learned_skill_ids.is_empty():
-		print("Learned abilities: none.")
-		if str(_run_state.get("mode", "")) != "combat":
-			_print_legal_learn_skills(_legal_learn_skill_ids(progression))
-		return
-	print("Learned abilities (%d):" % learned_skill_ids.size())
-	for skill_id: String in learned_skill_ids:
-		var activation: String = SkillTreeLibrary.activation_kind(skill_id)
-		var status: String = activation.to_upper()
-		var command_suffix: String = ""
-		if activation == "manual":
-			status = _manual_skill_status(skill_id) if str(_run_state.get("mode", "")) == "combat" else "MANUAL"
-			command_suffix = " | use %s" % _manual_skill_command(skill_id)
-		print("- `%s`: %s [%s]%s — %s" % [
-			skill_id,
-			SkillTreeLibrary.display_name(skill_id),
-			status,
-			command_suffix,
-			SkillTreeLibrary.description(skill_id)
-		])
-	if str(_run_state.get("mode", "")) != "combat" and ProgressionStore.unspent_skill_points(progression) > 0:
+	var progression: Dictionary = _run_state.get("progression", _progression)
+	var ranks: Dictionary = ProgressionStore.skill_ranks(progression)
+	print("Skill points: %d unspent." % ProgressionStore.unspent_skill_points(progression))
+	for skill_id: String in SkillTreeLibrary.ordered_ids():
+		var rank: int = SkillTreeLibrary.rank(ranks, skill_id)
+		if rank > 0:
+			print("%s %d/%d: %s" % [SkillTreeLibrary.display_name(skill_id), rank, SkillTreeLibrary.max_rank(skill_id), SkillTreeLibrary.description(skill_id, rank)])
+	if str(_run_state.get("mode", "")) != "combat":
 		_print_legal_learn_skills(_legal_learn_skill_ids(progression))
 
 func _command_learn(parts: PackedStringArray) -> void:
@@ -918,151 +886,6 @@ func _command_learn(parts: PackedStringArray) -> void:
 		ProgressionStore.unspent_skill_points(_progression)
 	])
 	_print_state()
-
-func _command_skill(parts: PackedStringArray) -> void:
-	if str(_run_state.get("mode", "")) != "combat":
-		print("Manual abilities are only available in combat.")
-		_print_skills()
-		return
-	if not _pending.is_empty():
-		print("Resolve or cancel the pending card before using an ability.")
-		return
-	if parts.size() < 2:
-		print("Use `skill SKILL_ID [KIND x,y [origin_x,origin_y]]`.")
-		_print_skills()
-		return
-	var skill_id: String = str(parts[1]).strip_edges().to_lower()
-	if not SkillTreeLibrary.has_definition(skill_id):
-		print("Unknown ability: %s." % skill_id)
-		_print_skills()
-		return
-	if not _combat_engine.has_skill(_combat_state, skill_id):
-		print("%s is not part of this run's learned build." % SkillTreeLibrary.display_name(skill_id))
-		return
-	if SkillTreeLibrary.activation_kind(skill_id) != "manual":
-		print("%s is %s and has no manual command." % [SkillTreeLibrary.display_name(skill_id), SkillTreeLibrary.activation_kind(skill_id)])
-		return
-	if not _combat_engine.skill_is_ready(_combat_state, skill_id):
-		print("%s is not ready (%s)." % [SkillTreeLibrary.display_name(skill_id), _manual_skill_status(skill_id)])
-		_print_skill_choices(skill_id)
-		return
-	var effect_type: String = SkillTreeLibrary.effect_type(skill_id)
-	if effect_type in ["surface", "surface_relocate"]:
-		_command_surface_skill(parts, skill_id)
-		return
-	var requires_index: bool = effect_type in ["discard_draw", "discard_recall"]
-	var choice_index: int = -1
-	if requires_index:
-		if parts.size() < 3 or not str(parts[2]).strip_edges().is_valid_int():
-			print("Use %s." % _manual_skill_command(skill_id))
-			_print_skill_choices(skill_id)
-			return
-		choice_index = int(str(parts[2]).strip_edges())
-		if not _skill_choice_indices(skill_id).has(choice_index):
-			print("Index %d is not a legal choice for %s." % [choice_index, SkillTreeLibrary.display_name(skill_id)])
-			_print_skill_choices(skill_id)
-			return
-	elif parts.size() >= 3:
-		print("%s does not take an index. Use %s." % [SkillTreeLibrary.display_name(skill_id), _manual_skill_command(skill_id)])
-		return
-
-	var before_state: Dictionary = _combat_state.duplicate(true)
-	var before_tracker: Dictionary = _analytics_snapshot_combat_tracker()
-	var next_state: Dictionary
-	match effect_type:
-		"discard_draw":
-			next_state = _combat_engine.use_quick_wits(_combat_state, choice_index)
-		"discard_recall":
-			next_state = _combat_engine.use_encore(_combat_state, choice_index)
-		"preserve_burn":
-			next_state = _combat_engine.arm_rehearsed_escape(_combat_state)
-		"preserve_item":
-			next_state = _combat_engine.arm_makeshift_tool(_combat_state)
-		"arm_movement_blink":
-			next_state = _combat_engine.arm_ghost_stride(_combat_state)
-		"convert_block":
-			next_state = _combat_engine.arm_carry_the_guard(_combat_state)
-		_:
-			print("%s has no headless manual dispatcher for effect `%s`." % [SkillTreeLibrary.display_name(skill_id), effect_type])
-			return
-	if next_state.is_empty() or next_state == before_state:
-		print("%s did not change combat state." % SkillTreeLibrary.display_name(skill_id))
-		return
-
-	_combat_state = next_state.duplicate(true)
-	_run_state = _run_engine.set_combat_state(_run_state, _combat_state)
-	_analytics_reconcile_combat_tracker(before_state, _combat_state)
-	_log_card_draws(before_state, _combat_state, before_tracker, _analytics_snapshot_combat_tracker(), "skill")
-	_log_playable_cards()
-	var status: String = _manual_skill_status(skill_id)
-	var action_word: String = "Armed" if status == "ARMED" else "Activated"
-	print("%s %s (`%s`). Plays %d -> %d; Time spent %d -> %d." % [
-		action_word,
-		SkillTreeLibrary.display_name(skill_id),
-		skill_id,
-		_combat_engine.cards_remaining_this_turn(before_state),
-		_combat_engine.cards_remaining_this_turn(_combat_state),
-		int(before_state.get("player_turn_time_spent", 0)),
-		int(_combat_state.get("player_turn_time_spent", 0))
-	])
-	for log_line: String in _new_log_lines(before_state, _combat_state):
-		print("  %s" % log_line)
-	_print_state()
-
-func _manual_skill_status(skill_id: String) -> String:
-	if str(_run_state.get("mode", "")) != "combat":
-		return "MANUAL"
-	var flags: Dictionary = _combat_state.get("skill_flags", {}) as Dictionary
-	var armed: bool = false
-	match SkillTreeLibrary.effect_type(skill_id):
-		"preserve_burn":
-			armed = bool(flags.get("burn_preserve_armed", false))
-		"preserve_item":
-			armed = bool(flags.get("item_preserve_armed", false))
-		"arm_movement_blink":
-			armed = bool(flags.get("movement_blink_armed", false))
-		"convert_block":
-			armed = bool(flags.get("guard_carry_armed", false))
-	if armed:
-		return "ARMED"
-	if _combat_engine.skill_was_used(_combat_state, skill_id):
-		return "SPENT"
-	if _combat_engine.skill_is_ready(_combat_state, skill_id):
-		return "READY"
-	return "WAITING"
-
-func _manual_skill_command(skill_id: String) -> String:
-	if SkillTreeLibrary.effect_type(skill_id) in ["surface", "surface_relocate"]:
-		return "`skill %s KIND x,y [origin_x,origin_y]`" % skill_id
-	if SkillTreeLibrary.effect_type(skill_id) in ["discard_draw", "discard_recall"]:
-		return "`skill %s INDEX`" % skill_id
-	return "`skill %s`" % skill_id
-
-func _skill_choice_indices(skill_id: String) -> Array[int]:
-	var result: Array[int]
-	var effect_type: String = SkillTreeLibrary.effect_type(skill_id)
-	var deck: Dictionary = _combat_state.get("deck", {}) as Dictionary
-	var cards: Array = deck.get("discard", []) if effect_type == "discard_recall" else deck.get("hand", [])
-	for index: int in range(cards.size()):
-		if effect_type == "discard_recall" and GameData.card_is_item(str(cards[index])):
-			continue
-		result.append(index)
-	return result
-
-func _print_skill_choices(skill_id: String) -> void:
-	var effect_type: String = SkillTreeLibrary.effect_type(skill_id)
-	if effect_type not in ["discard_draw", "discard_recall"]:
-		return
-	var zone: String = "discard" if effect_type == "discard_recall" else "hand"
-	var cards: Array = ((_combat_state.get("deck", {}) as Dictionary).get(zone, []) as Array)
-	var indices: Array[int] = _skill_choice_indices(skill_id)
-	if indices.is_empty():
-		print("Legal choices: none.")
-		return
-	print("Legal %s choices:" % zone)
-	for index: int in indices:
-		var card_id: String = str(cards[index])
-		print("- %d: %s (`%s`)" % [index, str(_card_def(card_id, _combat_state).get("name", card_id)), card_id])
 
 func _command_card(parts: PackedStringArray) -> void:
 	if str(_run_state.get("mode", "")) != "combat":
@@ -1902,6 +1725,7 @@ func _log_level_up(before_progression: Dictionary, after_progression: Dictionary
 func _log_skill_learned(before_progression: Dictionary, after_progression: Dictionary, skill_id: String) -> void:
 	_analytics_store.write_event("progression_skill_learned", _analytics_context(_combat_state), {
 		"skill_id": skill_id,
+		"rank": int(ProgressionStore.skill_ranks(after_progression).get(skill_id, 0)),
 		"skill_ids": ProgressionStore.selected_skill_ids(after_progression),
 		"unspent_skill_points_before": ProgressionStore.unspent_skill_points(before_progression),
 		"unspent_skill_points_after": ProgressionStore.unspent_skill_points(after_progression),
@@ -3249,27 +3073,6 @@ func _surface_delta_text(before_state: Dictionary, after_state: Dictionary) -> S
 		if str(event.get("kind", "")) in ["surface_created", "surface_replaced", "surface_removed", "surface_damage"]:
 			parts.append("%s %s %s" % [str(event.get("surface", "")), str(event.get("kind", "")).trim_prefix("surface_"), _coord_text(event.get("tile", INVALID_TARGET_TILE))])
 	return "; ".join(parts)
-
-func _command_surface_skill(parts: PackedStringArray, skill_id: String) -> void:
-	if parts.size() < 3:
-		print(_manual_skill_command(skill_id))
-		return
-	var args: PackedStringArray = parts[2].split(" ", false)
-	if args.size() < 2:
-		print(_manual_skill_command(skill_id))
-		return
-	var destination: Vector2i = BoardSurfaceRules.tile_from_key(args[1])
-	var origin: Vector2i = BoardSurfaceRules.tile_from_key(args[2]) if args.size() > 2 else INVALID_TARGET_TILE
-	var before: Dictionary = _combat_state.duplicate(true)
-	var after: Dictionary = _combat_engine.use_surface_skill(_combat_state, skill_id, args[0], destination, origin)
-	if after == before:
-		print("No legal surface change; skill charge preserved.")
-		return
-	_combat_state = after
-	_run_state = _run_engine.set_combat_state(_run_state, after)
-	_analytics_reconcile_combat_tracker(before, after)
-	_append_note("- %s: %s.\n" % [SkillTreeLibrary.display_name(skill_id), _surface_delta_text(before, after)])
-	_print_state()
 
 func _command_continue() -> void:
 	var before: Dictionary = _run_state.duplicate(true)

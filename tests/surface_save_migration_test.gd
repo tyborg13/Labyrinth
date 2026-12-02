@@ -151,8 +151,12 @@ func _test_archives(old: Dictionary, migrated: Dictionary, suffix: String = "leg
 	file.close()
 	var profile_hash: String = FileAccess.get_sha256(profile_path)
 	check(Store.save_run_state(migrated), "Migrated run saves successfully")
-	check(Store.load_saved_run() == migrated, "Migrated run round trips exact Variant state")
+	var expected_run: Dictionary = migrated.duplicate(true)
+	# skl-01 stores the paint-gated skill refund notice only in the account profile.
+	expected_run["progression"].erase(Store.SKILL_MIGRATION_NOTICE_KEY)
+	check(Store.load_saved_run() == expected_run, "Migrated run round trips exact Variant state apart from the profile-owned skill refund notice")
 	check(Store.save_data(Store.load_data()), "Profile normalizes and saves")
+	check(bool(Store.load_data().get(Store.SKILL_MIGRATION_NOTICE_KEY, false)), "Legacy profile retains its pending skill refund notice after saving")
 	var run_archive: String = "%s.pre-surfaces-v%d.%s" % [run_path, Store.SURFACE_RULES_VERSION, run_hash.substr(0, 16)]
 	var profile_archive: String = "%s.pre-surfaces-v%d.%s" % [profile_path, Store.SURFACE_RULES_VERSION, profile_hash.substr(0, 16)]
 	check(FileAccess.file_exists(run_archive) and FileAccess.get_sha256(run_archive) == run_hash, "Legacy run archive is byte-exact")

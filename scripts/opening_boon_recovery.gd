@@ -43,7 +43,7 @@ static func persist_held_prompt_before_quit(host: Node, state: Dictionary) -> bo
 	host.set("_progression", retained)
 	return true
 
-static func acknowledge_before_replacement(host: Node, state: Dictionary) -> bool:
+static func acknowledge_before_replacement(host: Node, state: Dictionary, departing_run: Dictionary = {}) -> bool:
 	var disk: Dictionary = Store.load_data()
 	var embedded: Dictionary = Store.normalized_data(state.get("progression", {}))
 	# On a tie the profile may already hold a terminal wallet/recovery marker
@@ -82,6 +82,9 @@ static func acknowledge_before_replacement(host: Node, state: Dictionary) -> boo
 	Store.merge_synced_profile(profile, disk, state)
 	profile["run_counter"] = maxi(int(profile.get("run_counter", 0)), int(embedded.get("run_counter", 0)))
 	profile = retaining_events(host, state, profile)
+	# The replacement's first profile write owns any outgoing gain alongside
+	# the award credit, even when a newer disk revision won the other fields.
+	profile = Store.carry_undelivered_moltshard(profile, departing_run)
 	if profile != disk and not profile_writer.call(profile): return false
 	host.set("_progression", profile)
 	return true

@@ -1,6 +1,7 @@
 extends RefCounted
 class_name RunEngine
 
+const SkillTreeLibrary = preload("res://scripts/skill_tree_library.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
 const DemoRules = preload("res://scripts/demo_rules.gd")
@@ -26,7 +27,6 @@ const GrimoireLibrary = preload("res://scripts/grimoire_library.gd")
 const GuidedCombatScenario = preload("res://scripts/guided_combat_scenario.gd")
 const PathUtils = preload("res://scripts/path_utils.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
-const SkillTreeLibrary = preload("res://scripts/skill_tree_library.gd")
 const Chronicle = preload("res://scripts/chronicle_rules.gd")
 const SectionMapGraph = preload("res://scripts/section_map_graph.gd")
 const SurfaceSaveMigration = preload("res://scripts/surface_save_migration.gd")
@@ -63,6 +63,7 @@ const MAX_VISITED_ROOMS_BEFORE_OUTWARD_OFFER: int = 3
 const MISSED_EQUIPMENT_NOTICE: String = "Unclaimed gear crumbles into dust."
 const ESCAPE_MISSED_EQUIPMENT_NOTICE: String = "Unclaimed gear will be left behind."
 const SKILL_STATE_KEY: String = "skill_state"
+const RETIRED_COMBAT_SKILL_FIELDS: Array = ["skill_ids", "skill_flags", "banked_plays", "banked_play_active", "banked_play_spent_this_activation", "last_card_used_banked_play"]
 const RUN_SKILL_EVENT_LIMIT: int = 48
 const MERCHANT_SCAVENGER: String = "scavenger"
 const LEGACY_MERCHANT_BLACKSMITH: String = "blacksmith"
@@ -95,6 +96,7 @@ const MAP_INTRO_SECTIONS_KEY: String = "map_intro_sections"
 const COMBAT_UNITS_SCHEMA_KEY: String = "combat_units_schema"
 const COMBAT_UNITS_SCHEMA: int = 1
 const COMBAT_CONTINUATION_KEY: String = "pending_combat_checkpoints"
+const LEGACY_LAST_DOOR_FINISHED_COMBAT: String = "last_door_finished_combat"
 const DEFIANCE_CAPACITY_KEY: String = "defiance_capacity"
 const DEFIANCE_REMAINING_KEY: String = "defiance_remaining"
 
@@ -123,7 +125,7 @@ static func legacy_result_id(run_state: Dictionary) -> String:
 	return "run:%d:seed:%d" % [int(run_state.get("run_index", 0)), int(run_state.get("seed", 0))]
 
 func create_new_run(seed: int, progression: Dictionary, section_maps: bool = true, requested_depth: int = -1, prepared_graph: Dictionary = {}) -> Dictionary:
-	var normalized_progression: Dictionary = ProgressionStore.normalized_data(progression)
+	var normalized_progression: Dictionary = ProgressionStore.normalized_run_progression(progression)
 	var selected_depth: int = ProgressionStore.session_umbra_depth(normalized_progression) if requested_depth < 0 else clampi(requested_depth, 0, ProgressionStore.unlocked_umbra_depth(normalized_progression))
 	var depth_state: Dictionary = {DepthRules.STATE_KEY: selected_depth}
 	var max_hp: int = DepthRules.start_max_hp(depth_state, BASE_MAX_HP)
@@ -148,6 +150,7 @@ func create_new_run(seed: int, progression: Dictionary, section_maps: bool = tru
 	var initial_omens: Array[Dictionary]
 	var run_state: Dictionary = {
 		"seed": seed,
+		ProgressionStore.MOLTSHARD_AWARD_SCHEME_KEY: true,
 		"seen_events": [],
 		"event_memory": RecentEvents.load_recent_events(),
 		"omens": initial_omens,
@@ -280,6 +283,8 @@ func create_debug_boss_run(progression: Dictionary) -> Dictionary:
 	var combat_state: Dictionary = _combat_engine.create_combat(DEBUG_BOSS_SEED, layout, player_snapshot)
 	var rooms: Dictionary = {}
 	rooms[_room_key(DEBUG_BOSS_COORD)] = boss_room
+	var run_progression: Dictionary = progression.duplicate(true)
+	run_progression.erase(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY)
 	var run_state: Dictionary = {
 		"seed": DEBUG_BOSS_SEED,
 		"run_index": -1,
@@ -323,7 +328,7 @@ func create_debug_boss_run(progression: Dictionary) -> Dictionary:
 		"run_stats": normalized_run_stats({}),
 		"notice": "Debug boss fixture",
 		SKILL_STATE_KEY: _default_skill_state(),
-		"progression": progression.duplicate(true),
+		"progression": run_progression,
 		"debug_boss_run": true
 	}
 	return GrimoireLibrary.ensure_run_state(run_state)
@@ -332,6 +337,12 @@ func repair_loaded_run_state(run_state: Dictionary) -> Dictionary:
 	var next_state: Dictionary = migrate_renamed_content_ids(run_state) if run_content_migration_required(run_state) else run_state.duplicate(true)
 	if next_state.is_empty():
 		return next_state
+	if next_state.get("mode") == "room" and next_state.has(LEGACY_LAST_DOOR_FINISHED_COMBAT):
+		# The retreat published the room's Health. A retained loss snapshot
+		# and its playback queue belong to the fight that already finished.
+		next_state["combat_state"] = {}
+		next_state.erase(COMBAT_CONTINUATION_KEY)
+		next_state.erase(LEGACY_LAST_DOOR_FINISHED_COMBAT)
 	var legacy_starter: bool = not next_state.has(FIRST_COMBAT_WON_KEY)
 	if legacy_starter:
 		next_state[GameData.LEGACY_STARTER_CARDS_KEY] = true
@@ -359,6 +370,7 @@ func repair_loaded_run_state(run_state: Dictionary) -> Dictionary:
 		if reward.has("relic_id"):
 			reward["relic_id"] = GameData.resolve_relic_id(str(reward["relic_id"]))
 		var board_state: Dictionary = (reward.get("board_state", {}) as Dictionary).duplicate(true)
+		_scrub_retired_combat_skills(board_state)
 		if board_state.has("relics"):
 			board_state["relics"] = GameData.normalized_relic_ids(board_state["relics"])
 		if legacy_starter and not board_state.is_empty():
@@ -378,7 +390,7 @@ func repair_loaded_run_state(run_state: Dictionary) -> Dictionary:
 			raw_skill_state["pending_relic"] = ""
 			next_state[SKILL_STATE_KEY] = raw_skill_state
 	next_state[SKILL_STATE_KEY] = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
-	next_state["progression"] = ProgressionStore.normalized_data(next_state.get("progression", {}) as Dictionary)
+	next_state["progression"] = ProgressionStore.normalized_run_progression(next_state.get("progression", {}) as Dictionary)
 	if next_state.has(DepthRules.STATE_KEY):
 		next_state[DepthRules.STATE_KEY] = clampi(DepthRules.depth(next_state), 0, ProgressionStore.unlocked_umbra_depth(next_state["progression"]))
 		for board_key: String in ["combat_state", "current_room_layout"]:
@@ -396,7 +408,7 @@ func repair_loaded_run_state(run_state: Dictionary) -> Dictionary:
 		repaired_combat_state["run_stats"] = CombatEngineScript.normalized_run_stats(repaired_combat_state.get("run_stats", next_state["run_stats"]))
 		repaired_combat_state["run_stats"]["max_held_embers"] = next_state["run_stats"]["max_held_embers"]
 		repaired_combat_state = _mark_balance_transition(repaired_combat_state)
-		repaired_combat_state["skill_ids"] = ProgressionStore.selected_skill_ids(next_state.get("progression", {}) as Dictionary)
+		repaired_combat_state["skill_ranks"] = ProgressionStore.skill_ranks(next_state.get("progression", {}) as Dictionary)
 		repaired_combat_state.erase("stats")
 		repaired_combat_state.erase("card_upgrades")
 		repaired_combat_state.erase("card_mods")
@@ -795,20 +807,17 @@ static func _profile_snapshot_field(field: String) -> bool:
 
 static func _default_skill_state() -> Dictionary:
 	return {
-		"used_by_sequence": {},
 		"events": [],
 		"event_revision": 0,
 		"pending_card": "",
 		"pending_relic": "",
 		"reserved_merchant": {},
-		"previous_room": Vector2i.ZERO,
 		"moltshard_awarded": false
 	}
 
 static func _normalized_skill_state(value: Variant) -> Dictionary:
 	var source: Dictionary = value as Dictionary if typeof(value) == TYPE_DICTIONARY else {}
 	var result: Dictionary = _default_skill_state()
-	result["used_by_sequence"] = (source.get("used_by_sequence", {}) as Dictionary).duplicate(true) if typeof(source.get("used_by_sequence", {})) == TYPE_DICTIONARY else {}
 	var events: Array = []
 	var highest_revision: int = maxi(0, int(source.get("event_revision", 0)))
 	if typeof(source.get("events", [])) == TYPE_ARRAY:
@@ -829,59 +838,8 @@ static func _normalized_skill_state(value: Variant) -> Dictionary:
 	result["pending_card"] = str(source.get("pending_card", ""))
 	result["pending_relic"] = GameData.resolve_relic_id(str(source.get("pending_relic", "")))
 	result["reserved_merchant"] = (source.get("reserved_merchant", {}) as Dictionary).duplicate(true) if typeof(source.get("reserved_merchant", {})) == TYPE_DICTIONARY else {}
-	var previous_room_value: Variant = source.get("previous_room", Vector2i.ZERO)
-	result["previous_room"] = previous_room_value if typeof(previous_room_value) == TYPE_VECTOR2I else Vector2i.ZERO
 	result["moltshard_awarded"] = bool(source.get("moltshard_awarded", false))
 	return result
-
-func run_skill_ids(run_state: Dictionary) -> Array[String]:
-	var result: Array[String]
-	for skill_id: String in SkillTreeLibrary.normalized_ids((run_state.get("progression", {}) as Dictionary).get("skill_ids", [])):
-		if not SkillTreeLibrary.is_retired(skill_id):
-			result.append(skill_id)
-	return result
-
-func has_run_skill(run_state: Dictionary, skill_id: String) -> bool:
-	return run_skill_ids(run_state).has(skill_id)
-
-func _sequence_index_for_run_state(run_state: Dictionary) -> int:
-	var room: Dictionary = room_metadata(run_state, run_state.get("current_room", Vector2i.ZERO))
-	var depth: int = maxi(1, int(room.get("depth", _room_depth(run_state.get("current_room", Vector2i.ZERO)))))
-	return maxi(0, int((depth - 1) / DEPTHS_PER_SEQUENCE))
-
-func _skill_sequence_key(run_state: Dictionary, skill_id: String) -> String:
-	return "%d:%s" % [_sequence_index_for_run_state(run_state), skill_id]
-
-func run_skill_used_this_sequence(run_state: Dictionary, skill_id: String) -> bool:
-	var skill_state: Dictionary = _normalized_skill_state(run_state.get(SKILL_STATE_KEY, {}))
-	return bool((skill_state.get("used_by_sequence", {}) as Dictionary).get(_skill_sequence_key(run_state, skill_id), false))
-
-func _mark_run_skill_used(run_state: Dictionary, skill_id: String, message: String = "") -> void:
-	var skill_state: Dictionary = _normalized_skill_state(run_state.get(SKILL_STATE_KEY, {}))
-	var used: Dictionary = (skill_state.get("used_by_sequence", {}) as Dictionary).duplicate(true)
-	var sequence_key: String = _skill_sequence_key(run_state, skill_id)
-	if bool(used.get(sequence_key, false)):
-		run_state[SKILL_STATE_KEY] = skill_state
-		return
-	used[sequence_key] = true
-	skill_state["used_by_sequence"] = used
-	run_state[SKILL_STATE_KEY] = skill_state
-	_record_run_skill_event(run_state, skill_id, message)
-
-func _record_run_skill_event(run_state: Dictionary, skill_id: String, message: String = "") -> void:
-	var skill_state: Dictionary = _normalized_skill_state(run_state.get(SKILL_STATE_KEY, {}))
-	var revision: int = int(skill_state.get("event_revision", 0)) + 1
-	var events: Array = (skill_state.get("events", []) as Array).duplicate(true)
-	events.append({
-		"revision": revision,
-		"skill_id": skill_id,
-		"message": message if not message.is_empty() else "%s takes effect." % SkillTreeLibrary.display_name(skill_id)
-	})
-	if events.size() > RUN_SKILL_EVENT_LIMIT:
-		events = events.slice(events.size() - RUN_SKILL_EVENT_LIMIT)
-	skill_state["events"] = events
-	skill_state["event_revision"] = revision
-	run_state[SKILL_STATE_KEY] = skill_state
 
 func run_skill_events(run_state: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary]
@@ -893,13 +851,6 @@ func run_skill_events(run_state: Dictionary) -> Array[Dictionary]:
 
 func run_skill_event_revision(run_state: Dictionary) -> int:
 	return int(_normalized_skill_state(run_state.get(SKILL_STATE_KEY, {})).get("event_revision", 0))
-
-func run_skill_is_ready(run_state: Dictionary, skill_id: String) -> bool:
-	if skill_id == "layaway":
-		var skill_state: Dictionary = _normalized_skill_state(run_state.get(SKILL_STATE_KEY, {}))
-		if not (skill_state.get("reserved_merchant", {}) as Dictionary).is_empty():
-			return false
-	return has_run_skill(run_state, skill_id) and not run_skill_used_this_sequence(run_state, skill_id)
 
 func available_moves(run_state: Dictionary) -> Array[Vector2i]:
 	var current: Vector2i = run_state.get("current_room", Vector2i.ZERO)
@@ -954,9 +905,6 @@ func move_to_room(run_state: Dictionary, destination: Vector2i) -> Dictionary:
 	var next_state: Dictionary = run_state.duplicate(true)
 	SectionMapGraph.record_choice(next_state, destination)
 	next_state["pending_escape"] = {}
-	var move_skill_state: Dictionary = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
-	move_skill_state["previous_room"] = current
-	next_state[SKILL_STATE_KEY] = move_skill_state
 	_clear_pre_battle_state(next_state)
 	var rooms: Dictionary = next_state.get("rooms", {}).duplicate(true)
 	var destination_key: String = _room_key(destination)
@@ -1083,9 +1031,6 @@ func move_to_pre_battle(run_state: Dictionary, destination: Vector2i) -> Diction
 	var next_state: Dictionary = run_state.duplicate(true)
 	SectionMapGraph.record_choice(next_state, destination)
 	next_state["pending_escape"] = {}
-	var move_skill_state: Dictionary = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
-	move_skill_state["previous_room"] = current
-	next_state[SKILL_STATE_KEY] = move_skill_state
 	_clear_pre_battle_state(next_state)
 	var rooms: Dictionary = next_state.get("rooms", {}).duplicate(true)
 	var destination_key: String = _room_key(destination)
@@ -1162,6 +1107,7 @@ func _prepare_pre_battle_layout(owned: Dictionary) -> void:
 func _begin_pre_battle_creation(owned: Dictionary) -> void:
 	var source: Dictionary = owned["input"]
 	owned["combat_creation"] = _combat_engine.begin_combat_creation(int(source.get("seed", 0)), owned["layout"], _player_snapshot(source))
+	owned["combat_creation"]["capture_skill_opening"] = true
 
 func advance_pre_battle_combat_preparation(owned: Dictionary, sliced: bool = false) -> bool:
 	if owned.is_empty() or owned.has("combat_state"): return true
@@ -1184,6 +1130,8 @@ func advance_pre_battle_combat_preparation(owned: Dictionary, sliced: bool = fal
 	var source: Dictionary = owned["input"]
 	owned["combat_state"] = _prepare_guided_combat(source, state)
 	owned["authored_tutorial"] = GuidedCombatScenario.is_authored(owned["combat_state"])
+	if cursor.has("opening_skill_steps") and not owned["authored_tutorial"]:
+		owned["opening_skill_steps"] = cursor["opening_skill_steps"]
 	owned.erase("combat_creation")
 	return true
 
@@ -1213,56 +1161,9 @@ func pre_battle_preview_state(run_state: Dictionary, prepared: Dictionary = {}) 
 	var next_state: Dictionary = run_state.duplicate(true)
 	if Specials.uses_enhanced_rewards(room_metadata(next_state, next_state["current_room"])):
 		SectionMapGraph.room(next_state, next_state["current_room"])["special_starting_reward_embers"] = Specials.starting_embers(owned["layout"])
-	next_state["combat_state"] = (owned["combat_state"] as Dictionary).duplicate(true)
+	var steps: Array = owned.get("opening_skill_steps", [])
+	next_state["combat_state"] = ((steps[0]["before"] if not steps.is_empty() else owned["combat_state"]) as Dictionary).duplicate(true)
 	next_state["mode"] = "combat"
-	return next_state
-
-func pre_battle_start_tiles(run_state: Dictionary) -> Array[Vector2i]:
-	var choices: Array[Vector2i]
-	if str(run_state.get("mode", "room")) != MODE_PRE_BATTLE or not has_run_skill(run_state, "true_bearing"):
-		return choices
-	var room: Dictionary = room_metadata(run_state, run_state.get("current_room", Vector2i.ZERO))
-	if not _room_blocks_exit_reveal(room):
-		return choices
-	var travel_dir: Vector2i = run_state.get("pre_battle_travel_dir", Vector2i.ZERO)
-	var preview_state: Dictionary = run_state.duplicate(true)
-	preview_state.erase("pre_battle_start")
-	var layout: Dictionary = _combat_layout_for_room(room, travel_dir, preview_state)
-	var grid: Array = layout.get("grid", [])
-	var authored_start: Vector2i = layout.get("player_start", Vector2i(-1, -1))
-	if authored_start.x < 0:
-		return choices
-	var occupied: Dictionary = _layout_occupied_tiles(layout)
-	occupied.erase(authored_start)
-	var max_range: int = maxi(0, int(SkillTreeLibrary.effect("true_bearing").get("range", 2)))
-	for y: int in range(grid.size()):
-		var row: Array = grid[y]
-		for x: int in range(row.size()):
-			var tile := Vector2i(x, y)
-			if absi(tile.x - authored_start.x) + absi(tile.y - authored_start.y) > max_range:
-				continue
-			if occupied.has(tile) or not PathUtils.is_passable(grid, tile):
-				continue
-			choices.append(tile)
-	choices.sort_custom(func(left: Vector2i, right: Vector2i) -> bool:
-		var left_distance: int = absi(left.x - authored_start.x) + absi(left.y - authored_start.y)
-		var right_distance: int = absi(right.x - authored_start.x) + absi(right.y - authored_start.y)
-		if left_distance != right_distance:
-			return left_distance < right_distance
-		if left.y != right.y:
-			return left.y < right.y
-		return left.x < right.x
-	)
-	return choices
-
-func set_pre_battle_start(run_state: Dictionary, tile: Vector2i) -> Dictionary:
-	var next_state: Dictionary = run_state.duplicate(true)
-	if not pre_battle_start_tiles(next_state).has(tile):
-		return next_state
-	if typeof(next_state.get("pre_battle_start", null)) == TYPE_VECTOR2I and next_state.get("pre_battle_start") == tile:
-		return next_state
-	next_state["pre_battle_start"] = tile
-	_record_run_skill_event(next_state, "true_bearing", "Chose a different combat entry tile.")
 	return next_state
 
 func begin_pre_battle_combat(run_state: Dictionary, prepared: Dictionary = {}) -> Dictionary:
@@ -1317,7 +1218,12 @@ func set_combat_state(run_state: Dictionary, combat_state: Dictionary) -> Dictio
 				next_state = _mark_loadout_unread(next_state, "equipment", card_id)
 	return next_state
 
+func is_terminal_combat_defeat(run_state: Dictionary, combat_state: Dictionary) -> bool:
+	return run_state.get("mode") == "defeat" or _combat_engine.combat_outcome(combat_state) == "defeat"
+
 func finish_combat(run_state: Dictionary, combat_state: Dictionary) -> Dictionary:
+	# A lost run is terminal: no combat may resolve against it again.
+	if run_state.get("mode") == "defeat": return run_state.duplicate(true)
 	var outcome: String = _combat_engine.combat_outcome(combat_state)
 	var finished_room: Dictionary = room_metadata(run_state, run_state.get("current_room", Vector2i.ZERO))
 	if outcome == "victory" and bool(finished_room.get("cleared", false)):
@@ -1328,18 +1234,6 @@ func finish_combat(run_state: Dictionary, combat_state: Dictionary) -> Dictionar
 	if outcome == "victory":
 		resolved_combat_state = _combat_engine.post_combat_board_state(resolved_combat_state)
 		resolved_combat_state = _combat_engine.resolve_missed_equipment_after_victory(resolved_combat_state)
-	var salvaged_equipment_id: String = ""
-	if outcome == "victory" and run_skill_is_ready(run_state, "salvager"):
-		var missed_before_salvage: Array = resolved_combat_state.get("missed_equipment", []).duplicate()
-		if not missed_before_salvage.is_empty():
-			salvaged_equipment_id = str(missed_before_salvage[0])
-			missed_before_salvage.remove_at(0)
-			resolved_combat_state["missed_equipment"] = missed_before_salvage
-			var collected_after_salvage: Array = resolved_combat_state.get("collected_equipment", []).duplicate()
-			if not salvaged_equipment_id.is_empty() and not collected_after_salvage.has(salvaged_equipment_id):
-				collected_after_salvage.append(salvaged_equipment_id)
-			resolved_combat_state["collected_equipment"] = collected_after_salvage
-			resolved_combat_state = _mark_salvaged_loot_resolution(resolved_combat_state, salvaged_equipment_id)
 	if not pending_escape.is_empty():
 		# Reward and escape continuation must hold the same final board pixels.
 		# Reach Exit keeps living pursuers; only loot-resolution metadata changes.
@@ -1352,16 +1246,10 @@ func finish_combat(run_state: Dictionary, combat_state: Dictionary) -> Dictionar
 			next_state = OmenRules.tick(next_state)
 			SectionMapGraph.room(next_state, next_state["current_room"])["omen_combat_finished"] = true
 	next_state["pending_escape"] = pending_escape
-	if not salvaged_equipment_id.is_empty():
-		var salvaged_name: String = str(GameData.equipment_def(salvaged_equipment_id).get("name", salvaged_equipment_id))
-		_mark_run_skill_used(next_state, "salvager", "Salvager recovers %s before it is lost." % salvaged_name)
 	next_state["current_room_layout"] = _room_layout_from_combat_state(resolved_combat_state)
 	next_state["combat_state"] = {}
 	next_state["player_hp"] = int((resolved_combat_state.get("player", {}) as Dictionary).get("hp", next_state.get("player_hp", 1)))
 	if outcome == "defeat":
-		var return_direction: Variant = _last_door_return_direction(next_state)
-		if return_direction != null:
-			return _retreat_through_last_door(next_state, return_direction)
 		# The HUD includes earnings from this fight. Settle them once here,
 		# before terminal persistence records the loss and recovery marker.
 		next_state = add_held_embers(next_state, int(resolved_combat_state.get("room_embers", 0)))
@@ -1406,9 +1294,13 @@ func finish_combat(run_state: Dictionary, combat_state: Dictionary) -> Dictionar
 		# cloned same-seed runs stay distinct; results use run:N:seed:S.
 		var milestone_id: String = "%s:dragon:%s" % [Chronicle.Score.identity(next_state), room_key]
 		var boss_skill_state: Dictionary = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
-		var awarded_moltshard: bool = not bool(boss_skill_state.get("moltshard_awarded", false))
-		if awarded_moltshard:
-			next_state["progression"] = ProgressionStore.add_moltshard_for_award(next_state.get("progression", {}) as Dictionary, "%s:first_boss_moltshard" % legacy_result_id(next_state))
+		var awarded_moltshard: bool = false
+		if not bool(boss_skill_state.get("moltshard_awarded", false)):
+			var progression: Dictionary = next_state.get("progression", {})
+			var award_id := ProgressionStore.first_boss_moltshard_award_id(next_state)
+			next_state["progression"] = ProgressionStore.add_moltshard_for_award(progression, award_id)
+			awarded_moltshard = ProgressionStore.moltshard_count(next_state["progression"]) > ProgressionStore.moltshard_count(progression)
+			if awarded_moltshard: next_state[ProgressionStore.UNDELIVERED_MOLTSHARD_AWARD_KEY] = award_id
 			boss_skill_state["moltshard_awarded"] = true
 			next_state[SKILL_STATE_KEY] = boss_skill_state
 		var boss_max_hp: int = maxi(1, int(next_state.get("player_max_hp", 1)))
@@ -1492,92 +1384,6 @@ func _pending_escape_for_combat_victory(combat_state: Dictionary, outcome: Strin
 		"direction": exit_spec.get("direction", Vector2i.ZERO),
 		"board_state": combat_state.duplicate(true)
 	}
-
-func _mark_salvaged_loot_resolution(combat_state: Dictionary, equipment_id: String) -> Dictionary:
-	var next_state: Dictionary = combat_state.duplicate(true)
-	if equipment_id.is_empty():
-		return next_state
-	var loot_entries: Array = next_state.get("loot", []).duplicate(true)
-	for index: int in range(loot_entries.size()):
-		if typeof(loot_entries[index]) != TYPE_DICTIONARY:
-			continue
-		var loot: Dictionary = (loot_entries[index] as Dictionary).duplicate(true)
-		if str(loot.get("equipment_id", "")) != equipment_id:
-			continue
-		loot["claimed"] = true
-		loot["resolution"] = "salvaged"
-		loot_entries[index] = loot
-		break
-	next_state["loot"] = loot_entries
-	return next_state
-
-func _last_door_return_direction(run_state: Dictionary) -> Variant:
-	if not run_skill_is_ready(run_state, "last_door"):
-		return null
-	var current_coord: Vector2i = run_state.get("current_room", Vector2i.ZERO)
-	var current_room: Dictionary = room_metadata(run_state, current_coord)
-	if str(current_room.get("type", "combat")) == "boss":
-		return null
-	var skill_state: Dictionary = run_state.get(SKILL_STATE_KEY, {})
-	var previous_coord: Variant = skill_state.get("previous_room", null)
-	if typeof(previous_coord) != TYPE_VECTOR2I or previous_coord == current_coord:
-		return null
-	var previous_room: Dictionary = SectionMapGraph.room(run_state, previous_coord)
-	if previous_room.is_empty():
-		return null
-	var return_connection: Dictionary = _connection_to_room(current_room, previous_coord)
-	if not return_connection.is_empty():
-		return return_connection.get("door_dir", Vector2i.ZERO)
-	# Section travel seals the room just left and records only its outward link.
-	# Last Door reopens that visited room and arrives through the door it left by.
-	if not current_room.has("section_index") or previous_room.get("section_index") != current_room["section_index"] or not bool(previous_room.get("visited", false)):
-		return null
-	var entry_connection: Dictionary = _connection_to_room(previous_room, current_coord)
-	if entry_connection.is_empty():
-		return null
-	var departure_direction: Vector2i = entry_connection.get("door_dir", Vector2i.ZERO)
-	return -departure_direction
-
-func _retreat_through_last_door(run_state: Dictionary, return_direction: Vector2i) -> Dictionary:
-	var next_state: Dictionary = run_state.duplicate(true)
-	var current_coord: Vector2i = next_state.get("current_room", Vector2i.ZERO)
-	var current_room: Dictionary = room_metadata(next_state, current_coord)
-	var previous_coord: Vector2i = next_state[SKILL_STATE_KEY]["previous_room"]
-	var last_door_effect: Dictionary = SkillTreeLibrary.effect("last_door")
-	var return_health: int = GameData.fixed_point_amount(maxi(1, int(last_door_effect.get("minimum_health_visible", 1))))
-	var return_notice: String = "Last Door returns you to the previous chamber at %d Health." % return_health
-	_mark_run_skill_used(next_state, "last_door", return_notice)
-	var rooms: Dictionary = next_state.get("rooms", {}).duplicate(true)
-	current_room["cleared"] = false
-	current_room["sealed"] = false
-	rooms[_room_key(current_coord)] = current_room
-	var previous_room: Dictionary = _merge_room_metadata(
-		int(next_state.get("seed", 0)),
-		previous_coord,
-		rooms.get(_room_key(previous_coord), {}) as Dictionary
-	)
-	previous_room["revealed"] = true
-	previous_room["visited"] = true
-	previous_room["sealed"] = false
-	rooms[_room_key(previous_coord)] = previous_room
-	next_state["rooms"] = rooms
-	next_state["current_room"] = previous_coord
-	next_state["current_room_layout"] = _display_layout_for_room(
-		int(next_state.get("seed", 0)),
-		previous_room,
-		return_direction
-	)
-	next_state["run_stats"]["killer"] = {}
-	next_state["player_hp"] = return_health
-	next_state["combat_state"] = {}
-	next_state["pending_reward"] = {}
-	next_state["mode"] = "room"
-	next_state["game_over"] = false
-	next_state["victory"] = false
-	next_state["notice"] = return_notice
-	_reveal_neighbors(next_state, previous_coord)
-	_sync_current_layout_doors(next_state, previous_coord)
-	return next_state
 
 func is_dragon_reward(run_state: Dictionary) -> bool:
 	return str(run_state.get("mode", "")) == "reward" and str((run_state.get("pending_reward", {}) as Dictionary).get("kind", "")) == "dragon"
@@ -1697,10 +1503,9 @@ func equip_equipment(run_state: Dictionary, equipment_id: String, target_slot: S
 		return next_state
 	var native_slot: String = GameData.equipment_slot(equipment_id)
 	var slot: String = native_slot if target_slot.is_empty() else target_slot
-	var wild_trinket_equip: bool = slot == "trinket" and native_slot != "trinket"
 	if native_slot.is_empty() or not GameData.equipment_slots().has(slot) or not _run_has_equipment(next_state, equipment_id):
 		return next_state
-	if slot != native_slot and (not wild_trinket_equip or not has_run_skill(next_state, "open_arsenal")):
+	if slot != native_slot:
 		return next_state
 	var equipped: Dictionary = (next_state.get("equipped_equipment", {}) as Dictionary).duplicate(true)
 	for equipped_slot: String in GameData.equipment_slots():
@@ -1718,12 +1523,6 @@ func equip_equipment(run_state: Dictionary, equipment_id: String, target_slot: S
 	var previous_loadout: Dictionary = next_state.duplicate(false)
 	next_state["equipped_equipment"] = equipped
 	RunDeck.rebuild(next_state, previous_loadout)
-	if wild_trinket_equip:
-		_record_run_skill_event(
-			next_state,
-			"open_arsenal",
-			"Open Arsenal equips %s in the trinket slot." % str(GameData.equipment_def(equipment_id).get("name", equipment_id))
-		)
 	next_state["notice"] = "Equipped %s." % str(GameData.equipment_def(equipment_id).get("name", equipment_id))
 	return next_state
 
@@ -1945,65 +1744,10 @@ func sell_merchant_item(run_state: Dictionary, merchant_kind: String, item_id: S
 	next_state = add_held_embers(next_state, value)
 	return next_state
 
-func reserve_merchant_offer(run_state: Dictionary, item_id: String) -> Dictionary:
-	var next_state: Dictionary = run_state.duplicate(true)
-	var merchant_kind: String = merchant_kind_for_current_room(next_state)
-	if merchant_kind.is_empty() or not _can_trade_at_merchant(next_state, merchant_kind):
-		return next_state
-	if not run_skill_is_ready(next_state, "layaway") or item_id.is_empty():
-		return next_state
-	next_state = _ensure_merchant_room_stock(next_state, merchant_kind)
-	if not merchant_offer_ids(next_state, merchant_kind).has(item_id):
-		return next_state
-	var coord: Vector2i = next_state.get("current_room", Vector2i.ZERO)
-	var room: Dictionary = room_metadata(next_state, coord)
-	var stock: Array = _merchant_room_stock(room)
-	if not stock.has(item_id):
-		return next_state
-	stock.erase(item_id)
-	room[MERCHANT_STOCK_KEY] = stock
-	next_state = _store_room_metadata(next_state, coord, room)
-	var skill_state: Dictionary = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
-	skill_state["reserved_merchant"] = {
-		"kind": merchant_kind,
-		"item_id": item_id,
-		"origin_coord": coord
-	}
-	next_state[SKILL_STATE_KEY] = skill_state
-	_mark_run_skill_used(next_state, "layaway", "Layaway holds %s for the next visit." % _merchant_item_name(merchant_kind, item_id))
-	next_state["notice"] = "%s is held for the next visit." % _merchant_item_name(merchant_kind, item_id)
-	return next_state
-
-func reroll_card_reward(run_state: Dictionary) -> Dictionary:
-	if is_dragon_reward(run_state) or str(run_state.get("pending_reward", {}).get("kind", "")) == "event": return run_state.duplicate(true)
-	var next_state: Dictionary = run_state.duplicate(true)
-	if str(next_state.get("mode", "room")) != "reward" or not run_skill_is_ready(next_state, "discerning_eye"):
-		return next_state
-	var pending_reward: Dictionary = (next_state.get("pending_reward", {}) as Dictionary).duplicate(true)
-	var previous_cards: Array[String] = _string_array_typed(pending_reward.get("cards", []))
-	if previous_cards.is_empty():
-		return next_state
-	var current_room: Vector2i = next_state.get("current_room", Vector2i.ZERO)
-	var replacement_cards: Array[String] = _generate_card_rewards(next_state, current_room, 1991, previous_cards)
-	if replacement_cards.is_empty():
-		return next_state
-	pending_reward["cards"] = replacement_cards
-	next_state["pending_reward"] = pending_reward
-	_mark_run_skill_used(next_state, "discerning_eye", "Discerning Eye replaces the offered card reward.")
-	next_state["notice"] = "The reward shifts into a new set of choices."
-	return next_state
-
-func skip_reward_for_heal(run_state: Dictionary, deferred_card_id: String = "") -> Dictionary:
+func skip_reward_for_heal(run_state: Dictionary) -> Dictionary:
 	if is_dragon_reward(run_state): return run_state.duplicate(true)
 	var next_state: Dictionary = run_state.duplicate(true)
 	var pending_reward: Dictionary = next_state.get("pending_reward", {}) as Dictionary
-	var offered_cards: Array = pending_reward.get("cards", []) as Array
-	if has_run_skill(next_state, "deferred_choice") and not deferred_card_id.is_empty() and offered_cards.has(deferred_card_id):
-		var skill_state: Dictionary = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
-		if str(skill_state.get("pending_card", "")) != deferred_card_id:
-			skill_state["pending_card"] = deferred_card_id
-			next_state[SKILL_STATE_KEY] = skill_state
-			_record_run_skill_event(next_state, "deferred_choice", "Saved a card for the next reward.")
 	if str(pending_reward.get("kind", "")) == "event":
 		next_state["pending_reward"] = {}
 		next_state["mode"] = "room"
@@ -2014,14 +1758,13 @@ func skip_reward_for_heal(run_state: Dictionary, deferred_card_id: String = "") 
 	next_state["mode"] = MODE_ESCAPE if not pending_escape(next_state).is_empty() else "room"
 	return next_state
 
-func claim_relic(run_state: Dictionary, relic_id: String, deferred_relic_id: String = "") -> Dictionary:
+func claim_relic(run_state: Dictionary, relic_id: String) -> Dictionary:
 	var next_state: Dictionary = run_state.duplicate(true)
 	next_state["relics"] = GameData.normalized_relic_ids(next_state.get("relics", []))
 	var offered_relics: Array[String] = GameData.normalized_relic_ids(next_state.get("pending_relics", []), next_state["relics"])
 	if not relic_id.is_empty() and GameData.resolve_relic_id(relic_id).is_empty():
 		return next_state
 	relic_id = GameData.resolve_relic_id(relic_id)
-	deferred_relic_id = GameData.resolve_relic_id(deferred_relic_id)
 	if relic_id.is_empty() and not (next_state.get("guardian_reward", {}) as Dictionary).is_empty():
 		return next_state
 	if relic_id.is_empty():
@@ -2046,12 +1789,6 @@ func claim_relic(run_state: Dictionary, relic_id: String, deferred_relic_id: Str
 		next_state["player_max_hp"] = int(next_state.get("player_max_hp", 1)) + bonus
 		next_state["player_hp"] = int(next_state.get("player_hp", 1)) + bonus
 	next_state = _sync_defiance_capacity(next_state, true)
-	if has_run_skill(next_state, "curators_patience") and deferred_relic_id != relic_id and offered_relics.has(deferred_relic_id) and not relics.has(deferred_relic_id):
-		var skill_state: Dictionary = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
-		if str(skill_state.get("pending_relic", "")) != deferred_relic_id:
-			skill_state["pending_relic"] = deferred_relic_id
-			next_state[SKILL_STATE_KEY] = skill_state
-			_record_run_skill_event(next_state, "curators_patience", "Saved a relic for the next offer.")
 	next_state["pending_relics"] = []
 	next_state["mode"] = "room"
 	return next_state
@@ -2098,19 +1835,48 @@ func clear_held_embers(run_state: Dictionary) -> Dictionary:
 func apply_progression_update(run_state: Dictionary, progression: Dictionary, preserve_held_embers: bool = true) -> Dictionary:
 	var next_state: Dictionary = run_state.duplicate(true)
 	var held_before: int = held_embers(next_state)
-	var previous_skills: Array[String] = run_skill_ids(next_state)
-	var normalized_progression: Dictionary = ProgressionStore.normalized_data(progression)
+	var normalized_progression: Dictionary = ProgressionStore.normalized_run_progression(progression)
+	ProgressionStore.merge_moltshard_progression(normalized_progression, run_state.get("progression", {}))
+	normalized_progression = ProgressionStore.carry_undelivered_moltshard(normalized_progression, run_state)
 	next_state["progression"] = normalized_progression
 	next_state = _sync_defiance_capacity(next_state, true)
 	var held_after: int = held_before if preserve_held_embers else int(normalized_progression.get("embers", held_before))
 	next_state = set_held_embers(next_state, held_after)
-	next_state = _clear_removed_skill_pending(next_state, previous_skills, run_skill_ids(next_state))
 	next_state = _repair_skill_dependent_state(next_state)
 	var combat_state: Dictionary = (next_state.get("combat_state", {}) as Dictionary).duplicate(true)
 	if not combat_state.is_empty():
-		combat_state["skill_ids"] = run_skill_ids(next_state)
+		combat_state["skill_ranks"] = ProgressionStore.skill_ranks(normalized_progression)
 		next_state["combat_state"] = _repair_combat_skill_state(combat_state)
 	return next_state
+
+func run_skill_migration_required(state: Dictionary) -> bool:
+	if not state.get("progression", {}).has("skill_ranks") or _has_retired_combat_skills(state.get("combat_state", {})):
+		return true
+	for key: String in ["guardian_reward", "pending_reward", "pending_escape"]:
+		if _has_retired_combat_skills(state.get(key, {}).get("board_state", {})): return true
+	var checkpoints: Variant = state.get(COMBAT_CONTINUATION_KEY)
+	if checkpoints is Array:
+		for checkpoint: Variant in checkpoints:
+			if checkpoint is Dictionary and _has_retired_combat_skills(checkpoint.get("state", {})): return true
+	return false
+
+func _has_retired_combat_skills(board: Variant) -> bool:
+	if not board is Dictionary: return false
+	for key: String in RETIRED_COMBAT_SKILL_FIELDS:
+		if board.has(key): return true
+	var turn_flags: Variant = board.get("turn_flags")
+	if turn_flags is Dictionary:
+		for key: Variant in turn_flags:
+			if key is String and key.begins_with("skill_turn:"): return true
+	return false
+
+func _scrub_retired_combat_skills(board: Dictionary) -> void:
+	for key: String in RETIRED_COMBAT_SKILL_FIELDS:
+		board.erase(key)
+	var turn_flags: Variant = board.get("turn_flags", null)
+	if turn_flags is Dictionary:
+		for key: Variant in turn_flags.keys():
+			if key is String and key.begins_with("skill_turn:"): turn_flags.erase(key)
 
 func _repair_combat_skill_state(combat_state: Dictionary) -> Dictionary:
 	var next_state: Dictionary = combat_state.duplicate(true)
@@ -2120,29 +1886,7 @@ func _repair_combat_skill_state(combat_state: Dictionary) -> Dictionary:
 	if not turn_flags.has("cards_finished") and int(next_state.get("cards_played_this_turn", 0)) > 0:
 		turn_flags["cards_finished"] = int(next_state.get("cards_played_this_turn", 0))
 		next_state["turn_flags"] = turn_flags
-	var combat_skills: Array[String]
-	for skill_id: String in SkillTreeLibrary.normalized_ids(next_state.get("skill_ids", [])):
-		if not SkillTreeLibrary.is_retired(skill_id):
-			combat_skills.append(skill_id)
-	next_state["skill_ids"] = combat_skills
-	var flags: Dictionary = (next_state.get("skill_flags", {}) as Dictionary).duplicate(true)
-	if not combat_skills.has("prismatic_instinct"):
-		flags.erase("prismatic_armed")
-		flags.erase("prismatic_target_card_id")
-	flags.erase("prismatic_resolving")
-	if not combat_skills.has("rehearsed_escape"):
-		flags.erase("burn_preserve_armed")
-	if not combat_skills.has("makeshift_tool"):
-		flags.erase("item_preserve_armed")
-	if not combat_skills.has("carry_the_guard"):
-		flags.erase("guard_carry_armed")
-	if not combat_skills.has("pain_remembers"):
-		flags.erase("pain_recall_primed")
-	if not combat_skills.has("measured_breath"):
-		next_state["banked_plays"] = 0
-		next_state["banked_play_active"] = 0
-		next_state["banked_play_spent_this_activation"] = 0
-	next_state["skill_flags"] = flags
+	_scrub_retired_combat_skills(next_state)
 	return next_state
 
 func _repair_combat_defiance_state(combat_state: Dictionary, capacity: int, fallback_remaining: int) -> Dictionary:
@@ -2193,7 +1937,7 @@ func _repair_pending_combat_checkpoints(run_state: Dictionary) -> Dictionary:
 	if typeof(next_state.get(COMBAT_CONTINUATION_KEY, null)) != TYPE_ARRAY:
 		return next_state
 	var checkpoints: Array = []
-	var skill_ids: Array[String] = ProgressionStore.selected_skill_ids(
+	var skill_ranks: Dictionary = ProgressionStore.skill_ranks(
 		next_state.get("progression", {}) as Dictionary
 	)
 	var capacity: int = defiance_capacity(next_state)
@@ -2214,7 +1958,7 @@ func _repair_pending_combat_checkpoints(run_state: Dictionary) -> Dictionary:
 		if bool(next_state.get(GameData.LEGACY_STARTER_CARDS_KEY, false)):
 			checkpoint_state[GameData.LEGACY_STARTER_CARDS_KEY] = true
 		checkpoint_state = _mark_balance_transition(checkpoint_state)
-		checkpoint_state["skill_ids"] = skill_ids
+		checkpoint_state["skill_ranks"] = skill_ranks
 		checkpoint_state.erase("stats")
 		checkpoint_state.erase("card_upgrades")
 		checkpoint_state.erase("card_mods")
@@ -2246,6 +1990,11 @@ func apply_run_wallet_receipt(run_state: Dictionary, profile: Dictionary) -> Dic
 	var receipt: Dictionary = ProgressionStore.latest_run_wallet_receipt(profile, legacy_result_id(next_state))
 	if receipt.is_empty() or int(receipt.get("sequence", 0)) <= int(next_state.get("wallet_transaction_sequence", 0)):
 		return next_state
+	var award_id := ProgressionStore.undelivered_moltshard_id(next_state)
+	# The wallet receipt was committed with the award ledger. A release sync
+	# can evict that ID while the receipt still proves the wallet settled it.
+	if not award_id.is_empty() and award_id == receipt.get(ProgressionStore.WALLET_DELIVERED_MOLTSHARD_AWARD_KEY):
+		next_state.erase(ProgressionStore.UNDELIVERED_MOLTSHARD_AWARD_KEY)
 	# Read the committed transaction balance, not unrelated later profile Embers.
 	next_state = apply_progression_update(next_state, profile)
 	next_state = set_held_embers(next_state, int(receipt.get("balance", 0)))
@@ -2256,7 +2005,7 @@ func apply_run_wallet_receipt(run_state: Dictionary, profile: Dictionary) -> Dic
 
 func reconcile_progression_revision(run_state: Dictionary, profile_progression: Dictionary) -> Dictionary:
 	var next_state: Dictionary = run_state.duplicate(true)
-	var embedded: Dictionary = ProgressionStore.normalized_data(next_state.get("progression", {}) as Dictionary)
+	var embedded: Dictionary = ProgressionStore.normalized_run_progression(next_state.get("progression", {}) as Dictionary)
 	var profile: Dictionary = ProgressionStore.normalized_data(profile_progression)
 	var settled_wallet: bool = next_state.get("mode") in ["victory", "defeat"] and ProgressionStore.has_completed_run(profile, next_state)
 	ProgressionStore.merge_run_completion_ids(embedded, profile)
@@ -2275,7 +2024,7 @@ func reconcile_progression_revision(run_state: Dictionary, profile_progression: 
 		if legacy_level_advanced and str(next_state.get("mode", "room")) == "campfire":
 			next_state = leave_campfire(next_state, 0)
 	else:
-		next_state["progression"] = embedded
+		next_state["progression"] = ProgressionStore.carry_undelivered_moltshard(embedded, next_state)
 		next_state = _repair_skill_dependent_state(next_state)
 	if settled_wallet:
 		next_state["progression"]["embers"] = profile["embers"]
@@ -2290,6 +2039,7 @@ func reconcile_progression_revision(run_state: Dictionary, profile_progression: 
 		if not (next_state["progression"].get(receipts_key, []) as Array).has(result_id) and (profile.get(receipts_key, []) as Array).has(result_id):
 			for key: String in [ProgressionStore.CHRONICLE_RECORDS_KEY, ProgressionStore.CHRONICLE_TOTALS_KEY, ProgressionStore.CHRONICLE_RECEIPTS_KEY]:
 				if profile.has(key): next_state["progression"][key] = profile[key]
+	ProgressionStore.acknowledge_moltshard_delivery(next_state, profile)
 	return apply_run_wallet_receipt(next_state, profile)
 
 func room_neighbors_with_metadata(run_state: Dictionary) -> Array[Dictionary]:
@@ -2358,12 +2108,6 @@ func _repair_equipment_state_in_place(next_state: Dictionary) -> void:
 	_repair_item_state_in_place(next_state)
 	_rebuild_deck_cards_in_place(next_state)
 
-func _clear_removed_skill_pending(run_state: Dictionary, previous_skills: Array[String], _current_skills: Array[String]) -> Dictionary:
-	var next_state: Dictionary = run_state.duplicate(true)
-	if previous_skills.has("true_bearing") and not _current_skills.has("true_bearing"):
-		next_state.erase("pre_battle_start")
-	return next_state
-
 func _repair_skill_dependent_state(run_state: Dictionary) -> Dictionary:
 	var next_state: Dictionary = run_state.duplicate(true)
 	var skill_state: Dictionary = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
@@ -2375,10 +2119,8 @@ func _repair_skill_dependent_state(run_state: Dictionary) -> Dictionary:
 	if not reservation.is_empty() and not _merchant_item_is_valid(str(reservation.get("kind", "")), str(reservation.get("item_id", ""))):
 		skill_state["reserved_merchant"] = {}
 	next_state[SKILL_STATE_KEY] = skill_state
-	if not has_run_skill(next_state, "true_bearing"):
-		next_state.erase("pre_battle_start")
-	if not has_run_skill(next_state, "open_arsenal"):
-		next_state = _stow_invalid_wild_trinket(next_state)
+	next_state.erase("pre_battle_start")
+	next_state = _stow_invalid_wild_trinket(next_state)
 	return next_state
 
 func _stow_invalid_wild_trinket(run_state: Dictionary) -> Dictionary:
@@ -2515,7 +2257,7 @@ func _player_snapshot(run_state: Dictionary) -> Dictionary:
 		"equipment_grafts": (run_state.get("equipment_grafts", {}) as Dictionary).duplicate(true),
 		"equipped_items": run_state.get("equipped_items", []).duplicate(),
 		"item_inventory": run_state.get("item_inventory", []).duplicate(),
-		"skill_ids": ((run_state.get("progression", {}) as Dictionary).get("skill_ids", []) as Array).duplicate(),
+		"skill_ranks": ProgressionStore.skill_ranks(run_state.get("progression", {})),
 		"level": int((run_state.get("progression", {}) as Dictionary).get("level", 1)),
 		DEFIANCE_CAPACITY_KEY: int(run_state.get(DEFIANCE_CAPACITY_KEY, 0)),
 		DEFIANCE_REMAINING_KEY: int(run_state.get(DEFIANCE_REMAINING_KEY, 0)),
@@ -2640,10 +2382,6 @@ func _combat_layout_for_room(room: Dictionary, travel_dir: Vector2i, run_state: 
 			for pickup: Dictionary in _room_generator._generate_loot(layout["grid"], loot_room, loot_rng, _layout_occupied_tiles(layout)):
 				if str(pickup.get("kind", "")) == "equipment": layout["loot"].append(pickup)
 	layout = _layout_with_recovery_loot(layout, room, run_state)
-	if has_run_skill(run_state, "true_bearing") and typeof(run_state.get("pre_battle_start", null)) == TYPE_VECTOR2I:
-		var chosen_start: Vector2i = run_state.get("pre_battle_start", Vector2i(-1, -1))
-		if _layout_accepts_pre_battle_start(layout, chosen_start):
-			layout["player_start"] = chosen_start
 	SnareRules.finalize_starting_hunters(layout)
 	return layout
 
@@ -2679,15 +2417,6 @@ func _run_has_completed_combat(run_state: Dictionary) -> bool:
 		if CombatObjectiveRules.is_completed_encounter(room):
 			return true
 	return false
-
-func _layout_accepts_pre_battle_start(layout: Dictionary, tile: Vector2i) -> bool:
-	var authored_start: Vector2i = layout.get("player_start", Vector2i(-1, -1))
-	var max_range: int = maxi(0, int(SkillTreeLibrary.effect("true_bearing").get("range", 2)))
-	if authored_start.x < 0 or absi(tile.x - authored_start.x) + absi(tile.y - authored_start.y) > max_range:
-		return false
-	var occupied: Dictionary = _layout_occupied_tiles(layout)
-	occupied.erase(authored_start)
-	return not occupied.has(tile) and PathUtils.is_passable(layout.get("grid", []), tile)
 
 func _room_layout_from_combat_state(combat_state: Dictionary) -> Dictionary:
 	return {

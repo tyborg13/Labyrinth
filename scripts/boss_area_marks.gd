@@ -1,6 +1,7 @@
 extends RefCounted
 ## Existing Marked medallions, using the approved keyword asset. Meteorfall
 ## already paints its landed marks at this same location: never stack badges.
+const ShockRules = preload("res://scripts/shock_rules.gd")
 const Areas = preload("res://scripts/boss_area_rules.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Badge = preload("res://scripts/enemy_mechanics/lob_view.gd")
@@ -10,14 +11,18 @@ const STANDING_LINE: String = "\nYou are standing in the area."
 
 static func tiles(state: Dictionary, enemy: Dictionary) -> Array[Vector2i]:
 	var result: Array[Vector2i]
+	var restricted: bool = ShockRules.has_activation_status(enemy)
 	for action: Dictionary in enemy.get("intent", {}).get("actions", []):
-		if not Areas.fixed(action): continue
+		if Areas.is_wall_declaration(action) or not Areas.fixed(action): continue
+		if restricted and not ShockRules.landing_allowed(enemy, action, state): continue
 		for tile: Vector2i in Areas.shown(action):
 			if not result.has(tile): result.append(tile)
-	for tile: Vector2i in Areas.pending_wall_tiles(enemy):
+	for tile: Vector2i in Areas.pending_wall_tiles(state, enemy):
 		if not result.has(tile): result.append(tile)
-	for mark: Dictionary in state.get("meteor_marks", []):
-		for tile: Vector2i in mark.get("tiles", []): result.erase(tile)
+	var meteor_marks: Array = state.get("meteor_marks", [])
+	if not result.is_empty() and not meteor_marks.is_empty() and ShockRules.hero_landing_allowed(state):
+		for mark: Dictionary in meteor_marks:
+			for tile: Vector2i in mark.get("tiles", []): result.erase(tile)
 	return result
 
 static func groups(view: Control, enemy: Dictionary) -> Array[Dictionary]:
@@ -62,7 +67,7 @@ static func _move_text(view: Control, enemy: Dictionary, intent: Dictionary) -> 
 
 static func _includes_announced_tile(intent: Dictionary, members: Array[Vector2i]) -> bool:
 	for action: Dictionary in intent.get("actions", []):
-		if not Areas.fixed(action): continue
+		if Areas.is_wall_declaration(action) or not Areas.fixed(action): continue
 		for tile: Vector2i in Areas.shown(action):
 			if members.has(tile): return true
 	return false

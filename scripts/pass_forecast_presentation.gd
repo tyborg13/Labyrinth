@@ -22,7 +22,7 @@ class Lifecycle extends Node:
 		if chip.is_visible_in_tree(): scene.call_deferred("_refresh_selected_card_forecast")
 
 	func _process(_delta: float) -> void:
-		var selection_ended: bool = previewed and scene._selected_card_index < 0 and not scene._player_movement_selected and not scene._surface_aim.active() and scene._drag_card_index < 0
+		var selection_ended: bool = previewed and scene._selected_card_index < 0 and not scene._player_movement_selected and scene._drag_card_index < 0
 		if selection_ended or not eligible.call(ends_turn):
 			ForecastPanel.refresh(chip, false)
 			chip.set_meta("pass_action_preview", false)
@@ -45,13 +45,13 @@ static func preview_active(scene: Node) -> bool:
 # auto-pass fires on that click. Reads only the preview's cached source state.
 # `previewed` passes an already computed _previewed(scene) for this refresh.
 static func ends_turn(scene: Node, previewed: Variant = null) -> bool:
-	if not allowed(scene, true) or scene._surface_aim.active() or scene._auto_pass_tutorial_hold(): return false
+	if not allowed(scene, true) or scene._auto_pass_tutorial_hold(): return false
 	if not scene._pass_preview_drag_play_active():
 		if (scene._selected_card_index < 0 and not scene._player_movement_selected) or not (bool(previewed) if previewed != null else _previewed(scene)): return false
 	return scene._pass_preview_prewarm.ends_turn(scene, scene._hovered_board_tile)
 
 static func _previewed(scene: Node) -> bool:
-	if not scene._player_movement_selected and scene._selected_card_index < 0 and not scene._surface_aim.active(): return false
+	if not scene._player_movement_selected and scene._selected_card_index < 0: return false
 	if scene._selected_card_index >= 0 and scene._pending_card_requires_confirmation(): return true
 	if scene._selected_card_index >= 0 and scene._orientation_pending():
 		return scene._direction_choice_tiles(scene._pending_orientation_target_tile).has(scene._hovered_board_tile)

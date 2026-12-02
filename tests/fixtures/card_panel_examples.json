@@ -414,7 +414,7 @@
     "panels": [
       {
         "title": "Shock",
-        "text": "Shocked units can only Move or Blink on their next turn."
+        "text": "Shocked units can't attack on their next turn."
       }
     ]
   },

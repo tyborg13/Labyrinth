@@ -26,12 +26,6 @@ static func status_reasons(engine: RefCounted, state: Dictionary, index: int, fr
 		return reasons
 	var enemy: Dictionary = state["enemies"][index]
 	var intent: Dictionary = engine.WarbandRules.current_intent(state, enemy, enemy.get("intent", {}))
-	var plan: Dictionary = engine.enemy_intent_plan(state, index, intent, false, false, false)
-	var attack: Dictionary = plan.get("attack_action", {})
-	var pattern_attack: bool = false
-	for action: Dictionary in intent.get("actions", []):
-		if str(action.get("type", "")) == "lightning_strikes" or str(action.get("type", "")) in engine.BOSS_PATTERN_ACTION_TYPES: pattern_attack = true
-	if shocked and (not attack.is_empty() or pattern_attack): reasons.append("shocked")
 	if immobilized:
 		# Full plans include pre-intent retreats and movement inside an attack.
 		# Keep Shock equal on both sides: a flight already lost to Shock is not
@@ -51,3 +45,20 @@ static func _movement(plan: Dictionary, origin: Vector2i) -> Array[Vector2i]:
 	var landing: Vector2i = plan.get("landing", plan.get("destination", path.back()))
 	if landing != path.back(): path.append(landing)
 	return path
+
+static func note_shock(steps: Array[Dictionary], state: Dictionary, intent: Dictionary, actor_key: String, enemy_id: int) -> void:
+	var intent_id: String = str(intent.get("id", ""))
+	var attack_skipped: bool = intent_has_attack(state, intent, enemy_id)
+	for step: Dictionary in steps:
+		if step.get("kind") != "status" or step.get("label") != "Shocked" or step.get("actor_key") != actor_key: continue
+		if attack_skipped or step.get("no_action_reason") == "shocked":
+			step["no_action_reason"] = "shocked"
+			step["intent_id"] = intent_id
+		return
+
+static func intent_has_attack(state: Dictionary, intent: Dictionary, enemy_id: int) -> bool:
+	var shock: GDScript = preload("res://scripts/shock_rules.gd")
+	if shock.intent_beat_is_attack(state, enemy_id, str(intent.get("id", ""))): return true
+	for action: Dictionary in intent.get("actions", []):
+		if shock.is_attack(action, state): return true
+	return false

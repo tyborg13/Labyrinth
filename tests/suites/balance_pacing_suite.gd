@@ -15,7 +15,7 @@ static func run(expect: Callable) -> void:
 	_test_defiance_capacity_and_mid_run_growth(expect)
 	_test_defiance_trigger_and_phoenix_payoff(expect)
 	_test_defiance_feedback_does_not_require_block_loss(expect)
-	_test_last_reserve_precedes_defiance(expect)
+	_test_lethal_fatigue_triggers_defiance(expect)
 	_test_every_boss_victory_restores_health(expect)
 	_test_sustain_is_bounded(expect)
 	_test_outward_route_appears_after_three_rooms(expect)
@@ -150,13 +150,11 @@ static func _test_defiance_trigger_and_phoenix_payoff(expect: Callable) -> void:
 		"hand_size": 1,
 		"defiance_capacity": 1,
 		"defiance_remaining": 1,
-		"skill_ids": ["pain_remembers"],
 		"relics": ["phoenix_ember"]
 	})
 	state = combat.call("_damage_player", state, 7, true, true, "enemy_attack", false)
 	expect.call(int((state.get("player", {}) as Dictionary).get("hp", 0)) == 6, "Defiance should restore 25% of 24 maximum health after lethal damage")
 	expect.call(int(state.get("defiance_remaining", -1)) == 0, "A lethal recovery should spend exactly one Defiance charge")
-	expect.call(bool((state.get("skill_flags", {}) as Dictionary).get("pain_recall_primed", false)), "Defiance restoration should not hide the health loss from Pain Remembers")
 	var events: Array[Dictionary] = combat.defiance_events(state)
 	expect.call(events.size() == 1 and int(events[0].get("restored_hp", 0)) == 6, "Defiance should append one revisioned restoration event")
 	expect.call(str(events[0].get("cause", "")) == "enemy_attack" and int(events[0].get("lethal_hp_loss", 0)) == 5, "Defiance analytics ingredients should retain the lethal cause and actual remaining HP loss")
@@ -188,14 +186,13 @@ static func _test_defiance_feedback_does_not_require_block_loss(expect: Callable
 	scene.free()
 
 
-static func _test_last_reserve_precedes_defiance(expect: Callable) -> void:
+static func _test_lethal_fatigue_triggers_defiance(expect: Callable) -> void:
 	var combat := CombatEngine.new()
 	var state: Dictionary = combat.create_combat(290733, _combat_layout(), {
 		"hp": 1,
 		"max_hp": 24,
 		"deck_cards": ["quick_stab"],
 		"hand_size": 1,
-		"skill_ids": ["last_reserve"],
 		"defiance_capacity": 1,
 		"defiance_remaining": 1
 	})
@@ -210,21 +207,8 @@ static func _test_last_reserve_precedes_defiance(expect: Callable) -> void:
 		"fatigue_base": CombatEngine.FATIGUE_BASE_DAMAGE
 	}
 	state = combat.call("_draw_cards_in_place", state, 1)
-	expect.call(int((state.get("player", {}) as Dictionary).get("hp", 0)) == 1, "Last Reserve should catch the first lethal Fatigue at one health")
-	expect.call(int(state.get("defiance_remaining", 0)) == 1, "Last Reserve should resolve before and preserve Defiance")
-	expect.call(combat.skill_was_used(state, "last_reserve"), "Last Reserve should spend its once-per-combat use")
-	state["deck"] = {
-		"draw": [],
-		"hand": [],
-		"discard": ["quick_stab"],
-		"burned": [],
-		"consumed": [],
-		"cycles": 1,
-		"fatigue_base": CombatEngine.FATIGUE_BASE_DAMAGE
-	}
-	state = combat.call("_draw_cards_in_place", state, 1)
-	expect.call(int((state.get("player", {}) as Dictionary).get("hp", 0)) == 6, "A later lethal Fatigue should fall through to Defiance")
-	expect.call(int(state.get("defiance_remaining", -1)) == 0, "The fallback Defiance recovery should spend its charge")
+	expect.call(int((state.get("player", {}) as Dictionary).get("hp", 0)) == 6, "Lethal Fatigue triggers Defiance")
+	expect.call(int(state.get("defiance_remaining", -1)) == 0, "Fatigue recovery should spend its charge")
 	expect.call(str(combat.defiance_events(state)[0].get("cause", "")) == "fatigue", "Fatigue-triggered Defiance should retain its cause")
 
 

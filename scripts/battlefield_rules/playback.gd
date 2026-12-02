@@ -51,15 +51,19 @@ static func step(engine: RefCounted, before: Dictionary, after: Dictionary, trac
 		"tiles": preload("res://scripts/battlefield_rules/geometry.gd").affected_tiles(engine, before, instance) if str(instance["rule"]) == "lightning_storm" else []}
 
 static func animate(scene: Control, state: Dictionary, beat: Dictionary) -> void:
+	var run_generation: int = scene._run_load_generation
 	var before: Dictionary = beat["before"]
 	var after: Dictionary = beat["after"]
-	var panel: Dictionary = beat["rule_panel"]
+	var panel: Dictionary = beat.get("rule_panel", {})
 	var caption: Dictionary = {"battlefield_rule_caption": panel}
 	# Any activation-end costs before this beat retain their existing feedback.
 	scene._burst_playback.prepare(state, before)
 	await scene._animate_enemy_loss_feedback_between_states(state, before)
+	if run_generation != scene._run_load_generation: return
 	await preload("res://scripts/hero_loss_playback.gd").present(scene, state, before)
+	if run_generation != scene._run_load_generation: return
 	await scene._animate_defeats_and_terrain_destruction(state, before)
+	if run_generation != scene._run_load_generation: return
 	state.clear()
 	state.merge(before.duplicate(true), true)
 	# The source's existing caption precedes this separate rule caption.
@@ -74,23 +78,30 @@ static func animate(scene: Control, state: Dictionary, beat: Dictionary) -> void
 	scene._render_board_state(state, caption)
 	if beat.has("gust_step"):
 		await preload("res://scripts/enemy_mechanics/wind_view.gd").animate(scene, state, beat["gust_step"])
+		if run_generation != scene._run_load_generation: return
 	else:
 		scene._burst_playback.prepare(before, after)
 		if str(beat["rule"]) == "lightning_storm" and not (beat["tiles"] as Array).is_empty():
-			await _lightning(scene, before, after, beat)
+			await animate_lightning(scene, before, after, beat)
+			if run_generation != scene._run_load_generation: return
 		else:
 			await scene._play_timed_animation_frames(1, CAPTION_ONLY_HOLD_SECONDS, func(_frame: int) -> void:
 				scene._render_board_state(state, caption)
 			)
+			if run_generation != scene._run_load_generation: return
 			if str(beat["rule"]) == "upheaval":
 				await _upheaval(scene, before, after, caption)
+				if run_generation != scene._run_load_generation: return
 			var losses: Array[Dictionary] = Hits.losses(scene._combat_engine, before, after)
 			if not losses.is_empty():
 				await scene._animate_floating_text_presentation(after, scene._death_hold_presentation(before, after, {"floating_texts": scene._floating_texts_for_target_losses(losses), "impact_actor_keys": scene._combat_engine._target_loss_keys(losses)}))
+				if run_generation != scene._run_load_generation: return
 		# Hit playback holds the bodies through the complete beat. The beat
 		# still owns its pre-hit snapshot when the normal defeat sequence starts.
 		await scene._animate_turn_order_alongside_defeats(before, after, caption)
+		if run_generation != scene._run_load_generation: return
 	await _animate_arrival_defeats(scene, before, after, caption)
+	if run_generation != scene._run_load_generation: return
 	state.clear()
 	state.merge(after.duplicate(true), true)
 	# As a caption child the icon shares its fade/visibility. The next caption
@@ -132,7 +143,8 @@ static func _animate_arrival_defeats(scene: Control, before: Dictionary, after: 
 	arrival_before["enemies"] = defeated_arrivals
 	await scene._animate_defeats_and_terrain_destruction(arrival_before, after, caption)
 
-static func _lightning(scene: Control, before: Dictionary, after: Dictionary, beat: Dictionary) -> void:
+static func animate_lightning(scene: Control, before: Dictionary, after: Dictionary, beat: Dictionary) -> void:
+	var run_generation: int = scene._run_load_generation
 	var reduced: bool = scene._reduced_motion_enabled()
 	var groups: Array[Dictionary]
 	var elapsed: float = 0.0
@@ -153,7 +165,7 @@ static func _lightning(scene: Control, before: Dictionary, after: Dictionary, be
 			var contacted: bool = reduced or progress >= contact
 			var display: Dictionary = stage["after"] if contacted else stage["before"]
 			var presentation: Dictionary = {"effect": effect, "effect_progress": progress,
-				"battlefield_rule_caption": beat["rule_panel"], "rule_contact": contacted, "rule_losses": stage["losses"] if contacted else [],
+				"battlefield_rule_caption": beat.get("rule_panel", {}), "rule_contact": contacted, "rule_losses": stage["losses"] if contacted else [],
 				"floating_texts": FloatingText.animate_timeline(groups, stage_elapsed + progress * duration, reduced)}
 			if contacted:
 				presentation["impact_actor_keys"] = scene._combat_engine._target_loss_keys(stage_losses)
@@ -161,6 +173,7 @@ static func _lightning(scene: Control, before: Dictionary, after: Dictionary, be
 			scene._render_board_state(display, scene._death_hold_presentation(before, display, presentation))
 			if strike != null: scene.board_view.present_sky_strike(strike, contacted, stage["before"], stage["after"])
 		, strike)
+		if run_generation != scene._run_load_generation: return
 		elapsed += duration
 	# Let all existing hit-number animations finish together; no extra wait per
 	# victim delays Chain's prescribed jump interval.
@@ -169,5 +182,5 @@ static func _lightning(scene: Control, before: Dictionary, after: Dictionary, be
 		var frames: int = maxi(1, ceili(tail / FloatingText.TARGET_FRAME_SECONDS))
 		await scene._play_timed_animation_frames(frames, tail / float(frames), func(frame: int) -> void:
 			var time: float = elapsed + float(frame) / float(frames) * tail
-			scene._render_board_state(after, scene._death_hold_presentation(before, after, {"battlefield_rule_caption": beat["rule_panel"], "floating_texts": FloatingText.animate_timeline(groups, time, reduced)}))
+			scene._render_board_state(after, scene._death_hold_presentation(before, after, {"battlefield_rule_caption": beat.get("rule_panel", {}), "floating_texts": FloatingText.animate_timeline(groups, time, reduced)}))
 		)

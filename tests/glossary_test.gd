@@ -90,12 +90,12 @@ func _test_data() -> void:
 			_expect(Glossary.lookup(key).is_empty() and ActionIcons.label(key).is_empty(), "Retired keyword keeps only the art: " + key)
 		elif key != "dive":
 			_expect(ActionIcons.description(key) == Glossary.definition(key), "Card/nested token reads glossary: " + key)
-	var skill: Dictionary = Glossary._entries["skill_quick_wits"]
+	var skill: Dictionary = Glossary._entries["skill_reavers_edge"]
 	var saved_skill: Dictionary = skill.duplicate(true)
 	skill["name"] = "live skill name"
 	skill["definition"] = "live skill description"
-	_expect(ActionIcons.tooltip("skill_quick_wits") == "live skill name\nlive skill description", "Skill tooltip reads live glossary name and definition")
-	Glossary._entries["skill_quick_wits"] = saved_skill
+	_expect(ActionIcons.tooltip("skill_reavers_edge") == "live skill name\nlive skill description", "Skill tooltip reads live glossary name and definition")
+	Glossary._entries["skill_reavers_edge"] = saved_skill
 	var public_copy: Dictionary = Glossary.lookup("health")
 	public_copy["definition"] = "must not escape"
 	_expect(Glossary.definition("health") != "must not escape", "Public glossary lookup retains copy isolation")

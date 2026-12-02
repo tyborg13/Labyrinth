@@ -50,6 +50,10 @@ def words(*values: str, flags: int = re.IGNORECASE) -> re.Pattern:
 
 
 VOCABULARY = words(*NEVER_WORDS, "shatter", "shatters")
+OLD_SHOCK_VOCABULARY = re.compile(
+    r"(?=[^.!?]*\bshock(?:ed)?\b)[^.!?]*\b(?:only\s+(?:move|blink)|non[- ]?movement|move\s+or\s+blink)\b",
+    re.IGNORECASE,
+)
 CUT_VOCABULARY = re.compile(
     r"\b(?:expend(?:s|ed|ing)?|quicken(?:s|ed|ing)?|(?-i:Next\s+Attack)|"
     r"detonate|shatter\s+illusion|truesight|chilled|sunder|frost\s+armor|"
@@ -66,6 +70,7 @@ cinder_marks detonate_cinders gale_force guard_ally heal_ally turns surface_cons
 quicken next_attack detonate discharge shatter_illusion
 """.split())
 REGISTRY_ONLY_CUT_LABELS = {"crownfire", "groundsplit", "discharge"}
+APPROVED_DEPTH_CUMULATION = "Each Umbra Depth keeps the lines of every Depth below it."
 APPROVED_ITEM = "A one-use card from your item slots; gone for the run once used."
 APPROVED_DYNAMO = "When the Dynamo uses Arc Lash, lightning strikes every Electrified tile for 4."
 APPROVED_MAKESHIFT = "Once per combat, activate to send your next item to your discard instead of using it up."
@@ -262,12 +267,18 @@ def scan(root: Path) -> Counter[Hit]:
             for match in SENTENCE.finditer(visible_text(text, terms)):
                 sentence = match[0].strip()
                 if not title_only:
+                    # The director approved this exact sentence for the Umbra Depth entry.
+                    depth_cumulation = (
+                        file == Path("grimoire.json") and len(path) == 4 and path[0] == "entries"
+                        and data["entries"][int(path[1])]["id"] == "basics:umbra_depth"
+                        and sentence == APPROVED_DEPTH_CUMULATION
+                    )
                     for rule, pattern in CHECKS.items():
-                        if (rule, sentence) in {("semicolon", APPROVED_ITEM), ("pronoun", APPROVED_MAKESHIFT)}:
+                        if (rule, sentence) in {("semicolon", APPROVED_ITEM), ("pronoun", APPROVED_MAKESHIFT)} or (rule == "pronoun" and depth_cumulation):
                             continue
                         if pattern.search(sentence):
                             hits[Hit(source, key, rule, sentence)] += 1
-                    if sentence != APPROVED_DYNAMO and has_banned_vocabulary(sentence, proper_names, has_shatter_card):
+                    if sentence != APPROVED_DYNAMO and not depth_cumulation and (OLD_SHOCK_VOCABULARY.search(sentence) or has_banned_vocabulary(sentence, proper_names, has_shatter_card)):
                         hits[Hit(source, key, "vocabulary", sentence)] += 1
                 if sentence not in UNCHANGED_MANTLE and has_banned_vocabulary(sentence, proper_names, has_shatter_card, CUT_VOCABULARY):
                     hits[Hit(source, key, "cut_vocabulary", sentence)] += 1

@@ -1,0 +1,23 @@
+{
+  "min_images": 17,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "omen_badge.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "event_choice.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "event_result.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "grimoire_omen.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "grimoire_relic_widow_thread.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "grimoire_rite.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "active_rite.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "relic_changelings_rattle.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "relic_widow_thread.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "relic_glassway_compass.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "grimoire_board.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "grimoire_turn_clock.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "grimoire_time.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "iskaldra_known_moves.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "grimoire_iskaldra.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "hearth_draw_strength_unaffordable.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]},
+    {"pattern": "character_gear_no_items.png", "width": 1920, "height": 1080, "regions": [{"rect": [0, 0, 1920, 1080], "min_luma_range": 8, "min_luma_stdev": 2}]}
+  ]
+}

@@ -9,7 +9,7 @@ var sample_build_count: int = 0
 var resolution_build_count: int = 0
 
 func entry(renderer: Node, source: Dictionary, effect: Dictionary, delta: Vector2i,
-		settings: Dictionary, contact: float) -> Dictionary:
+		settings: Dictionary, contact: float, contact_only: bool = false) -> Dictionary:
 	var id: int = renderer.get_instance_id()
 	if not _owners.has(id):
 		for old_id: int in _owners.keys():
@@ -21,11 +21,18 @@ func entry(renderer: Node, source: Dictionary, effect: Dictionary, delta: Vector
 	# Iskaldra's talon phase/pose uses action and facing, not target distance.
 	# Its direction only selects facing/mirror; no target offset belongs here.
 	var key: String = "%s|%s|%s|%s|%s|%s|%.9f" % [type,effect.get("kind",""),effect.get("intent_id",""),variant,direction["facing"],direction["mirrored"],contact]
+	# Custom rig samplers still own their full-path implementation.
+	contact_only = contact_only and not renderer.has_method("strike_samples")
+	if contact_only: key += "|contact"
 	var entries: Dictionary = _owners[id]["entries"]
 	if entries.has(key): return entries[key]
-	var samples: Array[Dictionary] = Points.samples(renderer,source,effect,delta,settings,contact)
+	var samples: Array[Dictionary] = Points.samples(renderer,source,effect,delta,settings,contact,contact if contact_only else -1.0)
 	sample_build_count += 1
 	if samples.is_empty(): return {} # A not-yet-ready rig must remain retryable.
+	if contact_only:
+		var contact_entry: Dictionary = {"raw": samples}
+		entries[key] = contact_entry
+		return contact_entry
 	var hold_span: float = 0.0
 	if bool(settings.get("contact_hold_arc",false)):
 		hold_span = Geometry.path_span(Geometry.window_samples(samples,Vector2(contact,minf(contact+Trail.TAIL,settings["window"].y))))

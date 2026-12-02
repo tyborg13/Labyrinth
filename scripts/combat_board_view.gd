@@ -15,6 +15,9 @@ var _prop_command_cache := preload("res://scripts/board_prop_command_cache.gd").
 var _tile_paint_inputs := preload("res://scripts/board_tile_paint_inputs.gd").new()
 var _torch_placements := preload("res://scripts/board_torch_placements.gd").new()
 
+const ShockRules = preload("res://scripts/shock_rules.gd")
+const IntentWordmark = preload("res://scripts/board_contour_text.gd")
+const IntentGlyphBounds = preload("res://scripts/intent_callout_layout.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const LayerSlices = preload("res://scripts/board_threat_isolation.gd")
 const LayerRedraws = preload("res://scripts/board_layer_redraws.gd")
@@ -364,6 +367,7 @@ const IDLE_SHEET_ROWS: int = 2
 const DEATH_FRAME_SECONDS: float = 0.065
 const DEATH_SHEET_COLUMNS: int = 4
 const DEATH_SHEET_ROWS: int = 4
+const DEATH_ALPHA_FADE_START: float = 0.72
 const ENEMY_SHADOW_DISSOLVE_FRAME_COUNT: int = preload("res://scripts/maquette_cutout_runtime/playback_timing.gd").ENEMY_SHADOW_DISSOLVE_FRAME_COUNT
 const ENEMY_SHADOW_DISSOLVE_FRAME_SECONDS: float = preload("res://scripts/maquette_cutout_runtime/playback_timing.gd").ENEMY_SHADOW_DISSOLVE_FRAME_SECONDS
 const TERRAIN_DESTRUCTION_FRAME_SECONDS: float = 0.065
@@ -647,6 +651,7 @@ var _status_title_paint: Dictionary = {}
 var exit_tiles: Dictionary = {}
 var exit_icon_ids: Dictionary = {}
 var presentation: Dictionary = {}
+var death_reward_floating_texts: Array[Dictionary]
 const STATUS_LABEL_COLOR := UiPaletteTokens.GOLD_BRIGHT
 const STATUS_RULE_COLOR := UiPaletteTokens.GOLD
 const IMPACT_CAMERA_SHAKE_PX: float = 3.0
@@ -989,6 +994,7 @@ var _occlusion_reveal: Node = null
 var _pointer_over_board: bool = false
 var _foreground_render_layer: Control = null
 var _hud_render_layer: Control = null
+var _hero_defeat_bar_progress: float = 0.0
 var _hud_direct_ops: Variant
 var _hud_direct_inputs: Variant
 var _hud_paint_environment: Array = []
@@ -3917,7 +3923,7 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 				moving_actor_keys[str(actor_key_var)] = true
 	var group_ui_changed: bool = _status_plate_layout.Groups.screen_reservations(self) != _hud_health_rects_source_snapshot.get("group_reserved_ui", [])
 	var hud_threat_rows_changed: bool = presentation_changes.has("enemy_threat_previews") and _hud_threat_row_inputs(previous_path_presentation) != _hud_threat_row_inputs(presentation)
-	var previous_lob_rows: Dictionary = _hud_health_rects_source_snapshot.get("lob_row_inputs", {})
+	var previous_projected_rows: Dictionary = _hud_health_rects_source_snapshot.get("projected_move_row_inputs", {})
 	var hud_layout_inputs_changed: bool = state_changed or layout_changed or visual_framing_changed or _hud_layout_entries_cache.is_empty() or group_ui_changed or hud_threat_rows_changed
 	for hud_key: String in [
 		"expanded_enemy_actor_keys", "expand_enemy_intents", "show_all_enemy_intents",
@@ -4079,8 +4085,8 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 		))
 	):
 		_sync_enemy_move_text_feedback()
-	var lob_rows_changed: bool = previous_lob_rows != _hud_health_rects_source_snapshot.get("lob_row_inputs", {})
-	if group_ui_changed or hud_threat_rows_changed or lob_rows_changed: _queue_render_layer_redraw(_hud_render_layer)
+	var projected_rows_changed: bool = previous_projected_rows != _hud_health_rects_source_snapshot.get("projected_move_row_inputs", {})
+	if group_ui_changed or hud_threat_rows_changed or projected_rows_changed: _queue_render_layer_redraw(_hud_render_layer)
 	_update_cursor_shape()
 	if layout_changed or visual_framing_changed or floor_changed or moss_changed or static_presentation_changed or _dynamic_render_layer == null:
 		_sync_static_render_cache()
@@ -5430,6 +5436,11 @@ func _navigation_transform_changed(update_hover: bool) -> void:
 	_update_cursor_shape()
 	navigation_changed.emit()
 
+func set_reward_hud_hidden(hidden: bool) -> void:
+	_hud_render_layer.visible = not hidden
+	if hidden:
+		dismiss_tooltip_popups()
+
 func set_tooltips_enabled(enabled: bool) -> void:
 	if _tooltips_enabled == enabled:
 		return
@@ -5537,18 +5548,29 @@ func _loot_tooltip_at_position(at_position: Vector2, pointer_tile: Vector2i) -> 
 			return _surface_tooltip_for_tile(tile)
 	return ""
 
+# Mirrors the Petrified queued-turn line: a Frozen source skips its whole activation.
+const FROZEN_LANDING_TOOLTIP: String = "Frozen: skips its next turn."
+
+func _intent_cancellation_tooltip(unit: Dictionary) -> String:
+	if ManeuverRules.is_petrified(unit): return ManeuverRules.petrified_tooltip(true)
+	if int(unit.get("freeze", 0)) > 0: return FROZEN_LANDING_TOOLTIP
+	return preload("res://scripts/glossary.gd").definition("shock")
+
 func enemy_intent_tooltip(actor_key: String) -> String:
 	var lines := PackedStringArray()
 	var seen: Dictionary = {}
 	for unit: Dictionary in _visible_units():
 		if _enemy_hud_actor_key(unit) != actor_key: continue
 		var marked_move: String = ""
+		var restricted: bool = ShockRules.has_activation_status(unit)
 		for action: Dictionary in unit.get("intent", {}).get("actions", []):
-			if str(action.get("type", "")) in ["lob_mark", "lob_land"]:
-				return LobView.action_text(combat_state, unit, action)
-			if str(action.get("type", "")) in ["icefall_mark", "icefall_land", "burrow", "erupt"]:
-				marked_move = ActionIcons.marked_move_text(action)
-				break
+			var kind: String = str(action.get("type", ""))
+			if kind not in ["lob_mark", "lob_land", "icefall_mark", "icefall_land", "burrow", "erupt"]: continue
+			if restricted and not ShockRules.landing_allowed(unit, action, combat_state):
+				return _intent_cancellation_tooltip(unit)
+			if kind in ["lob_mark", "lob_land"]: return LobView.action_text(combat_state, unit, action)
+			marked_move = ActionIcons.marked_move_text(action)
+			break
 		if not marked_move.is_empty():
 			lines.append(marked_move)
 		else:
@@ -7221,7 +7243,7 @@ func _draw_noctyrax_brazier_markers() -> void:
 		var rim: PackedVector2Array = plate.duplicate()
 		rim.append(plate[0])
 		draw_polyline(rim,Color(color,.55),1.3,true)
-		_draw_keyword_icon("light",Rect2(rect.position+Vector2(9,(rect.size.y-32.0)*0.5),Vector2(32,32)),"Light radius 2",color if bool(marker["lit"]) else Color(.45,.42,.50),false)
+		_draw_keyword_icon("illuminate",Rect2(rect.position+Vector2(9,(rect.size.y-32.0)*0.5),Vector2(32,32)),"Light radius 2",color if bool(marker["lit"]) else Color(.45,.42,.50),false)
 		_draw_outlined_string(font,rect.position+Vector2(47,23),marker["label"],rect.size.x-54,20,color,Color.BLACK)
 		if rect.size.y == 54.0:
 			_draw_outlined_string(font,rect.position+Vector2(47,44),marker["detail"],rect.size.x-54,18,color.lightened(.13),Color.BLACK)
@@ -8832,8 +8854,10 @@ func _draw_slice_meteor_mark(tile: Vector2i, burrow_marks: Variant, burst_tiles:
 	DeathBurstView.draw_preview(self, tile, burst_tiles)
 	# Floor glow only; the icon and damage are drawn above units by
 	# `_draw_meteor_mark_badges`.
+	var meteor_marks: Array = combat_state.get("meteor_marks", [])
+	if meteor_marks.is_empty() or not ShockRules.hero_landing_allowed(combat_state): return
 	var marked: bool = false
-	for mark_var: Variant in combat_state.get("meteor_marks", []):
+	for mark_var: Variant in meteor_marks:
 		if typeof(mark_var) == TYPE_DICTIONARY and ((mark_var as Dictionary).get("tiles", []) as Array).has(tile):
 			marked = true
 			break
@@ -10628,15 +10652,21 @@ func _intent_compass_paint_descriptor(unit: Dictionary, shown: Dictionary) -> Ar
 	var key: String = str(unit.get("key", ""))
 	if not IntentBadges.details_discloses_compass(shown, key): return []
 	var descriptors: Dictionary = shown.get("enemy_intent_compasses", {})
-	var descriptor: Dictionary = KindleView.descriptor(unit, BurrowView.descriptor(unit, descriptors.get(key, {})))
+	var descriptor: Dictionary = descriptors.get(key, {})
+	var cancelled: bool = bool(descriptor.get("cancelled", false))
+	if cancelled or not ShockRules.has_activation_status(unit):
+		descriptor = KindleView.descriptor(unit, BurrowView.descriptor(unit, descriptor))
 	if descriptor.is_empty(): return []
-	return [str(descriptor.get("family", EnemyIntentCompass.FAMILY_ATTACK)), str(descriptor.get("icon", ""))]
+	var paint: Array = [str(descriptor.get("family", EnemyIntentCompass.FAMILY_ATTACK)), str(descriptor.get("icon", ""))]
+	if cancelled: paint.append(true)
+	return paint
 
 func _draw_enemy_intent_compass(unit: Dictionary) -> void:
 	var descriptor: Array = _intent_compass_paint_descriptor(unit, presentation)
 	if descriptor.is_empty(): return
 	var family: String = descriptor[0]
 	var icon: String = descriptor[1]
+	var cancelled: bool = descriptor.size() > 2
 	var base_texture: Texture2D = AssetLoader.load_texture(EnemyIntentCompass.texture_path("base"))
 	var emblem_texture: Texture2D = ActionIcons.icon_texture(icon) if not icon.is_empty() else AssetLoader.load_texture(EnemyIntentCompass.texture_path(family))
 	if base_texture == null or emblem_texture == null:
@@ -10650,14 +10680,20 @@ func _draw_enemy_intent_compass(unit: Dictionary) -> void:
 	)
 	var emblem_scale: float = scale_factor * _intent_compass_emblem_scale(family)
 	if not icon.is_empty(): emblem_scale *= AssetLoader.load_texture(EnemyIntentCompass.texture_path(family)).get_width() / float(emblem_texture.get_width())
+	if cancelled:
+		var key: String = EnemyIntentCompass.texture_path(family) if icon.is_empty() else icon
+		emblem_texture = ActionIcons.greyscale_texture(key, emblem_texture)
+		if emblem_texture == null: return
+	var emblem_tint: Color = Color(UiPaletteTokens.TEXT_3, 0.80) if cancelled else _intent_compass_emblem_tint(family)
 	if _art_treatment_enabled:
 		# Preserve the authored attack/defense silhouettes, but seat their paint
 		# in the ground plane with a shallow offset shadow and shared local light.
 		CombatArtTreatment.draw_ground_mark(self, base_texture, center, scale_factor, Color(0.91, 0.86, 0.78, 0.80))
-		var tint: Color = _intent_compass_emblem_tint(family)
-		tint = tint.lerp(Color(0.92, 0.84, 0.73, tint.a), 0.16)
-		tint.a = 0.87
-		CombatArtTreatment.draw_ground_mark(self, emblem_texture, center, emblem_scale, tint)
+		if not cancelled:
+			emblem_tint = emblem_tint.lerp(Color(0.92, 0.84, 0.73, emblem_tint.a), 0.16)
+			emblem_tint.a = 0.87
+		CombatArtTreatment.draw_ground_mark(self, emblem_texture, center, emblem_scale, emblem_tint)
+		if cancelled: _draw_cancelled_compass_slash(center, emblem_texture.get_size(), emblem_scale)
 		return
 	var emblem_basis_x := Vector2(emblem_scale, 0.0)
 	var emblem_basis_y := Vector2(0.0, emblem_scale * INTENT_COMPASS_ISOMETRIC_Y_SCALE)
@@ -10670,9 +10706,14 @@ func _draw_enemy_intent_compass(unit: Dictionary) -> void:
 	draw_set_transform_matrix(Transform2D(emblem_basis_x * INTENT_COMPASS_UNDERLAY_SCALE, emblem_basis_y * INTENT_COMPASS_UNDERLAY_SCALE, center))
 	draw_texture(emblem_texture, -emblem_texture.get_size() * 0.5, INTENT_COMPASS_UNDERLAY_COLOR)
 	draw_set_transform_matrix(Transform2D(emblem_basis_x, emblem_basis_y, center))
-	draw_texture(emblem_texture, -emblem_texture.get_size() * 0.5, _intent_compass_emblem_tint(family))
+	draw_texture(emblem_texture, -emblem_texture.get_size() * 0.5, emblem_tint)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if cancelled: _draw_cancelled_compass_slash(center, emblem_texture.get_size(), emblem_scale)
 
+func _draw_cancelled_compass_slash(center: Vector2, size: Vector2, emblem_scale: float) -> void:
+	# Apply the emblem's ground-plane transform to the endpoints only.
+	var diagonal: Vector2 = size * Vector2(1.0, -INTENT_COMPASS_ISOMETRIC_Y_SCALE) * emblem_scale * 0.4
+	_draw_intent_strike(center - diagonal, center + diagonal, 5.0, 3.0)
 
 func _intent_compass_emblem_scale(family: String) -> float:
 	return float(INTENT_COMPASS_EMBLEM_SCALES.get(family, INTENT_COMPASS_EMBLEM_SCALES[EnemyIntentCompass.FAMILY_ATTACK]))
@@ -10886,15 +10927,17 @@ static func _hud_threat_row_inputs(shown: Dictionary) -> Dictionary:
 			previews[str(threat.get("enemy_key", ""))] = [light_expose, reflect_damage]
 	return previews
 
-func _hud_lob_row_inputs(hud_units: Array[Dictionary]) -> Dictionary:
+func _hud_projected_move_row_inputs(hud_units: Array[Dictionary]) -> Dictionary:
 	var rows_by_actor: Dictionary = {}
 	for unit: Dictionary in hud_units:
 		if unit.get("role") != "enemy" or bool(unit.get("death_animation", false)): continue
 		var intent: Dictionary = unit.get("intent", {})
-		if not (intent.get("actions", []) as Array).any(LobView.Rules.is_lob) or not _enemy_intent_expanded(unit): continue
-		# Use the resolved tokens so cross diagrams, landing damage and tooltip
-		# text are compared exactly as the expanded row presents them.
-		rows_by_actor[_enemy_hud_actor_key(unit)] = LobView.rows(self, unit, intent)
+		var lob: bool = (intent.get("actions", []) as Array).any(LobView.Rules.is_lob)
+		var cancelled_refraction: bool = str(intent.get("id", "")) == "refraction" and ShockRules.has_activation_status(unit)
+		if not (lob or cancelled_refraction) or not _enemy_intent_expanded(unit): continue
+		# The displayed move can change as the board changes even while all
+		# action warnings are cancelled and the actor record stays fixed.
+		rows_by_actor[_enemy_hud_actor_key(unit)] = _own_move_rows_for_unit(unit, intent, true)
 	return rows_by_actor
 
 func _hud_layout_source(hud_units: Array[Dictionary]) -> Dictionary:
@@ -10931,7 +10974,7 @@ func _hud_layout_source(hud_units: Array[Dictionary]) -> Dictionary:
 		"hud_forecast": presentation.get(HudForecast.KEY, {}),
 		"defense_preview": _hud_defense_layout_inputs(hud_units),
 		"threat_row_inputs": _hud_threat_row_inputs(presentation),
-		"lob_row_inputs": _hud_lob_row_inputs(hud_units),
+		"projected_move_row_inputs": _hud_projected_move_row_inputs(hud_units),
 		"vision_activations": presentation.get("umbra_vision_activations", 0),
 		"vision_conditional": presentation.get("umbra_vision_conditional", false),
 		"order_badges": threats_at_rest.get("badges", []),
@@ -11491,6 +11534,12 @@ func _draw_collision_markers() -> void:
 		var blocker_damage: int = int(marker.get("blocker_damage", damage))
 		var tooltip: String = "Collision: %d damage to the target." % damage if str(marker.get("blocker_kind", "")) == "wall" else "Collision: %d damage to the target and to what stops it." % damage if blocker_damage == damage else "Collision: %d damage to the target and %d to what stops it." % [damage, blocker_damage]
 		if not str(marker.get("tooltip_override", "")).is_empty(): tooltip = str(marker["tooltip_override"])
+		if marker.has("stagger_delays"):
+			var stagger_amounts: Array[int]
+			for delay: int in (marker["stagger_delays"] as Dictionary).values():
+				if not stagger_amounts.has(delay):
+					stagger_amounts.append(delay)
+					tooltip += "\n" + preload("res://scripts/glossary.gd").definition("stagger", "", delay)
 		_draw_keyword_icon("collision", rect)
 		_register_tooltip(rect, tooltip, "collision")
 		_tooltip_regions[-1]["collision_radius"] = radius
@@ -11786,30 +11835,36 @@ func _draw_enemy_intent_layout(layout: Dictionary, font: Font) -> void:
 	var paint: bool = not owner._closed_enemy_move_text_keys.has(_tooltip_loop_actor_key)
 	var rows: Array = layout.get("rows", [])
 	var intent_name: String = str(layout.get("intent_name", ""))
+	var cancellation: String = str(layout.get("cancellation_tooltip", ""))
+	var title_cancellation: String = cancellation if _intent_title_cancelled(rows) else ""
 	var border: Color = layout.get("border", Color("d8b96f"))
 	var align_right: bool = layout.get("side", "") == "left"
 	var line_index: int = 0
 	if not intent_name.is_empty() and not _has_burst_trait_rows(rows):
 		var title_rect: Rect2 = line_rects[line_index] as Rect2
-		_draw_enemy_intent_title(title_rect, intent_name, border, font, align_right, paint)
+		_draw_enemy_intent_title(title_rect, intent_name, border, font, align_right, paint, title_cancellation)
 		line_index += 1
 	for row_index: int in range(rows.size()):
 		if row_index == BurstTraitText.title_index(rows) and _has_burst_trait_rows(rows) and not intent_name.is_empty():
-			_draw_enemy_intent_title(line_rects[line_index], intent_name, border, font, align_right, paint)
+			_draw_enemy_intent_title(line_rects[line_index], intent_name, border, font, align_right, paint, title_cancellation)
 			line_index += 1
 		if line_index >= line_rects.size():
 			break
 		var row_rect: Rect2 = line_rects[line_index] as Rect2
+		var row: Array = rows[row_index]
+		var cancelled: bool = _intent_row_cancelled(row)
 		_draw_token_row(
-			rows[row_index] as Array,
+			row,
 			row_rect.position + Vector2(6.0 if align_right else 2.0, 2.0),
 			INTENT_POPUP_ICON_SIZE,
 			INTENT_POPUP_ROW_FONT_SIZE,
 			Color("f7ecd4"),
 			font,
 			true,
-			paint
+			paint,
+			cancelled
 		)
+		if cancelled: _register_tooltip(row_rect, cancellation)
 		line_index += 1
 	_tooltip_loop_source = {}
 	_tooltip_loop_actor_key = ""
@@ -11823,20 +11878,50 @@ func _enemy_intent_rect_for_line_count(center: Vector2, health_rect: Rect2, line
 		Vector2(popup_width, label_height)
 	)
 
-func _draw_enemy_intent_title(rect: Rect2, title: String, border: Color, font: Font, align_right: bool, paint: bool = true) -> void:
+func _draw_enemy_intent_title(rect: Rect2, title: String, border: Color, font: Font, align_right: bool, paint: bool = true, cancellation: String = "") -> void:
 	if title.is_empty() or font == null:
 		return
-	preload("res://scripts/tooltip_loop_context.gd").register_title(self, rect, title, _tooltip_loop_source)
+	if cancellation.is_empty():
+		preload("res://scripts/tooltip_loop_context.gd").register_title(self, rect, title, _tooltip_loop_source)
+	else:
+		_register_tooltip(rect, cancellation)
 	if not paint: return
 	var display_font: Font = UiTypography.display_font()
 	if display_font == null:
 		display_font = font
 	var baseline: Vector2 = rect.position + Vector2(8.0 if align_right else 2.0, 32.0)
+	if not cancellation.is_empty():
+		_draw_cancelled_intent_wordmark(display_font, baseline, title, rect.size.x)
+		return
 	var accent_width: float = minf(rect.size.x * 0.58, 74.0)
 	# The accent belongs behind the wordmark so descenders such as the G in
 	# "Lunge" remain intact instead of being crossed by the line.
 	draw_line(baseline + Vector2(1.0, 4.0), baseline + Vector2(accent_width, 4.0), Color(border.r, border.g, border.b, 0.82), 2.0, true)
-	preload("res://scripts/board_contour_text.gd").draw_title(self, display_font, baseline, title, rect.size.x, INTENT_POPUP_TITLE_FONT_SIZE)
+	IntentWordmark.draw_title(self, display_font, baseline, title, rect.size.x, INTENT_POPUP_TITLE_FONT_SIZE)
+
+func _draw_cancelled_intent_wordmark(font: Font, baseline: Vector2, title: String, width: float) -> void:
+	var pixels: int = INTENT_POPUP_TITLE_FONT_SIZE
+	draw_string(font, baseline + IntentWordmark.SHADOW_OFFSET, title, HORIZONTAL_ALIGNMENT_LEFT, width, pixels, UiPaletteTokens.BOARD_TITLE_SHADOW)
+	_draw_outlined_string(font, baseline, title, width, pixels, UiPaletteTokens.TEXT_3, UiPaletteTokens.BOARD_TITLE_OUTLINE, IntentWordmark.OUTLINE_SIZE)
+	var bounds: Rect2 = IntentGlyphBounds._ink_rect(title, font, pixels)
+	var y: float = _intent_text_strike_y(baseline.y, font, pixels)
+	_draw_intent_strike(Vector2(baseline.x + bounds.position.x - 3.0, y),
+		Vector2(baseline.x + bounds.end.x + 3.0, y), 5.0, 3.0)
+
+func _draw_intent_strike(from: Vector2, to: Vector2, outline_width: float, fill_width: float) -> void:
+	draw_line(from, to, UiPaletteTokens.TEXT_OUTLINE, outline_width, true)
+	draw_line(from, to, UiPaletteTokens.TEXT_2, fill_width, true)
+
+static func _intent_text_strike_y(baseline: float, font: Font, font_size: int) -> float:
+	return baseline - IntentGlyphBounds._ink_rect("x", font, font_size).size.y * 0.5
+
+static func _intent_row_has_text(tokens: Array) -> bool:
+	for token: Variant in tokens:
+		if not token is Dictionary or bool(token.get("hide_intent_title_word", false)): continue
+		var value: String = ActionIcons.token_value_text(token)
+		if not value.is_empty() and (token.get("kind") == "text" or value.to_upper() != value.to_lower()):
+			return true
+	return false
 
 func _draw_tile_damage_numeral(font: Font, baseline: Vector2, text: String, width: float, font_size: int, fill: Color, outline: Color, outline_size: float, centered: bool = false) -> void:
 	if _label_ink == null: _label_ink = preload("res://scripts/board_label_ink.gd").new()
@@ -11847,12 +11932,14 @@ func _draw_outlined_string(font: Font, baseline: Vector2, text: String, width: f
 		draw_string(font, baseline + direction * outline_size, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, outline)
 	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, fill)
 
-func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size: int, text_color: Color, font: Font, embossed: bool = false, paint: bool = true) -> void:
+func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size: int, text_color: Color, font: Font, embossed: bool = false, paint: bool = true, cancelled: bool = false) -> void:
 	# Patterns can be taller than icons. Measure and center the entire row using
 	# the same bounds used by collision placement; never draw above the row.
 	var row_height: float = _token_row_height(tokens, icon_size)
 	origin.y += (row_height - icon_size) * 0.5
 	var cursor_x: float = origin.x
+	var ink_left: float = INF
+	var ink_right: float = -INF
 	for token_var: Variant in tokens:
 		if typeof(token_var) != TYPE_DICTIONARY:
 			continue
@@ -11860,8 +11947,12 @@ func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size
 		if str(token.get("kind", "")) == "aoe_pattern":
 			var pattern_size: Vector2 = _aoe_token_size(token, icon_size)
 			var pattern_rect := Rect2(Vector2(cursor_x, origin.y + (icon_size - pattern_size.y) * 0.5), pattern_size)
-			if paint: _draw_aoe_token_pattern(token, pattern_rect, icon_size)
-			_register_tooltip(pattern_rect, ActionIcons.token_tooltip(token))
+			if paint:
+				var ink: Rect2 = _draw_aoe_token_pattern(token, pattern_rect, icon_size, cancelled)
+				if cancelled:
+					ink_left = minf(ink_left, ink.position.x)
+					ink_right = maxf(ink_right, ink.end.x)
+			if not cancelled: _register_tooltip(pattern_rect, ActionIcons.token_tooltip(token))
 			cursor_x += pattern_size.x + 5.0
 			continue
 		if str(token.get("kind", "")) == "text":
@@ -11872,27 +11963,38 @@ func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size
 			var text_rect := Rect2(Vector2(cursor_x, origin.y), Vector2(text_width, icon_size))
 			if paint:
 				var text_baseline := Vector2(cursor_x, origin.y + icon_size - 2.0)
+				var fill: Color = UiPaletteTokens.TEXT_3 if cancelled else _token_value_color(token, text_color)
+				if cancelled:
+					var ink: Rect2 = IntentGlyphBounds._ink_rect(text_value, font, font_size)
+					ink_left = minf(ink_left, cursor_x + ink.position.x)
+					ink_right = maxf(ink_right, cursor_x + ink.end.x)
 				if embossed:
 					draw_string(font, text_baseline + INTENT_CONTOUR_SHADOW_OFFSET, text_value, HORIZONTAL_ALIGNMENT_LEFT, text_width, font_size, Color(0.015, 0.01, 0.015, 0.86))
-					_draw_outlined_string(font, text_baseline, text_value, text_width, font_size, _token_value_color(token, text_color), Color(0.025, 0.015, 0.02, 0.98), INTENT_CONTOUR_ACTION_OUTLINE_SIZE)
+					_draw_outlined_string(font, text_baseline, text_value, text_width, font_size, fill, Color(0.025, 0.015, 0.02, 0.98), INTENT_CONTOUR_ACTION_OUTLINE_SIZE)
 				else:
-					draw_string(font, text_baseline, text_value, HORIZONTAL_ALIGNMENT_LEFT, text_width, font_size, _token_value_color(token, text_color))
-			_register_tooltip(text_rect, ActionIcons.token_tooltip(token))
+					draw_string(font, text_baseline, text_value, HORIZONTAL_ALIGNMENT_LEFT, text_width, font_size, fill)
+			if not cancelled: _register_tooltip(text_rect, ActionIcons.token_tooltip(token))
 			cursor_x += text_width + 6.0
 			continue
 		var icon_key: String = str(token.get("icon", ""))
 		var term: String = str(token.get("glossary_key", icon_key))
-		var tooltip: String = str(token.get("display_tooltip", ActionIcons.token_tooltip(token)))
+		var tooltip: String = "" if cancelled else str(token.get("display_tooltip", ActionIcons.token_tooltip(token)))
 		var icon_rect := Rect2(Vector2(cursor_x, origin.y), Vector2(icon_size, icon_size))
 		var condition_tint: Color = Color.WHITE
 		if token.has("condition_active") and not bool(token.get("condition_active", false)):
 			condition_tint = Color(0.42, 0.39, 0.36, 0.64)
 		if paint:
-			_draw_keyword_icon(icon_key, icon_rect, tooltip, condition_tint, embossed, term)
+			_draw_keyword_icon(icon_key, icon_rect, tooltip, condition_tint, embossed, term, cancelled)
+			if cancelled:
+				ink_left = minf(ink_left, icon_rect.position.x)
+				ink_right = maxf(ink_right, icon_rect.end.x)
 		elif not tooltip.is_empty():
 			_register_tooltip(icon_rect, tooltip, term)
 		if ActionIcons.token_is_modified(token) and font != null:
-			_draw_token_modifier_marker(icon_rect, tooltip, font, term, paint)
+			var marker_ink: Rect2 = _draw_token_modifier_marker(icon_rect, tooltip, font, term, paint, cancelled)
+			if marker_ink.has_area():
+				ink_left = minf(ink_left, marker_ink.position.x)
+				ink_right = maxf(ink_right, marker_ink.end.x)
 		cursor_x += icon_size + 3.0
 		var value_text: String = _intent_token_visible_text(token)
 		if not value_text.is_empty() and font != null:
@@ -11900,20 +12002,36 @@ func _draw_token_row(tokens: Array, origin: Vector2, icon_size: float, font_size
 			var value_rect := Rect2(Vector2(cursor_x, origin.y), Vector2(value_width, icon_size))
 			if paint:
 				var value_baseline := Vector2(cursor_x, origin.y + icon_size - 2.0)
+				var fill: Color = UiPaletteTokens.TEXT_3 if cancelled else _token_value_color(token, text_color)
+				if cancelled:
+					var ink: Rect2 = IntentGlyphBounds._ink_rect(value_text, font, font_size)
+					ink_left = minf(ink_left, cursor_x + ink.position.x)
+					ink_right = maxf(ink_right, cursor_x + ink.end.x)
 				if embossed:
 					draw_string(font, value_baseline + INTENT_CONTOUR_SHADOW_OFFSET, value_text, HORIZONTAL_ALIGNMENT_LEFT, value_width, font_size, Color(0.015, 0.01, 0.015, 0.86))
-					_draw_outlined_string(font, value_baseline, value_text, value_width, font_size, _token_value_color(token, text_color), Color(0.025, 0.015, 0.02, 0.98), INTENT_CONTOUR_ACTION_OUTLINE_SIZE)
+					_draw_outlined_string(font, value_baseline, value_text, value_width, font_size, fill, Color(0.025, 0.015, 0.02, 0.98), INTENT_CONTOUR_ACTION_OUTLINE_SIZE)
 				else:
-					draw_string(font, value_baseline, value_text, HORIZONTAL_ALIGNMENT_LEFT, value_width, font_size, _token_value_color(token, text_color))
+					draw_string(font, value_baseline, value_text, HORIZONTAL_ALIGNMENT_LEFT, value_width, font_size, fill)
 			_register_tooltip(value_rect, tooltip, term)
 			cursor_x += value_width + 6.0
 		else:
 			cursor_x += 5.0
+	if cancelled and paint and ink_left <= ink_right:
+		var y: float = origin.y + icon_size * 0.5
+		if font != null and _intent_row_has_text(tokens):
+			y = _intent_text_strike_y(origin.y + icon_size - 2.0, font, font_size)
+		_draw_intent_strike(Vector2(ink_left - 2.0, y), Vector2(ink_right + 2.0, y), 4.0, 2.0)
 
-func _draw_token_modifier_marker(icon_rect: Rect2, tooltip: String, font: Font, term: String, paint: bool = true) -> void:
+func _draw_token_modifier_marker(icon_rect: Rect2, tooltip: String, font: Font, term: String, paint: bool, cancelled: bool) -> Rect2:
 	var marker_rect := Rect2(icon_rect.position + Vector2(icon_rect.size.x - 7.0, -3.0), Vector2(10.0, 10.0))
-	if paint: draw_string(font, marker_rect.position + Vector2(0.0, 8.0), "+", HORIZONTAL_ALIGNMENT_CENTER, marker_rect.size.x, 10, Color("78c46a"))
+	var baseline: Vector2 = marker_rect.position + Vector2(0.0, 8.0)
+	if paint: draw_string(font, baseline, "+", HORIZONTAL_ALIGNMENT_CENTER, marker_rect.size.x, 10, UiPaletteTokens.TEXT_3 if cancelled else Color("78c46a"))
 	_register_tooltip(marker_rect.grow(2.0), tooltip, term)
+	if not paint or not cancelled: return Rect2()
+	var ink: Rect2 = IntentGlyphBounds._ink_rect("+", font, 10)
+	var advance: float = font.get_string_size("+", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x
+	ink.position += baseline + Vector2(maxf(marker_rect.size.x - advance, 0.0) * 0.5, 0.0)
+	return ink
 
 func _enemy_intent_popup_width(intent: Dictionary, rows: Array, font: Font) -> float:
 	var popup_width: float = INTENT_POPUP_WIDTH
@@ -11967,7 +12085,7 @@ func _aoe_token_size(token: Dictionary, icon_size: float) -> Vector2:
 	var bounds: Rect2 = _aoe_token_bounds(offsets, icon_size)
 	return Vector2(maxf(icon_size * 1.8, bounds.size.x + 6.0), maxf(icon_size, bounds.size.y + 4.0))
 
-func _draw_aoe_token_pattern(token: Dictionary, rect: Rect2, icon_size: float) -> void:
+func _draw_aoe_token_pattern(token: Dictionary, rect: Rect2, icon_size: float, cancelled: bool = false) -> Rect2:
 	var offsets: Array[Vector2i] = _aoe_token_offsets(token)
 	var show_origin: bool = bool(token.get("show_origin", false))
 	var hit_lookup: Dictionary = {}
@@ -11981,10 +12099,15 @@ func _draw_aoe_token_pattern(token: Dictionary, rect: Rect2, icon_size: float) -
 		var is_origin: bool = show_origin and offset == Vector2i.ZERO and not hit_lookup.has(offset)
 		var fill: Color = Color("e9dcc6") if is_origin else Color("d95f4a")
 		var border: Color = Color("5a493b") if is_origin else Color("7b2f25")
+		if cancelled:
+			fill = Color(ActionIcons.greyscale_color(fill), 0.75)
+			border = Color(ActionIcons.greyscale_color(border), 0.75)
 		var center: Vector2 = _aoe_token_center(offset, icon_size) + shift
 		_draw_aoe_token_tile(center, icon_size, fill, border)
 		if offset == Vector2i.ZERO and bool(token.get("mark_affected_origin", false)):
-			draw_circle(center, 1.0, preload("res://scripts/ui_palette.gd").PATTERN_ORIGIN_FILL, true, -1.0, true)
+			var marker: Color = UiPaletteTokens.PATTERN_ORIGIN_FILL
+			draw_circle(center, 1.0, Color(ActionIcons.greyscale_color(marker), 0.75) if cancelled else marker, true, -1.0, true)
+	return Rect2(bounds.position + shift, bounds.size)
 
 func _aoe_token_offsets(token: Dictionary) -> Array[Vector2i]:
 	var raw_pattern: Variant = token.get("pattern", [])
@@ -12124,6 +12247,7 @@ func _enemy_hud_layout(unit: Dictionary, center: Vector2, occupied_rects: Array,
 		"health_rect": health_rect,
 		"loop_source": preload("res://scripts/tooltip_loop_context.gd").enemy_unit(unit),
 		"actor_key": _enemy_hud_actor_key(unit),
+		"cancellation_tooltip": _move_cancellation_tooltip(unit, rows),
 		"intent_rect": intent_rect,
 		"line_rects": contour.get("line_rects", []),
 		"rows": rows,
@@ -12280,6 +12404,7 @@ func _boss_intent_layout(unit: Dictionary, center: Vector2, occupied_rects: Arra
 	return {
 		"health_rect": Rect2(),
 		"actor_key": _enemy_hud_actor_key(unit),
+		"cancellation_tooltip": _move_cancellation_tooltip(unit, rows),
 		"intent_rect": intent_rect,
 		"line_rects": contour.get("line_rects", []),
 		"rows": rows,
@@ -12304,8 +12429,17 @@ func _enemy_floating_intent_visible(unit: Dictionary, intent: Dictionary) -> boo
 
 func _enemy_intent_rows_for_display(unit: Dictionary, intent: Dictionary) -> Array:
 	if _enemy_intent_expanded(unit):
-		return _move_rows_for_unit(unit, intent)
+		return _move_rows_for_unit(unit, intent, true)
 	return []
+
+func _move_cancellation_tooltip(unit: Dictionary, rows: Array) -> String:
+	return _intent_cancellation_tooltip(unit) if rows.any(_intent_row_cancelled) else ""
+
+func _intent_row_cancelled(row: Array) -> bool:
+	return not row.is_empty() and bool(row[0].get("cancelled", false))
+
+func _intent_title_cancelled(rows: Array) -> bool:
+	return not rows.is_empty() and rows.all(_intent_row_cancelled)
 
 func _enemy_intent_expanded(unit: Dictionary) -> bool:
 	if preload("res://scripts/settings_store.gd")._applied_board_health_bars == preload("res://scripts/settings_store.gd").BOARD_HEALTH_CONTEXTUAL and plate_visibility.inspected(str(unit.get("key", ""))): return true
@@ -12734,14 +12868,18 @@ func _rect_edge_point_toward(rect: Rect2, target: Vector2) -> Vector2:
 	var y_scale: float = half_size.y / absf(direction.y) if absf(direction.y) > 0.0001 else INF
 	return center + direction * minf(x_scale, y_scale)
 
-func _draw_keyword_icon(icon_key: String, rect: Rect2, tooltip: String = "", tint: Color = Color.WHITE, embossed: bool = false, term: String = "") -> void:
+func _draw_keyword_icon(icon_key: String, rect: Rect2, tooltip: String = "", tint: Color = Color.WHITE, embossed: bool = false, term: String = "", cancelled: bool = false) -> void:
 	var texture: Texture2D = _keyword_icon_textures.get(icon_key, null)
 	if texture != null:
 		if embossed:
 			for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2.ONE]:
 				draw_texture_rect(texture, Rect2(rect.position + direction * INTENT_CONTOUR_ICON_HALO_SIZE, rect.size), false, Color(0.015, 0.01, 0.015, 0.88))
 			draw_texture_rect(texture, Rect2(rect.position + INTENT_CONTOUR_SHADOW_OFFSET, rect.size), false, Color(0.015, 0.01, 0.015, 0.72))
-		draw_texture_rect(texture, rect, false, tint)
+		if cancelled:
+			var grey: Texture2D = ActionIcons.greyscale_texture(icon_key, texture)
+			if grey != null: draw_texture_rect(grey, rect, false, Color(Color.WHITE, 0.75))
+		else:
+			draw_texture_rect(texture, rect, false, tint)
 	else:
 		if not _reported_missing_keyword_textures.has(icon_key):
 			_reported_missing_keyword_textures[icon_key] = true
@@ -14014,9 +14152,26 @@ func _draw_floating_text_popup(popup: Dictionary) -> int:
 func _floating_text_tile(entry: Variant) -> Vector2i:
 	return entry.get("tile", Vector2i(-1, -1)) if typeof(entry) == TYPE_DICTIONARY else Vector2i(-1, -1)
 
+func set_death_reward_floating_texts(entries: Array[Dictionary]) -> void:
+	# Retained effects read these from the board. Stage submissions can replace
+	# their own text while the reward keeps its clock and its screen layout ID.
+	if death_reward_floating_texts.is_empty() and entries.is_empty(): return
+	death_reward_floating_texts = entries
+	_queue_render_layer_redraw(_effects_render_layer, true)
+
+func clear_death_reward_floating_texts() -> void:
+	if death_reward_floating_texts.is_empty(): return
+	death_reward_floating_texts.clear()
+	_queue_render_layer_redraw(_effects_render_layer, true)
+
 func _floating_text_screen_layout(default_font: Font) -> Array[Dictionary]:
 	var popups: Array[Dictionary]
-	for entry_var: Variant in presentation.get("floating_texts", []):
+	var entries: Array = presentation.get("floating_texts", [])
+	var reward_owner: Control = _render_instrumentation_owner if is_instance_valid(_render_instrumentation_owner) else self
+	if not reward_owner.death_reward_floating_texts.is_empty():
+		entries = entries.duplicate()
+		entries.append_array(reward_owner.death_reward_floating_texts)
+	for entry_var: Variant in entries:
 		var tile: Vector2i = _floating_text_tile(entry_var)
 		if tile.x < 0:
 			continue
@@ -17148,7 +17303,22 @@ func _death_animation_render_rect(unit: Dictionary, rect: Rect2) -> Rect2:
 		return rect
 	return _death_animation_draw_rect(rect, float(unit.get("death_progress", 0.0)))
 
+func present_hero_defeat_phase(motion: Dictionary) -> void:
+	# The board already draws this cutout's viewport texture. Only its pose
+	# advances between ordinary combat submissions.
+	if is_instance_valid(_protagonist_renderer):
+		_protagonist_renderer.call("present", motion, bool(presentation.get("reduced_motion", false)), true)
+
+func present_hero_defeat_bar_progress(progress: float) -> void:
+	if _hero_defeat_bar_progress == progress: return
+	_hero_defeat_bar_progress = progress
+	if is_instance_valid(_hud_render_layer):
+		_queue_render_layer_redraw(_hud_render_layer)
+	else:
+		queue_redraw()
+
 func _death_animation_render_tint(unit: Dictionary) -> Color:
+	if bool(unit.get("hero_defeat_pose", false)): return Color.WHITE
 	# Preserve the downloaded frame colors; the procedural violet dissolve remains
 	# available only for units that have no authored death sheet.
 	if _unit_uses_procedural_shadow_dissolve(unit) or _unit_has_authored_death_animation(unit):
@@ -17167,7 +17337,10 @@ func _death_animation_draw_rect(rect: Rect2, progress: float) -> Rect2:
 
 func _death_animation_tint(unit: Dictionary) -> Color:
 	var t: float = clampf(float(unit.get("death_progress", 0.0)), 0.0, 1.0)
-	var alpha: float = 1.0 - smoothstep(0.72, 1.0, t)
+	if bool(unit.get("hero_defeat_pose", false)):
+		var owner: Control = _render_instrumentation_owner if is_instance_valid(_render_instrumentation_owner) else self
+		t = maxf(t, float(owner.get("_hero_defeat_bar_progress")))
+	var alpha: float = 1.0 - smoothstep(DEATH_ALPHA_FADE_START, 1.0, t)
 	return Color(0.78, 0.76, 0.92, clampf(alpha, 0.0, 1.0))
 
 func _unit_shadow_alpha_scale(unit: Dictionary) -> float:
@@ -18440,47 +18613,104 @@ func _light_expose_source_tooltip(unit: Dictionary, exposure: String) -> String:
 	var tooltip: String = ActionIcons.tooltip("illuminate", covering_radius)
 	return tooltip.replace("for the rest of combat", "while that Illusion lasts") if from_illusion else tooltip
 
-func _move_rows_for_unit(unit: Dictionary, intent: Dictionary) -> Array:
-	var rows: Array = _own_move_rows_for_unit(unit, intent)
+func _move_rows_for_unit(unit: Dictionary, intent: Dictionary, show_cancelled: bool = false) -> Array:
+	var rows: Array = _own_move_rows_for_unit(unit, intent, show_cancelled)
 	var limits: Dictionary = presentation.get("threats_at_rest", {}).get("enemy_stagger_limits", {})
 	var actor_key: String = _enemy_hud_actor_key(unit)
 	if limits.has(actor_key):
 		preload("res://scripts/pass_forecast_statuses.gd").limit_stagger_rows(rows, int(limits[actor_key]))
-	var beat_row: Array = preload("res://scripts/battlefield_rules/intent_rows.gd").tokens(combat_state, unit, intent)
+	var beat_row: Array = preload("res://scripts/battlefield_rules/intent_rows.gd").tokens(combat_state, unit, intent, false, _summon_forecast_engine)
 	if not beat_row.is_empty(): rows.append(beat_row)
 	return rows
 
-func _own_move_rows_for_unit(unit: Dictionary, intent: Dictionary) -> Array:
-	intent = preload("res://scripts/warband_intent_presentation.gd").intent(_summon_forecast_engine, combat_state, unit, intent)
+func _own_move_rows_for_unit(unit: Dictionary, intent: Dictionary, show_cancelled: bool = false) -> Array:
+	var full: bool = show_cancelled and ShockRules.has_activation_status(unit)
+	var shown_unit: Dictionary = EnemyIntentCompass.unrestricted_unit(unit) if full else unit
+	var shown_state: Dictionary = EnemyIntentCompass.state_without_status(combat_state, unit) if full else combat_state
+	intent = preload("res://scripts/warband_intent_presentation.gd").intent(_summon_forecast_engine, shown_state, shown_unit, intent)
 	intent = preload("res://scripts/known_move_text.gd").presentation_intent(str(unit.get("type", "")), intent)
+	var due_actions: Array = ShockRules.warning_actions(unit, intent, combat_state)
+	var has_skipped_actions: bool = due_actions.size() != (intent.get("actions", []) as Array).size()
+	var mechanic_intent: Dictionary = intent
+	if has_skipped_actions:
+		var due_intent: Dictionary = intent.merged({"actions": due_actions}, true)
+		if full:
+			return _cancelled_move_rows(shown_unit, shown_state, intent, due_intent, unit)
+		mechanic_intent = due_intent
+	var mechanic: Array = _mechanic_move_rows(shown_unit, shown_state, mechanic_intent)
+	if not mechanic.is_empty() or str(intent.get("id", "")) == "refraction": return mechanic
+	return _ordinary_move_rows(shown_unit, shown_state, intent, unit if has_skipped_actions else {}, false)
+
+func _cancelled_move_rows(unit: Dictionary, state: Dictionary, intent: Dictionary, due: Dictionary, owner: Dictionary) -> Array:
+	var rows: Array = _mechanic_move_rows(unit, state, intent)
+	if rows.is_empty() and str(intent.get("id", "")) != "refraction":
+		return _ordinary_move_rows(unit, state, intent, owner)
+	var remaining: Array = _mechanic_move_rows(unit, state, due)
+	for index: int in range(rows.size()):
+		var match_index: int = remaining.find(rows[index])
+		if match_index >= 0:
+			remaining.remove_at(match_index)
+		else:
+			rows[index] = _cancelled_intent_row(rows[index])
+	# Arc Lash normally folds the implicit reset into its attack row. Show the
+	# surviving reset with the existing Charge icon when the attack is crossed.
+	if str(unit.get("type", "")) == "storm_capacitor" and str(intent.get("id", "")) == "discharge":
+		for action: Dictionary in due.get("actions", []):
+			if action.get("type") == "reset_charge": rows.append([ActionIcons.token_for("charge")])
+	return rows
+
+func _cancelled_intent_row(row: Array) -> Array:
+	return row.map(func(token: Dictionary) -> Dictionary: return token.merged({"cancelled": true}))
+
+func _mechanic_move_rows(unit: Dictionary, state: Dictionary, intent: Dictionary) -> Array:
 	if str(intent.get("id", "")) == "refraction":
+		if (intent.get("actions", []) as Array).is_empty(): return []
+		if not is_same(state, combat_state):
+			var index: int = _summon_forecast_engine._enemy_index_for_id(state, int(unit.get("id", -1)))
+			var forecast: Dictionary = _summon_forecast_engine.enemy_threat_tiles(state, index)
+			return ReflectView.intent_rows(intent, int(forecast.get("reflect_return_damage", 0)))
 		var actor_key: String = _enemy_hud_actor_key(unit)
 		for threat: Dictionary in presentation.get("enemy_threat_previews", []):
 			if str(threat.get("enemy_key", "")) == actor_key:
 				return ReflectView.intent_rows(intent, int(threat.get("reflect_return_damage", 0)))
 		return ReflectView.intent_rows(intent)
-	var mechanic_rows: Array = CapacitorView.rows(intent, combat_state, unit) + BurrowView.rows(intent) + KindleView.rows(intent) + LobView.rows(self, unit, intent)
-	if not mechanic_rows.is_empty(): return mechanic_rows
+	var rows: Array = CapacitorView.rows(intent, state, unit) + BurrowView.rows(intent) + KindleView.rows(intent)
+	if is_same(state, combat_state):
+		rows.append_array(LobView.rows(self, unit, intent))
+	else:
+		# The Lob view uses the live board's warning gate. Format the same
+		# move here with the unrestricted display snapshot instead.
+		const Marked = preload("res://scripts/enemy_mechanics/marked_strike.gd")
+		for action: Dictionary in intent.get("actions", []):
+			if Marked.is_lob(action):
+				rows.append(ActionIcons.tokens_for_action(Marked.presentation_action(_summon_forecast_engine, state, unit, action)))
+	return rows
+
+func _ordinary_move_rows(unit: Dictionary, state: Dictionary, intent: Dictionary, owner: Dictionary, show_cancelled: bool = true) -> Array:
 	var rows: Array = []
+	# Summon receipts use the original intent index, even when an attack row is hidden.
 	var actions: Array = intent.get("actions", [])
 	for action_index: int in range(actions.size()):
-		var action: Dictionary = IcefallView.presentation_action(combat_state, unit, actions[action_index])
+		var cancelled: bool = not owner.is_empty() and not ShockRules.landing_allowed(owner, actions[action_index], combat_state)
+		if cancelled and not show_cancelled: continue
+		var action: Dictionary = IcefallView.presentation_action(state, unit, actions[action_index])
 		if action.has("range_status"):
 			action = action.duplicate(false)
 			action["range"] = mini(int(action.get("maximum_range",99)),int(action.get("range",1))+int(unit.get(str(action["range_status"]),0)))
-		var summon_options: Dictionary = preload("res://scripts/summon_card_play_rules.gd").forecast_options(_summon_forecast_engine, combat_state, unit, action, action_index) if str(action.get("type", "")) == "summon_minions" else {}
+		var summon_state: Dictionary = state if cancelled else combat_state
+		var summon_options: Dictionary = preload("res://scripts/summon_card_play_rules.gd").forecast_options(_summon_forecast_engine, summon_state, unit, action, action_index) if str(action.get("type", "")) == "summon_minions" else {}
 		summon_options["actor_kind"] = "enemy"
 		var row: Array = ActionIcons.tokens_for_action(action, summon_options)
 		var support_token: Dictionary = _support_target_token_for_action(unit, action)
 		if not support_token.is_empty():
 			row.append(support_token)
 		if not row.is_empty():
-			rows.append(row)
+			rows.append(_cancelled_intent_row(row) if cancelled else row)
 		var guardian_row: Array = ActionIcons.tokens_for_guardian_rule(action)
-		if not guardian_row.is_empty(): rows.append(guardian_row)
+		if not guardian_row.is_empty(): rows.append(_cancelled_intent_row(guardian_row) if cancelled else guardian_row)
 		var bonus_row: Array = ActionIcons.tokens_for_surface_bonus(action)
 		if not bonus_row.is_empty():
-			rows.append(bonus_row)
+			rows.append(_cancelled_intent_row(bonus_row) if cancelled else bonus_row)
 	if bool(intent.get("restore_braziers", false)):
 		rows.append([ActionIcons.icon_text_token(str(ActionIcons.state_condition_token("light")["icon"]), "Braziers relight afterward", "Both braziers relight after this move.")])
 	return rows

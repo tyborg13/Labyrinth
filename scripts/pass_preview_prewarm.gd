@@ -81,7 +81,7 @@ func _schedule(scene: Node, ticket: int) -> void:
 	_tree.process_frame.connect(_callback, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 
 func source_state(scene: Node, target: Vector2i, default_approach: bool) -> Dictionary:
-	if scene._selected_card_index < 0 and not scene._player_movement_selected and not scene._surface_aim.active() and not scene._pass_preview_drag_play_active():
+	if scene._selected_card_index < 0 and not scene._player_movement_selected and not scene._pass_preview_drag_play_active():
 		return scene._build_pass_preview_source_state_for_tile(target, default_approach)
 	var key: String = scene._pass_preview_key(target, default_approach)
 	if not _source_states.has(key):

@@ -15,7 +15,7 @@ func _initialize() -> void:
 	preload("res://scripts/parallel_runtime.gd").apply_from_environment()
 	var engine := Combat.new()
 	for element: String in ELEMENTS:
-		for cause: String in ["hero", "enemy", "attack", "disarm"]: _trigger(engine, element, cause)
+		for cause: String in ["hero", "enemy", "attack"]: _trigger(engine, element, cause)
 		_forecast(engine, element)
 		_blocked_center(engine, element)
 		_damage_before_ground(engine, element)
@@ -32,11 +32,9 @@ func fixture(engine: RefCounted, element: String) -> Dictionary:
 func _trigger(engine: RefCounted, element: String, cause: String) -> void:
 	var state: Dictionary = fixture(engine, element)
 	var action: Dictionary
-	if cause in ["hero", "disarm"]:
+	if cause == "hero":
 		state["enemies"][0]["pos"] = Vector2i(7, 6)
 		state["player"]["pos"] = ENTRY
-		if cause == "disarm":
-			state["skill_ids"] = ["sure_footed"]
 		action = {"type": "move", "range": 1}
 	else:
 		action = {"type": "ranged", "damage": 1, "range": 5, "element": "none"}
@@ -62,8 +60,8 @@ func _trigger(engine: RefCounted, element: String, cause: String) -> void:
 		if element != "air": check(_created_at(shown.get("surface_preview_events", []), CENTER, Ground.kind(element)), "%s/%s previews center ground" % [element, cause])
 		scene.free()
 	_ground(engine, before, after, element, cause)
-	if cause in ["hero", "disarm"]:
-		check(int(after["player"]["hp"]) == int(before["player"]["hp"]) - (0 if cause == "disarm" else damage), "%s/%s keeps damage/disarm and has no immediate ground contact" % [element, cause])
+	if cause == "hero":
+		check(int(after["player"]["hp"]) == int(before["player"]["hp"]) - damage, "%s/%s keeps damage and has no immediate ground contact" % [element, cause])
 		check(not after["player"].get("chilled", false) and int(after["player"].get("shock", 0)) == 0, "Fresh trap ground does not immediately apply a status")
 	else:
 		check(int(before["enemies"][0]["hp"]) - int(after["enemies"][0]["hp"]) == damage + (1 if cause == "attack" else 0), "%s/%s keeps center damage before placement, with no extra contact" % [element, cause])

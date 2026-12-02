@@ -47,7 +47,7 @@ func begin(source: Dictionary, options: Array) -> void:
 		if id.is_empty() or native_slot.is_empty() or not Data.equipment_slots().has(slot) or seen.has(key): continue
 		if not (_source.get("equipment_inventory", []) as Array).has(id): continue
 		if (_source.get("equipped_equipment", {}) as Dictionary).values().has(id): continue
-		if slot != native_slot and not (slot == "trinket" and _engine.has_run_skill(_source, "open_arsenal")): continue
+		if slot != native_slot: continue
 		seen[key] = true
 		_options.append({"id": id, "slot": slot})
 		if _options.size() == OPTION_LIMIT: break

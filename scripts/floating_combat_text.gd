@@ -20,6 +20,9 @@ const RESOURCE_COLORS: Dictionary = {
 # Effect typography was selected from the previous label length. Keep its
 # peak, settle and exit sizes when the suffix becomes an icon.
 const RESOURCE_SUFFIX_LENGTHS: Dictionary = {"stoneskin": 2, "draw": 5, "card_play": 10}
+# Owner 2026-12-01: the Card Play chip read too small beside the damage it pays
+# for. It sits between the effect and damage tiers so the hit stays loudest.
+const CARD_PLAY_FONT_SIZES: Dictionary = {"font_size": 32, "impact_font_size": 56, "exit_font_size": 26, "reduced_motion_font_size": 34}
 
 const GENERIC_PRESENTATION_SECONDS: float = 0.18
 const ANIMATION_DURATION_SECONDS: float = 0.48
@@ -120,6 +123,7 @@ static func resource_entry(kind: String, tile: Vector2i, signed_amount: int, ove
 	}
 	if signed_amount > 0 and kind in ["block", "stoneskin", "heal"]:
 		entry["gain"] = kind
+	if kind == "card_play": entry.merge(CARD_PLAY_FONT_SIZES, true)
 	entry.merge(overrides, true)
 	return entry
 

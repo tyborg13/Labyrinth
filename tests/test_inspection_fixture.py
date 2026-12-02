@@ -135,7 +135,7 @@ class InspectionFixtureTests(unittest.TestCase):
                 "--level",
                 "3",
                 "--skills",
-                "quick_wits,rehearsed_escape",
+                "reavers_edge,reavers_edge",
                 "--moltshards",
                 "2",
                 "--summary",
@@ -149,7 +149,7 @@ class InspectionFixtureTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         expected_options = (
             "--scenario character --level 3 "
-            "--skills quick_wits,rehearsed_escape --moltshards 2"
+            "--skills reavers_edge,reavers_edge --moltshards 2"
         )
         self.assertIn(expected_options, result.stdout)
         self.assertIn("--launch " + expected_options, result.stdout)
@@ -171,7 +171,7 @@ class InspectionFixtureTests(unittest.TestCase):
                 "--level",
                 "5",
                 "--skills",
-                "quick_wits,rehearsed_escape",
+                "reavers_edge,reavers_edge",
                 "--moltshards",
                 "1",
                 "--summary",
@@ -185,7 +185,7 @@ class InspectionFixtureTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         expected_options = (
             "--scenario character --level 5 "
-            "--skills quick_wits,rehearsed_escape --moltshards 1"
+            "--skills reavers_edge,reavers_edge --moltshards 1"
         )
         self.assertIn(expected_options, result.stdout)
         self.assertIn("--launch " + expected_options, result.stdout)

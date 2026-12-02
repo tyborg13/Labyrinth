@@ -1,727 +1,158 @@
 {
-  "quick_wits": {
-    "name": "Quick Wits",
-    "icon": "skill_quick_wits",
-    "description": "Once per combat, discard a card to @icon(draw) 1 card. Costs no @icon(card_play) or @icon(time).",
-    "branch": "tactics",
-    "tier": "root",
-    "position": [
-      0,
-      0
-    ],
-    "layout_position": [
-      370,
-      60
-    ],
-    "prerequisites": [],
-    "activation": "manual",
-    "effect": {
-      "type": "discard_draw",
-      "uses_per_combat": 1
+  "schema": 2,
+  "_note": "Director-authored decision data for the skill tree redesign (owner approved 2026-12-01). Text follows spec/card_text_style.md; {N} is the rank value. Icons are stand-ins until the skl art run.",
+  "rules": {
+    "points_per_level": 1,
+    "twist_needs_dial_ranks": 1,
+    "mastery_needs_dial_ranks": 3,
+    "mastery_needs_twist": true,
+    "mastery_needs_points_spent": 8,
+    "masteries_per_build": 1,
+    "reset_cost_moltshards": 1,
+    "demo_masteries_locked": true
+  },
+  "reasons": {
+    "learned": "Learned.",
+    "twist_needs_dial": "Needs 1 rank of {dial}.",
+    "mastery_needs": "Needs {list}.",
+    "mastery_need_dial": "all 3 ranks of {dial}",
+    "mastery_need_twist": "{twist}",
+    "mastery_need_spent": "8 points spent ({spent} so far)",
+    "mastery_taken": "You already have a Mastery. Reset to change it.",
+    "no_points": "No points to spend. Earn Embers to reach the next level.",
+    "demo_locked": "Full game"
+  },
+  "paths": [
+    {"id": "fire", "name": "Fire", "element": "fire", "angle": -90, "style": "Fire lasts, spreads and keeps burning."},
+    {"id": "lightning", "name": "Lightning", "element": "lightning", "angle": -30, "style": "Hits travel further and keep landing."},
+    {"id": "air", "name": "Air", "element": "air", "angle": 30, "style": "Enemies go where you put them."},
+    {"id": "earth", "name": "Earth", "element": "earth", "angle": 90, "style": "Stand your ground and make hitting you cost."},
+    {"id": "light", "name": "Light", "element": "light", "angle": 150, "style": "Every kill in your Light feeds the next turn."},
+    {"id": "ice", "name": "Ice", "element": "ice", "angle": 210, "style": "Enemies on Ice are opened up, then pinned in place."}
+  ],
+  "skills": {
+    "reavers_edge": {
+      "name": "Reaver's Edge", "path": null, "kind": "dial", "max_rank": 3, "rank_values": [1, 2, 3],
+      "icon": "skill_reavers_edge",
+      "text": "Your @kw(melee) hits deal +{N} damage to enemies.",
+      "effect": {"type": "melee_damage_bonus"}
+    },
+    "kindling": {
+      "name": "Kindling", "path": "fire", "kind": "dial", "max_rank": 3, "rank_values": [1, 2, 3],
+      "icon": "skill_kindling",
+      "text": "@term(surface_fire) deals +{N} damage to enemies.",
+      "effect": {"type": "ground_damage_bonus", "ground": "fire", "targets": "enemies", "applies_to": ["enter", "start_turn"]}
+    },
+    "slow_burn": {
+      "name": "Slow Burn", "path": "fire", "kind": "twist", "max_rank": 1,
+      "icon": "skill_slow_burn",
+      "text": "Your @kw(burst) doesn't destroy @term(surface_fire).",
+      "effect": {"type": "burst_keeps_ground", "ground": "fire", "source": "player"}
+    },
+    "firestorm": {
+      "name": "Firestorm", "path": "fire", "kind": "mastery", "max_rank": 1,
+      "icon": "skill_firestorm",
+      "text": "Whenever an enemy dies on @term(surface_fire), place Fire on each adjacent tile except yours.",
+      "effect": {"type": "enemy_death_spreads_ground", "ground": "fire", "area": "adjacent", "skip_hero_tile": true}
+    },
+    "conductor": {
+      "name": "Conductor", "path": "lightning", "kind": "dial", "max_rank": 3, "rank_values": [1, 2, 3],
+      "icon": "skill_conductor",
+      "text": "Your @kw(chain) reaches +{N} tiles.",
+      "text_rank_1": "Your @kw(chain) reaches +1 tile.",
+      "effect": {"type": "chain_reach_bonus"}
+    },
+    "live_ground": {
+      "name": "Live Ground", "path": "lightning", "kind": "twist", "max_rank": 1,
+      "icon": "skill_live_ground",
+      "text": "Your @kw(chain) uses any ground as relays.",
+      "effect": {"type": "chain_relays_any_ground", "grounds": ["electrified", "fire", "ice", "rubble"]}
+    },
+    "thunderhead": {
+      "name": "Thunderhead", "path": "lightning", "kind": "mastery", "max_rank": 1,
+      "icon": "skill_thunderhead",
+      "text": "At the start of your turn, each enemy on @term(surface_electrified) takes 3 damage.",
+      "effect": {"type": "turn_start_ground_damage", "ground": "electrified", "targets": "enemies", "damage": 3}
+    },
+    "battering_wind": {
+      "name": "Battering Wind", "path": "air", "kind": "dial", "max_rank": 3, "rank_values": [1, 2, 3],
+      "icon": "skill_battering_wind",
+      "text": "Your @term(collision|Collisions) deal +{N} damage to enemies per unmoved tile.",
+      "effect": {"type": "collision_damage_per_tile_bonus", "source": "player"}
+    },
+    "off_balance": {
+      "name": "Off Balance", "path": "air", "kind": "twist", "max_rank": 1,
+      "icon": "skill_off_balance",
+      "text": "Your @term(collision|Collisions) also @kw(stagger) each enemy that collides by 4.",
+      "effect": {"type": "collision_staggers", "source": "player", "stagger": 4, "targets": "enemies"}
+    },
+    "stormwall": {
+      "name": "Stormwall", "path": "air", "kind": "mastery", "max_rank": 1,
+      "icon": "skill_stormwall",
+      "text": "At the start of your turn, @kw(push) each adjacent enemy 1 tile.",
+      "effect": {"type": "turn_start_push_adjacent", "distance": 1, "targets": "enemies"}
+    },
+    "granite": {
+      "name": "Granite", "path": "earth", "kind": "dial", "max_rank": 3, "rank_values": [1, 2, 3],
+      "icon": "skill_granite",
+      "text": "Whenever you gain @term(stoneskin), gain {N} more.",
+      "effect": {"type": "stoneskin_gain_bonus"}
+    },
+    "rockfall": {
+      "name": "Rockfall", "path": "earth", "kind": "twist", "max_rank": 1,
+      "icon": "skill_rockfall",
+      "text": "Whenever an @term(outcrop) you raised is destroyed, deal 5 damage to each adjacent enemy.",
+      "effect": {"type": "own_outcrop_destroyed_damage", "damage": 5, "area": "adjacent", "targets": "enemies"}
+    },
+    "living_rock": {
+      "name": "Living Rock", "path": "earth", "kind": "mastery", "max_rank": 1,
+      "icon": "skill_living_rock",
+      "text": "While you have @term(stoneskin), you have @term(retaliate) 3.",
+      "effect": {"type": "retaliate_while_stoneskin", "retaliate": 3}
+    },
+    "lamplight": {
+      "name": "Lamplight", "path": "light", "kind": "dial", "max_rank": 3, "rank_values": [1, 2, 3],
+      "icon": "skill_lamplight",
+      "text": "Your @term(illuminate) reaches +{N} tiles.",
+      "text_rank_1": "Your @term(illuminate) reaches +1 tile.",
+      "effect": {"type": "light_radius_bonus", "source": "player"}
+    },
+    "afterimage": {
+      "name": "Afterimage", "path": "light", "kind": "twist", "max_rank": 1,
+      "icon": "skill_afterimage",
+      "text": "The first time you @kw(blink) each turn, leave @term(illusion) 2 on the tile you left.",
+      "effect": {"type": "first_blink_leaves_illusion", "illusion_health": 2, "per": "turn"}
+    },
+    "dawn": {
+      "name": "Dawn", "path": "light", "kind": "mastery", "max_rank": 1,
+      "icon": "skill_dawn",
+      "text": "The first time an enemy dies in @term(illuminate) each turn, @kw(draw) 1.",
+      "effect": {"type": "first_kill_in_light_draws", "draw": 1, "per": "turn"}
+    },
+    "bitter_cold": {
+      "name": "Bitter Cold", "path": "ice", "kind": "dial", "max_rank": 3, "rank_values": [1, 2, 3],
+      "icon": "skill_bitter_cold",
+      "text": "@term(surface_ice) gives enemies +{N} @term(expose).",
+      "effect": {"type": "ground_expose_bonus", "ground": "ice", "targets": "enemies"}
+    },
+    "creeping_frost": {
+      "name": "Creeping Frost", "path": "ice", "kind": "twist", "max_rank": 1,
+      "icon": "skill_creeping_frost",
+      "text": "Whenever you hit an enemy on @term(surface_ice), place Ice on each adjacent tile except yours.",
+      "effect": {"type": "hit_on_ground_spreads_ground", "ground": "ice", "area": "adjacent", "skip_hero_tile": true, "source": "player"}
+    },
+    "deep_winter": {
+      "name": "Deep Winter", "path": "ice", "kind": "mastery", "max_rank": 1,
+      "icon": "skill_deep_winter",
+      "text": "An enemy that enters @term(surface_ice) is also @term(immobilize|Immobilized).",
+      "effect": {"type": "enemy_enters_ground_immobilized", "ground": "ice"}
     }
   },
-  "measured_breath": {
-    "name": "Measured Breath",
-    "icon": "skill_measured_breath",
-    "description": "At turn end, bank up to one unused @icon(card_play) for your next turn.",
-    "branch": "resolve",
-    "tier": "root",
-    "position": [
-      1,
-      0
-    ],
-    "layout_position": [
-      115,
-      60
-    ],
-    "prerequisites": [],
-    "activation": "automatic",
-    "effect": {
-      "type": "bank_unused_play",
-      "capacity": 1
-    }
+  "level_costs_proposal": {
+    "_note": "Only level 2 changes now (owner: first level cheaper so demo players get one). skl-01 measures Embers at each campfire; the director sets the final value.",
+    "2": 50
   },
-  "ghost_stride": {
-    "name": "Ghost Stride",
-    "icon": "skill_ghost_stride",
-    "description": "Once per combat, activate to turn your next free Movement into @icon(blink) 2.",
-    "branch": "traverse",
-    "tier": "root",
-    "position": [
-      2,
-      0
-    ],
-    "layout_position": [
-      885,
-      60
-    ],
-    "prerequisites": [],
-    "activation": "manual",
-    "effect": {
-      "type": "arm_movement_blink",
-      "range": 2,
-      "uses_per_combat": 1
-    }
-  },
-  "discerning_eye": {
-    "name": "Discerning Eye",
-    "icon": "skill_discerning_eye",
-    "description": "Once between bosses, replace each card in a non-boss combat reward.",
-    "branch": "foresight",
-    "tier": "root",
-    "position": [
-      3,
-      0
-    ],
-    "layout_position": [
-      630,
-      60
-    ],
-    "prerequisites": [],
-    "activation": "contextual",
-    "effect": {
-      "type": "reward_reroll",
-      "uses_per_sequence": 1
-    }
-  },
-  "rehearsed_escape": {
-    "name": "Rehearsed Escape",
-    "icon": "skill_rehearsed_escape",
-    "description": "Once per combat, activate to discard your next non-item card with @icon(exhaust) instead.",
-    "branch": "tactics",
-    "tier": "branch",
-    "position": [
-      0,
-      1
-    ],
-    "layout_position": [
-      315,
-      180
-    ],
-    "prerequisites": [
-      "quick_wits"
-    ],
-    "activation": "manual",
-    "effect": {
-      "type": "preserve_burn",
-      "uses_per_combat": 1
-    }
-  },
-  "makeshift_tool": {
-    "name": "Makeshift Tool",
-    "icon": "skill_makeshift_tool",
-    "description": "Once per combat, activate to send your next @kw(item|item) to your discard instead of using it up.",
-    "branch": "tactics",
-    "tier": "branch",
-    "position": [
-      0,
-      2
-    ],
-    "layout_position": [
-      400,
-      180
-    ],
-    "prerequisites": [
-      "quick_wits"
-    ],
-    "activation": "manual",
-    "effect": {
-      "type": "preserve_item",
-      "uses_per_combat": 1
-    }
-  },
-  "carry_the_guard": {
-    "name": "Carry the Guard",
-    "icon": "skill_carry_the_guard",
-    "description": "Once per combat, activate while you have @icon(block). At the end of your turn, that Block becomes @icon(stoneskin).",
-    "branch": "resolve",
-    "tier": "branch",
-    "position": [
-      1,
-      1
-    ],
-    "layout_position": [
-      55,
-      180
-    ],
-    "prerequisites": [
-      "measured_breath"
-    ],
-    "activation": "manual",
-    "effect": {
-      "type": "convert_block",
-      "uses_per_combat": 1
-    }
-  },
-  "pain_remembers": {
-    "name": "Pain Remembers",
-    "icon": "skill_pain_remembers",
-    "description": "After your first @icon(health) loss each combat, return the next non-item discard to your hand if there's room.",
-    "branch": "resolve",
-    "tier": "branch",
-    "position": [
-      1,
-      2
-    ],
-    "layout_position": [
-      135,
-      180
-    ],
-    "prerequisites": [
-      "measured_breath"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "pain_recall",
-      "uses_per_combat": 1
-    }
-  },
-  "sure_footed": {
-    "name": "Sure-Footed",
-    "icon": "skill_sure_footed",
-    "description": "Once per combat, ignore the first @icon(traps) hit or Air @icon(traps) @icon(push) against you.",
-    "branch": "traverse",
-    "tier": "branch",
-    "position": [
-      2,
-      1
-    ],
-    "layout_position": [
-      935,
-      180
-    ],
-    "prerequisites": [
-      "ghost_stride"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "disarm_trap",
-      "uses_per_combat": 1,
-      "protect_center_hit": true,
-      "protect_air_push": true,
-      "preserve_wake": true
-    }
-  },
-  "afterimage": {
-    "name": "Afterimage",
-    "icon": "skill_afterimage",
-    "description": "Once per combat, your first @icon(blink) leaves @icon(illusion) 2 on the tile you Blinked from.",
-    "branch": "traverse",
-    "tier": "branch",
-    "position": [
-      2,
-      2
-    ],
-    "layout_position": [
-      855,
-      180
-    ],
-    "prerequisites": [
-      "ghost_stride"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "blink_illusion",
-      "health_visible": 2,
-      "uses_per_combat": 1
-    }
-  },
-  "deferred_choice": {
-    "name": "Deferred Choice",
-    "icon": "skill_deferred_choice",
-    "description": "Skip a card reward to save 1 offered card. Replace 1 card in your next non-boss reward with that card.",
-    "branch": "foresight",
-    "tier": "branch",
-    "position": [
-      3,
-      1
-    ],
-    "layout_position": [
-      585,
-      180
-    ],
-    "prerequisites": [
-      "discerning_eye"
-    ],
-    "activation": "contextual",
-    "effect": {
-      "type": "defer_card_reward"
-    }
-  },
-  "salvager": {
-    "name": "Salvager",
-    "icon": "skill_salvager",
-    "description": "Once between bosses, recover the first equipment drop left uncollected after victory.",
-    "branch": "foresight",
-    "tier": "branch",
-    "position": [
-      3,
-      2
-    ],
-    "layout_position": [
-      670,
-      180
-    ],
-    "prerequisites": [
-      "discerning_eye"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "recover_missed_equipment",
-      "uses_per_sequence": 1
-    }
-  },
-  "borrowed_time": {
-    "name": "Borrowed Time",
-    "icon": "skill_borrowed_time",
-    "description": "The first card paid for with a banked @icon(card_play) each combat adds no @icon(time).",
-    "branch": "tactics",
-    "tier": "junction",
-    "position": [
-      0,
-      3
-    ],
-    "layout_position": [
-      230,
-      180
-    ],
-    "prerequisites": [
-      "quick_wits",
-      "measured_breath"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "banked_play_no_time",
-      "uses_per_combat": 1
-    }
-  },
-  "last_reserve": {
-    "name": "Last Reserve",
-    "icon": "skill_last_reserve",
-    "description": "Once per combat, lethal @icon(fatigue) leaves you at @icon(health) 1.",
-    "branch": "resolve",
-    "tier": "junction",
-    "position": [
-      1,
-      3
-    ],
-    "layout_position": [
-      95,
-      340
-    ],
-    "prerequisites": [
-      "carry_the_guard",
-      "pain_remembers"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "survive_fatigue",
-      "minimum_health_visible": 1,
-      "uses_per_combat": 1
-    }
-  },
-  "plunderers_step": {
-    "name": "Plunderer's Step",
-    "icon": "skill_plunderers_step",
-    "description": "The first @icon(move) or @icon(blink) card that collects loot each combat refunds that card's @icon(card_play).",
-    "branch": "traverse",
-    "tier": "junction",
-    "position": [
-      2,
-      3
-    ],
-    "layout_position": [
-      770,
-      180
-    ],
-    "prerequisites": [
-      "ghost_stride",
-      "discerning_eye"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "loot_refund",
-      "uses_per_combat": 1
-    }
-  },
-  "prismatic_instinct": {
-    "name": "Prismatic Instinct",
-    "icon": "skill_prismatic_instinct",
-    "description": "Once per combat, place @icon(surface_fire), @icon(surface_ice), @icon(surface_electrified) or @icon(surface_rubble) within @icon(range) 4. Costs no @icon(card_play) or @icon(time).",
-    "branch": "foresight",
-    "tier": "junction",
-    "position": [
-      3,
-      3
-    ],
-    "layout_position": [
-      500,
-      180
-    ],
-    "prerequisites": [
-      "quick_wits",
-      "discerning_eye"
-    ],
-    "activation": "manual",
-    "effect": {
-      "type": "surface",
-      "range": 4,
-      "surfaces": [
-        "fire",
-        "ice",
-        "electrified",
-        "rubble"
-      ],
-      "uses_per_combat": 1
-    }
-  },
-  "curators_patience": {
-    "name": "Curator's Patience",
-    "icon": "skill_curators_patience",
-    "description": "After choosing a relic, save one unchosen relic for your next Relic room.",
-    "branch": "tactics",
-    "tier": "junction",
-    "position": [
-      0,
-      4
-    ],
-    "layout_position": [
-      445,
-      340
-    ],
-    "prerequisites": [
-      "quick_wits",
-      "deferred_choice"
-    ],
-    "activation": "contextual",
-    "effect": {
-      "type": "defer_relic"
-    }
-  },
-  "living_shadow": {
-    "name": "Living Shadow",
-    "icon": "skill_living_shadow",
-    "description": "Once between turns, when your @icon(illusion) is removed, return your latest non-item discard to hand or draw pile if full.",
-    "branch": "resolve",
-    "tier": "junction",
-    "position": [
-      1,
-      4
-    ],
-    "layout_position": [
-      625,
-      340
-    ],
-    "prerequisites": [
-      "pain_remembers",
-      "afterimage"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "illusion_recall",
-      "uses_per_turn": 1
-    }
-  },
-  "true_bearing": {
-    "name": "True Bearing",
-    "icon": "skill_true_bearing",
-    "description": "Before combat, choose an open starting tile within @icon(range) 2 of the entrance.",
-    "branch": "traverse",
-    "tier": "junction",
-    "position": [
-      2,
-      4
-    ],
-    "layout_position": [
-      805,
-      340
-    ],
-    "prerequisites": [
-      "sure_footed",
-      "discerning_eye"
-    ],
-    "activation": "contextual",
-    "effect": {
-      "type": "choose_start",
-      "range": 2
-    }
-  },
-  "layaway": {
-    "name": "Layaway",
-    "icon": "skill_layaway",
-    "description": "Once between bosses, hold 1 ware for the next Scavenger visit. Layaway is unavailable until the ware returns to stock.",
-    "retired": true,
-    "branch": "foresight",
-    "tier": "junction",
-    "position": [
-      3,
-      4
-    ],
-    "layout_position": [
-      305,
-      340
-    ],
-    "prerequisites": [
-      "measured_breath",
-      "deferred_choice"
-    ],
-    "activation": "contextual",
-    "effect": {
-      "type": "reserve_merchant_offer",
-      "uses_per_sequence": 1
-    }
-  },
-  "encore": {
-    "name": "Encore",
-    "icon": "skill_encore",
-    "description": "Once per combat, return a non-item card from discard to your hand. Costs no @icon(card_play) or @icon(time).",
-    "branch": "keystone",
-    "tier": "keystone",
-    "position": [
-      0,
-      5
-    ],
-    "layout_position": [
-      230,
-      500
-    ],
-    "prerequisites": [
-      "borrowed_time"
-    ],
-    "minimum_owned": 8,
-    "exclusive_group": "keystone",
-    "activation": "manual",
-    "effect": {
-      "type": "discard_recall",
-      "uses_per_combat": 1
-    }
-  },
-  "open_arsenal": {
-    "name": "Open Arsenal",
-    "icon": "skill_open_arsenal",
-    "description": "Equip any equipment in your trinket slot.",
-    "branch": "keystone",
-    "tier": "keystone",
-    "position": [
-      1,
-      5
-    ],
-    "layout_position": [
-      625,
-      500
-    ],
-    "prerequisites": [
-      "living_shadow"
-    ],
-    "minimum_owned": 8,
-    "exclusive_group": "keystone",
-    "activation": "passive",
-    "effect": {
-      "type": "wild_trinket_slot"
-    }
-  },
-  "confluence": {
-    "name": "Confluence",
-    "icon": "skill_confluence",
-    "description": "Once per combat, move ground between 2 visible tiles within @icon(range) 4 of you and each other.",
-    "branch": "keystone",
-    "tier": "keystone",
-    "position": [
-      2,
-      5
-    ],
-    "layout_position": [
-      500,
-      500
-    ],
-    "prerequisites": [
-      "prismatic_instinct"
-    ],
-    "minimum_owned": 8,
-    "exclusive_group": "keystone",
-    "activation": "manual",
-    "effect": {
-      "type": "surface_relocate",
-      "range": 4,
-      "destination_range": 4,
-      "layers": [
-        "elemental",
-        "rubble"
-      ],
-      "uses_per_combat": 1
-    }
-  },
-  "last_door": {
-    "name": "Last Door",
-    "icon": "skill_last_door",
-    "description": "Once between bosses, a non-boss defeat returns you to the previous room at @icon(health) 1.",
-    "branch": "keystone",
-    "tier": "keystone",
-    "position": [
-      3,
-      5
-    ],
-    "layout_position": [
-      805,
-      500
-    ],
-    "prerequisites": [
-      "true_bearing"
-    ],
-    "minimum_owned": 8,
-    "exclusive_group": "keystone",
-    "activation": "automatic",
-    "effect": {
-      "type": "retreat_on_defeat",
-      "minimum_health_visible": 1,
-      "uses_per_sequence": 1
-    }
-  },
-  "long_dawn": {
-    "name": "Long Dawn",
-    "icon": "skill_long_dawn",
-    "description": "@icon(vision) you gain lasts 1 more turn.",
-    "branch": "radiance",
-    "tier": "root",
-    "position": [
-      4,
-      0
-    ],
-    "layout_position": [
-      1100,
-      60
-    ],
-    "prerequisites": [],
-    "activation": "passive",
-    "effect": {
-      "type": "extend_vision_duration",
-      "amount": 1
-    }
-  },
-  "sunpath": {
-    "name": "Sunpath",
-    "icon": "skill_sunpath",
-    "description": "Once per turn, when you @icon(move) or @icon(blink) 3+ tiles, leave @icon(illuminate) 1 on your path.",
-    "branch": "radiance",
-    "tier": "branch",
-    "position": [
-      4,
-      1
-    ],
-    "layout_position": [
-      1055,
-      180
-    ],
-    "prerequisites": [
-      "long_dawn"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "long_move_light_path",
-      "minimum_distance": 3,
-      "radius": 1,
-      "uses_per_turn": 1
-    }
-  },
-  "witchlight": {
-    "name": "Witchlight",
-    "icon": "skill_witchlight",
-    "description": "Each of your @icon(illusion|Illusions) creates @icon(illuminate) 1 while that Illusion lasts.",
-    "branch": "radiance",
-    "tier": "branch",
-    "position": [
-      4,
-      2
-    ],
-    "layout_position": [
-      1145,
-      180
-    ],
-    "prerequisites": [
-      "long_dawn"
-    ],
-    "activation": "passive",
-    "effect": {
-      "type": "illusion_light",
-      "radius": 1
-    }
-  },
-  "dawnbrand": {
-    "name": "Dawnbrand",
-    "icon": "skill_dawnbrand",
-    "description": "The first direct attack each turn against an enemy in @icon(illuminate) inflicts @icon(expose) 1.",
-    "branch": "radiance",
-    "tier": "junction",
-    "position": [
-      4,
-      3
-    ],
-    "layout_position": [
-      1055,
-      340
-    ],
-    "prerequisites": [
-      "sunpath"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "light_target_expose",
-      "amount": 1,
-      "action_types": [
-        "melee",
-        "ranged",
-        "push",
-        "pull"
-      ],
-      "uses_per_turn": 1
-    }
-  },
-  "afterglow": {
-    "name": "Afterglow",
-    "icon": "skill_afterglow",
-    "description": "When an @icon(illusion) is removed, leave @icon(illuminate) 1 on that Illusion's tile.",
-    "branch": "radiance",
-    "tier": "junction",
-    "position": [
-      4,
-      4
-    ],
-    "layout_position": [
-      1145,
-      340
-    ],
-    "prerequisites": [
-      "witchlight"
-    ],
-    "activation": "automatic",
-    "effect": {
-      "type": "illusion_afterglow",
-      "radius": 1
-    }
-  },
-  "open_sky": {
-    "name": "Open Sky",
-    "icon": "skill_open_sky",
-    "description": "While you stand in @icon(illuminate), you have @icon(vision).",
-    "branch": "radiance",
-    "tier": "keystone",
-    "position": [
-      4,
-      5
-    ],
-    "layout_position": [
-      1100,
-      500
-    ],
-    "prerequisites": [
-      "dawnbrand",
-      "afterglow"
-    ],
-    "minimum_owned": 8,
-    "exclusive_group": "keystone",
-    "activation": "passive",
-    "effect": {
-      "type": "light_grants_vision"
-    }
+  "notices": {
+    "migration_refund": "The skill tree changed. Your skill points are back, ready to spend."
   }
 }

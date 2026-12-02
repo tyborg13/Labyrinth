@@ -40,7 +40,7 @@ static func available(scene: Node, index: int) -> bool:
 static func can_attempt(scene: Node, index: int) -> bool:
 	# Health-blocked input still reaches toggle for invalid feedback. Keep
 	# available() health-gated for the existing controller prompts and visuals.
-	return index >= 0 and not scene._animation_lock and str(scene._run_state.get("mode", "")) == "combat" and not scene._controller_modal_visible() and scene._combat_skill_card_selection_zone.is_empty() and not locked(scene, index) and not Keywords.empower_cost(scene._card_def(scene._card_id_for_hand_index(index), scene._combat_state)).is_empty()
+	return index >= 0 and not scene._animation_lock and str(scene._run_state.get("mode", "")) == "combat" and not scene._controller_modal_visible() and not locked(scene, index) and not Keywords.empower_cost(scene._card_def(scene._card_id_for_hand_index(index), scene._combat_state)).is_empty()
 
 static func tooltip(scene: Node, index: int) -> String:
 	var blocked: int = blocked_health(scene, index)

@@ -8,6 +8,9 @@ const Dragon = preload("res://scripts/dragon_presentation.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
 const Game = preload("res://scripts/game_data.gd")
 const Paths = preload("res://scripts/path_utils.gd")
+const Settings = preload("res://scripts/settings_store.gd")
+const HeroTrail = preload("res://scripts/hero_strike_trail.gd")
+const EnemyPoints = preload("res://scripts/enemy_strike_points.gd")
 const INVALID := Vector2i(-1, -1)
 const REPLACED: String = "contact_burst_replaced"
 const CONTACT_TILES: String = "contact_burst_tiles"
@@ -105,16 +108,17 @@ func include_outcome(before: Dictionary, after: Dictionary, events: Array = []) 
 func append_attack(specs: Array, effect: Dictionary, before: Dictionary, after: Dictionary, visible: Callable, shot_effect: Dictionary = {}) -> void:
 	if not _enabled or bool(effect.get("preview", false)) or effect.has("chain_index"): return
 	var dragon: Dictionary = Dragon.profile(effect)
+	var kind: String = str(effect.get("kind", ""))
+	var action: String = str(effect.get("action_type", kind))
+	var name: String = Burst.for_element(str(effect.get("element", effect.get("_card_element", "none"))))
+	var trail_owns_contact: bool = name == "steel" and kind == "melee" and action == "melee" and _has_shared_melee_trail(effect, before, shot_effect)
 	if not dragon.is_empty():
 		if dragon.get("geometry") == "physical":
-			_append_physical(specs, effect, before, after, visible)
+			_append_physical(specs, effect, before, after, visible, trail_owns_contact)
 		elif not _covered.is_empty():
 			effect[CONTACT_TILES] = _covered.duplicate()
 		return
-	var kind: String = str(effect.get("kind", ""))
-	var action: String = str(effect.get("action_type", kind))
 	var tile: Vector2i = effect.get("umbra_original_to", effect.get("to", INVALID))
-	var name: String = Burst.for_element(str(effect.get("element", effect.get("_card_element", "none"))))
 	var has_shot_hit: bool = false
 	if kind in ["ranged", "push", "pull"]:
 		var descriptor: Dictionary = shot_effect if not shot_effect.is_empty() else effect
@@ -129,7 +133,13 @@ func append_attack(specs: Array, effect: Dictionary, before: Dictionary, after: 
 	var single: bool = kind in ["melee", "ranged"] and action not in ["push", "pull"]
 	if single and not has_shot_hit:
 		include_outcome(before, after, effect.get("surface_events", []))
-		_add(specs, name, tile, _step_hits.has(tile), after.get("grid", []), visible)
+		var grid: Array = after.get("grid", [])
+		if trail_owns_contact:
+			# Keep the ordinary contact claim so later feedback cannot spawn
+			# a steel stamp from the loss popup, even in reduced motion.
+			if _tile_drawn(grid, tile, visible): _covered[tile] = true
+		else:
+			_add(specs, name, tile, _step_hits.has(tile), grid, visible)
 	if single and _covered.has(tile):
 		effect[CONTACT_TILES] = {tile: true}
 		if not has_shot_hit and kind == "ranged":
@@ -153,7 +163,24 @@ func append_attack(specs: Array, effect: Dictionary, before: Dictionary, after: 
 			if Burst.replaces_elemental_area(effect):
 				effect[Burst.REPLACE_TARGETED] = true
 
-func _append_physical(specs: Array, effect: Dictionary, before: Dictionary, after: Dictionary, visible: Callable) -> void:
+static func _has_shared_melee_trail(effect: Dictionary, before: Dictionary, shot_effect: Dictionary) -> bool:
+	if Settings.applied_reduced_motion_enabled(): return false
+	var from: Vector2i = effect.get("from", INVALID)
+	var to: Vector2i = effect.get("to", INVALID)
+	if from.x < 0 or to.x < 0: return false
+	if HeroTrail.handles(effect): return true
+	var type: String = str(shot_effect.get("enemy_type", effect.get("enemy_type", "")))
+	var key: String = str(effect.get("actor_key", ""))
+	for enemy: Dictionary in before.get("enemies", []):
+		if key != "enemy_%d" % int(enemy["id"]): continue
+		type = str(enemy["type"])
+		break
+	# Veilbound's finger presentation may use the shared painter, but owns
+	# bespoke contact feedback alongside the other bespoke attacks.
+	if type.is_empty() or type == "veilbound_acolyte": return false
+	return EnemyPoints.settings(type, effect)["kind"] in ["sweep", "streak", "rake", "arc"]
+
+func _append_physical(specs: Array, effect: Dictionary, before: Dictionary, after: Dictionary, visible: Callable, trail_owns_contact: bool) -> void:
 	var name: String = Burst.for_element(str(effect.get("element", "none")))
 	var hits: Dictionary = Burst.hit_tiles(before, after, _footprint)
 	var occupied: Dictionary
@@ -169,7 +196,11 @@ func _append_physical(specs: Array, effect: Dictionary, before: Dictionary, afte
 	for tile: Vector2i in tiles:
 		if not _tile_drawn(after.get("grid", []), tile, visible): continue
 		covered[tile] = true
-		if occupied.has(tile): _add(specs, name, tile, hits.has(tile), after.get("grid", []), visible)
+		if not occupied.has(tile): continue
+		if trail_owns_contact:
+			_covered[tile] = true
+		else:
+			_add(specs, name, tile, hits.has(tile), after.get("grid", []), visible)
 	effect[CONTACT_TILES] = covered
 
 static func mask_strike_decals(shown: Dictionary, tiles: Array[Vector2i]) -> void:

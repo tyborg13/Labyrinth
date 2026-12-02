@@ -1,0 +1,31 @@
+FEL71 capacitor_arc PASS frames=129 first_phase=0.00000 fall=0.6708 hold=1.7168 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 melee PASS frames=129 first_phase=0.00000 fall=0.6649 hold=1.5455 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 area PASS frames=67 first_phase=0.00000 fall=0.6694 hold=0.4655 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 zekarion_storm PASS frames=85 first_phase=0.00000 fall=0.8270 hold=0.8808 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 iskaldra_frostbite PASS frames=92 first_phase=0.00000 fall=0.6633 hold=0.9396 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 room_frostbite PASS frames=105 first_phase=0.00000 fall=0.6536 hold=1.1624 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 fire_entry PASS frames=171 first_phase=0.00000 fall=0.8254 hold=2.2006 recap=true killer= cause=surface enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 fire_start PASS frames=63 first_phase=0.00000 fall=0.6701 hold=0.3910 recap=true killer= cause=surface enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 trap PASS frames=160 first_phase=0.00000 fall=0.6693 hold=2.1681 recap=true killer= cause=trap enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 collision PASS frames=129 first_phase=0.00000 fall=0.6651 hold=1.5434 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 health_cost PASS frames=102 first_phase=0.00000 fall=0.6788 hold=1.0935 recap=true killer=direct_attack cause=card_health_cost enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 fatigue PASS frames=63 first_phase=0.00000 fall=0.6687 hold=0.4051 recap=true killer= cause=fatigue enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 last_enemy_burst PASS frames=112 first_phase=0.00000 fall=0.6719 hold=1.2051 recap=true killer=detonate cause=direct_attack enemies_killed=1 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 enemy_death_burst PASS frames=63 first_phase=0.00000 fall=0.6659 hold=0.4182 recap=true killer=death_burst cause=enemy_attack enemies_killed=1 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 quick_wits PASS frames=107 first_phase=0.00000 fall=0.6674 hold=1.1426 recap=true killer= cause=fatigue enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 pointer_refresh PASS frames=159 first_phase=0.00000 fall=0.8095 hold=2.1672 recap=true killer= cause=surface enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 continued_checkpoint PASS frames=105 first_phase=0.00000 fall=0.6752 hold=1.1125 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 continued_legacy_checkpoint PASS frames=102 first_phase=0.00000 fall=0.6628 hold=1.0894 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 last_door PASS frames=130 first_phase=0.00000 fall=0.6588 hold=1.7773 recap=false killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 reduced_motion PASS frames=131 first_phase=1.00000 fall=0.0000 hold=2.3472 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 nonlethal PASS hit=true hp=1 recap=false
+ROUND2 FROSTBITE RESET finished=true saved_bytes_equal=true combat_bytes_equal=true
+FEL71 reset_mid_frostbite PASS
+ROUND2 CARD BOARDLESS mode=defeat recap=true
+FEL71 board_freed_health_cost PASS
+ERROR: Failed to persist committed run boundary: enemy_round_complete
+ROUND2 BOARDLESS RETRY failed_terminal_write=true recap=true lost=31 recovery=31 completed=true settled_once=true
+FEL71 boardless_defeat_retry PASS
+ROUND2 LEGACY PUSH resolver_tile=(2, 6) fall_tile=(2, 6) recap_tile=(2, 6) recap=true
+FEL71 legacy_push_fire PASS
+PROCESS exit=0

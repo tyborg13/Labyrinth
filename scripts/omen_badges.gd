@@ -69,12 +69,15 @@ class Badge extends Control:
 
 	func update_entry(value: Dictionary) -> void:
 		entry = value.duplicate(true)
-		tooltip_text = "%s\n%s\n%s\n%d fights left" % [entry["name"], str(entry["kind"]).capitalize(), entry["description"], int(entry["fights_left"])]
+		tooltip_text = "%s\n%s\n%s\n%s" % [entry["name"], str(entry["kind"]).capitalize(), entry["description"], _duration_text()]
 		if has_node("FightsLeftDisc"): get_node("FightsLeftDisc").queue_redraw()
 		if _focus_tooltip != null: _hide_focus_tooltip(); _show_focus_tooltip()
 
+	func _duration_text() -> String:
+		return Omens.combat_count_text(int(entry["fights_left"])) + " left"
+
 	func _make_custom_tooltip(_text: String) -> Object:
-		var panel: PanelContainer = Tooltip.make_lines(str(entry["name"]), PackedStringArray([str(entry["description"]), "%d fights left" % int(entry["fights_left"])]))
+		var panel: PanelContainer = Tooltip.make_lines(str(entry["name"]), PackedStringArray([str(entry["description"]), _duration_text()]))
 		Tooltip.append_glossary(panel, str(entry["description"]))
 		var box: VBoxContainer = panel.get_child(0) as VBoxContainer
 		var eyebrow := Label.new()

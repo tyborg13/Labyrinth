@@ -52,9 +52,9 @@ func _coverage() -> void:
 		else:
 			_expect(not _raw_definition(key).strip_edges().is_empty(), "Registry definition exists: " + key)
 	for skill_id: String in SkillTreeLibrary.visible_ids():
-		var skill: Dictionary = SkillTreeLibrary.definitions()[skill_id]
-		_expect(not str(skill.get("description", "")).strip_edges().is_empty(), "Skill description exists: " + skill_id)
-		_expect(ActionIcons.tooltip(str(skill["icon"])) == "%s\n%s" % [Glossary.name_for(str(skill["icon"])), Glossary.definition(str(skill["icon"]))], "Skill tooltip uses its canonical source: " + skill_id)
+		var id: String = "skill_" + skill_id
+		_expect(Glossary.definition(id) == SkillTreeLibrary.description(skill_id, 1), "Skill rank-one definition matches its data: " + skill_id)
+		_expect(not ActionIcons.icon_path(Glossary.lookup(id)["icon"]).is_empty(), "Skill stand-in resolves: " + skill_id)
 	for path: String in ["res://data/cards.json", "res://data/relics.json", "res://data/skills.json", "res://data/enemies.json", "res://data/grimoire.json"]:
 		_walk(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	for card_id: String in GameData.cards():

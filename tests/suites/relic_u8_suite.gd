@@ -6,7 +6,6 @@ const Store = preload("res://scripts/progression_store.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
 const RunScene = preload("res://scripts/run_scene.gd")
 const ActionIcons = preload("res://scripts/action_icon_library.gd")
-const Skills = preload("res://scripts/skill_tree_library.gd")
 const ALL_RELICS := ["quick_draw_bandolier", "alchemists_retort", "quartermasters_ledger"]
 const TARGET := Vector2i(3, 4)
 const NONE := Vector2i(-1, -1)
@@ -73,12 +72,10 @@ static func _test_bandolier_payment_and_budget(engine: Combat, expect: Callable)
 	expect.call(not engine.hand_card_has_play_budget(s, 1), "Bandolier respects the Frozen play restriction")
 	s = state(engine, ["quick_draw_bandolier"], ["throwing_net"])
 	s["cards_played_this_turn"] = 2
-	s["banked_play_active"] = 1
-	s["skill_ids"] = [Skills.skill_id_for_effect("banked_play_no_time")]
 	(s["turn_flags"] as Dictionary)["quicken_pending"] = 99
 	expect.call(engine.card_time_cost("throwing_net", s) == 2, "Bandolier's one-Time surcharge follows the Quicken minimum")
 	after = play(engine, s, "throwing_net", TARGET)
-	expect.call(after["player_turn_time_spent"] == 2 and not after["last_card_used_banked_play"] and after["banked_play_spent_this_activation"] == 0, "Free items do not spend a banked play or trigger Borrowed Time")
+	expect.call(after["player_turn_time_spent"] == 2 and after["cards_played_this_turn"] == 2, "Free items pay Time without spending a play")
 	expect.call(int((after["turn_flags"] as Dictionary).get("quicken_pending", 0)) == 0, "The item still consumes incoming Quicken")
 
 static func _test_retort_values_and_resolution(engine: Combat, expect: Callable) -> void:
@@ -157,8 +154,6 @@ static func _test_ledger_healing_and_preservation(engine: Combat, expect: Callab
 		var after: Dictionary = resume(play(engine, s, id))
 		expect.call(after["deck"]["consumed"] == [id] and (after["equipped_items"] as Array).is_empty(), "Healing item remains permanently Consumed across resume: " + id)
 	var s: Dictionary = state(engine, ["quartermasters_ledger", "pyre_keepers_urn", "ashen_phylactery"], ["throwing_net"])
-	s["skill_ids"] = [Skills.skill_id_for_effect("preserve_item"), Skills.skill_id_for_effect("preserve_burn")]
-	s["skill_flags"] = {"item_preserve_armed": true, "burn_preserve_armed": true}
 	var after: Dictionary = play(engine, s, "throwing_net", TARGET)
 	expect.call(after["deck"]["burned"] == ["throwing_net"] and (after["deck"]["discard"] as Array).is_empty(), "Preservation cannot replay a Ledger item in this combat")
 	expect.call(not after.has("last_exhausted_card") and after["player"]["stoneskin"] == 0, "Ledger item Exhaust grants no non-item Exhaust history/rewards")

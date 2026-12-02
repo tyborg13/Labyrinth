@@ -1,7 +1,7 @@
 {
   "shock_all_hits": {
     "title": "Shock",
-    "text": "Shocked units can only Move or Blink on their next turn.",
+    "text": "Shocked units can't attack on their next turn.",
     "legacy": "Shock\nShock each enemy hit, including Chain and conducted hits.",
     "term": "shock"
   },

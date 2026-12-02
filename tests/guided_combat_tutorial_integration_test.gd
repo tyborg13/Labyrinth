@@ -19,6 +19,7 @@ func _initialize() -> void:
 
 func _run_suite() -> void:
 	_remove_test_files()
+	_expect(ProgressionStore.save_data(ProgressionStore.default_data()), "The tutorial fixture has a readable starting profile")
 	GuidedCombatTutorialSuite.run(Callable(self, "_expect"))
 	_remove_test_files()
 	if _failures.is_empty():

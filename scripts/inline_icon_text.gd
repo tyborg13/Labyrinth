@@ -70,7 +70,7 @@ static func invalid_icon_keys(markup: String) -> Array[String]:
 static func _word(token: RegExMatch) -> String:
 	return token.get_string(3) if not token.get_string(3).is_empty() else Glossary.name_for(token.get_string(2))
 
-static func apply_to(label: RichTextLabel, markup: String, icon_scale: float = DEFAULT_ICON_SCALE, install_glossary_tooltip: bool = false) -> void:
+static func apply_to(label: RichTextLabel, markup: String, icon_scale: float = DEFAULT_ICON_SCALE, install_glossary_tooltip: bool = false, keyword_color: Color = KEYWORD_COLOR) -> void:
 	if label == null: return
 	if install_glossary_tooltip and label.get_script() == null:
 		label.set_script(GlossaryRichLabel)
@@ -83,10 +83,10 @@ static func apply_to(label: RichTextLabel, markup: String, icon_scale: float = D
 	label.set_meta("inline_concept_keys", concept_keys(markup))
 	label.set_meta("inline_icon_font_size", font_size)
 	label.set_meta("inline_icon_size", icon_size)
-	append_to(label, markup, icon_size)
+	append_to(label, markup, icon_size, true, keyword_color)
 
 # Append without clearing the host's font/colour stack (event outcomes use it).
-static func append_to(label: RichTextLabel, markup: String, icon_size: float, parse_bbcode: bool = true) -> void:
+static func append_to(label: RichTextLabel, markup: String, icon_size: float, parse_bbcode: bool = true, keyword_color: Color = KEYWORD_COLOR) -> void:
 	label.hint_underlined = false
 	var cursor: int = 0
 	var tokens: Array[RegExMatch] = _tokens(markup)
@@ -113,7 +113,7 @@ static func append_to(label: RichTextLabel, markup: String, icon_size: float, pa
 				label.add_image(texture, icon_size, icon_size, Color.WHITE, 5, Rect2(), null, false, ActionIcons.tooltip(key), 0, 0, ActionIcons.label(key))
 			if kind != "icon":
 				if texture != null: label.add_text(" ")
-				label.push_color(KEYWORD_COLOR)
+				label.push_color(keyword_color)
 				label.push_hint(ActionIcons.tooltip(key))
 				label.add_text(_word(token))
 				label.pop()

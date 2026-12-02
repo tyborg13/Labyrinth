@@ -23,11 +23,11 @@
     ],
     "combat:board": [
       "The 9×9 grid where combat happens.",
-      "Cards target board tiles. Each legal target meets the card's Range, line of sight, occupancy and terrain rules. Card previews show legal targets, affected tiles and projected results. Press Z to undo free Movement before you play a card. Movement that reveals or triggers something cannot be undone. Each enemy shows the damage of its next attack and its place in the turn order. Red tiles will be hit before your next turn. Press I to see each enemy's full plan."
+      "Cards target board tiles. Card previews show legal targets, affected tiles and projected results. Press Z to undo free Movement before you play a card. Movement that reveals or triggers something cannot be undone. Each enemy shows the damage of its next attack and its place in the turn order. Red tiles will be hit before your next turn. Press I to see each enemy's full plan."
     ],
     "combat:turn_clock": [
       "The unit with the lowest Time acts next, and you act first on a tie.",
-      "Playing a card adds the card's Time to the acting unit's turn delay. A beat is a battlefield rule's slot on the turn rail."
+      "Spending Time makes a unit's next turn come later. A beat is a battlefield rule's slot on the turn rail."
     ],
     "combat:card_plays": [
       "Spend 1 Card Play per card, refilling each turn and gaining 1 per kill.",
@@ -258,7 +258,7 @@
     "keyword:time": [
       "Spending Time makes your next turn come later.",
       "A card always costs at least 1 Time.",
-      "Each of your first 2 unused Card Plays adds 5 Time."
+      "Each of your first 2 unused Card Plays adds 5 Time to your next turn."
     ],
     "keyword:eclipse": [
       "The darkest Umbra stage, where you see only your tile and each adjacent tile.",

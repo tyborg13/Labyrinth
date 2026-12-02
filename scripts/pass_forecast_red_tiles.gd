@@ -164,36 +164,6 @@ static func floor_rows(presentation: Dictionary) -> Array:
 
 # The shown surface has already changed while its Pass summary is pending.
 # Rubble and elemental ground can share a tile. Keep any untouched cause.
-static func skill_contact_marks(marks: Dictionary, events: Array, exact: Dictionary) -> Dictionary:
-	var contacts: Dictionary = marks.get("hero_red_contacts", {}).duplicate(false)
-	var sources: Dictionary = marks.get(CONTACT_SOURCES, {})
-	var removed: Dictionary = {}
-	for event: Dictionary in events:
-		var surface: String
-		match event.get("kind"):
-			"surface_replaced": surface = event["previous_surface"]
-			"surface_removed": surface = event["surface"]
-			_: continue
-		if not contacts.has(event["tile"]): continue
-		var tile_removals: Dictionary = removed.get_or_add(event["tile"], {})
-		tile_removals[surface] = true
-	for tile: Vector2i in removed:
-		var owners: Dictionary = contacts[tile].duplicate(false)
-		var tile_sources: Dictionary = sources.get(tile, {})
-		var tile_removals: Dictionary = removed[tile]
-		for key: String in tile_sources:
-			var causes: Dictionary = tile_sources[key]
-			if tile_removals.has_all(causes.keys()): owners.erase(key)
-		if owners.is_empty(): contacts.erase(tile)
-		else: contacts[tile] = owners
-	for tile: Vector2i in exact:
-		var owners: Dictionary = contacts.get(tile, {}).duplicate(false)
-		owners.merge(exact[tile])
-		contacts[tile] = owners
-	var result: Dictionary = marks.duplicate(false)
-	result["hero_red_contacts"] = contacts
-	return result
-
 static func floor_contacts_changed(presentation: Dictionary, next_contacts: Dictionary, hero: Vector2i, additions_only: bool = false) -> bool:
 	var current: Dictionary = {}
 	for row: Dictionary in floor_rows(presentation):

@@ -16,7 +16,8 @@ const START_PROGRESS: float = 0.22
 static func handles(step: Dictionary) -> bool:
 	return str(step.get("trigger", "")) == "meteor_marks"
 
-static func animate(scene: Node, animated_state: Dictionary, step: Dictionary) -> void:
+static func animate(scene: Node, animated_state: Dictionary, step: Dictionary, run_generation: int) -> void:
+	if run_generation != scene._run_load_generation: return
 	var before: Dictionary = animated_state.duplicate(true)
 	if step.has("umbra_after"): before["umbra"] = step["umbra_after"]
 	var visible_before: Dictionary = scene._visible_turn_start_defeat_source(before)
@@ -50,9 +51,11 @@ static func animate(scene: Node, animated_state: Dictionary, step: Dictionary) -
 		scene._render_board_state(animated_state, shown)
 		scene.board_view.present_sky_strike(strike, true, before, animated_state)
 	, strike)
-	await scene._animate_turn_order_alongside_defeats(visible_before, animated_state)
+	if run_generation != scene._run_load_generation: return
+	await scene._animate_turn_order_and_defeats_for_run(run_generation, visible_before, animated_state)
+	if run_generation != scene._run_load_generation: return
 	if step.has("meteor_batch_after"):
-		await scene._burst_playback.finish_resolved_slice(scene, animated_state, step["meteor_batch_after"])
+		await scene._burst_playback.finish_resolved_slice(scene, animated_state, step["meteor_batch_after"], run_generation)
 
 static func _land_ground(state: Dictionary, step: Dictionary) -> void:
 	if step.has("terrain_after"): state["terrain"] = step["terrain_after"].duplicate(true)

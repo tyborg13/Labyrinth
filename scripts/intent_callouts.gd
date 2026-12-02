@@ -137,8 +137,7 @@ func _append_group(engine: RefCounted, state: Dictionary, key: String, group: Ar
 	if not key.is_empty(): _announced.erase(key)
 
 # Read the resolver's start-of-turn tick, before consumed statuses disappear.
-# Immobilize retains its intent caption. Shock also names move-only turns, for
-# which no attack was lost and no_action_reason is deliberately empty.
+# Shock captions accompany skipped attacks. Support-only turns keep their intent caption.
 static func _turn_status_caption(key: String, group: Array[Dictionary]) -> Dictionary:
 	var caption: Dictionary = {}
 	for step: Dictionary in group:
@@ -147,6 +146,7 @@ static func _turn_status_caption(key: String, group: Array[Dictionary]) -> Dicti
 		if bool(step.get("hidden_by_umbra", false)): return {}
 		if str(step.get("kind", "")) != "status" or not step.has("no_action_reason"): continue
 		var label: String = str(step.get("label", ""))
+		if label == REASON_TEXT["shocked"] and str(step.get("no_action_reason", "")) != "shocked": continue
 		if label in [REASON_TEXT["frozen"], REASON_TEXT["petrified"], REASON_TEXT["shocked"]]:
 			var actor_name: String = str(step.get("actor_name", "Enemy"))
 			caption = {"actor_name": actor_name, "turn_caption": "%s: %s" % [actor_name, label]}

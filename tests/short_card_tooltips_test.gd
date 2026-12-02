@@ -95,11 +95,10 @@ func _run() -> void:
 	var pla04: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PLA04_COPY_PATH))
 	# 125 minus the twelve merge sources and eight plain-sentence ids in the
 	# vrb02_glossary fixture (including surface_relocate).
-	_expect(Glossary.all_entries().size() == 105, "Final glossary contains exactly 105 live entries")
+	_expect(Glossary.all_entries().size() == 95, "Glossary contains the schema-2 skill roster and existing terms")
 	_test_vrb02_entries(entry_map)
 	_expect(Glossary.definition("marked") == "Marked tiles show where this enemy will act.", "Marked retains its approved definition")
-	var deferred_copy: String = "Skip a card reward to save 1 offered card. Replace 1 card in your next non-boss reward with that card."
-	_expect(Glossary.definition("skill_deferred_choice") == deferred_copy and Skills.description("deferred_choice") == deferred_copy, "Deferred Choice uses its exact shared non-boss reward rule")
+	_expect(Glossary.definition("skill_conductor") == Skills.description("conductor", 1), "Conductor uses its rank-one rule")
 	var pla01: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/pla01_exception_strip.json"))
 	# pla-02: director-approved Grimoire pages (tooltip sentence + one detail
 	# paragraph) supersede every Grimoire body pinned below.

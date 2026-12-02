@@ -518,49 +518,6 @@ static func _test_click_targeting_arrow_and_hover_suppression(tree: SceneTree, e
 	expect.call((instance.get("_card_targeting_pointer_position") as Vector2).distance_to(target_position) <= 1.0, "Menu recovery retains the latest on-board pointer through modal ownership")
 	await tree.process_frame
 	expect.call(arrow != null and arrow.visible, "Closing a button-opened menu should restore the click-targeting arrow")
-	# Exercise the ordinary post-tutorial HUD surface rather than the guided run's
-	# intentional optional-surface lock.
-	instance.set("_guided_tutorial_phase_id", "")
-	instance.call("_toggle_skill_status_popover")
-	await tree.process_frame
-	var skill_status_scrim: Control = instance.get("_skill_status_scrim") as Control
-	expect.call(skill_status_scrim != null and skill_status_scrim.visible, "The Abilities popover fixture should open while a card remains selected")
-	expect.call(int(instance.get("_selected_card_index")) == 0 and arrow != null and not arrow.visible, "Abilities should suspend click targeting without discarding the selected card")
-	_assert_modal_endpoint_retained(instance, target_position, expect, "Abilities")
-	if cursor_feedback != null and cursor_feedback.has_method("glyph_visibility_suppressed"):
-		expect.call(not bool(cursor_feedback.call("glyph_visibility_suppressed")), "Abilities should restore the forged pointer while its popover owns input")
-	# The modal may own input while the pointer returns from HUD to board.
-	_move_pointer(tree, Vector2(8.0, 8.0))
-	_move_pointer(tree, target_position)
-	instance.call("_close_skill_status_popover")
-	expect.call((instance.get("_card_targeting_pointer_position") as Vector2).distance_to(target_position) <= 1.0, "Abilities recovery retains the latest on-board pointer through modal ownership")
-	await tree.process_frame
-	expect.call(arrow != null and arrow.visible, "Closing Abilities should restore the click-targeting arrow")
-	if cursor_feedback != null and cursor_feedback.has_method("glyph_visibility_suppressed"):
-		expect.call(bool(cursor_feedback.call("glyph_visibility_suppressed")), "Closing Abilities should return pointer ownership to click targeting")
-	var skill_choice_options: Array = [{
-		"text": "Keep Targeting",
-		"detail": "Probe-only modal ownership option",
-		"callback": Callable(instance, "_refresh_ui"),
-	}]
-	instance.call("_open_skill_choice_dialog", "Choose", "Probe modal ownership", skill_choice_options)
-	await tree.process_frame
-	var skill_choice_scrim: Control = instance.get("_skill_choice_scrim") as Control
-	expect.call(skill_choice_scrim != null and skill_choice_scrim.visible, "The skill-choice fixture should open a valid option modal")
-	expect.call(int(instance.get("_selected_card_index")) == 0 and arrow != null and not arrow.visible, "Skill choices should suspend click targeting without discarding the selected card")
-	_assert_modal_endpoint_retained(instance, target_position, expect, "Skill choice")
-	if cursor_feedback != null and cursor_feedback.has_method("glyph_visibility_suppressed"):
-		expect.call(not bool(cursor_feedback.call("glyph_visibility_suppressed")), "Skill choices should restore the forged pointer while the modal owns input")
-	# The modal may own input while the pointer returns from HUD to board.
-	_move_pointer(tree, Vector2(8.0, 8.0))
-	_move_pointer(tree, target_position)
-	instance.call("_close_skill_choice_dialog")
-	expect.call((instance.get("_card_targeting_pointer_position") as Vector2).distance_to(target_position) <= 1.0, "Skill choice recovery retains the latest on-board pointer through modal ownership")
-	await tree.process_frame
-	expect.call(arrow != null and arrow.visible, "Closing a skill choice should restore the click-targeting arrow")
-	if cursor_feedback != null and cursor_feedback.has_method("glyph_visibility_suppressed"):
-		expect.call(bool(cursor_feedback.call("glyph_visibility_suppressed")), "Closing a skill choice should return pointer ownership to click targeting")
-
 	# ui-03 requirement 4 also applies when the modal closes over the hand/HUD.
 	for off_board_point: Vector2 in [(instance.call("_hand_card_global_rect", 0) as Rect2).get_center(), Vector2(8.0, 8.0)]:
 		instance.call("_open_menu_overlay")

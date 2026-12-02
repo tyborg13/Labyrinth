@@ -17,6 +17,7 @@ const Lob = preload("res://scripts/enemy_mechanics/marked_strike.gd")
 const RuleRows = preload("res://scripts/battlefield_rules/intent_rows.gd")
 
 const PatternText = preload("res://scripts/pattern_text.gd")
+const InlineIconText = preload("res://scripts/inline_icon_text.gd")
 const LoopContext = preload("res://scripts/tooltip_loop_context.gd")
 
 class LoopMovePlate extends Controls.Plate:
@@ -138,7 +139,7 @@ static func build(host: Node, enemy: Dictionary, interactive: bool = false) -> C
 	return panel
 
 static func rules_label(text: String, node_name: String, width: float) -> Label:
-	var result := View.label(text, 14, Palette.TEXT_2)
+	var result := View.label(text, Typography.SIZE_CAPTION, Palette.TEXT_2)
 	result.name = node_name
 	result.custom_minimum_size.x = width
 	result.size.x = width
@@ -149,7 +150,7 @@ static func rules_label(text: String, node_name: String, width: float) -> Label:
 static func build_move(host: Node, intent: Dictionary, source: Dictionary = {}, unit: Dictionary = {}, state: Dictionary = {}) -> Control:
 	var actor: Dictionary = unit if not unit.is_empty() else source
 	var own_rows: Array = KnownMoveText.rows(intent, actor, state)
-	var beat_row: Array = RuleRows.tokens(state, actor, intent)
+	var beat_row: Array = RuleRows.tokens(state, actor, intent, true)
 	var rows: Array = own_rows if beat_row.is_empty() else own_rows + [beat_row]
 	var capacitor: bool = CapacitorView.Rules.handles_intent(intent)
 	var plate := LoopMovePlate.new()
@@ -224,6 +225,25 @@ static func build_move(host: Node, intent: Dictionary, source: Dictionary = {}, 
 	return plate
 
 static func _pattern_label(summary: String, label_name: String, width: float) -> Control:
+	if PatternText.matches(summary).is_empty():
+		return rules_label(summary.strip_edges(), label_name, width)
+	var label := RichTextLabel.new()
+	label.name = label_name
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.focus_mode = Control.FOCUS_NONE
+	label.custom_minimum_size.x = width
+	label.size.x = width
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.fit_content = true
+	label.scroll_active = false
+	label.add_theme_font_override("normal_font", Typography.ui_font())
+	Typography.set_rich_text_size(label, Typography.SIZE_CAPTION)
+	label.add_theme_color_override("default_color", Palette.TEXT_2)
+	InlineIconText.append_to(label, summary, float(label.get_theme_font_size("normal_font_size")), false)
+	return label
+
+static func _trait_pattern_label(summary: String, label_name: String, width: float) -> Control:
 	var patterns: Array[RegExMatch] = PatternText.matches(summary)
 	var label: Label = rules_label(PatternText.strip(summary).strip_edges(), label_name, width)
 	if patterns.is_empty(): return label
@@ -239,7 +259,7 @@ static func _pattern_label(summary: String, label_name: String, width: float) ->
 
 static func move_rows(intent: Dictionary, source: Dictionary = {}, state: Dictionary = {}) -> Array:
 	var rows: Array = KnownMoveText.rows(intent, source, state)
-	var beat_row: Array = RuleRows.tokens(state, source, intent)
+	var beat_row: Array = RuleRows.tokens(state, source, intent, true)
 	if not beat_row.is_empty(): rows.append(beat_row)
 	return rows
 
@@ -270,7 +290,7 @@ static func build_trait(burst_trait: Dictionary, source: Dictionary = {}) -> Con
 	title.name = "EnemyBurstTraitTitle"
 	text.add_child(title)
 	var details: String = trait_details(burst_trait)
-	text.add_child(_pattern_label(details, "EnemyBurstTraitRules", BurstTraitText.WIDTH))
+	text.add_child(_trait_pattern_label(details, "EnemyBurstTraitRules", BurstTraitText.WIDTH))
 	row.tooltip_text = details
 	return row
 

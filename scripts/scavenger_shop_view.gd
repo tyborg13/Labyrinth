@@ -11,7 +11,6 @@ signal controller_context_changed
 signal item_hovered(merchant_kind: String, item_id: String, source: Control)
 signal item_unhovered(merchant_kind: String, item_id: String, source: Control)
 
-const DepthRules = preload("res://scripts/depth_rules.gd")
 const AssetLoader = preload("res://scripts/asset_loader.gd")
 const Glyphs = preload("res://scripts/ui_glyph_preparation.gd")
 const ActionIcons = preload("res://scripts/action_icon_library.gd")
@@ -847,7 +846,7 @@ func _inventory_shelf_jobs() -> Array[Callable]:
 	for kind: String in offers_by_kind:
 		var ids: Array = offers_by_kind[kind] as Array
 		var signatures: Array = []
-		for item_id: String in ids: signatures.append([item_id, _offer_is_affordable(item_id, false)])
+		for item_id: String in ids: signatures.append([item_id, _item_price(item_id, false), _offer_is_affordable(item_id, false)])
 		var signature: int = hash(signatures)
 		if _shelf_signatures.get(kind, -1) != signature:
 			jobs.append(_prune_shelf.bind(kind, ids))
@@ -1268,7 +1267,7 @@ func _add_centered_button_content(button: Button, content: Control) -> void:
 
 func _item_price(item_id: String, selling: bool) -> int:
 	if selling: return int(_run_engine.call("merchant_sell_value", MERCHANT_KIND, item_id))
-	return DepthRules.shop_price(_run_state, int(_run_engine.call("merchant_buy_cost", MERCHANT_KIND, item_id)))
+	return int(_run_engine.call("merchant_buy_cost", MERCHANT_KIND, item_id, _run_state))
 
 func _price_tag(item_id: String, selling: bool) -> Control:
 	var tag := PriceTag.new()

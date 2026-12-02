@@ -253,18 +253,6 @@ static func _test_phylactery(engine: CombatEngine, expect: Callable) -> void:
 	expect.call(play(engine, state(engine, ["ashen_phylactery"]), "u5_empower_exhaust", NONE, true)["player"]["stoneskin"] == 4, "Phylactery triggers on Empower Exhaust")
 	expect.call(play(engine, s, "u5_item")["player"]["stoneskin"] == 0, "Phylactery ignores Consume")
 	expect.call(play(engine, s, "u5_guard")["player"]["stoneskin"] == 0, "Phylactery ignores ordinary discard")
-	var banked: Dictionary = state(engine, ["ashen_phylactery"])
-	banked["skill_ids"] = ["borrowed_time"]
-	banked["banked_play_active"] = 1
-	banked["cards_played_this_turn"] = 2
-	banked = play(engine, banked, "u5_exhaust")
-	expect.call(banked["player"]["stoneskin"] == 0 and banked["player_turn_time_spent"] == 0, "Phylactery gives no Stoneskin when Borrowed Time removes all paid Time")
-	expect.call(not str(banked.get("log", [])).contains("Ashen Phylactery triggers."), "Phylactery logs nothing when zero Time was paid")
-	var preserved: Dictionary = state(engine, ["ashen_phylactery", "pyre_keepers_urn"])
-	preserved["skill_ids"] = ["rehearsed_escape"]
-	preserved["skill_flags"] = {"burn_preserve_armed": true}
-	preserved = play(engine, preserved, "u5_exhaust")
-	expect.call(preserved["player"]["stoneskin"] == 0 and not preserved.has(Rules.LAST_EXHAUST_KEY), "Preserved Exhaust grants no Phylactery reward or Urn history")
 	s = play(engine, s, "u5_exhaust_time")
 	s = play(engine, resume(s), "u5_exhaust_time")
 	expect.call(s["player"]["stoneskin"] == 4, "Phylactery repeats without turn or combat limits across save/resume")
@@ -294,7 +282,7 @@ static func _test_liturgy(engine: CombatEngine, expect: Callable) -> void:
 	s["banked_play_active"] = 1
 	s["cards_played_this_turn"] = 3
 	paid = play(engine, s, "u5_rite_fast")
-	expect.call(paid["cards_played_this_turn"] == 3 and paid["banked_play_spent_this_activation"] == 0 and paid["player"]["hp"] == 29, "Liturgy neither consumes banked plays nor removes Rite health costs")
+	expect.call(paid["cards_played_this_turn"] == 3 and paid["player"]["hp"] == 29, "Liturgy leaves Card Plays used unchanged and pays the Rite Health cost")
 	expect.call(play(engine, state(engine, ["liturgy_of_ash"]), "u5_guard")["cards_played_this_turn"] == 1, "Liturgy leaves non-Rite play costs alone")
 
 static func _test_urn(engine: CombatEngine, expect: Callable) -> void:

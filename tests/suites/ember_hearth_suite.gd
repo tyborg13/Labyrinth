@@ -1,4 +1,5 @@
 extends RefCounted
+const SkillFixture = preload("res://tools/skl03/fixture.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const TestClock = preload("res://tests/helpers/presentation_test_clock.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
@@ -125,7 +126,7 @@ static func _run_scoped(_globals: TestClock.GlobalScope, tree: SceneTree, expect
 	presentation = (instance.get("board_view") as Node).get("presentation")
 	expect.call(not presentation.has("effect"), "Full-health Linger does not pretend to restore HP")
 	await wait_finished(tree, instance)
-	setup(instance, 350, 180, true)
+	setup(instance, 350, Store.next_level_cost(Store.default_data()), true)
 	await wait_ready(tree)
 	activate(instance, 2, true)
 	await tree.create_timer(0.22).timeout
@@ -135,10 +136,10 @@ static func _run_scoped(_globals: TestClock.GlobalScope, tree: SceneTree, expect
 	expect.call((instance.get("heard_cues") as Array).has(Sfx.HEARTH_STRENGTH_ID), "Purchased Strength plays its result cue")
 	expect.call((instance.get("_upgrade_scrim") as Control).visible, "Strength ends in the existing skill tree")
 	var skill_tree: Node = instance.get("_skill_tree_view")
-	var learn: Button = skill_tree.get("_detail_action") as Button
+	var learn: Button = skill_tree.find_child("Learn_reavers_edge", true, false) as Button
 	expect.call(learn != null and not learn.disabled, "The earned point is immediately spendable after Strength finishes")
-	if learn != null and not learn.disabled: learn.pressed.emit()
-	expect.call((Store.load_data().get("skill_ids", []) as Array).has("quick_wits"), "The skill tree can persist the point earned from Strength")
+	if learn != null and not learn.disabled: SkillFixture.accept_button(learn)
+	expect.call(int(Store.skill_ranks(Store.load_data()).get("reavers_edge", 0)) == 1, "The skill tree can persist the point earned from Strength")
 	instance.call("_close_card_upgrade_overlay")
 	expect.call((instance.get("_run_state") as Dictionary).get("mode", "") == "room", "Closing Skills preserves the consumed hearth choice")
 	# Invalidate a pending selection and prove it cannot heal a newly loaded run.

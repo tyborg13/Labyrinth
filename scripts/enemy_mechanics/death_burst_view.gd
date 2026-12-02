@@ -58,8 +58,10 @@ static func draw_preview(view: Control, tile: Vector2i, draw_tiles: Variant = nu
 
 # Each FIFO event starts after its source dissolve begins. Chain starts are
 # spaced by the director's 0.18 s, independently of dissolve duration/frame rate.
-static func timing(before: Dictionary, after: Dictionary, frames: int, seconds: float, scene: Node = null, units: Array[Dictionary] = TypedArrays.dictionaries([])) -> Dictionary:
-	var count: int = (after.get("death_burst_events", []) as Array).size() - (before.get("death_burst_events", []) as Array).size()
+static func timing(before: Dictionary, after: Dictionary, frames: int, seconds: float, scene: Node = null, units: Array[Dictionary] = TypedArrays.dictionaries([]), landing_tiles: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var baseline: int = (before.get("death_burst_events", []) as Array).size()
+	var events: Array = after.get("death_burst_events", [])
+	var count: int = events.size() - baseline
 	var death_seconds: float = float(frames - 1) * seconds
 	var frame_seconds: float = seconds
 	if count > 0:
@@ -72,7 +74,14 @@ static func timing(before: Dictionary, after: Dictionary, frames: int, seconds: 
 		for unit: Dictionary in units:
 			death_frames[str(unit.get("key", ""))] = scene._enemy_death_frame_count_for_unit(unit)
 			death_delays[str(unit.get("key", ""))] = death_delay(unit, before, after, frame_seconds)
-	return {"death_frames": death_frames, "death_delays": death_delays, "frames": frames, "frame_seconds": frame_seconds, "duration": float(frames - 1) * frame_seconds, "death_seconds": death_seconds, "first_start": frame_seconds, "burst_count": count, "burst_chain_seconds": BURST_CHAIN_SECONDS}
+	var clock: Dictionary = {"death_frames": death_frames, "death_delays": death_delays, "frames": frames, "frame_seconds": frame_seconds, "duration": float(frames - 1) * frame_seconds, "death_seconds": death_seconds, "first_start": frame_seconds, "burst_count": count, "burst_chain_seconds": BURST_CHAIN_SECONDS}
+	if count > 0:
+		var states: Array[Dictionary]
+		states.append(_snapshot_frame(after, events[baseline]["before"], landing_tiles))
+		for index: int in range(baseline, events.size()):
+			states.append(_snapshot_frame(after, events[index]["after"], landing_tiles))
+		clock["burst_frame_states"] = states
+	return clock
 
 static func death_delay(unit: Dictionary, before: Dictionary, after: Dictionary, first_start: float) -> float:
 	var baseline: int = (before.get("death_burst_events", []) as Array).size()
@@ -127,14 +136,14 @@ static func decorate(before: Dictionary, after: Dictionary, presentation: Dictio
 		# These labels ride the existing dissolve clock. Submitting them as new
 		# combat-feel hits would add hit-stop waits and change Burst timing.
 		presentation["burst_floating_texts"] = texts
-	var frame_state: Dictionary = state_for_frame(before, after, progress, clock)
+	var frame_state: Dictionary = events[baseline]["before"] if slot < 0 else events[baseline + slot]["after"]
 	var visible_deaths: Array[Dictionary]
 	for unit: Dictionary in presentation.get("death_animation_units", []):
 		var live: bool = false
 		var delay: float = death_delay(unit, before, after, float(clock.get("first_start", FALLBACK_FRAME_SECONDS)))
-		if str(unit.get("role", "")) == "player": live = int(frame_state.get("player", {}).get("hp", 0)) > 0
+		if str(unit.get("role", "")) == "player": live = int(frame_state.get("player", after.get("player", {})).get("hp", 0)) > 0
 		else:
-			for enemy: Dictionary in frame_state.get("enemies", []):
+			for enemy: Dictionary in frame_state.get("enemies", after.get("enemies", [])):
 				if int(enemy.get("id", -1)) == int(unit.get("id", -2)): live = int(enemy.get("hp", 0)) > 0
 		if live: continue
 		var shown: Dictionary = unit.duplicate(true)
@@ -150,11 +159,29 @@ static func state_for_frame(before: Dictionary, after: Dictionary, progress: flo
 	var baseline: int = (before.get("death_burst_events", []) as Array).size()
 	var events: Array = after.get("death_burst_events", [])
 	if events.size() <= baseline: return after
-	var frame: Dictionary = after.duplicate(true)
 	var slot: int = event_slot(before, after, progress, clock)
+	if clock.has("burst_frame_states"): return clock["burst_frame_states"][slot + 1]
 	var snapshot: Dictionary = events[baseline]["before"] if slot < 0 else events[baseline + slot]["after"]
-	frame.merge(snapshot.duplicate(true), true)
+	return _snapshot_frame(after, snapshot, PackedStringArray())
+
+static func _snapshot_frame(after: Dictionary, snapshot: Dictionary, landing_tiles: PackedStringArray) -> Dictionary:
+	# These snapshots are read-only board inputs and can be reused until the
+	# next Burst starts.
+	var frame: Dictionary = after.duplicate(false)
+	frame.merge(snapshot, true)
+	if not landing_tiles.is_empty():
+		frame["surfaces"] = landing_ground(after, snapshot, landing_tiles)
 	return frame
+
+# The landing owns the settled ground on its declared tiles from contact.
+# The FIFO snapshots own the timing everywhere else.
+static func landing_ground(after: Dictionary, snapshot: Dictionary, landing_tiles: PackedStringArray) -> Dictionary:
+	var settled: Dictionary = after.get("surfaces", {})
+	var shown: Dictionary = (snapshot.get("surfaces", {}) as Dictionary).duplicate(false)
+	for tile: String in landing_tiles:
+		if settled.has(tile): shown[tile] = settled[tile]
+		else: shown.erase(tile)
+	return shown
 
 static func play_cue(scene: Node, before: Dictionary, after: Dictionary, progress: float, clock: Dictionary = {}) -> void:
 	var slot: int = event_slot(before, after, progress, clock)

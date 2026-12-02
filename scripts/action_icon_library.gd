@@ -9,12 +9,17 @@ const PatternText = preload("res://scripts/pattern_text.gd")
 const CardArea = preload("res://scripts/card_area_presentation.gd")
 
 const ICON_ROOT: String = "res://assets/art/icons"
-const SKILL_ICON_ROOT: String = "res://assets/art/skills"
 # Existing board paint. Presentation tokens resolve to Marked.
 const MARKER_ART: Dictionary = {"meteorfall": "%s/cinder_marks.png" % ICON_ROOT}
 const CONTEXTUAL_ART: Array = ["quicken", "next_attack", "skate", "fireproof"]
 
 # Icon identity and legacy labels only. Glossary owns names and definitions.
+const SKILL_STAND_IN_ART: Dictionary = {
+	"gale_force": {"label": "Gale Force", "path": "%s/gale_force.png" % ICON_ROOT},
+	"terrain_burst": {"label": "Burst", "path": "%s/terrain_burst.png" % ICON_ROOT},
+	"radiance": {"label": "Light", "path": "%s/radiance.png" % ICON_ROOT},
+}
+
 const KEYWORDS: Dictionary = {
 	"marked": {"label": "Marked", "path": "%s/marked.png" % ICON_ROOT},
 	"reflect": {"label": "Reflect", "path": "%s/reflect.png" % ICON_ROOT},
@@ -93,6 +98,25 @@ const KEYWORDS: Dictionary = {
 	},
 	# Existing progression identities also serve their Grimoire keyword topics.
 	"skill_point": {"label": "Skill Point", "path": "%s/skill_point.png" % ICON_ROOT},
+	"skill_reavers_edge": {"label": "Reaver's Edge", "path": "%s/skill_tree/reavers_edge.png" % ICON_ROOT},
+	"skill_kindling": {"label": "Kindling", "path": "%s/skill_tree/kindling.png" % ICON_ROOT},
+	"skill_slow_burn": {"label": "Slow Burn", "path": "%s/skill_tree/slow_burn.png" % ICON_ROOT},
+	"skill_firestorm": {"label": "Firestorm", "path": "%s/skill_tree/firestorm.png" % ICON_ROOT},
+	"skill_conductor": {"label": "Conductor", "path": "%s/skill_tree/conductor.png" % ICON_ROOT},
+	"skill_live_ground": {"label": "Live Ground", "path": "%s/skill_tree/live_ground.png" % ICON_ROOT},
+	"skill_thunderhead": {"label": "Thunderhead", "path": "%s/skill_tree/thunderhead.png" % ICON_ROOT},
+	"skill_battering_wind": {"label": "Battering Wind", "path": "%s/skill_tree/battering_wind.png" % ICON_ROOT},
+	"skill_off_balance": {"label": "Off Balance", "path": "%s/skill_tree/off_balance.png" % ICON_ROOT},
+	"skill_stormwall": {"label": "Stormwall", "path": "%s/skill_tree/stormwall.png" % ICON_ROOT},
+	"skill_granite": {"label": "Granite", "path": "%s/skill_tree/granite.png" % ICON_ROOT},
+	"skill_rockfall": {"label": "Rockfall", "path": "%s/skill_tree/rockfall.png" % ICON_ROOT},
+	"skill_living_rock": {"label": "Living Rock", "path": "%s/skill_tree/living_rock.png" % ICON_ROOT},
+	"skill_lamplight": {"label": "Lamplight", "path": "%s/skill_tree/lamplight.png" % ICON_ROOT},
+	"skill_afterimage": {"label": "Afterimage", "path": "%s/skill_tree/afterimage.png" % ICON_ROOT},
+	"skill_dawn": {"label": "Dawn", "path": "%s/skill_tree/dawn.png" % ICON_ROOT},
+	"skill_bitter_cold": {"label": "Bitter Cold", "path": "%s/skill_tree/bitter_cold.png" % ICON_ROOT},
+	"skill_creeping_frost": {"label": "Creeping Frost", "path": "%s/skill_tree/creeping_frost.png" % ICON_ROOT},
+	"skill_deep_winter": {"label": "Deep Winter", "path": "%s/skill_tree/deep_winter.png" % ICON_ROOT},
 	"moltshard": {"label": "Moltshards", "path": "%s/moltshard.png" % ICON_ROOT},
 	"illusion": {
 		"label": "Illusion",
@@ -267,37 +291,6 @@ const GRIMOIRE_ICONS: Dictionary = {
 	}
 }
 
-const SKILL_ICONS: Dictionary = {
-	"skill_quick_wits": {"label": "Quick Wits", "path": "%s/quick_wits.png" % SKILL_ICON_ROOT},
-	"skill_measured_breath": {"label": "Measured Breath", "path": "%s/measured_breath.png" % SKILL_ICON_ROOT},
-	"skill_ghost_stride": {"label": "Ghost Stride", "path": "%s/ghost_stride.png" % SKILL_ICON_ROOT},
-	"skill_discerning_eye": {"label": "Discerning Eye", "path": "%s/discerning_eye.png" % SKILL_ICON_ROOT},
-	"skill_long_dawn": {"label": "Long Dawn", "path": "%s/long_dawn.png" % SKILL_ICON_ROOT},
-	"skill_sunpath": {"label": "Sunpath", "path": "%s/sunpath.png" % SKILL_ICON_ROOT},
-	"skill_witchlight": {"label": "Witchlight", "path": "%s/witchlight.png" % SKILL_ICON_ROOT},
-	"skill_dawnbrand": {"label": "Dawnbrand", "path": "%s/dawnbrand.png" % SKILL_ICON_ROOT},
-	"skill_afterglow": {"label": "Afterglow", "path": "%s/afterglow.png" % SKILL_ICON_ROOT},
-	"skill_open_sky": {"label": "Open Sky", "path": "%s/open_sky.png" % SKILL_ICON_ROOT},
-	"skill_rehearsed_escape": {"label": "Rehearsed Escape", "path": "%s/rehearsed_escape.png" % SKILL_ICON_ROOT},
-	"skill_makeshift_tool": {"label": "Makeshift Tool", "path": "%s/makeshift_tool.png" % SKILL_ICON_ROOT},
-	"skill_carry_the_guard": {"label": "Carry the Guard", "path": "%s/carry_the_guard.png" % SKILL_ICON_ROOT},
-	"skill_pain_remembers": {"label": "Pain Remembers", "path": "%s/pain_remembers.png" % SKILL_ICON_ROOT},
-	"skill_sure_footed": {"label": "Sure-Footed", "path": "%s/sure_footed.png" % SKILL_ICON_ROOT},
-	"skill_afterimage": {"label": "Afterimage", "path": "%s/afterimage.png" % SKILL_ICON_ROOT},
-	"skill_deferred_choice": {"label": "Deferred Choice", "path": "%s/deferred_choice.png" % SKILL_ICON_ROOT},
-	"skill_salvager": {"label": "Salvager", "path": "%s/salvager.png" % SKILL_ICON_ROOT},
-	"skill_borrowed_time": {"label": "Borrowed Time", "path": "%s/borrowed_time.png" % SKILL_ICON_ROOT},
-	"skill_last_reserve": {"label": "Last Reserve", "path": "%s/last_reserve.png" % SKILL_ICON_ROOT},
-	"skill_plunderers_step": {"label": "Plunderer's Step", "path": "%s/plunderers_step.png" % SKILL_ICON_ROOT},
-	"skill_prismatic_instinct": {"label": "Prismatic Instinct", "path": "%s/prismatic_instinct.png" % SKILL_ICON_ROOT},
-	"skill_curators_patience": {"label": "Curator's Patience", "path": "%s/curators_patience.png" % SKILL_ICON_ROOT},
-	"skill_living_shadow": {"label": "Living Shadow", "path": "%s/living_shadow.png" % SKILL_ICON_ROOT},
-	"skill_true_bearing": {"label": "True Bearing", "path": "%s/true_bearing.png" % SKILL_ICON_ROOT},
-	"skill_encore": {"label": "Encore", "path": "%s/encore.png" % SKILL_ICON_ROOT},
-	"skill_open_arsenal": {"label": "Open Arsenal", "path": "%s/open_arsenal.png" % SKILL_ICON_ROOT},
-	"skill_confluence": {"label": "Confluence", "path": "%s/confluence.png" % SKILL_ICON_ROOT},
-	"skill_last_door": {"label": "Last Door", "path": "%s/last_door.png" % SKILL_ICON_ROOT},
-}
 
 ## Action names may share an icon only when players experience them as the exact
 ## same concept. Keep this dictionary parseable by tests/test_icon_identity_policy.py.
@@ -411,7 +404,6 @@ static func all_icon_keys() -> Array:
 	var result: Array = KEYWORDS.keys()
 	# Keep dormant rendering available to synthetic fixtures, out of live inventories.
 	result.erase("flurry")
-	result.append_array(SKILL_ICONS.keys())
 	return result
 
 static func action_icon_key(action: Dictionary) -> String:
@@ -532,6 +524,8 @@ static func marker_texture(marker: String) -> Texture2D:
 
 static func icon_path(icon_key: String) -> String:
 	var definition: Dictionary = GRIMOIRE_ICONS.get(icon_key, _icon_definition(icon_key))
+	if definition.is_empty():
+		definition = SKILL_STAND_IN_ART.get(icon_key, {})
 	return str(definition.get("path", ""))
 
 static func icon_texture(icon_key: String, presentation: String = "default") -> Texture2D:
@@ -540,6 +534,26 @@ static func icon_texture(icon_key: String, presentation: String = "default") -> 
 	if presentation == "toolbar":
 		path = str(_icon_definition(icon_key).get("toolbar_path", path))
 	return AssetLoader.load_texture(path)
+
+static var _greyscale_textures: Dictionary = {}
+
+static func greyscale_texture(key: String, texture: Texture2D) -> Texture2D:
+	if _greyscale_textures.has(key): return _greyscale_textures[key]
+	if texture == null: return null
+	var pixels: Image = texture.get_image()
+	if pixels == null or pixels.is_empty(): return null
+	if pixels.is_compressed() and pixels.decompress() != OK: return null
+	pixels.convert(Image.FORMAT_RGBA8)
+	for y: int in range(pixels.get_height()):
+		for x: int in range(pixels.get_width()):
+			pixels.set_pixel(x, y, greyscale_color(pixels.get_pixel(x, y)))
+	var variant := ImageTexture.create_from_image(pixels)
+	_greyscale_textures[key] = variant
+	return variant
+
+static func greyscale_color(color: Color) -> Color:
+	var luminance: float = color.get_luminance()
+	return Color(luminance, luminance, luminance, color.a)
 
 static func label(icon_key: String) -> String:
 	if icon_key in CONTEXTUAL_ART: return ""
@@ -554,9 +568,7 @@ static func description(icon_key: String, amount: Variant = null) -> String:
 	return Glossary.definition(icon_key, label(icon_key), amount)
 
 static func _icon_definition(icon_key: String) -> Dictionary:
-	if KEYWORDS.has(icon_key):
-		return KEYWORDS.get(icon_key, {}) as Dictionary
-	return SKILL_ICONS.get(icon_key, {}) as Dictionary
+	return KEYWORDS.get(icon_key, {}) as Dictionary
 
 static func tooltip(icon_key: String, amount: Variant = null) -> String:
 	var text: String = label(icon_key)
@@ -597,7 +609,7 @@ static func tooltip_entries_for_rows(
 					continue
 				var surface_key: String = str(token.get("icon", ""))
 				var keyword_condition: bool = token.has("state_condition") or token.has("scale_bonus") or str(token.get("panel_id", "")) in ["retaliate_illusion_reflect", "illusion_nearby"]
-				_append_tooltip_entry(entries, seen, surface_key, token_tooltip(token, true, false) if keyword_condition else tooltip(surface_key), term, str(token.get("card_title", "")), str(token.get("diagram_tooltip", "")), _tooltip_amount(token))
+				_append_tooltip_entry(entries, seen, surface_key, token_tooltip(token, true, false) if keyword_condition or token.has("contextual_tooltip") else tooltip(surface_key), term, str(token.get("card_title", "")), str(token.get("diagram_tooltip", "")), _tooltip_amount(token))
 				continue
 			if str(token.get("kind", "")) in ["text", "rules_text"]:
 				for rider: Dictionary in token.get("card_tooltip_riders", []):
@@ -608,7 +620,7 @@ static func tooltip_entries_for_rows(
 			# Placement detail stays available to shared intent tokens. Card ground
 			# panels use the glossary, except the authored conversion sentence.
 			var card_tip: String = token_tooltip(token, true, false)
-			if token.has("surface") and str(token.get("panel_id", "")) != "ice_to_electrified":
+			if token.has("surface") and not token.has("contextual_tooltip") and str(token.get("panel_id", "")) != "ice_to_electrified":
 				var ground_token: Dictionary = token.duplicate()
 				ground_token["tooltip"] = tooltip(icon_key)
 				card_tip = token_tooltip(ground_token, false, false)
@@ -700,6 +712,8 @@ static func token_tooltip(token: Dictionary, card_panel: bool = false, fill_amou
 	var text: String = ""
 	if token.has("damage_target_tooltip"):
 		text = "%s\n%s" % [label(icon_key), token["damage_target_tooltip"]]
+	elif token.has("contextual_tooltip"):
+		text = str(token["contextual_tooltip"])
 	elif card_panel and token.has("card_tooltip"):
 		text = str(token["card_tooltip"])
 	elif token.has("tooltip"):
@@ -866,7 +880,7 @@ static func _modifier_tooltip_lines(token: Dictionary) -> PackedStringArray:
 		lines.append(line)
 	return lines
 
-static func rows_for_actions(actions: Array, options_by_index: Array = [], card: Dictionary = {}) -> Array:
+static func rows_for_actions(actions: Array, options_by_index: Array = [], card: Dictionary = {}, for_known_move: bool = false) -> Array:
 	var rows: Array = []
 	var previous_action_row_index: int = -1
 	for index: int in range(actions.size()):
@@ -878,8 +892,13 @@ static func rows_for_actions(actions: Array, options_by_index: Array = [], card:
 			options = options_by_index[index]
 		var row: Array = tokens_for_action(action, options)
 		if not card.is_empty(): row = CardArea.tokens(row, action, actions, true)
-		previous_action_row_index = append_action_row(rows, action, row, previous_action_row_index)
 		var guardian_row: Array = tokens_for_guardian_rule(action)
+		if for_known_move:
+			# Attack and guardian rows can be separated or share a target row.
+			for token: Dictionary in row + guardian_row:
+				if token.get("field") == "damage" or token.has("diagram_markup"):
+					token["known_move_action_index"] = index
+		previous_action_row_index = append_action_row(rows, action, row, previous_action_row_index)
 		if not guardian_row.is_empty(): rows.append(guardian_row)
 		var bonus_row: Array = tokens_for_surface_bonus(action)
 		if not card.is_empty(): bonus_row = CardArea.tokens(bonus_row, action, actions)
@@ -1942,7 +1961,8 @@ static func plain_text_for_tokens(tokens: Array, include_diagrams: bool = false)
 			if not contextual_copy.is_empty(): parts.append(contextual_copy)
 		else:
 			parts.append(title if value_text.is_empty() else "%s %s" % [title, value_text])
-	return " · ".join(parts)
+	var text: String = " · ".join(parts)
+	return PatternText.join_summary_parts(text) if include_diagrams else text
 
 static func plain_text_for_rows(rows: Array, include_diagrams: bool = false) -> String:
 	var lines: PackedStringArray = []

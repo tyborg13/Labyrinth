@@ -67,7 +67,7 @@ func _test_curriculum_catalog() -> void:
 func _test_new_and_returning_profile_migration() -> void:
 	var fresh: Dictionary = ProgressionStore.default_data()
 	var fresh_state: Dictionary = ContextualCombatTutorial.state_from_progression(fresh)
-	_assert(int(fresh.get("progression_schema", 0)) == 7, "New profiles should use progression schema 7")
+	_assert(int(fresh.get("progression_schema", 0)) == 8, "New profiles should use progression schema 8")
 	_assert(str(fresh_state.get("status", "")) == ContextualCombatTutorial.STATUS_ACTIVE, "New profiles should begin the guide")
 	_assert(int(fresh_state.get("version", 0)) == ContextualCombatTutorial.VERSION, "New profiles should store the tutorial record version")
 

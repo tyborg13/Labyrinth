@@ -1163,6 +1163,25 @@
     "assets/art/icons/shock.png": "bff0b9559e15c7848875f55a564f54f8ef5f70e1",
     "assets/art/icons/skate.png": "1202369649b75f81c7bcbda88e90233e5c45fa0e",
     "assets/art/icons/skill_point.png": "01e6c2379129796f1d80fe0f8c9a77284f46d680",
+    "assets/art/icons/skill_tree/afterimage.png": "54d477bbecbfb30b26f4c0d8ada0b32e1eed3706",
+    "assets/art/icons/skill_tree/battering_wind.png": "377fe18282f199114de462e812b48f9b4b64b6bc",
+    "assets/art/icons/skill_tree/bitter_cold.png": "70dbe11ba4c595a999d80a6b079329cc1e725b9e",
+    "assets/art/icons/skill_tree/conductor.png": "5e33c75e136c830e18085323565d2fa5792f7ae1",
+    "assets/art/icons/skill_tree/creeping_frost.png": "1c503d29ab7bcc1d6c6649be643dde05cc643c7c",
+    "assets/art/icons/skill_tree/dawn.png": "3954b86a809d9e60586b68810ad6915c7a751423",
+    "assets/art/icons/skill_tree/deep_winter.png": "6a69d3bc05eaa2918e40d1a85943cf9499f173a3",
+    "assets/art/icons/skill_tree/firestorm.png": "a441b3a47a9b23a2f511b202a3f29d19f16fdcb9",
+    "assets/art/icons/skill_tree/granite.png": "5881b8e2130e7654871f99f3a9f91441c1be2144",
+    "assets/art/icons/skill_tree/kindling.png": "2df43d6b5ac6fd23393172c4af9af9007f46df39",
+    "assets/art/icons/skill_tree/lamplight.png": "44f7363ea9ff132691e9f2e7b038c8c4edf6e8f0",
+    "assets/art/icons/skill_tree/live_ground.png": "fd4862f050d7ce928a0205a115853647d58d96eb",
+    "assets/art/icons/skill_tree/living_rock.png": "9a29ffa5abe41cf55242c84a78273931055784f1",
+    "assets/art/icons/skill_tree/off_balance.png": "1d3b3ed09c118ae870f91e4711494daa3ebe00f8",
+    "assets/art/icons/skill_tree/reavers_edge.png": "e45af3010cd0cf4ea17c291f77001a664f05d538",
+    "assets/art/icons/skill_tree/rockfall.png": "c312bdb93f67c6360ec579f5371a79ca05993312",
+    "assets/art/icons/skill_tree/slow_burn.png": "91d953af0853aeb2eee78327b2ce84abc254abd6",
+    "assets/art/icons/skill_tree/stormwall.png": "69059f49ee5dd61d95089ab1db1772e62dd4ca27",
+    "assets/art/icons/skill_tree/thunderhead.png": "45464c682afe559987c100bd225985d96b87d220",
     "assets/art/icons/stagger.png": "6b1a1f0f9b257c74356da52e23053abe5ec88df7",
     "assets/art/icons/stat_agility.png": "efce13f852bb87afa0c90102ada13d4b489665b3",
     "assets/art/icons/stat_air_magick.png": "246f63bc4ca3004ce77a55cb3626f325361394bd",
@@ -1481,6 +1500,7 @@
     "assets/art/traps/trap_lightning.png": "83d535fb5b54ac702984b63f4befc6c92944e7db",
     "assets/art/traps/trap_lightning_activation.png": "fccbedda6f7f053a8d2d2bed3d542c95c0c85a0e",
     "assets/art/traps/trap_lightning_idle.png": "9dc71b6ab60e5852b5da0ba4f00d45545ae8f95c",
+    "assets/art/ui/skill_tree/plate.png": "2fd299ea1b09bc484051546cdc79f538ae964ba3",
     "assets/art/ui/boot_splash_makers_seal.png": "4fa1cfcc470b3672da8916215e23c791eaaa2613",
     "assets/art/ui/campfire_choice_embrace.png": "d2fd90c6f77fd00cc8e5acd3e68f4fbbbf9e285a",
     "assets/art/ui/campfire_choice_embrace_v2.png": "c47b360a69207f119bba89c98b311386a9af5b4d",
@@ -13711,6 +13731,234 @@
         64
       ]
     },
+    "assets/art/icons/skill_tree/afterimage.png": {
+      "alpha_bounds": [
+        6,
+        36,
+        122,
+        92
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/battering_wind.png": {
+      "alpha_bounds": [
+        6,
+        23,
+        122,
+        104
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/bitter_cold.png": {
+      "alpha_bounds": [
+        12,
+        6,
+        115,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/conductor.png": {
+      "alpha_bounds": [
+        6,
+        7,
+        122,
+        121
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/creeping_frost.png": {
+      "alpha_bounds": [
+        6,
+        10,
+        122,
+        118
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/dawn.png": {
+      "alpha_bounds": [
+        6,
+        14,
+        122,
+        114
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/deep_winter.png": {
+      "alpha_bounds": [
+        6,
+        6,
+        122,
+        121
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/firestorm.png": {
+      "alpha_bounds": [
+        6,
+        6,
+        122,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/granite.png": {
+      "alpha_bounds": [
+        12,
+        6,
+        115,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/kindling.png": {
+      "alpha_bounds": [
+        26,
+        6,
+        102,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/lamplight.png": {
+      "alpha_bounds": [
+        6,
+        7,
+        122,
+        121
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/live_ground.png": {
+      "alpha_bounds": [
+        6,
+        16,
+        122,
+        112
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/living_rock.png": {
+      "alpha_bounds": [
+        10,
+        6,
+        118,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/off_balance.png": {
+      "alpha_bounds": [
+        6,
+        6,
+        121,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/reavers_edge.png": {
+      "alpha_bounds": [
+        39,
+        6,
+        88,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/rockfall.png": {
+      "alpha_bounds": [
+        20,
+        6,
+        108,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/slow_burn.png": {
+      "alpha_bounds": [
+        6,
+        9,
+        122,
+        119
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/stormwall.png": {
+      "alpha_bounds": [
+        7,
+        6,
+        121,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/thunderhead.png": {
+      "alpha_bounds": [
+        6,
+        6,
+        121,
+        122
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
     "assets/art/icons/stagger.png": {
       "alpha_bounds": [
         9,
@@ -17513,6 +17761,18 @@
       "size": [
         992,
         648
+      ]
+    },
+    "assets/art/ui/skill_tree/plate.png": {
+      "alpha_bounds": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "size": [
+        1024,
+        1024
       ]
     },
     "assets/art/ui/boot_splash_makers_seal.png": {

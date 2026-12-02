@@ -4,6 +4,9 @@ const Suite = preload("res://tests/suites/pre_battle_ui_suite.gd")
 var _failed: bool = false
 func _initialize() -> void:
 	ParallelRuntime.apply_from_environment()
+	_run.call_deferred()
+
+func _run() -> void:
 	for path: String in ["res://tests/pre_battle_preview_probe.gd", "res://tests/pre_battle_material_polish_probe.gd", "res://tests/pre_battle_deck_fit_probe.gd", "res://tests/pre_battle_loadout_refinement_probe.gd", "res://tests/pre_battle_review_findings_probe.gd"]:
 		var script: Script = load(path) as Script
 		_expect(script != null and script.can_instantiate(), "All pre-battle probes must parse: " + path)

@@ -173,7 +173,7 @@ static func _test_captions(combat: RefCounted, expect: Callable) -> void:
 			else:
 				expect.call(captions.is_empty(), "%s: retain the existing intent caption" % reason)
 			expect.call(phase["steps"] == raw, "%s: caption decoration preserves the resolver stream" % reason)
-	# A Shock tick still governs the caption when the plan has no attack to lose.
+	# The original intent caption survives when the Shock tick skips no attack.
 	var moving: Dictionary = state_for(combat, "shocked")
 	var actions: Array[Dictionary]
 	actions.append(moving["enemies"][0]["intent"]["actions"][0])
@@ -181,7 +181,8 @@ static func _test_captions(combat: RefCounted, expect: Callable) -> void:
 	var moving_phase: Dictionary = resolve(combat, moving)
 	var moving_steps: Array[Dictionary] = callout_steps(combat, moving, moving_phase)
 	expect.call(entries(moving_steps).is_empty() and moving_phase["state"]["enemies"][0]["pos"] != ENEMY_TILE, "Move-only Shock fixture moves without a lost-attack callout")
-	expect.call(moving_steps.any(func(step: Dictionary) -> bool: return step.get("turn_caption", "") == "Tunnel Crawler: Shocked"), "Move-only Shock still names the turn caption")
+	var intent_name: String = moving["enemies"][0]["intent"]["name"]
+	expect.call(moving_steps.any(func(step: Dictionary) -> bool: return step.get("kind") == "intent" and step.get("intent_name") == intent_name and not step.has("turn_caption")), "Move-only Shock retains the original intent caption")
 	# A later reveal must not make a concealed start-of-turn status public.
 	for reason: String in ["frozen", "petrified", "shocked"]:
 		var state: Dictionary = state_for(combat, reason)

@@ -6,7 +6,7 @@ extends RefCounted
 const Data = preload("res://scripts/game_data.gd")
 const FIELDS: Array = [
 	Data.LEGACY_STARTER_CARDS_KEY,
-	"player", "relics", "active_rites", "skill_ids", "card_upgrades", "card_mods",
+	"player", "relics", "active_rites", "skill_ranks", "card_upgrades", "card_mods",
 	"equipped_equipment", "equipment_grafts", "turn_flags", "card_play_modifiers",
 	"current_actor", "room_element", "surfaces", "grid", "umbra", "illusions", "guardian_braziers",
 	"surface_rule_overrides", "relic_element_knots", "relic_time_reserve"
@@ -25,7 +25,7 @@ static func normalise(state: Dictionary) -> Dictionary:
 	if state.has("player_pos"): player["pos"] = state["player_pos"]
 	result["player"] = player
 	var progression: Dictionary = state.get("progression", {})
-	for field: String in ["skill_ids", "card_upgrades", "card_mods"]:
+	for field: String in ["skill_ranks", "card_upgrades", "card_mods"]:
 		if not result.has(field) and progression.has(field): result[field] = progression[field]
 	if not result.has("room_element"):
 		var coord: Vector2i = state.get("current_room", Vector2i.ZERO)

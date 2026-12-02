@@ -1,446 +1,164 @@
-# Qualitative Skill-Tree Meta Progression
+# Ranked Skill-Tree Meta Progression
 
-Status: implemented
+Status: complete through skl-06: ranked rules (skl-01, skl-02, skl-04), the Skills screen (skl-03, skl-05), Moltshard delivery (emb-01, emb-02) and art (skl-06).
 
 Owner: progression and combat design
 
-Primary data: `data/skills.json`
+Primary data: `data/skills.json` (schema 2) and `data/progression_levels.json`
 
-Primary rules: `scripts/skill_tree_library.gd`, `scripts/progression_store.gd`,
-`scripts/run_engine.gd`, and `scripts/combat_engine.gd`
+## Design contract
 
-## Design Contract
+Embers buy character levels at campfires. Each level beyond level 1 earns one
+permanent skill point. Level 20 earns 19 points total. Spent points equal the
+sum of learned ranks. Players can leave any number of points unspent.
 
-Embers buy character levels at campfires. Every purchased level grants one
-permanent skill point, which may be spent immediately or banked indefinitely.
-Skills expand the player's options, recovery lines, and
-ways to combine existing systems without adding permanent damage, health,
-initiative, draw, or other raw stat growth.
+Draw Strength commits its level and Ember payment together and opens the
+Character Skills tab. Learning a rank is a separate immediate transaction
+available outside combat. Rank purchases apply to the active run and future
+runs. Level 2 costs 40 Embers. Later level
+costs use the existing table.
 
-The system follows these rules:
+Skills act passively or through rules triggers. The seven numeric dials apply
+to existing effects. The normal card, ground, and combat previews show the
+resulting numbers. The combat HUD has no activation controls.
 
-- The existing campfire choices and their opportunity costs stay intact.
-- Level `1` starts with no learned skills. Level `N` has earned exactly
-  `N - 1` skill points, up to `19` at level `20`; any subset may remain
-  unspent.
-- Level purchase and ember payment are one atomic action. Learning is a
-  separate immediate transaction that spends one available point.
-- Learned skills are cumulative and remain active in current and future runs.
-- The tree contains `24` skills arranged in four interconnected branches.
-- A profile may learn at most one of the four keystones, and every complete
-  level-`20` build contains exactly one.
-- Resetting requires one Moltshard and clears the entire learned selection in a
-  single confirmed transaction, returning every earned point to the unspent pool.
-- Moltshards are progression currency. They never enter the in-run item deck,
-  item inventory, equipment inventory, or reward inventory.
-- Retired permanent card edits and numeric character allocations have no live
-  effect. Existing saves are migrated and their retired card spending is
-  refunded as embers.
-- The combat-number display scale is independent of this system. Changing that
-  scale must not change skill unlocks or add numeric meta growth.
+## Tree shape and roster
 
-## Player Flow
+The six paths each contain one dial with three ranks, one twist with one
+rank, and one mastery with one rank. Reaver's Edge is an independent
+three-rank dial. All dials are available with a free point. A twist requires
+its dial at rank 1. A mastery requires its dial at rank 3, its twist, and
+eight points already spent anywhere. A build can have one mastery.
 
-```mermaid
-flowchart LR
-    A["Earn embers during a run"] --> B["Reach a campfire"]
-    B --> C{"Choose a campfire action"}
-    C -->|"Linger"| D["Heal and continue"]
-    C -->|"Embrace"| E["Carry embers out and end the run"]
-    C -->|"Draw Strength"| F{"Can afford next level?"}
-    F -->|"No"| G["Choice remains disabled"]
-    F -->|"Yes"| H["Spend embers, gain one level and one skill point"]
-    H --> I["Leave the campfire without the Linger heal"]
-    I --> J["Open the persistent Character Skills tree"]
-    J --> K{"Spend the point now?"}
-    K -->|"Yes"| L["Learn one legal skill immediately"]
-    K -->|"Later"| M["Keep the point banked"]
-```
+| Path | Dial | Twist | Mastery |
+| --- | --- | --- | --- |
+| Fire | Kindling | Slow Burn | Firestorm |
+| Lightning | Conductor | Live Ground | Thunderhead |
+| Air | Battering Wind | Off Balance | Stormwall |
+| Earth | Granite | Rockfall | Living Rock |
+| Light | Lamplight | Afterimage | Dawn |
+| Ice | Bitter Cold | Creeping Frost | Deep Winter |
 
-Draw Strength grants one level per campfire visit and then opens Skills. The
-level is already committed; closing the tree simply keeps the new point banked.
+All seven dials give 1, 2, or 3 at their respective ranks. Reaver's Edge
+adds Melee hit damage to enemies. Kindling adds enemy Fire contact damage on entry and
+at turn start. Conductor adds Chain reach. Battering Wind adds damage per
+unmoved tile to enemies in Collisions caused by the player. Hollow Puppet adds
+that same bonus to the shattering Illusion's remaining Health. Granite adds to each
+positive player Stoneskin gain. Lamplight adds to the radius of player Light.
+Bitter Cold increases the Expose amount enemies gain from Ice. The ordinary
+Fire and Ice amounts still apply to the player.
 
-The ember costs remain data-driven in `data/progression_levels.json`. The
-current curve starts at `180` embers for level `2`, reaches `1,300` for level
-`10`, and ends at `4,500` for level `20`.
+| Skill | Resolution |
+| --- | --- |
+| Slow Burn | A player Burst centered on Fire keeps the Fire and deals the usual Burst damage. The Fire has no destruction beat. |
+| Firestorm | A death on Fire from any cause places Fire on each tile adjacent to the enemy, excluding the hero’s tile. Placement respects terrain and ground replacement. The death queue preserves resolution order. The placed Fire follows the ordinary rules, including Card Play credit when a card pushes an enemy onto Fire and kills it. |
+| Live Ground | The player’s Chain can relay through Fire, Ice, Electrified and Rubble. Added relays extend the route. Electrified-only riders and ordinary Lightning conduction use their existing relay rules. |
+| Thunderhead | At each player turn start, each enemy on Electrified takes a 3-damage hit. Hidden enemies also take the hit. The visible strikes reuse Lightning Storm playback. Live combat and Pass resolve the hits before Stormwall, Meteorfall and Draw. A combat-ending hit skips the remaining turn-start steps. |
+| Off Balance | A player-caused Collision applies Stagger 4 to each enemy participant. Hollow Puppet force qualifies as player force. Trap force belongs to the trap. Ordinary Stagger limits and turn scheduling apply, including in Collision and turn-order previews. |
+| Stormwall | At each player turn start, Push adjacent enemies 1 tile away from the hero in north, east, south, west order. Anchored enemies stay in place. Live combat and Pass both resolve the pushes after Thunderhead. The ordinary Push 1 rules apply, including Battering Wind, Off Balance, trap activation and resulting Collisions. Playback uses the card Push 1 slide, attack clock and Collision beat. |
+| Rockfall | Destruction of a player-raised Outcrop deals a 5-damage hit to each adjacent enemy. Raising an Outcrop with Rockfall learned saves `raised_by_player` on the Outcrop. Only an Outcrop marked this way can trigger Rockfall. |
+| Living Rock | Stoneskin gives Retaliate 3 while present. Each damage path that can trigger Retaliate samples Stoneskin before the hit. Add the amount to card and Rite Retaliate. The ordinary Retaliate chip shows the total. |
+| Afterimage | The first completed Blink in the player turn window leaves Illusion 2 on the origin tile. Ordinary Illusion occupancy limits apply. |
+| Dawn | The first enemy death in Light in the player turn window draws 1. Ordinary hand cap and Fatigue apply. Light is checked at death, including active sources and auras. |
+| Creeping Frost | A player card hit, player Collision, Retaliate or direct skill hit against an enemy on Ice places Ice on each tile adjacent to the enemy, excluding the hero’s tile. Check the enemy’s footprint at hit contact. Meteorfall, Storm Crown's return hit and Hollow Puppet Collisions can trigger it. Mirror Triptych echoes belong to the acting Illusion. Trap force and ground damage cannot trigger it. |
+| Deep Winter | An enemy arriving on Ice gains Expose and Immobilize through the normal Ice entry event. This includes ordinary summons, Survival reinforcements, Snare hunters and Erupt relocation. Start-of-turn contact alone gives the ordinary Ice Expose. Existing immunity and the next-turn Move, Blink and Swap lock apply. |
 
-## Tree Shape
+The player turn window includes enemy activations up to the next player
+turn start. Afterimage and Dawn use saved turn flags. Deep Winter and Off
+Balance apply only to enemies. Direct skill damage uses the player as its
+source and carries no card-play credit.
 
-The four root branches are Tactics, Resolve, Traverse, and Foresight. Later
-nodes cross branch boundaries so a build becomes a web rather than four linear
-tracks.
-
-```mermaid
-flowchart TB
-    subgraph Roots
-        QW["Quick Wits"]
-        MB["Measured Breath"]
-        GS["Ghost Stride"]
-        DE["Discerning Eye"]
-    end
-
-    QW --> RE["Rehearsed Escape"]
-    QW --> MT["Makeshift Tool"]
-    MB --> CG["Carry the Guard"]
-    MB --> PR["Pain Remembers"]
-    GS --> SF["Sure-Footed"]
-    GS --> AI["Afterimage"]
-    DE --> DC["Deferred Choice"]
-    DE --> SA["Salvager"]
-
-    QW --> BT["Borrowed Time"]
-    MB --> BT
-    CG --> LR["Last Reserve"]
-    PR --> LR
-    GS --> PS["Plunderer's Step"]
-    DE --> PS
-    QW --> PI["Prismatic Instinct"]
-    DE --> PI
-    QW --> CP["Curator's Patience"]
-    DC --> CP
-    PR --> LS["Living Shadow"]
-    AI --> LS
-    SF --> TB["True Bearing"]
-    DE --> TB
-    BT --> EN["Encore"]
-    LS --> OA["Open Arsenal"]
-    PI --> CO["Confluence"]
-    TB --> LD["Last Door"]
-```
-
-Keystones require at least eight already learned skills. All keystones share
-one exclusivity group, so choosing one closes the other three until a full tree
-reset. If the player reaches their nineteenth and final skill point without
-a keystone, only eligible keystones can spend that point; the tree states this
-requirement explicitly instead of allowing a capped build that needs a reset
-to reach its capstone.
-
-The authored `position` field preserves deterministic progression ordering.
-The separate `layout_position` field arranges the visible graph by dependency
-depth: Measured Breath, Quick Wits, Discerning Eye, and Ghost Stride are ordered
-to shorten their shared junctions; root-only junctions share the first child
-rank; deeper junctions are staggered; and every keystone occupies the final
-rank. Visual layout changes must not silently change migration, default-focus,
-or build-repair order.
-
-`SkillTreeLibrary` validates that the graph is acyclic, every prerequisite is
-known, every node is reachable, and exclusivity is respected. The progression
-store additionally caps learned skills at the profile's earned-point total
-without filling deliberately unspent points.
-
-## Skill Roster
-
-### Roots
-
-| Skill | Activation | Effect |
-| --- | --- | --- |
-| Quick Wits | Manual, once per combat | Discard a card to draw a card without spending a play or Time. |
-| Measured Breath | Automatic | End an activation with an unused play to bank one play for the next activation. |
-| Ghost Stride | Manual, once per combat | Arm your next use of independent movement to become Blink `2`. |
-| Discerning Eye | Contextual, once between bosses | Replace every card in a combat reward. |
-
-### Branch skills
-
-| Skill | Requires | Effect |
-| --- | --- | --- |
-| Rehearsed Escape | Quick Wits | Once per combat, arm to discard the next non-item Exhaust card instead of exhausting it. It is offered only while a qualifying card is in hand and spends its charge when preservation resolves. |
-| Makeshift Tool | Quick Wits | Once per combat, arm to discard the next played item instead of consuming it. It is offered only while an item is in hand and spends its charge when preservation resolves. |
-| Carry the Guard | Measured Breath | Once per combat, after gaining block, arm during an activation to convert all block remaining at its end into stoneskin. |
-| Pain Remembers | Measured Breath | After the first health loss each combat, when the hand has room, return the next non-item discard to it. |
-| Sure-Footed | Ghost Stride | Once per combat, protect the player from a trap center hit or Air wake push. The trap still resolves against other actors and leaves its elemental wake; later ground contact remains dangerous. |
-| Afterimage | Ghost Stride | The first Blink each combat leaves a `2`-health illusion behind. Blink resolves landing hazards; the new illusion is then created at the origin and contacts any existing terrain there as an arrival. The player may move through friendly illusions; ending on one dispels it. |
-| Deferred Choice | Discerning Eye | Skip a card reward to save one offered card; it replaces a card in the next reward. |
-| Salvager | Discerning Eye | Once between bosses, recover the first equipment drop left uncollected after victory. |
-
-### Junction skills
-
-| Skill | Requires | Effect |
-| --- | --- | --- |
-| Borrowed Time | Quick Wits + Measured Breath | The first card paid for with a banked play each combat adds no Time. |
-| Last Reserve | Carry the Guard + Pain Remembers | Once per combat, lethal Fatigue leaves the player at `1` health. |
-| Plunderer's Step | Ghost Stride + Discerning Eye | The first Move or Blink to collect loot each combat refunds its play. |
-| Prismatic Instinct | Quick Wits + Discerning Eye | Once per combat, choose Fire, Ice, Electrified, or Rubble and place one tile within range `4` on legal visible floor. Spend no card play or Time. Fire/Ice placement does not trigger contact; Electrified is immediately usable. |
-| Curator's Patience | Quick Wits + Deferred Choice | After choosing a relic, save one unchosen relic for the next relic offer. |
-| Living Shadow | Pain Remembers + Afterimage | Once between the player's activations, a destroyed or dispelled illusion returns the latest non-item discard to hand, or atop the draw pile if the hand is full. |
-| True Bearing | Sure-Footed + Discerning Eye | Before combat, choose an open starting tile within `2` tiles of the entrance. |
-
-Layaway is retired from the player-facing tree while the Scavenger shop is
-being iterated. Its data definition and run backend remain compatibility-only:
-existing profiles remove the learned id and refund its skill point, while stock
-already held by a legacy save still returns once. Players cannot learn or
-activate a new hold.
-
-### Keystones
-
-| Skill | Requires | Effect |
-| --- | --- | --- |
-| Encore | Borrowed Time | Once per combat, manually return a non-item discard to hand without spending a play or Time. |
-| Open Arsenal | Living Shadow | Passively equip any equipment in the trinket slot, ignoring its normal slot. |
-| Confluence | Prismatic Instinct | Once per combat, relocate one existing elemental layer or Rubble from a legal visible tile within range `4` to a legal destination within `4` of both the player and that source. Spend no card play or Time. Preserve the other layer; replacing ground at the destination follows ordinary placement rules. |
-| Last Door | True Bearing | Once between bosses, a non-boss defeat returns the player to the previous room at `1` health; spent items remain spent. |
-
-The small numbers inside a few effects define new objects, distances, or
-survival states. They are not scalable permanent bonuses and cannot be ranked
-up.
+`SkillTreeLibrary` reads prerequisites, rank values, effect parameters,
+stand-in icons and authored description templates from the protected schema.
 
 ## Reset and Moltshards
 
-The first boss victory of a run awards one Moltshard. Award resolution is
-idempotent: replaying or resuming the same boss outcome cannot duplicate it.
-The combat result tells the player that the resource was acquired, while the
-resource total appears only in the Skills menu.
+The first boss victory of a run awards one Moltshard. Award IDs prevent a
+duplicate award after a torn save or replayed outcome. Moltshards live in
+progression and never enter run inventories.
 
-Reset behavior:
+Reset is available outside combat when a rank is learned and the profile has
+at least one Moltshard. Reset skills replaces the right-hand plate with an
+in-place confirmation. The confirmation shows learned sockets in sigil order
+with dial ranks, total points available after reset, and the one-Moltshard
+cost and current balance. Keep receives focus and Back returns to rest.
+One successful confirmed save consumes one Moltshard and clears every rank.
+The active run takes the new revision and retains held Embers.
 
-1. Open Character and choose the Skills tab.
-2. `Reset Skills · 1 Moltshard` is enabled only when at least one skill and one Moltshard are
-   available, the run is outside combat, and no uninterruptible presentation is
-   active. The tree remains available read-only during combat.
-3. Pressing it opens a blocking prompt that states how many learned skills will
-   be cleared, how many total earned points will be restored, and the one-Moltshard cost.
-4. Cancel, Escape, or closing the prompt leaves the single authoritative tree
-   unchanged and spends nothing.
-5. Confirming consumes exactly one Moltshard, clears every learned skill,
-   increments the progression revision, saves the profile, updates the active
-   run, and exposes all `level - 1` points as unspent.
-6. There is no replacement draft, partial reset, separate build-editing mode,
-   or second allocation confirmation. The player relearns skills one at a time
-   through the normal immediate Learn action.
-
-Already-earned run choices survive a reset: a card saved by Deferred Choice,
-a relic saved by Curator's Patience, or legacy stock held through retired
-Layaway still enters its next matching offer exactly once. Removing or retiring
-the source node prevents earning another pending benefit; it does not confiscate
-one the player already earned.
-
-Combat-limited abilities cannot be refreshed through reset because tree
-changes are unavailable during active combat. Defensive revision reconciliation
-still preserves use flags if a newer profile reaches a saved combat snapshot,
-and clears invalid pending state such as a retired Prismatic card-name arm, Rehearsed
-Escape, Makeshift Tool, or Carry the Guard arm, Pain Remembers prime, or
-Measured Breath bank.
+The 0.8-second feedback drains the mastery, twist, dial and centre tiers in
+that order. Existing painted motes travel inward. The core flares, the
+Moltshard chip spends one and the Skill Points chip counts up. Input skips to
+the committed end state. Reduced motion uses a 0.2-second fade and immediate
+resource counts.
 
 ## Character and Combat UI
 
-The Character menu has three tabs:
+The Character Skills tab and the Skills view opened by Draw Strength share
+one sigil and detail plate. The header shows level, Skill Points and Moltshards.
+The plate shows progress to the next level and the selected skill's full
+token-rendered rules, rank and availability. Dials preview their next rank
+and show rank three at the cap. Each spoke and socket shows learned ranks,
+and the rim of an available socket breathes. Reduced motion keeps the rim
+steady. The combat Abilities button and its activation flow are retired.
 
-- Gear
-- Magic
-- Skills
+Focus starts on the first learnable skill in centre, dial, twist, mastery
+order, with paths ordered Fire through Ice. The centre is the fallback.
+Directional focus chooses the nearest socket within 45 degrees. Right from
+the sigil's edge moves to the available plate action and Left returns to the
+last socket. At the top of the sigil, Up reaches the Skills tab. Tab cycles
+through the socket, available actions and the Skills tab. Hover previews a
+skill. Confirm or click pins the socket and focuses Learn when available.
 
-Skills fully replaces the retired numeric allocation tab. The same persistent
-tree state is used after campfire leveling and whenever Character is opened.
-The graph uses compact semantic-icon medallions rather than persistent name
-cards. Root, branch, junction, and keystone roles have distinct shapes and
-scales. Learned, available, locked, and exclusive states use
-independent fills, borders, state glyphs, and a persistent legend; branch color
-is only a small secondary accent.
+Learn commits the rank shown when the press began. The card and Skill Points
+chip update when the socket lights at the end of the 0.35-second travel.
+Reduced motion updates the card and chip as the 0.15-second fade begins.
 
-Names and rules text live in the persistent detail pane; skill nodes do not
-spawn tooltips over the graph. No label can cover a dependency. Every connection runs between an explicit output
-and input port, uses an opaque core at least `3` pixels wide over a dark
-under-stroke, avoids every unrelated node, and terminates in a target arrowhead
-drawn above node shadows. Direction is communicated redundantly by the
-top-to-bottom dependency ranks and those exposed arrowheads. Ordinary routing
-bends have no dots; dots are reserved for future authored semantic junctions.
-When two non-incident routes must cross, their draw priority is deterministic
-and the lower route has an explicit `20`-pixel break beneath the continuous
-upper route. Unrelated routes may never share a collinear rail, so a crossover
-cannot be mistaken for a prerequisite merge.
-Focusing a skill strengthens its complete ancestor path and direct unlocks
-without hiding the rest of the graph. The skill-tree modal expands at larger
-viewports; at compact viewports, automatic horizontal and vertical scrolling
-preserves the same readable node spacing instead of compressing the topology.
-Keyboard/controller focus automatically scrolls its medallion into view. Mouse
-hover is decoration only: it never changes the selected skill or detail pane,
-transfers GUI focus, moves either scroll axis, reroutes connectors, recomputes
-bridge crossings, or rebuilds directional navigation. Click or controller
-focus changes the selected skill. Connector geometry and crossing analysis are
-cached for the lifetime of the view, and the library's authored node order is
-cached so route construction does not repeatedly sort immutable data. Every node requires an
-explicit bounded layout coordinate. Opening
-the tree transfers GUI focus to its focused node; horizontal navigation stays
-within the visible rank, vertical navigation follows dependency links, and a
-rank edge exits to the visible action, Reset Skills command, or active
-Character tab instead of falling through to an unrelated node. The active tab
-returns to the remembered tree node, and Reset Skills links back to the tabs.
-Controller Accept performs the focused medallion's enabled action.
-The detail pane shows the full effect, activation kind, individually satisfied
-or missing prerequisites, direct unlocks, minimum learned count, and lock
-reason. Variable-length rules copy scrolls inside that fixed pane while the
-current Learn action stays pinned, so requirements cannot
-increase the Character modal's height or hide its chrome at `1280x720`.
-Level, unspent Skill Points, and Moltshards use large, independently colored
-resource chips in the Character header. The tree footer contains only the
-Reset Skills action; reset consequences remain contextual to its confirmation.
-Learning updates the existing graph and resource chips in place without a
-full Character/combat UI rebuild or an extra learned/points-remaining banner.
+## Persistence and migration
 
-During combat, learned skills appear through a violet SkillSigil beside—but
-visually distinct from—the relic row. Its popover lists every learned skill as:
+Progression schema 8 stores `skill_ranks` as a dictionary mapping skill ID to
+nonzero rank. Level, Embers, Moltshards, award ledger, analytics outbox and
+revision retain their existing fields. Normalization validates rank caps,
+prerequisites, available points, mastery exclusivity and demo locks. It
+never spends an unallocated point.
 
-- `READY` when a manual or contextual use is currently available.
-- `SPENT` when its combat or sequence use has been consumed.
-- `WAITING` when its trigger has not yet occurred.
-- `ARMED` or `PRIMED` while a selected future effect is pending.
-- `BANKED` while Measured Breath has stored a play.
-- `AUTOMATIC` for recurring rules that need no player input.
-- `PASSIVE` for always-on rules.
+A legacy profile without `skill_ranks` receives an empty rank map and one
+revision increment. The legacy learned ID list is discarded. The standalone
+profile owns `skill_migration_notice_pending`. Room progression and checkpoints
+omit the ticket. Both demo and full profiles migrate.
 
-The popover grows with the available viewport up to a bounded maximum. Its rows
-receive explicit controller focus, follow focus while scrolling, and preserve
-the focused skill and scroll position across HUD refreshes. Ready manual rows
-are also the one common activated-ability entry point. No ability button is
-inserted beside Pass, and the number of ready abilities never changes the
-combat action strip.
+The first Skills host opened with a pending ticket shows
+`notices.migration_refund` above Next Level. A successful Learn or closing the
+dialog after the notice paints clears the ticket. A room in departure cannot
+acknowledge the notice. A failed clear retries on the next successful profile
+write in the same session. The persisted rank map prevents a second refund if
+an interruption leaves the notice pending.
 
-Manual abilities expose actions only when they can legally resolve. Abilities
-that target cards preserve the source zone's normal spatial and visual model:
-Quick Wits enters a hand-selection mode using the full live hand cards, while
-Encore opens the normal full-card discard pile and makes
-eligible non-item cards selectable there. Ineligible cards remain visible but
-inert. Full-card choices receive explicit controller focus, horizontal
-navigation, Accept, and Cancel paths. Ability activation is unavailable while a
-card preview, action-mode choice, or drag is unresolved, so a skill can never
-commit beneath a stale card simulation. These flows never replace cards with a
-name-only option list.
-Prismatic Instinct chooses a ground kind and then a legal board tile. Confluence
-chooses a source layer and then its destination; a tile with both layers presents
-a real layer choice. Cancel, invalid targets, and unchanged no-op placements do
-not consume the once-per-combat use. A successful commit records one skill event,
-uses the shared surface engine, and refreshes targeting from the new board.
+The room's profile patches read the live profile or a readable backup inside
+the disk transaction. An unavailable profile leaves the patch unapplied.
+The warning marker, dialogue receipts and tutorial receipts update their own
+fields while preserving the bank and permanent progression.
 
-Trigger events pulse the SkillSigil and feed bounded,
-revisioned analytics events so redraws and save/resume cannot duplicate them.
+A card saved by Deferred Choice, a relic saved by Curator's Patience, and
+stock held through Layaway remain in the run save and enter the next matching
+offer once. The saved combat state and pending combat continuation checkpoints
+discard legacy skill flags, arms and play banks. Existing event receipts
+remain deliverable through the analytics outbox.
 
-## Persistence and Migration
+The active run embeds a progression snapshot with its revision. Learn and
+reset adopt a newer profile revision while preserving held Embers. Level
+purchases retain the existing wallet receipt recovery and consume a stale
+campfire choice without granting its heal. Continue repairs the reverse
+torn-write case from a newer run snapshot and preserves the standalone wallet.
 
-**Demo builds.** Levels, points, roots, branches and junctions retain their
-ordinary rules. Keystones are unavailable through both `can_learn_skill` and
-`SkillTreeLibrary.is_available`; `is_demo_locked` exposes the same rule to
-dmo-03. Their locked reason reads `text.keystone_tooltip` from `data/demo.json`.
-Complete-build reachability still considers a future keystone possible, so
-other skills have exactly the same availability as in a full build.
-Normalization removes demo-locked keystones and legacy migration cannot add
-one; removed points remain unspent and the revision follows the existing
-refund/reconciliation path. Repair caches distinguish demo and full modes.
-Saved demo profiles alone gain `build_kind: "demo"` in their separate namespace.
-Setting the first `demo_links_prompt_run_id` advances `progression_revision`
-once, like awakening and heirloom receipts. The existing revision reconciliation
-and inverse torn-write repair therefore preserve it after interrupted Embrace.
-Existing save migration and both directions of torn-write revision repair below
-remain in force; demo progression does not transfer to full-game profiles.
+## Demo
 
-Progression schema `5` stores:
+Demo builds use the same ranks, points, migration and reset. All masteries
+are locked with the authored reason `Full game`. Normalization also removes a
+mastery from a demo profile. Demo and full progression remain in separate
+namespaces with the existing demo receipts and build marker.
 
-```gdscript
-{
-    "embers": 0,
-    "level": 1,
-    "skill_ids": [],
-    "moltshards": 0,
-    "moltshard_award_ids": [],
-    "progression_analytics_outbox": [],
-    "progression_revision": 0,
-    "progression_schema": 5
-}
-```
+## Analytics and verification
 
-The normal profile also retains unrelated run-history, grimoire, recovery, and
-onboarding fields.
-
-Normalization repairs `skill_ids` into a legal dependency-respecting subset
-whose size never exceeds `level - 1`. It does not fill deliberately unspent
-schema-`5` points. Older schemas preserve their previously required complete
-allocation during migration. Schema-`3` level-`20` profiles without a keystone
-migrate to one complete legal build with exactly one eligible keystone and
-advance their progression revision.
-Legacy numeric allocations are converted deterministically, using their former
-distribution only to choose a reasonable branch preference. Retired permanent
-card upgrades are erased and known spending is refunded to embers. Forged
-retired fields are stripped from profiles, new runs, resumed runs, and active
-combat snapshots.
-
-An active run embeds a normalized progression snapshot and its revision. When a
-newer profile is loaded, `RunEngine.reconcile_progression_revision` applies the
-new tree. A same-level reset or immediate learn preserves the run's unbanked ember total. A newer
-level adopts the profile's post-purchase ember total so a profile-first torn
-save cannot restore already-spent embers. If that stale snapshot still shows
-the campfire, reconciliation consumes the already-used campfire choice without
-granting its heal. This keeps both transactions durable when the profile and
-run snapshot are saved on different frames.
-
-The inverse torn-write case is repaired as well. If a resumed run contains a
-newer progression revision than the standalone profile (for example, a boss
-award whose first profile write failed), resume backfills that revision before
-skill editing. The repair preserves the standalone ember total so held run
-embers are never banked accidentally; immediate learning and reset use the
-latest authoritative revision.
-
-## Analytics and Balance
-
-`spec/analytics.md` defines the additive events and context:
-
-- `progression_level_up`
-- `progression_skill_learned`
-- `progression_skill_reset`
-- `progression_moltshard_gained`
-- `skill_triggered`
-- `progression_skills` and `moltshards` on relevant events
-
-Card scoring stays anchored to printed cards and a fixed-initiative, no-skill
-reference profile. Qualitative skills are analyzed as cohort and interaction
-effects rather than being folded into intrinsic card coefficients. See
-`spec/card_balance_heuristic.md`.
-
-Balance review should watch for:
-
-- Skills that are technically qualitative but behave like mandatory draw,
-  play, or damage multipliers in most encounters.
-- Trigger conditions so narrow that a learned node is routinely invisible.
-- Reward deferral loops that preserve more than one pending card, relic, or
-  merchant offer.
-- Save/resume or tree-reset paths that refresh once-per-combat or once-per-sequence
-  limits.
-- Combinations that bypass item consumption, defeat, or Time more often than
-  their explicit use limits allow.
-
-## Verification
-
-The implementation is covered by focused suites for:
-
-- Graph validity, reachability, exclusivity, and repair.
-- Independent level purchase, accumulated unspent points, immediate single-skill
-  learning, and exact maximum entitlement.
-- Legacy save migration and removal of retired growth fields.
-- Moltshard acquisition, idempotence, exact reset cost, prompt cancellation,
-  full-tree clearing, refunded point accounting, and anti-refresh semantics.
-- Profile-first torn saves for both boss awards and level-up ember spending.
-- Every combat and run-level skill effect.
-- Skills tab replacement and absence of numeric allocation controls.
-- SkillSigil status and activation, live-hand/discard-pile selection modes,
-  reward rerolls, and reset resource
-  isolation.
-- Analytics schema, combat/run trigger crash recovery, and card-heuristic
-  progression context.
-- 1280x720 and 1920x1080 visual probes for learned/available/locked trees with
-  banked points, the whole-tree reset confirmation, the cleared tree with all
-  points refunded, focused cross-branch prerequisites, a complete long ancestor
-  path, and combat states.
-  Geometry tests additionally
-  require distinct multi-parent ports, zero connector-node intersections,
-  zero unrelated collinear overlaps, an explicit crossover bridge at every
-  non-incident route intersection,
-  opaque `3`-pixel minimum links with separating under-strokes, loaded semantic
-  icons, one exposed target arrowhead per dependency, at least `10` pixels of
-  visible incoming segment, semantic live controller focus neighbors, every
-  medallion wholly inside its authored canvas, automatic scrollbars whenever
-  the compact host cannot show the authored graph at full size, and a complete
-  hover sweep that does not change selection or scroll position or rebuild
-  static geometry. Performance tests budget cold graph construction, connector
-  routing, state refresh, and an immediate skill learn so the menu cannot
-  regress to a frame-long synchronous stall.
-
-Any future skill must add or update its data definition, relevant engine hook,
-HUD status semantics, analytics trigger, focused test, and this specification in
-the same change.
+`spec/analytics.md` documents the ranked learning and reset events and their
+additive snapshots. The card scorer uses the existing no-skill reference.
+`tools/skl01/check.gd` exercises unlocks, migration and all dial ranks.

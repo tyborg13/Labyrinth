@@ -78,9 +78,6 @@ static func prepare_for_run(run_state: Dictionary, combat_state: Dictionary) -> 
 	next_state["cards_played_this_turn"] = 0
 	next_state["death_bonus_card_plays_this_turn"] = 0
 	next_state["card_play_bonus_this_turn"] = 0
-	next_state["banked_plays"] = 0
-	next_state["banked_play_active"] = 0
-	next_state["banked_play_spent_this_activation"] = 0
 	next_state["player_movement_capacity"] = 2
 	next_state["player_movement_remaining"] = 2
 	next_state["current_actor"] = {

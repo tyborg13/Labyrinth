@@ -21,7 +21,10 @@ func clear() -> void:
 	_reach_axis = Vector2.ZERO
 
 func begin(renderer: Node, effect: Dictionary, progress: float) -> void:
-	var identity: Array = [renderer.get_instance_id() if is_instance_valid(renderer) else 0, hash(effect)]
+	# Contact feedback augments the descriptor at impact. Stable delivery
+	# fields keep the measured drive through that submission.
+	var identity: Array = [renderer.get_instance_id() if is_instance_valid(renderer) else 0,
+		effect.get("actor_key"), effect.get("kind"), effect.get("intent_id"), effect.get("from"), effect.get("to")]
 	if identity != _identity or progress < _last_progress:
 		_samples.clear()
 		_reach_start = -1.0
@@ -31,8 +34,8 @@ func begin(renderer: Node, effect: Dictionary, progress: float) -> void:
 	_last_progress = progress
 
 func weapon(renderer: Node, settings: Dictionary, progress: float, contact: float,
-		body: Rect2, target: Vector2, reach_test: Dictionary, scale: float, contact_point: Vector2) -> Dictionary:
-	var current: Dictionary = Points.live_sample(renderer, settings, progress)
+		body: Rect2, target: Vector2, reach_test: Dictionary, scale: float, contact_point: Vector2, contact_sample: Dictionary = {}) -> Dictionary:
+	var current: Dictionary = Points.live_sample(renderer, settings, progress) if contact_sample.is_empty() else contact_sample
 	if current.is_empty(): return {}
 	var window: Vector2 = settings["window"]
 	var tip: Vector2 = project_point(current["tip"], body)

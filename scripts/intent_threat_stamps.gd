@@ -2,6 +2,7 @@ extends RefCounted
 ## Held displays retain the saved approach. Red coverage uses reachable
 ## relative stamps for stopped enemies, with fixed marks left in place.
 
+const ShockRules = preload("res://scripts/shock_rules.gd")
 const Areas = preload("res://scripts/boss_area_rules.gd")
 const Maneuvers = preload("res://scripts/maneuver_rules.gd")
 const Warband = preload("res://scripts/warband_combat_rules.gd")
@@ -10,6 +11,9 @@ static func append_visible(engine: RefCounted, known: Dictionary, enemy: Diction
 	var saved: Dictionary = enemy.get("intent", {})
 	var shares_plan: bool = row["plan"].has("projected_destination") and is_same(intent, saved)
 	var floor: Array[Vector2i]
+	if ShockRules.has_activation_status(enemy):
+		enemy = _support_stamp_enemy(enemy, known)
+		intent = enemy["intent"]
 	var release: Array[Vector2i]
 	var stopped: bool = false
 	if saved.has("committed_plan") and Areas.has_held(saved):
@@ -35,6 +39,7 @@ static func append_visible(engine: RefCounted, known: Dictionary, enemy: Diction
 	floor_rows.append_array(rows if release == floor else _rows(row, intent, floor, live, area))
 
 static func append_concealed(engine: RefCounted, state: Dictionary, committed: Dictionary, enemy: Dictionary, release_rows: Array[Dictionary], floor_rows: Array[Dictionary]) -> void:
+	if ShockRules.has_activation_status(enemy): enemy = _support_stamp_enemy(enemy, state)
 	var release: Array[Vector2i] = Areas.announced_tiles(enemy, engine, state)
 	var floor: Array[Vector2i] = Areas.announced_tiles(enemy, null, state) if _movement_stopped(enemy) else release
 	if release.is_empty() and floor.is_empty(): return
@@ -78,3 +83,10 @@ static func _uncovered(impact: Array, held: Array[Vector2i]) -> Array[Vector2i]:
 
 static func _movement_stopped(enemy: Dictionary) -> bool:
 	return bool(enemy.get("immobilize", false)) or int(enemy.get("freeze", 0)) > 0 or Maneuvers.is_petrified(enemy)
+
+static func _support_stamp_enemy(enemy: Dictionary, state: Dictionary) -> Dictionary:
+	var intent: Dictionary = enemy.get("intent", {})
+	var actions: Array = intent.get("actions", [])
+	var allowed: Array = ShockRules.warning_actions(enemy, intent, state)
+	if actions.size() == allowed.size(): return enemy
+	return enemy.merged({"intent": intent.merged({"actions": allowed}, true)}, true)

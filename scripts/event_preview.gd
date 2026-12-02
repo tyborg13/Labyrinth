@@ -48,8 +48,8 @@ static func lines(effects: Array, groups: Array, plain: Array[String], available
 				controller_text = "%d spells change: focus to see." % replacements
 			else: text = "Transform a spell." if outcomes.is_empty() else "Nothing changes."
 		var line: Dictionary = {"text": text, "kind": kind, "ids": ids}
-		if available and kind == "plain" and not substitution and not outcomes.is_empty():
-			var resource: String = _plate_resource(type)
+		if available and kind == "plain" and not outcomes.is_empty():
+			var resource: String = _plate_resource("embers" if substitution and type == "reforge" else type)
 			if not resource.is_empty():
 				line["resource"] = resource
 				line["amount"] = outcomes[0]["amount"]

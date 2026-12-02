@@ -1,0 +1,11 @@
+ROUND2 FROSTBITE RESET finished=true saved_bytes_equal=false combat_bytes_equal=false
+FEL71 reset_mid_frostbite FAIL
+ROUND2 BOARDLESS RETRY failed_terminal_write=true recap=true lost=0 recovery=0 completed=false settled_once=true
+FEL71 boardless_defeat_retry FAIL
+SCRIPT ERROR: Invalid access to property or key 'plate_visibility' on a base object of type 'previously freed'.
+          at: _adopt_hero_card (res://scripts/run_scene.gd:23445)
+ROUND2 CARD BOARDLESS mode=combat recap=false
+FEL71 board_freed_health_cost FAIL
+ROUND2 LEGACY PUSH resolver_tile=(2, 6) fall_tile=(3, 6) recap_tile=(2, 6) recap=true
+FEL71 legacy_push_fire FAIL
+PROCESS exit=1

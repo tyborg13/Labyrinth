@@ -57,9 +57,6 @@ static func _prepare_full_with_receipt(engine: RefCounted, next_state: Dictionar
 	engine.SnareRules.end_round(next_state)
 	engine.HoarderRules.end_round(next_state)
 	next_state["player_turn_ending"] = false
-	next_state["banked_play_active"] = clampi(int(next_state.get("banked_plays", 0)), 0, 1)
-	next_state["banked_plays"] = 0
-	next_state["banked_play_spent_this_activation"] = 0
 	next_state = engine._tick_umbra_player_activation(next_state)
 	var player: Dictionary = engine._normalized_player(next_state.get("player", {}))
 	player["block"] = engine.CommonRelicRules.retained_block(engine._relic_effects(next_state), int(player.get("block", 0)))
@@ -94,7 +91,10 @@ static func _prepare_full_with_receipt(engine: RefCounted, next_state: Dictionar
 	RedTiles.note_turn_start_surface(engine, cursor, contact, next_state)
 	if engine.combat_outcome(next_state) != "":
 		return next_state
-	next_state = engine.SurfaceCardRules.resolve_meteor_marks(engine, next_state)
+	next_state = engine._resolve_player_turn_start_skills(next_state)
+	if engine.combat_outcome(next_state) != "":
+		return next_state
+	next_state = engine._resolve_player_turn_start_marks(next_state)
 	if engine.combat_outcome(next_state) != "":
 		return next_state
 	# Recorded after Meteorfall so "started your activation on" sees the board
@@ -150,11 +150,13 @@ static func _can_project_draw_only(engine: RefCounted, cursor: Dictionary) -> bo
 	if str(state.get("room_type", "")) != "combat" or not str(state.get("objective", {}).get("special_type", "")).is_empty(): return false
 	if str(state.get("objective", {}).get("type", "kill_all")) not in ["kill_all", "kill_leader"]: return false
 	# atk-07: Freeze is consumed (and the turn skipped) only by production preparation.
-	if int((state.get("player", {}) as Dictionary).get("freeze", 0)) > 0: return false
+	var player: Dictionary = state.get("player", {})
+	if int(player.get("freeze", 0)) > 0 or int(player.get("shock", 0)) > 0: return false
+	if bool(state.get("player_turn_restrictions", {}).get("shocked", false)): return false
 	var equipment: Dictionary = state.get("equipped_equipment", {})
 	if not equipment.is_empty() and equipment != preload("res://scripts/game_data.gd").starting_equipped_equipment(): return false
-	for field: String in ["surfaces", "battlefield_rule", "equipment_grafts", "relic_flags", "skill_flags", "self_flags"]:
+	for field: String in ["surfaces", "battlefield_rule", "equipment_grafts", "relic_flags", "skill_ranks", "self_flags"]:
 		if not (state.get(field, {}) as Dictionary).is_empty(): return false
-	for field: String in ["relics", "skill_ids", "active_rites", "illusions", "equipped_items", "terrain", "traps", "meteor_marks", "_surface_pending_deaths"]:
+	for field: String in ["relics", "active_rites", "illusions", "equipped_items", "terrain", "traps", "meteor_marks", "_surface_pending_deaths"]:
 		if not (state.get(field, []) as Array).is_empty(): return false
 	return engine._relic_effects(state).is_empty()

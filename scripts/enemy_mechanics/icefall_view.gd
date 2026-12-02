@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ShockRules = preload("res://scripts/shock_rules.gd")
+const LANDING: Dictionary = {"type": "icefall_land"}
 const TileGlow = preload("res://scripts/tile_glow.gd")
 
 const Icons = preload("res://scripts/action_icon_library.gd")
@@ -30,8 +32,10 @@ static func pillar_tooltip(terrain: Dictionary) -> String:
 static func marks(view: Control) -> Dictionary:
 	var result: Dictionary = {}
 	for enemy: Dictionary in view.combat_state.get("enemies", []):
-		if int(enemy.get("hp", 0)) <= 0: continue
-		for tile: Vector2i in enemy.get("icefall_tiles", []):
+		var held: Array = enemy.get("icefall_tiles", [])
+		if held.is_empty() or int(enemy.get("hp", 0)) <= 0: continue
+		if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, LANDING, view.combat_state): continue
+		for tile: Vector2i in held:
 			result[tile] = enemy
 	return result
 
@@ -66,6 +70,7 @@ static func draw_badges(view: Control) -> void:
 	for enemy: Dictionary in state.get("enemies", []):
 		var held: Array = enemy.get("icefall_tiles", [])
 		if held.is_empty() or int(enemy.get("hp", 0)) <= 0: continue
+		if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, LANDING, state): continue
 		var amount: int = landing_damage(state, enemy)
 		var numbers_by_tile: Dictionary = {}
 		for tile: Vector2i in held: numbers_by_tile[tile] = amount
@@ -144,6 +149,7 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary) -> void
 	state.clear()
 	state.merge(step["en02_state_after"].duplicate(true), true)
 	if landing:
+		scene._enemy_impact_ground.begin_break(scene, state, step)
 		step["icefall_phase"] = "puff"
 		var reduced: bool = scene._reduced_motion_enabled()
 		var puff_seconds: float = float(step["icefall_puff_seconds"])

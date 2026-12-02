@@ -1,0 +1,63 @@
+{
+  "min_images": 11,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "*/A_rest.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*/B_confirm.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*/C_no_moltshard.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*/D_refund_notice.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*/campfire_A_rest.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*/controller_socket.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*/controller_keep.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*/learn_10fps.png",
+      "width": 7140,
+      "height": 702
+    },
+    {
+      "pattern": "*/reset_10fps.png",
+      "width": 12852,
+      "height": 702
+    },
+    {
+      "pattern": "*/learn_reduced_10fps.png",
+      "width": 4284,
+      "height": 702
+    },
+    {
+      "pattern": "*/reset_reduced_10fps.png",
+      "width": 4284,
+      "height": 702
+    }
+  ]
+}

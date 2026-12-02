@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Surfaces = preload("res://scripts/board_surface_rules.gd")
+const Skills = preload("res://scripts/skill_tree_library.gd")
 const Data = preload("res://scripts/game_data.gd")
 const Flying = preload("res://scripts/enemy_mechanics/flying.gd")
 const Maneuvers = preload("res://scripts/maneuver_rules.gd")
@@ -14,27 +15,32 @@ const LEGACY_STAGGER_RIDERS: Dictionary = {
 static func ignores_ice(state: Dictionary, kind: String, unit: Dictionary) -> bool:
 	return Flying.flying(unit) or (kind == "player" and (Maneuvers.player_skating(state) or Relics.has_effect(state, "ice_expose_immunity")))
 
+static func expose_amount(state: Dictionary, kind: String) -> int:
+	var bonus: int = Skills.effect_value(state.get("skill_ranks", {}), "ground_expose_bonus") if kind == "enemy" else 0
+	return Surfaces.ICE_EXPOSE + bonus
+
 static func apply_expose(engine: RefCounted, state: Dictionary, kind: String, id: int, unit: Dictionary, start: bool) -> void:
 	if int(unit.get("hp", 0)) <= 0:
 		return
 	if kind == "enemy" and engine._enemy_is_immune_to_status(unit, "expose"):
 		return
+	var amount: int = expose_amount(state, kind)
 	var before: int = int(unit.get("expose", 0))
-	if before >= Surfaces.ICE_EXPOSE:
+	if before >= amount:
 		return
-	unit["expose"] = Surfaces.ICE_EXPOSE
+	unit["expose"] = amount
 	var actor_key: String = engine._surface_actor_key(kind, id)
 	if not start and kind != "illusion" and bool(state.get("run_stats", {}).get("card_resolution_active", false)):
 		var card_expose: Dictionary = state.get(CARD_EXPOSE_KEY, {})
 		var earned: Dictionary = card_expose.get(actor_key, {"applied": 0, "unspent": 0})
-		var increase: int = Surfaces.ICE_EXPOSE - before
+		var increase: int = amount - before
 		earned["applied"] += increase
 		earned["unspent"] += increase
 		card_expose[actor_key] = earned
 		state[CARD_EXPOSE_KEY] = card_expose
 	Surfaces.record_event(state, {
 		"kind": "status_applied", "surface": "ice", "status": "expose",
-		"amount": Surfaces.ICE_EXPOSE, "expose_before": before, "trigger": "start" if start else "entry",
+		"amount": amount, "expose_before": before, "trigger": "start" if start else "entry",
 		"actor_kind": kind, "id": id, "actor_key": actor_key, "tile": unit["pos"],
 	})
 
@@ -45,9 +51,14 @@ static func mark_card_expose_spent(state: Dictionary, actor_key: String) -> void
 	if not earned.is_empty():
 		earned["unspent"] = 0
 
+static func apply_contact(engine: RefCounted, state: Dictionary, kind: String, id: int, unit: Dictionary, start: bool) -> void:
+	apply_expose(engine, state, kind, id, unit, start)
+	if kind == "enemy" and not start:
+		preload("res://scripts/combat_skill_rules.gd").ice_entry(engine, state, id)
+
 static func contact_on_placement(engine: RefCounted, state: Dictionary, kind: String, unit: Dictionary, start: bool = false) -> void:
 	if Surfaces.unit_on(state, unit, "ice") and not ignores_ice(state, kind, unit):
-		apply_expose(engine, state, kind, int(unit.get("id", -1)), unit, start)
+		apply_contact(engine, state, kind, int(unit.get("id", -1)), unit, start)
 
 static func migrate_retired_statuses(state: Dictionary) -> void:
 	_clear_retired_statuses(state.get("player", {}) as Dictionary)

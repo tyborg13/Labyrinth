@@ -1,0 +1,319 @@
+{
+  "script": "tools/skl06/process_art.py",
+  "files": {
+    "assets/art/icons/skill_tree/afterimage.png": {
+      "sha256": "185cd07187d0a8a85ca34852efb2faaa4170bfadefac130a6d4f491808680ce3",
+      "master": "assets/_masters/skl-06/icons/afterimage.png",
+      "master_sha256": "1c5516f35c6519885152d43ee954526ba5a7c190f6ed91523433709773369407",
+      "trimmed_box": [
+        21,
+        400,
+        1222,
+        979
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/battering_wind.png": {
+      "sha256": "0e4ca81355c2cc20a5743cd78873bef9bae26ffcff3f56fda5a1dc25aac823aa",
+      "master": "assets/_masters/skl-06/icons/battering_wind.png",
+      "master_sha256": "907c1e72ba7a93cdfd0145b94b10cb7bc4db5ea911bbc3817ed971a785746e32",
+      "trimmed_box": [
+        127,
+        267,
+        1120,
+        959
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/bitter_cold.png": {
+      "sha256": "bfd08274d1f04493ceb817ab0782b95b0a987fa074c597a027cd45471d3947ea",
+      "master": "assets/_masters/skl-06/icons/bitter_cold.png",
+      "master_sha256": "c58eaf51bdad2a3551ef9ac5d172a7e3bfab666d0485f5fadc68f82f81a18b0a",
+      "trimmed_box": [
+        100,
+        46,
+        1144,
+        1218
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/conductor.png": {
+      "sha256": "99b8b60f30f9e116789f983ecc81fe2544622ee691a53deeccf6b7e0f26d449d",
+      "master": "assets/_masters/skl-06/icons/conductor.png",
+      "master_sha256": "32a03af854f038edd7af47d5da7c784ae97de446d534cec331789ce8c7893ad5",
+      "trimmed_box": [
+        191,
+        172,
+        1149,
+        1115
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/creeping_frost.png": {
+      "sha256": "da15f10e203e2933e40f8756dad1063cd5dd13ec10699bad84130ca75cbed3c4",
+      "master": "assets/_masters/skl-06/icons/creeping_frost.png",
+      "master_sha256": "337abcb2041d25e1f3d0f29443254acd0e05d0d2a22d29b75b27d1051ca238c4",
+      "trimmed_box": [
+        18,
+        61,
+        1232,
+        1194
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/dawn.png": {
+      "sha256": "0997bc3e08f0f2da6520554e085543b18809bb7bcf3651eea20598ccbdb59e88",
+      "master": "assets/_masters/skl-06/icons/dawn.png",
+      "master_sha256": "b49a270cc719c4ffa822c8196a3b8937bf191fb0096c6b64b3e2d7c66da99a9c",
+      "trimmed_box": [
+        40,
+        82,
+        1214,
+        1096
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/deep_winter.png": {
+      "sha256": "ee81f353955cc612101cdbfef4b2ad1854dd763b5ae6455cdccf6383000b09cf",
+      "master": "assets/_masters/skl-06/icons/deep_winter.png",
+      "master_sha256": "f6f8d86d0edfb4a100c10b16b547c8cbd9ff5d52804e23f01d1bceb923dbc01b",
+      "trimmed_box": [
+        103,
+        133,
+        1175,
+        1193
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/firestorm.png": {
+      "sha256": "38621847f354eda4a71fe57b20ef0866aa6112199f159a848d7d5cbd3a6083c5",
+      "master": "assets/_masters/skl-06/icons/firestorm.png",
+      "master_sha256": "160b1498bc1afd76052eea08697f5f66c5e571c0e265826113414df3e0bc4259",
+      "trimmed_box": [
+        64,
+        66,
+        1188,
+        1187
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/granite.png": {
+      "sha256": "ef16189710a1e170b0292b8e0fbb05e9f4cce830bf9a40affa90a667f12891a3",
+      "master": "assets/_masters/skl-06/icons/granite.png",
+      "master_sha256": "5830b98b97c3ae25e118c377b37cf2944de3d306ccd3fdeb62c44c00b7b4fd51",
+      "trimmed_box": [
+        158,
+        98,
+        1097,
+        1156
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/kindling.png": {
+      "sha256": "0ff108ba7bec36b0b37cae0d580816db5b69defc1338ab4d66875f33e685873d",
+      "master": "assets/_masters/skl-06/icons/kindling.png",
+      "master_sha256": "7680bcad072a82c45a35669f391572608a171d45bb51ab19124d9c669b64ea42",
+      "trimmed_box": [
+        288,
+        65,
+        1017,
+        1182
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/lamplight.png": {
+      "sha256": "072fe70c4b178a97ef7f3e8eabd788052c3701d87d4ed5198ac7b899ecab9609",
+      "master": "assets/_masters/skl-06/icons/lamplight.png",
+      "master_sha256": "f5b4cad735bff4500e04ef61d9c7cb88c3e200e33c2fba4dd42a706223277834",
+      "trimmed_box": [
+        31,
+        40,
+        1224,
+        1214
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/live_ground.png": {
+      "sha256": "455eb6347cef6d7b83b39bf95623c19e941b5a8211860e9fed1721991d315355",
+      "master": "assets/_masters/skl-06/icons/live_ground.png",
+      "master_sha256": "6f6f0de8a28e044191d88004f430add1cbf91d74540edb53ca543d84809c1d50",
+      "trimmed_box": [
+        87,
+        180,
+        1167,
+        1070
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/living_rock.png": {
+      "sha256": "ea56d433fcf2256bb78cec14ba2e6eda8b4a304739ab2aded859880040ef49fe",
+      "master": "assets/_masters/skl-06/icons/living_rock.png",
+      "master_sha256": "5b0c6344ce12fb58e345ab6410ed210ca159414c9384e4498984b62174b5c751",
+      "trimmed_box": [
+        185,
+        162,
+        1069,
+        1109
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/off_balance.png": {
+      "sha256": "2d8458de38e2ed09c42846637d43946e00b79b18c9b3d43d8a75efe59b224c70",
+      "master": "assets/_masters/skl-06/icons/off_balance.png",
+      "master_sha256": "3604d51d2eb6b8cf4d334ae285be7f87d990622f676dc41ceb98e72bdc7a0cb8",
+      "trimmed_box": [
+        127,
+        120,
+        1135,
+        1133
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/reavers_edge.png": {
+      "sha256": "326bb55c86144e1b310bc53888c91b85862dd9b45462ba05ada8c6181dc6c1db",
+      "master": "assets/_masters/skl-06/icons/reavers_edge.png",
+      "master_sha256": "e05b7e130df0507bc3c69b557899329773b8a6bfd5698d44fbc472d45f0a9aa6",
+      "trimmed_box": [
+        365,
+        47,
+        852,
+        1207
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/rockfall.png": {
+      "sha256": "5bddfaa698081dafdefd6921f555532f7419da0c70521fff3bec0693462431d7",
+      "master": "assets/_masters/skl-06/icons/rockfall.png",
+      "master_sha256": "54dae5a2d9a58334ede23dcf9039e009cf9bed823f2e52d89bfbbb8b70d987ee",
+      "trimmed_box": [
+        240,
+        155,
+        972,
+        1125
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/slow_burn.png": {
+      "sha256": "a8555c99b8f271bc96559f51bfffcd3054e8d600f112273c517a81eb574c3d21",
+      "master": "assets/_masters/skl-06/icons/slow_burn.png",
+      "master_sha256": "2a2f8dc9dc0d49df39dbde176d7e334c777ef70c95df00fb6ff9d650111901ea",
+      "trimmed_box": [
+        136,
+        160,
+        1117,
+        1091
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/stormwall.png": {
+      "sha256": "038e32c453be7cedc8ec7021f6fe035935257bd670e53d89b177b6eee2c1fa79",
+      "master": "assets/_masters/skl-06/icons/stormwall.png",
+      "master_sha256": "866f22aee1c7e372416a8e8f4a7ca795335a6e8723782914af48c542d175a173",
+      "trimmed_box": [
+        124,
+        114,
+        1115,
+        1125
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/icons/skill_tree/thunderhead.png": {
+      "sha256": "cd97255748fab326753c07c5e1bb1a4d23a3e822425c9c9e34ffb654493c9139",
+      "master": "assets/_masters/skl-06/icons/thunderhead.png",
+      "master_sha256": "07558711ab897d79848d404b8890b465ad7a4495407052604c4837a219d1a8fe",
+      "trimmed_box": [
+        59,
+        84,
+        1195,
+        1226
+      ],
+      "size": [
+        128,
+        128
+      ]
+    },
+    "assets/art/ui/skill_tree/plate.png": {
+      "sha256": "1b65961fe8910d24bcbf728af346d2fcb1f7ba6d5256d187216c1f3532118510",
+      "master": "assets/_masters/skl-06/plate.png",
+      "master_sha256": "e241097bb12bb6d91524b8ff59d7ff5ea50a68cb13126b76e275d9d4a2419e77",
+      "trimmed_box": [
+        29,
+        19,
+        1221,
+        1223
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "circle_fit": {
+        "center": [
+          624.325,
+          618.974
+        ],
+        "radius": 596.843
+      },
+      "crop_box": [
+        31,
+        25,
+        1219,
+        1213
+      ],
+      "cropped_nontransparent_pixels": 11062
+    }
+  }
+}

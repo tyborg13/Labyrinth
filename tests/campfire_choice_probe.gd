@@ -84,7 +84,7 @@ func _run() -> void:
 	_check(int((_instance.get("_progression") as Dictionary).get("level", 0)) == 2, "Controller A commits Draw Strength")
 	await _capture("08_strength_result")
 	await Hearth.wait_finished(self, _instance)
-	var learn: Button = (_instance.get("_skill_tree_view") as Node).get("_detail_action") as Button
+	var learn: Button = (_instance.get("_skill_tree_view") as Node).find_child("Learn_reavers_edge", true, false) as Button
 	_check(learn != null and not learn.disabled, "The skill tree immediately enables spending the earned point")
 	await _capture("09_skills")
 	await _joy(JOY_BUTTON_B)

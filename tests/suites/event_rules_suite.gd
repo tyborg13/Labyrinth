@@ -33,7 +33,7 @@ static func run(expect: Callable, include_preview_matrix: bool = true) -> void:
 	var engine := Run.new()
 	expect.call(Events.validate_data().is_empty(), "Authored event data validates: %s" % str(Events.validate_data()))
 	expect.call(Data.events().size() == 45 and Data.omens().size() == 11, "All 45 events and 11 omens load")
-	expect.call(Data.omen_def("hunted")["description"] == "Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health.", "Hunted states the normal-room rule and Health substitute")
+	expect.call(Data.omen_def("hunted")["description"] == "Each normal combat starts with 1 more enemy, or its enemies have +20% Health when no enemy fits.", "Hunted states the normal-room rule and Health substitute")
 	expect.call(Events.art_path("bloodletters_basin") == "res://assets/art/events/bloodletters_basin.png", "Art has one derived accessor and may be missing")
 	preload("res://tests/helpers/event_preview_checks.gd").run(engine, expect, include_preview_matrix)
 	_validation(expect)
@@ -44,6 +44,7 @@ static func run(expect: Callable, include_preview_matrix: bool = true) -> void:
 	_previews(engine, expect)
 	_result_rows(engine, expect)
 	_replacement_fallbacks(engine, expect)
+	_forge_choice_fallback(engine, expect)
 	_hero_expose(engine, expect)
 	_omens(engine, expect)
 	_persistence_and_rewards(engine, expect)
@@ -351,7 +352,7 @@ static func _previews(engine: RefCounted, expect: Callable) -> void:
 	var state: Dictionary = _event_state(engine)
 	var lines: Array[Dictionary] = Events.preview_lines(state, "bloodletters_basin", "bleed")
 	expect.call(lines[0]["text"] == "Lose 5 @icon(health)." and lines[1]["kind"] == "relic", "Basin bleed preserves its exact cost and names its concrete relic")
-	expect.call(Events.choice_effect_lines(state, "ember_usurer", "borrow") == _strings(["Gain 100 Embers.", "Bane: Tithe of Ash. Enemies drop 50% fewer Embers. (3 fights)"]), "Usurer exact previews include authored omen values")
+	expect.call(Events.choice_effect_lines(state, "ember_usurer", "borrow") == _strings(["Gain 100 Embers.", "Bane: Tithe of Ash. Enemies drop 50% fewer Embers. (3 combats)"]), "Usurer exact previews include authored omen values")
 	expect.call(Events.effect_lines(state, [{"type": "max_hp", "amount": -4}]) == _strings(["−4 max @icon(health)."]), "Preview retains U+2212 minus")
 
 static func _result_rows(engine: RefCounted, expect: Callable) -> void:
@@ -379,7 +380,7 @@ static func _result_rows(engine: RefCounted, expect: Callable) -> void:
 		"Lost %s." % Data.card_def("crimson_draught")["name"],
 		"%s became %s." % [Data.equipment_def("training_sword")["name"], Data.equipment_def("duelist_rapier")["name"]],
 		"%s became %s." % [Data.card_def("guiding_flare")["name"], Data.card_def("inferno_ritual")["name"]],
-		"Blessing: Ember Ward (3 fights).", "Bane: Hunted (2 fights).", "Gained 1 @icon(defiance) for this run.",
+		"Blessing: Ember Ward (3 combats).", "Bane: Hunted (2 combats).", "Gained 1 @icon(defiance) for this run.",
 		"+2 Scout.", "Revealed 2 rooms.", "Gained 40 Embers instead.", "Nothing changed."
 	])
 	expect.call(Events.outcome_lines(state) == expected, "Every concrete outcome uses the exact director-authored past-tense result template")
@@ -390,6 +391,24 @@ static func _result_rows(engine: RefCounted, expect: Callable) -> void:
 	state = _event_state(engine, "bloodletters_basin")
 	state["player_hp"] = 5
 	expect.call(Events.first_available_choice_id(state) == "reach", "Traversal skips unavailable choices without changing their order")
+
+static func _forge_choice_fallback(engine: RefCounted, expect: Callable) -> void:
+	var state: Dictionary = _event_state(engine, "abandoned_forge")
+	var current: String = state["equipped_equipment"]["weapon"]
+	for id: String in Data.equipment_ids():
+		if Data.equipment_slot(id) == "weapon" and id != current:
+			state["equipment_inventory"].append(id)
+	for depth: int in [0, 20]:
+		state["umbra_depth"] = depth
+		var cost: int = 3 if depth == 0 else 4
+		var preview: Array[Dictionary] = Events.preview_lines(state, "abandoned_forge", "weapon")
+		var result: Dictionary = engine.resolve_map_event(state, "weapon")
+		expect.call(preview.size() == 2 and preview[0] == {"kind": "plain", "ids": [], "text": "Gain 40 Embers.", "resource": "ember", "amount": 40}
+			and preview[1].get("text") == "Lose %d @icon(health)." % cost
+			and engine.held_embers(result) - engine.held_embers(state) == 40 and int(state["player_hp"]) - int(result["player_hp"]) == cost
+			and result["equipped_equipment"]["weapon"] == current
+			and result["event_state"]["result_text"] == "The anvil remembers the work, but nothing new comes out of the quench. You sell the scrap for Embers. Your hands come out burnt.",
+			"Depth %d Forge empty pool: preview, payment, kept gear and result agree" % depth)
 
 static func _replacement_fallbacks(engine: RefCounted, expect: Callable) -> void:
 	var state: Dictionary = _event_state(engine)
@@ -670,7 +689,7 @@ static func _persistence_and_rewards(engine: RefCounted, expect: Callable) -> vo
 			expect.call(claimed["mode"] == "room" and claimed["attuned_magic_cards"].has(card) and engine.loadout_asset_is_new(claimed, "magic", card), "Claim goes to deck then room")
 			expect.call(engine.claim_card_reward(continued, "unknown") == continued, "Event reward claims must belong to the offer")
 		else:
-			var skipped: Dictionary = engine.skip_reward_for_heal(continued, card)
+			var skipped: Dictionary = engine.skip_reward_for_heal(continued)
 			expect.call(skipped["mode"] == "room" and skipped["player_hp"] == continued["player_hp"] and skipped["magic_inventory"] == continued["magic_inventory"], "Event skip grants no card or healing")
 	var ordinary_offer: Array = continued["pending_reward"]["cards"]
 	expect.call(not ordinary_offer.has(DEFERRED_EVENT_CARD), "Moth Library fixture needs a deferred card outside its ordinary offer")
@@ -736,15 +755,6 @@ static func _edges(engine: RefCounted, expect: Callable) -> void:
 		won["objective"] = {"type": Objectives.KILL_ALL}
 		for enemy: Dictionary in won["enemies"]: enemy["hp"] = 0
 		expect.call(engine.finish_combat(special, won)["omens"][0]["fights_left"] == 1, "Guardian and boss finishes tick omens through the same boundary")
-	# Reuse the existing valid Last Door profile fixture, retaining its skill path.
-	var skills = preload("res://tests/suites/skill_run_suite.gd")
-	var retreat: Dictionary = skills._new_run(engine, ["last_door"])
-	retreat = skills._set_current_room(retreat, Vector2i(1, 0), "combat")
-	retreat["mode"] = "combat"
-	retreat["skill_state"]["previous_room"] = Vector2i.ZERO
-	retreat = Omens.add(retreat, "hunted")
-	var after: Dictionary = engine.finish_combat(retreat, skills._combat_result(Vector2i(1, 0), "combat", false))
-	expect.call(after["mode"] == "room" and after["current_room"] == Vector2i.ZERO and after["omens"][0]["fights_left"] == 1, "Last Door retreat finishes one fight and ticks the active omen")
 	var legacy: Dictionary = engine.create_new_run(TEST_SEED, Store.default_data(), false)
 	legacy["rooms"][Graph.key(Vector2i.ZERO)]["type"] = "event"
 	legacy["rooms"][Graph.key(Vector2i.ZERO)]["cleared"] = false

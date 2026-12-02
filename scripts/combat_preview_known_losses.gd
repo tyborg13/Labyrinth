@@ -12,13 +12,13 @@ const ENGINE_RESOURCE_PATH: String = "res://scripts/combat_engine.gd"
 static func can_defer_unrevealed_selection(engine: RefCounted, state: Dictionary) -> bool:
 	var script: Script = engine.get_script()
 	if script == null or script.resource_path != ENGINE_RESOURCE_PATH: return false
-	for field: String in ["relics", "skill_ids"]:
+	for field: String in ["relics"]:
 		if not state.get(field, []) is Array: return false
 	if str(state.get("room_type", "")) not in ["combat", "special"]: return false
 	if str(state.get("objective", {}).get("type", "")) not in ["kill_all", "kill_leader"]: return false
-	if not engine._relic_effects(state).is_empty() or not (state.get("skill_ids", []) as Array).is_empty(): return false
+	if not engine._relic_effects(state).is_empty(): return false
 	if state.get("equipped_equipment", {}) != Data.starting_equipped_equipment(): return false
-	for field: String in ["equipment_grafts", "relic_flags", "skill_flags", "self_flags"]:
+	for field: String in ["equipment_grafts", "relic_flags", "skill_ranks", "self_flags"]:
 		var values: Variant = state.get(field, {})
 		if not values is Dictionary or not values.is_empty(): return false
 	for field: String in ["equipped_items", "illusions", "_surface_pending_deaths"]:

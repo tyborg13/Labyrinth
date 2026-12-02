@@ -1,0 +1,23 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 11,
+  "required_images": [
+    {
+      "pattern": "reward_cards.png",
+      "regions": [
+        {"rect": [754, 305, 410, 39]},
+        {"rect": [869, 625, 182, 125]}
+      ]
+    },
+    {"pattern": "reward_reveal.png"},
+    {"pattern": "reward_relic.png"},
+    {"pattern": "reward_gear.png"},
+    {"pattern": "rite_reward_hover.png"},
+    {"pattern": "rite_face.png"},
+    {"pattern": "rite_hover.png"},
+    {"pattern": "rite_grimoire.png"},
+    {"pattern": "rite_active.png"},
+    {"pattern": "rite_scavenger.png"},
+    {"pattern": "rite_scavenger_hover.png"}
+  ]
+}

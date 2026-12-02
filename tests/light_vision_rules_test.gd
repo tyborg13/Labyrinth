@@ -144,22 +144,6 @@ func _check_light_lifetimes(engine: EngineRules, state: Dictionary) -> void:
 	_expect(engine.effective_light_sources(player_aura_state).is_empty() and engine.enemy_turn_start_light_expose(player_aura_state, player_aura_state["enemies"][0]) == 0,
 		"A defeated hero ends the Rite of Noon aura")
 
-	var illusion_state: Dictionary = state.duplicate(true)
-	illusion_state["skill_ids"] = ["witchlight"]
-	var illusion_tile: Vector2i = LIT_ENEMY + Vector2i.LEFT
-	illusion_state["illusions"] = [{"id": 9, "pos": illusion_tile, "hp": 2, "max_hp": 2}]
-	_expect(engine.enemy_turn_start_light_expose(illusion_state, illusion_state["enemies"][0]) == 2, "A living illusion aura supplies enemy turn-start Expose")
-	var afterglow_state: Dictionary = illusion_state.duplicate(true)
-	afterglow_state["skill_ids"].append("afterglow")
-	illusion_state = engine._damage_illusion(illusion_state, 9, 2)
-	_expect(engine.effective_light_sources(illusion_state).is_empty() and engine.enemy_turn_start_light_expose(illusion_state, illusion_state["enemies"][0]) == 0,
-		"A defeated illusion ends the aura")
-	afterglow_state = engine._damage_illusion(afterglow_state, 9, 2)
-	afterglow_state = engine._tick_umbra_player_activation(afterglow_state)
-	var afterglow_sources: Array[Dictionary] = engine.effective_light_sources(afterglow_state)
-	_expect(afterglow_sources.size() == 1 and afterglow_sources[0]["pos"] == illusion_tile and int(afterglow_sources[0]["remaining_activations"]) == -1,
-		"Afterglow places one lasting source when the illusion is removed")
-
 func _check_ice_stagger_light(engine: EngineRules, state: Dictionary) -> void:
 	var prepared: Dictionary = state.duplicate(true)
 	var astrolabe: Dictionary = GameData.relics()["starless_astrolabe"]

@@ -1,7 +1,6 @@
 extends RefCounted
 
 const Fixtures = preload("res://tests/suites/card_keywords_suite.gd")
-const Departures = preload("res://tests/suites/empower_charge_departure_suite.gd")
 const Settings = preload("res://scripts/settings_store.gd")
 const Ui = preload("res://scripts/card_empower_controller.gd")
 const PROOF_SIZE := Vector2i(1920, 1080)
@@ -129,15 +128,10 @@ static func _routed_toggles(tree: SceneTree, expect: Callable, source: String, r
 	await settle(tree)
 
 static func _automatic_clears(tree: SceneTree, expect: Callable) -> void:
-	for kind: String in ["play", "discard", "burn", "turn_end"]:
+	for kind: String in ["play", "burn", "turn_end"]:
 		var card: String = "kwtest_empower_exhaust" if kind == "burn" else "kwtest_empower_block"
 		var scene: Node = await Fixtures._live_instance(tree, expect, [card], FIXTURE_SEED)
 		var state: Dictionary = scene.get("_combat_state")
-		if kind == "discard":
-			state["skill_ids"] = ["quick_wits"]
-			state["deck"]["draw"] = ["kwtest_filler"]
-			scene.call("_mark_combat_preview_state_changed")
-			scene.call("_refresh_ui")
 		scene.call("_on_card_hover_started", 0)
 		await route_toggle(tree, scene, "keyboard")
 		expect.call(bool(scene.call("_hand_card_empowered", 0)), "%s: clear fixture starts charged" % kind)
@@ -150,10 +144,6 @@ static func _automatic_clears(tree: SceneTree, expect: Callable) -> void:
 			"burn":
 				await scene.call("_on_card_pressed", 0)
 				await scene.call("_on_board_tile_clicked", Fixtures.NEAR_TILE)
-			"discard":
-				scene.call("_on_combat_skill_pressed", "quick_wits")
-				await scene.call("_on_card_pressed", 0)
-				await Departures.wait_for_idle(tree, scene, expect)
 			"turn_end":
 				# Observe the real turn-end boundary without running unrelated enemy actions.
 				state["player_turn_ending"] = true
@@ -165,7 +155,6 @@ static func _automatic_clears(tree: SceneTree, expect: Callable) -> void:
 		expect.call(toggles.is_empty(), "%s: automatic clears play no Empower cue" % kind)
 		var after: Dictionary = scene.get("_combat_state")
 		if kind == "burn": expect.call((after["deck"]["burned"] as Array).has(card), "The burn proof really exhausts the charged card")
-		if kind == "discard": expect.call(bool(after.get("skill_flags", {}).get("used:quick_wits", false)), "The discard proof really commits Quick Wits")
 		print("EMPOWER CLEAR SFX %s: %d toggle cues" % [kind, toggles.size()])
 		scene.queue_free()
 		await settle(tree)
@@ -234,13 +223,12 @@ static func _unplayable_rollback(tree: SceneTree, expect: Callable) -> void:
 		await settle(tree)
 
 static func _blocked_contexts(tree: SceneTree, expect: Callable) -> void:
-	for guard: String in ["animation", "modal", "skill_selection"]:
+	for guard: String in ["animation", "modal"]:
 		var scene: Node = await Fixtures._live_instance(tree, expect, ["kwtest_empower_block"], FIXTURE_SEED)
 		expect.call(Ui.can_attempt(scene, 0), "%s: guard fixture starts attemptable" % guard)
 		match guard:
 			"animation": scene.set("_animation_lock", true)
 			"modal": scene.set("_dialogue_active", true)
-			"skill_selection": scene.set("_combat_skill_card_selection_zone", "hand")
 		var events: Array[Dictionary]
 		_listen(scene, events)
 		expect.call(not Ui.can_attempt(scene, 0), "%s: can_attempt rejects the blocked context" % guard)

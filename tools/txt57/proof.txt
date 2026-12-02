@@ -1,0 +1,886 @@
+Running task-local command:
+  task: txt-57
+  run: txt-57-1796212868864870000-13995
+  HOME: /private/tmp/labyrinth-godot-home/txt-57-1796212868864870000-13995
+  Steam: disabled
+  command: godot --log-file /private/tmp/labyrinth-godot-home/txt-57-1796212868864870000-13995/godot.log --headless --path . --script tools/txt57/probe.gd
+  timeout: 300s
+  stream: enabled
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+ERROR: Condition "ret != noErr" is true. Returning: ""
+   at: get_system_ca_certificates (platform/macos/os_macos.mm:1014)
+TXT57 CASE training_sword tooltip_and_equip [["quick_stab","whirlwind_slash","bloody_lunge"],true,"training_sword",true]
+TXT57 CASE iron_cleaver tooltip_and_equip [["cleaver_hook","needle_flurry","butcher_chop"],true,"iron_cleaver",true]
+TXT57 CASE duelist_rapier tooltip_and_equip [["riposte_lunge","battle_rhythm","bodkin_arrow"],true,"duelist_rapier",true]
+TXT57 CASE grave_greatsword tooltip_and_equip [["grave_cleave","blood_price","tombsplitter"],true,"grave_greatsword",true]
+TXT57 CASE splintered_shield tooltip_and_equip [["brace","guarded_step"],true,"splintered_shield",true]
+TXT57 CASE ward_kite tooltip_and_equip [["kite_bash","warded_advance"],true,"ward_kite",true]
+TXT57 CASE chain_guard tooltip_and_equip [["chain_catch","chain_lock"],true,"chain_guard",true]
+TXT57 CASE mirror_guard tooltip_and_equip [["mirror_feint","mirror_flash"],true,"mirror_guard",true]
+TXT57 CASE patched_cloak tooltip_and_equip [["patch_up","shadow_step"],true,"patched_cloak",true]
+TXT57 CASE boiled_leather tooltip_and_equip [["leather_roll","rallying_breath"],true,"boiled_leather",true]
+TXT57 CASE glassbone_cuirass tooltip_and_equip [["glassbone_guard","last_light"],true,"glassbone_cuirass",true]
+TXT57 CASE undertaker_plate tooltip_and_equip [["undertaker_stand","grave_sprint"],true,"undertaker_plate",true]
+TXT57 CASE skirmisher_boots tooltip_and_equip [["sidestep_slash","hamstring_shot"],true,"skirmisher_boots",true]
+TXT57 CASE dust_tabi tooltip_and_equip [["dust_skip","dust_glide"],true,"dust_tabi",true]
+TXT57 CASE trapdoor_spurs tooltip_and_equip [["spur_vault","hamstring_slice"],true,"trapdoor_spurs",true]
+TXT57 CASE gravewind_soles tooltip_and_equip [["gravewind_step","shadow_gate"],true,"gravewind_soles",true]
+TXT57 CASE cracked_lantern tooltip_and_equip [["lantern_shot"],true,"cracked_lantern",true]
+TXT57 CASE ember_pendant tooltip_and_equip [["ember_tithe"],true,"ember_pendant",true]
+TXT57 CASE clockwork_arrowhead tooltip_and_equip [["clockwork_mark"],true,"clockwork_arrowhead",true]
+TXT57 CASE sealed_cyclone tooltip_and_equip [["unsealed_gale"],true,"sealed_cyclone",true]
+TXT57 CASE sawtooth_knife tooltip_and_equip [["sawtooth_flurry","serrated_slip","backhand_nick"],true,"sawtooth_knife",true]
+TXT57 CASE stormstring_bow tooltip_and_equip [["stormstring_shot","forked_nock","far_draw"],true,"stormstring_bow",true]
+TXT57 CASE hookspine_halberd tooltip_and_equip [["hookspine_reap","sweeping_haft","hook_and_hold"],true,"hookspine_halberd",true]
+TXT57 CASE phoenix_brand tooltip_and_equip [["phoenix_cleave","ember_guard","rekindle_edge"],true,"phoenix_brand",true]
+TXT57 CASE buckler_of_nails tooltip_and_equip [["nail_parry","spike_check"],true,"buckler_of_nails",true]
+TXT57 CASE lodestone_buckler tooltip_and_equip [["lodestone_reversal","polar_guard"],true,"lodestone_buckler",true]
+TXT57 CASE witchglass_aegis tooltip_and_equip [["witchglass_double","reflected_threat"],true,"witchglass_aegis",true]
+TXT57 CASE sunken_anchor tooltip_and_equip [["anchor_slam","undertow_guard"],true,"sunken_anchor",true]
+TXT57 CASE stitcher_apron tooltip_and_equip [["field_suture","threadbare_guard"],true,"stitcher_apron",true]
+TXT57 CASE cinderweave_mail tooltip_and_equip [["cinderweave_guard","cinder_patch"],true,"cinderweave_mail",true]
+TXT57 CASE rimeplate_harness tooltip_and_equip [["rimeplate_lock","hoarfrost_shell"],true,"rimeplate_harness",true]
+TXT57 CASE voidsilk_carapace tooltip_and_equip [["voidsilk_molt","empty_husk"],true,"voidsilk_carapace",true]
+TXT57 CASE hobnail_grips tooltip_and_equip [["hobnail_drive","heel_hook"],true,"hobnail_grips",true]
+TXT57 CASE static_spurs tooltip_and_equip [["static_pivot","spur_spark"],true,"static_spurs",true]
+TXT57 CASE cloudstep_sandals tooltip_and_equip [["cloudstep_loop","zephyr_feint"],true,"cloudstep_sandals",true]
+TXT57 CASE worldroot_greaves tooltip_and_equip [["worldroot_stride","rooted_kick"],true,"worldroot_greaves",true]
+TXT57 CASE bone_dice tooltip_and_equip [["loaded_toss","snake_eyes"],true,"bone_dice",true]
+TXT57 CASE rime_locket tooltip_and_equip [["locket_chill","kept_breath"],true,"rime_locket",true]
+TXT57 CASE ember_hourglass tooltip_and_equip [["borrowed_spark","cinder_second"],true,"ember_hourglass",true]
+TXT57 CASE crown_of_thorns tooltip_and_equip [["thorn_crown_pact","royal_bramble"],true,"crown_of_thorns",true]
+TXT57 CASE windlass_repeater tooltip_and_equip [["windlass_volley","crank_reload","pinning_quarrel"],true,"windlass_repeater",true]
+TXT57 CASE war_dancer_sash tooltip_and_equip [["blade_dance","gathering_rhythm"],true,"war_dancer_sash",true]
+TXT57 CASE glacial_bulwark tooltip_and_equip [["hoarfrost_wall","cold_shoulder"],true,"glacial_bulwark",true]
+TXT57 CASE pilgrim_vestments tooltip_and_equip [["vigil","blessed_salve"],true,"pilgrim_vestments",true]
+TXT57 CASE geode_charm tooltip_and_equip [["geode"],true,"geode_charm",true]
+TXT57 CASE doppel_doll tooltip_and_equip [["straw_double"],true,"doppel_doll",true]
+TXT57 CASE war_maul tooltip_and_equip [["crushing_blow","haft_shove","overhead_smash"],true,"war_maul",true]
+TXT57 CASE hunting_spear tooltip_and_equip [["spear_thrust","brace_the_spear","hurl_spear"],true,"hunting_spear",true]
+TXT57 CASE tinkers_knives tooltip_and_equip [["ricochet_knife","fan_of_knives","palm_blade"],true,"tinkers_knives",true]
+TXT57 CASE dawnlight_censer tooltip_and_equip [["censer_swing","hallowed_strike","incense_haze"],true,"dawnlight_censer",true]
+TXT57 CASE galewhip tooltip_and_equip [["lash","crack_the_whip","snare_coil"],true,"galewhip",true]
+TXT57 CASE parrying_dagger tooltip_and_equip [["deflect","main_gauche"],true,"parrying_dagger",true]
+TXT57 CASE sunward_targe tooltip_and_equip [["sun_flash","blinding_bash"],true,"sunward_targe",true]
+TXT57 CASE basalt_pavise tooltip_and_equip [["plant_pavise","stonewall_stance"],true,"basalt_pavise",true]
+TXT57 CASE thornmail tooltip_and_equip [["barbed_mail","bristle"],true,"thornmail",true]
+TXT57 CASE stormweave_robe tooltip_and_equip [["static_mantle","galvanize"],true,"stormweave_robe",true]
+TXT57 CASE ironshod_sabatons tooltip_and_equip [["iron_wheel","headlong"],true,"ironshod_sabatons",true]
+TXT57 CASE monks_wraps tooltip_and_equip [["flowing_step","palm_strike"],true,"monks_wraps",true]
+TXT57 CASE stormglass_orb tooltip_and_equip [["charged_orb"],true,"stormglass_orb",true]
+TXT57 CASE gamblers_watch tooltip_and_equip [["stolen_moment","reprise"],true,"gamblers_watch",true]
+TXT57 CASE oathstone tooltip_and_equip [["sworn_oath"],true,"oathstone",true]
+TXT57 CASE tourney_lance tooltip_and_equip [["couched_lance","joust","unhorse"],true,"tourney_lance",true]
+TXT57 CASE rimebite_hatchet tooltip_and_equip [["rime_hack","frozen_bite","shatter_swing"],true,"rimebite_hatchet",true]
+TXT57 CASE worldbreaker tooltip_and_equip [["fault_strike","raise_the_anvil","worldbreak"],true,"worldbreaker",true]
+TXT57 CASE tower_shield tooltip_and_equip [["shield_wall","shield_charge"],true,"tower_shield",true]
+TXT57 CASE grapple_hook tooltip_and_equip [["grapple","yank"],true,"grapple_hook",true]
+TXT57 CASE quarrymail tooltip_and_equip [["quarry_plating","shrug_off"],true,"quarrymail",true]
+TXT57 CASE gale_cloak tooltip_and_equip [["catch_the_wind","windbreak"],true,"gale_cloak",true]
+TXT57 CASE frostwalkers tooltip_and_equip [["glide","rime_step"],true,"frostwalkers",true]
+TXT57 CASE emberstriders tooltip_and_equip [["cinder_trail","hotfoot"],true,"emberstriders",true]
+TXT57 CASE dawnwalkers tooltip_and_equip [["sunpath_stride","seek_the_light"],true,"dawnwalkers",true]
+TXT57 CASE headsmans_coin tooltip_and_equip [["headsmans_toll"],true,"headsmans_coin",true]
+TXT57 CASE gear_shared lock [["room",false,"iron_cleaver"],["campfire",false,"iron_cleaver"],["pre_battle",false,"iron_cleaver"],["combat",true,"training_sword"],["reward",true,"training_sword"]]
+TXT57 CASE gear_shared pickup [["iron_cleaver"],["iron_cleaver"],["iron_cleaver"],"missed"]
+TXT57 CASE gear_shared metadata_only [true,true]
+TXT57 CASE reavers_edge plate [true,true,true]
+TXT57 SURFACE reavers_edge ["Your Melee hits deal +1 damage to enemies.","Your Melee hits deal +2 damage to enemies.","Your Melee hits deal +3 damage to enemies."]
+TXT57 CASE kindling plate [true,true,true]
+TXT57 SURFACE kindling ["Fire deals +1 damage to enemies.","Fire deals +2 damage to enemies.","Fire deals +3 damage to enemies."]
+TXT57 CASE slow_burn plate [true]
+TXT57 SURFACE slow_burn ["Your Burst doesn't destroy   Fire."]
+TXT57 CASE firestorm plate [true]
+TXT57 SURFACE firestorm ["Whenever an enemy dies on   Fire, place Fire on each adjacent tile except yours."]
+TXT57 CASE conductor plate [true,true,true]
+TXT57 SURFACE conductor ["Your Chain reaches +1 tile.","Your Chain reaches +2 tiles.","Your Chain reaches +3 tiles."]
+TXT57 CASE live_ground plate [true]
+TXT57 SURFACE live_ground ["Your Chain uses any ground as relays."]
+TXT57 CASE thunderhead plate [true]
+TXT57 SURFACE thunderhead ["At the start of your turn, each enemy on   Electrified takes 3 damage."]
+TXT57 CASE battering_wind plate [true,true,true]
+TXT57 SURFACE battering_wind ["Your   Collisions deal +1 damage to enemies per unmoved tile.","Your   Collisions deal +2 damage to enemies per unmoved tile.","Your   Collisions deal +3 damage to enemies per unmoved tile."]
+TXT57 CASE off_balance plate [true]
+TXT57 SURFACE off_balance ["Your   Collisions also Stagger each enemy that collides by 4."]
+TXT57 CASE stormwall plate [true]
+TXT57 SURFACE stormwall ["At the start of your turn, Push each adjacent enemy 1 tile."]
+TXT57 CASE granite plate [true,true,true]
+TXT57 SURFACE granite ["Whenever you gain   Stoneskin, gain 1 more.","Whenever you gain   Stoneskin, gain 2 more.","Whenever you gain   Stoneskin, gain 3 more."]
+TXT57 CASE rockfall plate [true]
+TXT57 SURFACE rockfall ["Whenever an   Outcrop you raised is destroyed, deal 5 damage to each adjacent enemy."]
+TXT57 CASE living_rock plate [true]
+TXT57 SURFACE living_rock ["While you have   Stoneskin, you have   Retaliate 3."]
+TXT57 CASE lamplight plate [true,true,true]
+TXT57 SURFACE lamplight ["Your   Light reaches +1 tile.","Your   Light reaches +2 tiles.","Your   Light reaches +3 tiles."]
+TXT57 CASE afterimage plate [true]
+TXT57 SURFACE afterimage ["The first time you Blink each turn, leave   Illusion 2 on the tile you left."]
+TXT57 CASE dawn plate [true]
+TXT57 SURFACE dawn ["The first time an enemy dies in   Light each turn, Draw 1."]
+TXT57 CASE bitter_cold plate [true,true,true]
+TXT57 SURFACE bitter_cold ["Ice gives enemies +1   Expose.","Ice gives enemies +2   Expose.","Ice gives enemies +3   Expose."]
+TXT57 CASE creeping_frost plate [true]
+TXT57 SURFACE creeping_frost ["Whenever you hit an enemy on   Ice, place Ice on each adjacent tile except yours."]
+TXT57 CASE deep_winter plate [true]
+TXT57 SURFACE deep_winter ["An enemy that enters   Ice is also   Immobilized."]
+TXT57 CASE path_fire plate_heading [true,false]
+TXT57 CASE path_lightning plate_heading [true,false]
+TXT57 CASE path_air plate_heading [true,false]
+TXT57 CASE path_earth plate_heading [true,false]
+TXT57 CASE path_light plate_heading [true,false]
+TXT57 CASE path_ice plate_heading [true,false]
+TXT57 CASE points_per_level gate [0,1,11]
+TXT57 CASE twist_needs_dial_ranks gate [{"allowed":false,"reason":"Needs 1 rank of Kindling."},{"allowed":true,"reason":""}]
+TXT57 CASE mastery_needs_dial_ranks gate [{"allowed":false,"reason":"Needs all 3 ranks of Kindling."},{"allowed":true,"reason":""}]
+TXT57 CASE mastery_needs_twist gate [{"allowed":false,"reason":"Needs Slow Burn."},{"allowed":true,"reason":""}]
+TXT57 CASE mastery_needs_points_spent gate [{"allowed":false,"reason":"Needs 8 points spent (7 so far)."},{"allowed":true,"reason":""}]
+TXT57 CASE masteries_per_build gate [{"allowed":false,"reason":"You already have a Mastery. Reset to change it."},{"allowed":true,"reason":""}]
+TXT57 CASE demo_masteries_locked build [false,false]
+TXT57 CASE reset_cost_moltshards payment [{"kindling":1},0,{},1]
+TXT57 CASE reavers_edge rank1 [6,5,5,5]
+TXT57 CASE kindling rank1 [1,1,0,0,0,0,1,1,0,0,0,0]
+TXT57 CASE conductor rank1 [6,0]
+TXT57 CASE battering_wind rank1 [2,0,0]
+TXT57 CASE granite rank1 [6,0]
+TXT57 CASE lamplight rank1 [2,1]
+TXT57 CASE skill_chips rank1 [3,3,6]
+TXT57 CASE skill_chips ground_rank1 ["You take 2 damage entering Fire, and 3 starting on Fire.\nAn enemy entering Fire takes 3 damage, and an enemy starting on Fire takes 4.","Your units entering Ice or starting a turn on Ice gain Expose 2.\nAn enemy entering Ice or starting a turn on Ice gains Expose 3.","A blocked Push or Pull deals 2 damage per unmoved tile to the mover and blocker.\nYour Collisions deal 3 damage to enemies per unmoved tile."]
+TXT57 CASE bitter_cold rank1 [3,2,2]
+TXT57 CASE reavers_edge rank2 [7,5,5,5]
+TXT57 CASE kindling rank2 [2,2,0,0,0,0,2,2,0,0,0,0]
+TXT57 CASE conductor rank2 [7,0]
+TXT57 CASE battering_wind rank2 [4,0,0]
+TXT57 CASE granite rank2 [7,0]
+TXT57 CASE lamplight rank2 [3,1]
+TXT57 CASE skill_chips rank2 [4,4,7]
+TXT57 CASE skill_chips ground_rank2 ["You take 2 damage entering Fire, and 3 starting on Fire.\nAn enemy entering Fire takes 4 damage, and an enemy starting on Fire takes 5.","Your units entering Ice or starting a turn on Ice gain Expose 2.\nAn enemy entering Ice or starting a turn on Ice gains Expose 4.","A blocked Push or Pull deals 2 damage per unmoved tile to the mover and blocker.\nYour Collisions deal 4 damage to enemies per unmoved tile."]
+TXT57 CASE bitter_cold rank2 [4,2,2]
+TXT57 CASE reavers_edge rank3 [8,5,5,5]
+TXT57 CASE kindling rank3 [3,3,0,0,0,0,3,3,0,0,0,0]
+TXT57 CASE conductor rank3 [8,0]
+TXT57 CASE battering_wind rank3 [6,0,0]
+TXT57 CASE granite rank3 [8,0]
+TXT57 CASE lamplight rank3 [4,1]
+TXT57 CASE skill_chips rank3 [5,5,8]
+TXT57 CASE skill_chips ground_rank3 ["You take 2 damage entering Fire, and 3 starting on Fire.\nAn enemy entering Fire takes 5 damage, and an enemy starting on Fire takes 6.","Your units entering Ice or starting a turn on Ice gain Expose 2.\nAn enemy entering Ice or starting a turn on Ice gains Expose 5.","A blocked Push or Pull deals 2 damage per unmoved tile to the mover and blocker.\nYour Collisions deal 5 damage to enemies per unmoved tile."]
+TXT57 CASE bitter_cold rank3 [5,2,2]
+TXT57 CASE slow_burn fuel [true,false]
+TXT57 CASE firestorm death_spread [true,true,false,false,false]
+TXT57 CASE live_ground relays [true,true,true,true,false]
+TXT57 CASE thunderhead activation [57,60,60]
+TXT57 CASE off_balance participants [[4,4],false]
+TXT57 CASE stormwall activation ["(6, 4)","(5, 5)","(6, 4)"]
+TXT57 CASE rockfall raised_terrain [60,55,60]
+TXT57 CASE living_rock stoneskin [0,3]
+TXT57 CASE afterimage first_blink ["(4, 4)",2,1]
+TXT57 CASE afterimage compass_swap ["(4, 3)",1,"(4, 4)",4]
+TXT57 CASE dawn light_kills [0,1,1,1]
+TXT57 CASE creeping_frost miss_and_reflect [60,false,60,55,false,1]
+TXT57 CASE creeping_frost hit_classes [[true,false,false],[false,false,false],[true,false,false],[true,false,false],[false,false,false],[false,false,false],[true,false,false]]
+TXT57 CASE deep_winter contact [false,true]
+TXT57 BOON elemental_gift "Choose 1 of 3 rare Earth spells."
+TXT57 CASE elemental_gift chosen "elemental_gift"
+TXT57 CASE elemental_gift spells [3,3,true,["pale_spark","dull_bolt","waning_pulse","buffet","grounding"],0,false]
+TXT57 BOON armory "Tower Shield replaces your Splintered Shield."
+TXT57 CASE armory chosen "armory"
+TXT57 CASE armory gear ["tower_shield",false,false,"rare",""]
+TXT57 BOON heirloom "Start with the Iron Cleaver you left here."
+TXT57 CASE heirloom chosen "heirloom"
+TXT57 CASE heirloom gear ["iron_cleaver",false,false,"common",""]
+TXT57 BOON purge "Remove 2 starter spells."
+TXT57 CASE purge chosen "purge"
+TXT57 CASE purge removal [2,["waning_pulse","buffet"],false]
+TXT57 BOON focus "Swap your 4 starter spells for 4 common Air spells."
+TXT57 CASE focus chosen "focus"
+TXT57 CASE focus spells [4,4,true,["threaded_path","updraft","slipstream_cut","dawnstep"],0,false]
+TXT57 BOON vitality "+6 max Health."
+TXT57 CASE vitality chosen "vitality"
+TXT57 CASE vitality health [6,6]
+TXT57 BOON trinket "Attacks on cards that also Move or Blink deal 1 more damage per tile you moved this turn, up to 3 more."
+TXT57 CASE trinket chosen "trinket"
+TXT57 CASE trinket relic_health [true,"common",0]
+TXT57 BOON blood_price "Lose 5 max Health. Choose 1 of 5 rare spells."
+TXT57 CASE blood_price chosen "blood_price"
+TXT57 CASE blood_price spells [5,5,true,["pale_spark","dull_bolt","waning_pulse","buffet","shatterline"],-5,false]
+TXT57 BOON pawned_light "Pay   Health in   Stoneskin first, including Health that Empower costs. Each   Health costs 2 Stoneskin. Start at half Health."
+TXT57 CASE pawned_light chosen "pawned_light"
+TXT57 CASE pawned_light wounded_start [12,24]
+TXT57 CASE pawned_light relic_health [true,"rare",21]
+TXT57 BOON debt "+120 Embers. Your first Scavenger visit costs 50% more."
+TXT57 CASE debt chosen "debt"
+TXT57 CASE debt surcharge [120,11,17,11]
+TXT57 CASE boon_decline choice [true,"",true,true]
+TXT57 DIALOGUE offer "You'll want something in your hands down there. Choose."
+TXT57 DIALOGUE taken "Good. Go on."
+TXT57 DIALOGUE declined "Then go with nothing."
+TXT57 DIALOGUE heirloom_prompt "What will you leave with me? I'll keep it until you come back down."
+TXT57 DIALOGUE heirloom_confirmation "I'll keep it."
+TXT57 CASE lost_cartographer/embers depth0 true
+TXT57 EVENT lost_cartographer/embers 0 {"coord":"(22, -17)","element":"shadow","label":"Take the purse","narrative":"The Embers are warm. You do not look at the wet ink again.","outcomes":[{"amount":30,"type":"embers"}],"preview":[{"amount":30,"ids":[],"kind":"plain","resource":"ember","text":"Gain 30 Embers."}],"reason":"","receipt":["Gained 30 Embers."],"section":5}
+TXT57 CASE lost_cartographer/embers depth20 true
+TXT57 EVENT lost_cartographer/embers 20 {"coord":"(22, -17)","element":"shadow","label":"Take the purse","narrative":"The Embers are warm. You do not look at the wet ink again.","outcomes":[{"amount":30,"type":"embers"}],"preview":[{"amount":30,"ids":[],"kind":"plain","resource":"ember","text":"Gain 30 Embers."}],"reason":"","receipt":["Gained 30 Embers."],"section":5}
+TXT57 CASE lost_cartographer/survey depth0 true
+TXT57 EVENT lost_cartographer/survey 0 {"coord":"(22, -17)","element":"shadow","label":"Study the charts","narrative":"The routes ahead unfold in his careful hand. One of them, you notice, ends at a drawing of you.","outcomes":[{"hops":4.0,"rooms":["(22, -17)","(22, -14)","(22, -12)","(22, -11)","(23, -23)","(23, -22)","(23, -21)","(23, -17)","(23, -16)","(23, -15)","(23, -14)"],"type":"reveal"}],"preview":[{"ids":[],"kind":"plain","text":"Reveal the routes up to 4 rooms ahead."}],"reason":"","receipt":["Revealed 11 rooms."],"section":5}
+TXT57 CASE lost_cartographer/survey depth20 true
+TXT57 EVENT lost_cartographer/survey 20 {"coord":"(22, -17)","element":"shadow","label":"Study the charts","narrative":"The routes ahead unfold in his careful hand. One of them, you notice, ends at a drawing of you.","outcomes":[{"hops":4.0,"rooms":["(22, -17)","(22, -14)","(22, -12)","(22, -11)","(23, -23)","(23, -22)","(23, -21)","(23, -17)","(23, -16)","(23, -15)","(23, -14)"],"type":"reveal"}],"preview":[{"ids":[],"kind":"plain","text":"Reveal the routes up to 4 rooms ahead."}],"reason":"","receipt":["Revealed 11 rooms."],"section":5}
+TXT57 CASE bloodletters_basin/bleed depth0 true
+TXT57 EVENT bloodletters_basin/bleed 0 {"coord":"(22, -17)","element":"shadow","label":"Bleed into the basin","narrative":"The basin drinks. When it is done, it gives back what it was guarding.","outcomes":[{"amount":-5,"type":"hp"},{"id":"overclock_coil","type":"relic"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"ids":["overclock_coil"],"kind":"relic","text":"Gain Overclock Coil."}],"reason":"","receipt":["Lost 5 @icon(health).","Gained Overclock Coil."],"section":5}
+TXT57 CASE bloodletters_basin/bleed depth20 true
+TXT57 EVENT bloodletters_basin/bleed 20 {"coord":"(22, -17)","element":"shadow","label":"Bleed into the basin","narrative":"The basin drinks. When it is done, it gives back what it was guarding.","outcomes":[{"amount":-6,"type":"hp"},{"id":"overclock_coil","type":"relic"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"ids":["overclock_coil"],"kind":"relic","text":"Gain Overclock Coil."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained Overclock Coil."],"section":5}
+TXT57 CASE bloodletters_basin/bleed hp_above "Requires more than 5 Health."
+TXT57 CASE bloodletters_basin/reach depth0 true
+TXT57 EVENT bloodletters_basin/reach 0 {"coord":"(22, -17)","element":"shadow","label":"Reach in","narrative":"Something closes on your fingers, but not quite fast enough.","outcomes":[{"amount":-2,"type":"hp"},{"id":"duelist_whetstone","type":"relic"}],"preview":[{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"Lose 2 @icon(health)."},{"ids":["duelist_whetstone"],"kind":"relic","text":"Gain Duelist Whetstone."}],"reason":"","receipt":["Lost 2 @icon(health).","Gained Duelist Whetstone."],"section":5}
+TXT57 CASE bloodletters_basin/reach depth20 true
+TXT57 EVENT bloodletters_basin/reach 20 {"coord":"(22, -17)","element":"shadow","label":"Reach in","narrative":"Something closes on your fingers, but not quite fast enough.","outcomes":[{"amount":-3,"type":"hp"},{"id":"duelist_whetstone","type":"relic"}],"preview":[{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."},{"ids":["duelist_whetstone"],"kind":"relic","text":"Gain Duelist Whetstone."}],"reason":"","receipt":["Lost 3 @icon(health).","Gained Duelist Whetstone."],"section":5}
+TXT57 CASE bloodletters_basin/reach hp_above "Requires more than 2 Health."
+TXT57 CASE bloodletters_basin/leave depth0 true
+TXT57 EVENT bloodletters_basin/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE bloodletters_basin/leave depth20 true
+TXT57 EVENT bloodletters_basin/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE ossuary_gamblers/wager_embers depth0 true
+TXT57 EVENT ossuary_gamblers/wager_embers 0 {"coord":"(22, -17)","element":"shadow","label":"Stake 50 Embers","narrative":"The bones always fall the same way. One of them slides a dented piece of kit across the shield and tucks your Embers into its ribcage.","outcomes":[{"amount":-50,"type":"embers"},{"id":"chain_guard","type":"equipment"}],"preview":[{"amount":-50,"ids":[],"kind":"plain","resource":"ember","text":"Pay 50 Embers."},{"ids":["chain_guard"],"kind":"equipment","text":"Gain Chain Guard."}],"reason":"","receipt":["Paid 50 Embers.","Gained Chain Guard."],"section":5}
+TXT57 CASE ossuary_gamblers/wager_embers depth20 true
+TXT57 EVENT ossuary_gamblers/wager_embers 20 {"coord":"(22, -17)","element":"shadow","label":"Stake 65 Embers","narrative":"The bones always fall the same way. One of them slides a dented piece of kit across the shield and tucks your Embers into its ribcage.","outcomes":[{"amount":-65,"type":"embers"},{"id":"chain_guard","type":"equipment"}],"preview":[{"amount":-65,"ids":[],"kind":"plain","resource":"ember","text":"Pay 65 Embers."},{"ids":["chain_guard"],"kind":"equipment","text":"Gain Chain Guard."}],"reason":"","receipt":["Paid 65 Embers.","Gained Chain Guard."],"section":5}
+TXT57 CASE ossuary_gamblers/wager_embers embers_at_least "Requires 50 Embers."
+TXT57 CASE ossuary_gamblers/wager_blood depth0 true
+TXT57 EVENT ossuary_gamblers/wager_blood 0 {"coord":"(22, -17)","element":"shadow","label":"Stake a little of yourself","narrative":"You win something they had been keeping a long time. They clack approvingly at what you lost to get it.","outcomes":[{"amount":-2,"type":"max_hp"},{"id":"widow_thread","type":"relic"}],"preview":[{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"−2 max @icon(health)."},{"ids":["widow_thread"],"kind":"relic","text":"Gain Widow Thread."}],"reason":"","receipt":["−2 max @icon(health).","Gained Widow Thread."],"section":5}
+TXT57 CASE ossuary_gamblers/wager_blood depth20 true
+TXT57 EVENT ossuary_gamblers/wager_blood 20 {"coord":"(22, -17)","element":"shadow","label":"Stake a little of yourself","narrative":"You win something they had been keeping a long time. They clack approvingly at what you lost to get it.","outcomes":[{"amount":-3,"type":"max_hp"},{"id":"widow_thread","type":"relic"}],"preview":[{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"−3 max @icon(health)."},{"ids":["widow_thread"],"kind":"relic","text":"Gain Widow Thread."}],"reason":"","receipt":["−3 max @icon(health).","Gained Widow Thread."],"section":5}
+TXT57 CASE ossuary_gamblers/wager_blood max_hp_above "Requires more than 6 max Health."
+TXT57 CASE ossuary_gamblers/leave depth0 true
+TXT57 EVENT ossuary_gamblers/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave the circle empty","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE ossuary_gamblers/leave depth20 true
+TXT57 EVENT ossuary_gamblers/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave the circle empty","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE hanged_knight/cut depth0 true
+TXT57 EVENT hanged_knight/cut 0 {"coord":"(22, -17)","element":"shadow","label":"Cut him down","narrative":"He comes down with a crash that echoes for a long time. His gear is yours. So is everything that heard.","outcomes":[{"id":"dawnlight_censer","type":"equipment"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"ids":["dawnlight_censer"],"kind":"equipment","text":"Gain Dawnlight Censer."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained Dawnlight Censer.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE hanged_knight/cut depth20 true
+TXT57 EVENT hanged_knight/cut 20 {"coord":"(22, -17)","element":"shadow","label":"Cut him down","narrative":"He comes down with a crash that echoes for a long time. His gear is yours. So is everything that heard.","outcomes":[{"id":"dawnlight_censer","type":"equipment"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"ids":["dawnlight_censer"],"kind":"equipment","text":"Gain Dawnlight Censer."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained Dawnlight Censer.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE hanged_knight/boots depth0 true
+TXT57 EVENT hanged_knight/boots 0 {"coord":"(22, -17)","element":"shadow","label":"Take what you can reach","narrative":"You work his boots free with the tip of your blade. He does not object.","outcomes":[{"id":"dust_tabi","type":"equipment"}],"preview":[{"ids":["dust_tabi"],"kind":"equipment","text":"Gain Dust Tabi."}],"reason":"","receipt":["Gained Dust Tabi."],"section":5}
+TXT57 CASE hanged_knight/boots depth20 true
+TXT57 EVENT hanged_knight/boots 20 {"coord":"(22, -17)","element":"shadow","label":"Take what you can reach","narrative":"You work his boots free with the tip of your blade. He does not object.","outcomes":[{"id":"dust_tabi","type":"equipment"}],"preview":[{"ids":["dust_tabi"],"kind":"equipment","text":"Gain Dust Tabi."}],"reason":"","receipt":["Gained Dust Tabi."],"section":5}
+TXT57 CASE hanged_knight/leave depth0 true
+TXT57 EVENT hanged_knight/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave him swinging","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE hanged_knight/leave depth20 true
+TXT57 EVENT hanged_knight/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave him swinging","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE whispering_well/drink depth0 true
+TXT57 EVENT whispering_well/drink 0 {"coord":"(22, -17)","element":"shadow","label":"Drink","narrative":"It tastes of iron and cold stone. Your wounds close. The voices do not stop.","outcomes":[{"amount":8,"type":"heal"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"amount":8,"ids":[],"kind":"plain","resource":"health","text":"Heal 8 @icon(health)."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Healed 8 @icon(health).","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE whispering_well/drink depth20 true
+TXT57 EVENT whispering_well/drink 20 {"coord":"(22, -17)","element":"shadow","label":"Drink","narrative":"It tastes of iron and cold stone. Your wounds close. The voices do not stop.","outcomes":[{"amount":8,"type":"heal"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"amount":8,"ids":[],"kind":"plain","resource":"health","text":"Heal 8 @icon(health)."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Healed 8 @icon(health).","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE whispering_well/ember depth0 true
+TXT57 EVENT whispering_well/ember 0 {"coord":"(22, -17)","element":"shadow","label":"Drop Embers in","narrative":"The Ember falls a long way. Something at the bottom whispers a spell back up to you.","outcomes":[{"amount":-25,"type":"embers"},{"destination":"deck","id":"icebound_chains","type":"card"}],"preview":[{"amount":-25,"ids":[],"kind":"plain","resource":"ember","text":"Pay 25 Embers."},{"ids":["icebound_chains"],"kind":"card","text":"Gain Icebound Chains."}],"reason":"","receipt":["Paid 25 Embers.","Gained Icebound Chains."],"section":5}
+TXT57 CASE whispering_well/ember depth20 true
+TXT57 EVENT whispering_well/ember 20 {"coord":"(22, -17)","element":"shadow","label":"Drop Embers in","narrative":"The Ember falls a long way. Something at the bottom whispers a spell back up to you.","outcomes":[{"amount":-35,"type":"embers"},{"destination":"deck","id":"icebound_chains","type":"card"}],"preview":[{"amount":-35,"ids":[],"kind":"plain","resource":"ember","text":"Pay 35 Embers."},{"ids":["icebound_chains"],"kind":"card","text":"Gain Icebound Chains."}],"reason":"","receipt":["Paid 35 Embers.","Gained Icebound Chains."],"section":5}
+TXT57 CASE whispering_well/ember embers_at_least "Requires 25 Embers."
+TXT57 CASE whispering_well/leave depth0 true
+TXT57 EVENT whispering_well/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE whispering_well/leave depth20 true
+TXT57 EVENT whispering_well/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE weeping_statue/gem depth0 true
+TXT57 EVENT weeping_statue/gem 0 {"coord":"(22, -17)","element":"shadow","label":"Pry out the gem","narrative":"The gem comes free. The light goes with it, and the dark leans closer for a while.","outcomes":[{"amount":80,"type":"embers"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":80,"ids":[],"kind":"plain","resource":"ember","text":"Gain 80 Embers."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["Gained 80 Embers.","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE weeping_statue/gem depth20 true
+TXT57 EVENT weeping_statue/gem 20 {"coord":"(22, -17)","element":"shadow","label":"Pry out the gem","narrative":"The gem comes free. The light goes with it, and the dark leans closer for a while.","outcomes":[{"amount":80,"type":"embers"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":80,"ids":[],"kind":"plain","resource":"ember","text":"Gain 80 Embers."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["Gained 80 Embers.","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE weeping_statue/pray depth0 true
+TXT57 EVENT weeping_statue/pray 0 {"coord":"(22, -17)","element":"shadow","label":"Pray beneath her","narrative":"Her tears fall on your brow. They are warm.","outcomes":[{"amount":10,"type":"heal_percent"}],"preview":[{"amount":10,"ids":[],"kind":"plain","resource":"health","text":"Heal 10 @icon(health)."}],"reason":"","receipt":["Healed 10 @icon(health)."],"section":5}
+TXT57 CASE weeping_statue/pray depth20 true
+TXT57 EVENT weeping_statue/pray 20 {"coord":"(22, -17)","element":"shadow","label":"Pray beneath her","narrative":"Her tears fall on your brow. They are warm.","outcomes":[{"amount":10,"type":"heal_percent"}],"preview":[{"amount":10,"ids":[],"kind":"plain","resource":"health","text":"Heal 10 @icon(health)."}],"reason":"","receipt":["Healed 10 @icon(health)."],"section":5}
+TXT57 CASE weeping_statue/leave depth0 true
+TXT57 EVENT weeping_statue/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE weeping_statue/leave depth20 true
+TXT57 EVENT weeping_statue/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE name_collector/give depth0 true
+TXT57 EVENT name_collector/give 0 {"coord":"(22, -17)","element":"shadow","label":"Give your name","narrative":"It writes your name on its sleeve with a careful hand. You feel lighter, and somewhat less.","outcomes":[{"id":"hollow_puppet","type":"relic"},{"amount":-4,"type":"max_hp"}],"preview":[{"ids":["hollow_puppet"],"kind":"relic","text":"Gain Hollow Puppet."},{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"−4 max @icon(health)."}],"reason":"","receipt":["Gained Hollow Puppet.","−4 max @icon(health)."],"section":5}
+TXT57 CASE name_collector/give depth20 true
+TXT57 EVENT name_collector/give 20 {"coord":"(22, -17)","element":"shadow","label":"Give your name","narrative":"It writes your name on its sleeve with a careful hand. You feel lighter, and somewhat less.","outcomes":[{"id":"hollow_puppet","type":"relic"},{"amount":-5,"type":"max_hp"}],"preview":[{"ids":["hollow_puppet"],"kind":"relic","text":"Gain Hollow Puppet."},{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"−5 max @icon(health)."}],"reason":"","receipt":["Gained Hollow Puppet.","−5 max @icon(health)."],"section":5}
+TXT57 CASE name_collector/give max_hp_above "Requires more than 8 max Health."
+TXT57 CASE name_collector/false depth0 true
+TXT57 EVENT name_collector/false 0 {"coord":"(22, -17)","element":"shadow","label":"Give a false name","narrative":"It pays you anyway. A name is a name. Somewhere in the dark, something learns you lied.","outcomes":[{"amount":60,"type":"embers"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"amount":60,"ids":[],"kind":"plain","resource":"ember","text":"Gain 60 Embers."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained 60 Embers.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE name_collector/false depth20 true
+TXT57 EVENT name_collector/false 20 {"coord":"(22, -17)","element":"shadow","label":"Give a false name","narrative":"It pays you anyway. A name is a name. Somewhere in the dark, something learns you lied.","outcomes":[{"amount":60,"type":"embers"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"amount":60,"ids":[],"kind":"plain","resource":"ember","text":"Gain 60 Embers."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained 60 Embers.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE name_collector/refuse depth0 true
+TXT57 EVENT name_collector/refuse 0 {"coord":"(22, -17)","element":"shadow","label":"Refuse","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE name_collector/refuse depth20 true
+TXT57 EVENT name_collector/refuse 20 {"coord":"(22, -17)","element":"shadow","label":"Refuse","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE moth_library/search depth0 true
+TXT57 EVENT moth_library/search 0 {"coord":"(22, -17)","element":"shadow","label":"Search the shelves","narrative":"Three spells survive your searching.","outcomes":[{"cards":["flashsteam","guiding_flare","revealing_glare"],"type":"card_choice"}],"preview":[{"ids":["flashsteam","guiding_flare","revealing_glare"],"kind":"card_choice","text":"Choose 1: Flashsteam, Guiding Flare or Revealing Glare."}],"reason":"","receipt":["Next: choose 1 of 3 spells."],"section":5}
+TXT57 CASE moth_library/search depth20 true
+TXT57 EVENT moth_library/search 20 {"coord":"(22, -17)","element":"shadow","label":"Search the shelves","narrative":"Three spells survive your searching.","outcomes":[{"cards":["flashsteam","guiding_flare","revealing_glare"],"type":"card_choice"}],"preview":[{"ids":["flashsteam","guiding_flare","revealing_glare"],"kind":"card_choice","text":"Choose 1: Flashsteam, Guiding Flare or Revealing Glare."}],"reason":"","receipt":["Next: choose 1 of 3 spells."],"section":5}
+TXT57 CASE moth_library/burn depth0 true
+TXT57 EVENT moth_library/burn 0 {"coord":"(22, -17)","element":"shadow","label":"Burn them for warmth","narrative":"The old words burn bright and briefly. You sleep an hour beside them.","outcomes":[{"amount":6,"type":"heal"}],"preview":[{"amount":6,"ids":[],"kind":"plain","resource":"health","text":"Heal 6 @icon(health)."}],"reason":"","receipt":["Healed 6 @icon(health)."],"section":5}
+TXT57 CASE moth_library/burn depth20 true
+TXT57 EVENT moth_library/burn 20 {"coord":"(22, -17)","element":"shadow","label":"Burn them for warmth","narrative":"The old words burn bright and briefly. You sleep an hour beside them.","outcomes":[{"amount":6,"type":"heal"}],"preview":[{"amount":6,"ids":[],"kind":"plain","resource":"health","text":"Heal 6 @icon(health)."}],"reason":"","receipt":["Healed 6 @icon(health)."],"section":5}
+TXT57 CASE moth_library/leave depth0 true
+TXT57 EVENT moth_library/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE moth_library/leave depth20 true
+TXT57 EVENT moth_library/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE starving_pilgrim/item depth0 true
+TXT57 EVENT starving_pilgrim/item 0 {"coord":"(22, -17)","element":"shadow","label":"Give him an item","narrative":"He eats with shaking hands, then presses his palm to your chest and whispers a blessing. It settles in your bones.","outcomes":[{"id":"bone_ward_charm","type":"lose_item"},{"amount":3,"type":"max_hp"}],"preview":[{"ids":["bone_ward_charm"],"kind":"lose_item","text":"Lose Bone-Ward Charm."},{"amount":3,"ids":[],"kind":"plain","resource":"health","text":"+3 max @icon(health)."}],"reason":"","receipt":["Lost Bone-Ward Charm.","+3 max @icon(health)."],"section":5}
+TXT57 CASE starving_pilgrim/item depth20 true
+TXT57 EVENT starving_pilgrim/item 20 {"coord":"(22, -17)","element":"shadow","label":"Give him an item","narrative":"He eats with shaking hands, then presses his palm to your chest and whispers a blessing. It settles in your bones.","outcomes":[{"id":"bone_ward_charm","type":"lose_item"},{"amount":3,"type":"max_hp"}],"preview":[{"ids":["bone_ward_charm"],"kind":"lose_item","text":"Lose Bone-Ward Charm."},{"amount":3,"ids":[],"kind":"plain","resource":"health","text":"+3 max @icon(health)."}],"reason":"","receipt":["Lost Bone-Ward Charm.","+3 max @icon(health)."],"section":5}
+TXT57 CASE starving_pilgrim/item has_item "Requires an item."
+TXT57 CASE starving_pilgrim/embers depth0 true
+TXT57 EVENT starving_pilgrim/embers 0 {"coord":"(22, -17)","element":"shadow","label":"Give him Embers","narrative":"He weeps over their warmth and swears the dark will repay you.","outcomes":[{"amount":-40,"type":"embers"},{"fights":3,"id":"ember_tithe","type":"omen"}],"preview":[{"amount":-40,"ids":[],"kind":"plain","resource":"ember","text":"Pay 40 Embers."},{"ids":["ember_tithe"],"kind":"omen","text":"Blessing: Ember Tithe. Enemies drop 50% more Embers. (3 combats)"}],"reason":"","receipt":["Paid 40 Embers.","Blessing: Ember Tithe (3 combats)."],"section":5}
+TXT57 CASE starving_pilgrim/embers depth20 true
+TXT57 EVENT starving_pilgrim/embers 20 {"coord":"(22, -17)","element":"shadow","label":"Give him Embers","narrative":"He weeps over their warmth and swears the dark will repay you.","outcomes":[{"amount":-50,"type":"embers"},{"fights":3,"id":"ember_tithe","type":"omen"}],"preview":[{"amount":-50,"ids":[],"kind":"plain","resource":"ember","text":"Pay 50 Embers."},{"ids":["ember_tithe"],"kind":"omen","text":"Blessing: Ember Tithe. Enemies drop 50% more Embers. (3 combats)"}],"reason":"","receipt":["Paid 50 Embers.","Blessing: Ember Tithe (3 combats)."],"section":5}
+TXT57 CASE starving_pilgrim/embers embers_at_least "Requires 40 Embers."
+TXT57 CASE starving_pilgrim/rob depth0 true
+TXT57 EVENT starving_pilgrim/rob 0 {"coord":"(22, -17)","element":"shadow","label":"Take his offering bowl","narrative":"He does not resist. You will remember that he did not resist.","outcomes":[{"amount":40,"type":"embers"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":40,"ids":[],"kind":"plain","resource":"ember","text":"Gain 40 Embers."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["Gained 40 Embers.","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE starving_pilgrim/rob depth20 true
+TXT57 EVENT starving_pilgrim/rob 20 {"coord":"(22, -17)","element":"shadow","label":"Take his offering bowl","narrative":"He does not resist. You will remember that he did not resist.","outcomes":[{"amount":40,"type":"embers"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":40,"ids":[],"kind":"plain","resource":"ember","text":"Gain 40 Embers."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["Gained 40 Embers.","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE abandoned_forge/weapon depth0 true
+TXT57 EVENT abandoned_forge/weapon 0 {"coord":"(22, -17)","element":"shadow","label":"Reforge your weapon","narrative":"The anvil remembers the work. Your weapon comes out of the quench better than it went in. Your hands come out burnt.","outcomes":[{"from":"training_sword","slot":"weapon","to":"galewhip","type":"reforge"},{"amount":-3,"type":"hp"}],"preview":[{"ids":["training_sword","galewhip"],"kind":"reforge","text":"Your Training Sword becomes Galewhip."},{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."}],"reason":"","receipt":["Training Sword became Galewhip.","Lost 3 @icon(health)."],"section":5}
+TXT57 CASE abandoned_forge/weapon depth20 true
+TXT57 EVENT abandoned_forge/weapon 20 {"coord":"(22, -17)","element":"shadow","label":"Reforge your weapon","narrative":"The anvil remembers the work. Your weapon comes out of the quench better than it went in. Your hands come out burnt.","outcomes":[{"from":"training_sword","slot":"weapon","to":"galewhip","type":"reforge"},{"amount":-4,"type":"hp"}],"preview":[{"ids":["training_sword","galewhip"],"kind":"reforge","text":"Your Training Sword becomes Galewhip."},{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."}],"reason":"","receipt":["Training Sword became Galewhip.","Lost 4 @icon(health)."],"section":5}
+TXT57 CASE abandoned_forge/weapon has_equipment "Requires an equipped weapon."
+TXT57 CASE abandoned_forge/weapon hp_above "Requires more than 3 Health."
+TXT57 CASE abandoned_forge/armor depth0 true
+TXT57 EVENT abandoned_forge/armor 0 {"coord":"(22, -17)","element":"shadow","label":"Reforge your armor","narrative":"You beat out the dents and fold in something new. It fits better than it did.","outcomes":[{"from":"patched_cloak","slot":"armor","to":"thornmail","type":"reforge"},{"amount":-3,"type":"hp"}],"preview":[{"ids":["patched_cloak","thornmail"],"kind":"reforge","text":"Your Patched Cloak becomes Thornmail."},{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."}],"reason":"","receipt":["Patched Cloak became Thornmail.","Lost 3 @icon(health)."],"section":5}
+TXT57 CASE abandoned_forge/armor depth20 true
+TXT57 EVENT abandoned_forge/armor 20 {"coord":"(22, -17)","element":"shadow","label":"Reforge your armor","narrative":"You beat out the dents and fold in something new. It fits better than it did.","outcomes":[{"from":"patched_cloak","slot":"armor","to":"thornmail","type":"reforge"},{"amount":-4,"type":"hp"}],"preview":[{"ids":["patched_cloak","thornmail"],"kind":"reforge","text":"Your Patched Cloak becomes Thornmail."},{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."}],"reason":"","receipt":["Patched Cloak became Thornmail.","Lost 4 @icon(health)."],"section":5}
+TXT57 CASE abandoned_forge/armor has_equipment "Requires an equipped armour."
+TXT57 CASE abandoned_forge/armor hp_above "Requires more than 3 Health."
+TXT57 CASE abandoned_forge/leave depth0 true
+TXT57 EVENT abandoned_forge/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave the tools in order","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE abandoned_forge/leave depth20 true
+TXT57 EVENT abandoned_forge/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave the tools in order","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE shrine_last_door/kneel depth0 true
+TXT57 EVENT shrine_last_door/kneel 0 {"coord":"(22, -17)","element":"shadow","label":"Kneel at the threshold","narrative":"The candles gutter. When they steady, you know you have one more door to walk through.","outcomes":[{"amount":-6,"type":"hp"},{"amount":1,"type":"defiance"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"ids":["defiance"],"kind":"defiance","text":"Gain 1 @icon(defiance) for this run."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained 1 @icon(defiance) for this run."],"section":5}
+TXT57 CASE shrine_last_door/kneel depth20 true
+TXT57 EVENT shrine_last_door/kneel 20 {"coord":"(22, -17)","element":"shadow","label":"Kneel at the threshold","narrative":"The candles gutter. When they steady, you know you have one more door to walk through.","outcomes":[{"amount":-7,"type":"hp"},{"amount":1,"type":"defiance"}],"preview":[{"amount":-7,"ids":[],"kind":"plain","resource":"health","text":"Lose 7 @icon(health)."},{"ids":["defiance"],"kind":"defiance","text":"Gain 1 @icon(defiance) for this run."}],"reason":"","receipt":["Lost 7 @icon(health).","Gained 1 @icon(defiance) for this run."],"section":5}
+TXT57 CASE shrine_last_door/kneel hp_above "Requires more than 6 Health."
+TXT57 CASE shrine_last_door/candle depth0 true
+TXT57 EVENT shrine_last_door/candle 0 {"coord":"(22, -17)","element":"shadow","label":"Take a candle","narrative":"It burns without wax, and its warmth stays with you.","outcomes":[{"fights":3,"id":"ember_ward","type":"omen"}],"preview":[{"ids":["ember_ward"],"kind":"omen","text":"Blessing: Ember Ward. Start each combat with 6 @icon(block). (3 combats)"}],"reason":"","receipt":["Blessing: Ember Ward (3 combats)."],"section":5}
+TXT57 CASE shrine_last_door/candle depth20 true
+TXT57 EVENT shrine_last_door/candle 20 {"coord":"(22, -17)","element":"shadow","label":"Take a candle","narrative":"It burns without wax, and its warmth stays with you.","outcomes":[{"fights":3,"id":"ember_ward","type":"omen"}],"preview":[{"ids":["ember_ward"],"kind":"omen","text":"Blessing: Ember Ward. Start each combat with 6 @icon(block). (3 combats)"}],"reason":"","receipt":["Blessing: Ember Ward (3 combats)."],"section":5}
+TXT57 CASE shrine_last_door/leave depth0 true
+TXT57 EVENT shrine_last_door/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE shrine_last_door/leave depth20 true
+TXT57 EVENT shrine_last_door/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE fallen_lantern_bearer/lantern depth0 true
+TXT57 EVENT fallen_lantern_bearer/lantern 0 {"coord":"(22, -17)","element":"shadow","label":"Take his lantern","narrative":"His grip opens easily, as if he had been waiting to hand it on.","outcomes":[{"fights":4,"id":"lantern_sight","type":"omen"}],"preview":[{"ids":["lantern_sight"],"kind":"omen","text":"Blessing: Lantern Sight. Start each combat with 3 turns of @icon(vision). (4 combats)"}],"reason":"","receipt":["Blessing: Lantern Sight (4 combats)."],"section":5}
+TXT57 CASE fallen_lantern_bearer/lantern depth20 true
+TXT57 EVENT fallen_lantern_bearer/lantern 20 {"coord":"(22, -17)","element":"shadow","label":"Take his lantern","narrative":"His grip opens easily, as if he had been waiting to hand it on.","outcomes":[{"fights":4,"id":"lantern_sight","type":"omen"}],"preview":[{"ids":["lantern_sight"],"kind":"omen","text":"Blessing: Lantern Sight. Start each combat with 3 turns of @icon(vision). (4 combats)"}],"reason":"","receipt":["Blessing: Lantern Sight (4 combats)."],"section":5}
+TXT57 CASE fallen_lantern_bearer/satchel depth0 true
+TXT57 EVENT fallen_lantern_bearer/satchel 0 {"coord":"(22, -17)","element":"shadow","label":"Search the satchel","narrative":"Oil, a charm, a roll of clean bandage. He packed well.","outcomes":[{"id":"smelling_salts","type":"item"},{"id":"smelling_salts","type":"item"}],"preview":[{"ids":["smelling_salts"],"kind":"item","text":"Gain Smelling Salts."},{"ids":["smelling_salts"],"kind":"item","text":"Gain Smelling Salts."}],"reason":"","receipt":["Gained Smelling Salts.","Gained Smelling Salts."],"section":5}
+TXT57 CASE fallen_lantern_bearer/satchel depth20 true
+TXT57 EVENT fallen_lantern_bearer/satchel 20 {"coord":"(22, -17)","element":"shadow","label":"Search the satchel","narrative":"Oil, a charm, a roll of clean bandage. He packed well.","outcomes":[{"id":"smelling_salts","type":"item"},{"id":"smelling_salts","type":"item"}],"preview":[{"ids":["smelling_salts"],"kind":"item","text":"Gain Smelling Salts."},{"ids":["smelling_salts"],"kind":"item","text":"Gain Smelling Salts."}],"reason":"","receipt":["Gained Smelling Salts.","Gained Smelling Salts."],"section":5}
+TXT57 CASE fallen_lantern_bearer/leave depth0 true
+TXT57 EVENT fallen_lantern_bearer/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave him his light","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE fallen_lantern_bearer/leave depth20 true
+TXT57 EVENT fallen_lantern_bearer/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave him his light","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE mirror_of_skins/hand depth0 true
+TXT57 EVENT mirror_of_skins/hand 0 {"coord":"(22, -17)","element":"shadow","label":"Take its hand","narrative":"For a moment you stand on the wrong side of the glass. When you step back, one of your spells has changed.","outcomes":[{"from":"dull_bolt","slot":1,"to":"stonefist","type":"transform_magic"}],"preview":[{"ids":["dull_bolt","stonefist"],"kind":"transform","text":"Dull Bolt becomes Stonefist."}],"reason":"","receipt":["Dull Bolt became Stonefist."],"section":5}
+TXT57 CASE mirror_of_skins/hand depth20 true
+TXT57 EVENT mirror_of_skins/hand 20 {"coord":"(22, -17)","element":"shadow","label":"Take its hand","narrative":"For a moment you stand on the wrong side of the glass. When you step back, one of your spells has changed.","outcomes":[{"from":"dull_bolt","slot":1,"to":"stonefist","type":"transform_magic"}],"preview":[{"ids":["dull_bolt","stonefist"],"kind":"transform","text":"Dull Bolt becomes Stonefist."}],"reason":"","receipt":["Dull Bolt became Stonefist."],"section":5}
+TXT57 CASE mirror_of_skins/hand has_attuned_magic "Requires a spell in your deck."
+TXT57 CASE mirror_of_skins/trade depth0 true
+TXT57 EVENT mirror_of_skins/trade 0 {"coord":"(22, -17)","element":"shadow","label":"Let it choose for you","narrative":"Your reflection sorts through your spells like a gambler through cards.","outcomes":[{"from":"dull_bolt","slot":1,"to":"gale_ward","type":"transform_magic"},{"from":"pale_spark","slot":0,"to":"quarry_step","type":"transform_magic"},{"from":"waning_pulse","slot":2,"to":"seekers_mark","type":"transform_magic"}],"preview":[{"ids":["dull_bolt","gale_ward"],"kind":"transform","text":"Dull Bolt becomes Gale Ward."},{"ids":["pale_spark","quarry_step"],"kind":"transform","text":"Pale Spark becomes Quarry Step."},{"ids":["waning_pulse","seekers_mark"],"kind":"transform","text":"Waning Pulse becomes Seeker's Mark."}],"reason":"","receipt":["Dull Bolt became Gale Ward.","Pale Spark became Quarry Step.","Waning Pulse became Seeker's Mark."],"section":5}
+TXT57 CASE mirror_of_skins/trade depth20 true
+TXT57 EVENT mirror_of_skins/trade 20 {"coord":"(22, -17)","element":"shadow","label":"Let it choose for you","narrative":"Your reflection sorts through your spells like a gambler through cards.","outcomes":[{"from":"dull_bolt","slot":1,"to":"gale_ward","type":"transform_magic"},{"from":"pale_spark","slot":0,"to":"quarry_step","type":"transform_magic"},{"from":"waning_pulse","slot":2,"to":"seekers_mark","type":"transform_magic"}],"preview":[{"ids":["dull_bolt","gale_ward"],"kind":"transform","text":"Dull Bolt becomes Gale Ward."},{"ids":["pale_spark","quarry_step"],"kind":"transform","text":"Pale Spark becomes Quarry Step."},{"ids":["waning_pulse","seekers_mark"],"kind":"transform","text":"Waning Pulse becomes Seeker's Mark."}],"reason":"","receipt":["Dull Bolt became Gale Ward.","Pale Spark became Quarry Step.","Waning Pulse became Seeker's Mark."],"section":5}
+TXT57 CASE mirror_of_skins/trade has_attuned_magic "Requires a spell in your deck."
+TXT57 CASE mirror_of_skins/shatter depth0 true
+TXT57 EVENT mirror_of_skins/shatter 0 {"coord":"(22, -17)","element":"shadow","label":"Shatter the glass","narrative":"The silver backing is worth something to someone. The crash carries, and something answers it.","outcomes":[{"amount":70,"type":"embers"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"amount":70,"ids":[],"kind":"plain","resource":"ember","text":"Gain 70 Embers."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained 70 Embers.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE mirror_of_skins/shatter depth20 true
+TXT57 EVENT mirror_of_skins/shatter 20 {"coord":"(22, -17)","element":"shadow","label":"Shatter the glass","narrative":"The silver backing is worth something to someone. The crash carries, and something answers it.","outcomes":[{"amount":70,"type":"embers"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"amount":70,"ids":[],"kind":"plain","resource":"ember","text":"Gain 70 Embers."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained 70 Embers.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE sealed_sarcophagus/open depth0 true
+TXT57 EVENT sealed_sarcophagus/open 0 {"coord":"(22, -17)","element":"shadow","label":"Push the lid open","narrative":"The breathing stops. The treasure stays. Whatever was breathing has had a good look at you.","outcomes":[{"id":"feint_ribbon","type":"relic"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["feint_ribbon"],"kind":"relic","text":"Gain Feint Ribbon."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Gained Feint Ribbon.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE sealed_sarcophagus/open depth20 true
+TXT57 EVENT sealed_sarcophagus/open 20 {"coord":"(22, -17)","element":"shadow","label":"Push the lid open","narrative":"The breathing stops. The treasure stays. Whatever was breathing has had a good look at you.","outcomes":[{"id":"feint_ribbon","type":"relic"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["feint_ribbon"],"kind":"relic","text":"Gain Feint Ribbon."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Gained Feint Ribbon.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE sealed_sarcophagus/reach depth0 true
+TXT57 EVENT sealed_sarcophagus/reach 0 {"coord":"(22, -17)","element":"shadow","label":"Reach through the gap","narrative":"Something nips your wrist as you draw back. You keep what you grabbed.","outcomes":[{"id":"mossglass_elixir","type":"item"},{"amount":-2,"type":"hp"}],"preview":[{"ids":["mossglass_elixir"],"kind":"item","text":"Gain Mossglass Elixir."},{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"Lose 2 @icon(health)."}],"reason":"","receipt":["Gained Mossglass Elixir.","Lost 2 @icon(health)."],"section":5}
+TXT57 CASE sealed_sarcophagus/reach depth20 true
+TXT57 EVENT sealed_sarcophagus/reach 20 {"coord":"(22, -17)","element":"shadow","label":"Reach through the gap","narrative":"Something nips your wrist as you draw back. You keep what you grabbed.","outcomes":[{"id":"mossglass_elixir","type":"item"},{"amount":-3,"type":"hp"}],"preview":[{"ids":["mossglass_elixir"],"kind":"item","text":"Gain Mossglass Elixir."},{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."}],"reason":"","receipt":["Gained Mossglass Elixir.","Lost 3 @icon(health)."],"section":5}
+TXT57 CASE sealed_sarcophagus/reach hp_above "Requires more than 2 Health."
+TXT57 CASE sealed_sarcophagus/leave depth0 true
+TXT57 EVENT sealed_sarcophagus/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Let it sleep","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE sealed_sarcophagus/leave depth20 true
+TXT57 EVENT sealed_sarcophagus/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Let it sleep","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE ember_usurer/borrow depth0 true
+TXT57 EVENT ember_usurer/borrow 0 {"coord":"(22, -17)","element":"shadow","label":"Borrow","narrative":"The Embers are hot in your hand. The debt is colder.","outcomes":[{"amount":100,"type":"embers"},{"fights":3,"id":"tithe_of_ash","type":"omen"}],"preview":[{"amount":100,"ids":[],"kind":"plain","resource":"ember","text":"Gain 100 Embers."},{"ids":["tithe_of_ash"],"kind":"omen","text":"Bane: Tithe of Ash. Enemies drop 50% fewer Embers. (3 combats)"}],"reason":"","receipt":["Gained 100 Embers.","Bane: Tithe of Ash (3 combats)."],"section":5}
+TXT57 CASE ember_usurer/borrow depth20 true
+TXT57 EVENT ember_usurer/borrow 20 {"coord":"(22, -17)","element":"shadow","label":"Borrow","narrative":"The Embers are hot in your hand. The debt is colder.","outcomes":[{"amount":100,"type":"embers"},{"fights":3,"id":"tithe_of_ash","type":"omen"}],"preview":[{"amount":100,"ids":[],"kind":"plain","resource":"ember","text":"Gain 100 Embers."},{"ids":["tithe_of_ash"],"kind":"omen","text":"Bane: Tithe of Ash. Enemies drop 50% fewer Embers. (3 combats)"}],"reason":"","receipt":["Gained 100 Embers.","Bane: Tithe of Ash (3 combats)."],"section":5}
+TXT57 CASE ember_usurer/buy depth0 true
+TXT57 EVENT ember_usurer/buy 0 {"coord":"(22, -17)","element":"shadow","label":"Buy from his coat","narrative":"He sells you a trinket from deep in his coat and counts your Embers twice.","outcomes":[{"amount":-75,"type":"embers"},{"id":"anchor_chain","type":"relic"}],"preview":[{"amount":-75,"ids":[],"kind":"plain","resource":"ember","text":"Pay 75 Embers."},{"ids":["anchor_chain"],"kind":"relic","text":"Gain Anchor Chain."}],"reason":"","receipt":["Paid 75 Embers.","Gained Anchor Chain."],"section":5}
+TXT57 CASE ember_usurer/buy depth20 true
+TXT57 EVENT ember_usurer/buy 20 {"coord":"(22, -17)","element":"shadow","label":"Buy from his coat","narrative":"He sells you a trinket from deep in his coat and counts your Embers twice.","outcomes":[{"amount":-95,"type":"embers"},{"id":"anchor_chain","type":"relic"}],"preview":[{"amount":-95,"ids":[],"kind":"plain","resource":"ember","text":"Pay 95 Embers."},{"ids":["anchor_chain"],"kind":"relic","text":"Gain Anchor Chain."}],"reason":"","receipt":["Paid 95 Embers.","Gained Anchor Chain."],"section":5}
+TXT57 CASE ember_usurer/buy embers_at_least "Requires 75 Embers."
+TXT57 CASE ember_usurer/leave depth0 true
+TXT57 EVENT ember_usurer/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE ember_usurer/leave depth20 true
+TXT57 EVENT ember_usurer/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE petrified_pilgrims/purses depth0 true
+TXT57 EVENT petrified_pilgrims/purses 0 {"coord":"(18, -13)","element":"earth","label":"Chip their purses free","narrative":"Stone purses, stone coins, but the Embers inside are real. A falling shard opens your cheek.","outcomes":[{"amount":70,"type":"embers"},{"amount":-3,"type":"hp"}],"preview":[{"amount":70,"ids":[],"kind":"plain","resource":"ember","text":"Gain 70 Embers."},{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."}],"reason":"","receipt":["Gained 70 Embers.","Lost 3 @icon(health)."],"section":4}
+TXT57 CASE petrified_pilgrims/purses depth20 true
+TXT57 EVENT petrified_pilgrims/purses 20 {"coord":"(18, -13)","element":"earth","label":"Chip their purses free","narrative":"Stone purses, stone coins, but the Embers inside are real. A falling shard opens your cheek.","outcomes":[{"amount":70,"type":"embers"},{"amount":-4,"type":"hp"}],"preview":[{"amount":70,"ids":[],"kind":"plain","resource":"ember","text":"Gain 70 Embers."},{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."}],"reason":"","receipt":["Gained 70 Embers.","Lost 4 @icon(health)."],"section":4}
+TXT57 CASE petrified_pilgrims/purses hp_above "Requires more than 3 Health."
+TXT57 CASE petrified_pilgrims/touch depth0 true
+TXT57 EVENT petrified_pilgrims/touch 0 {"coord":"(18, -13)","element":"earth","label":"Touch the foremost pilgrim","narrative":"The stone creeps a little way up your fingers and stays. It does not hurt. It does not leave.","outcomes":[{"fights":3,"id":"stone_vow","type":"omen"},{"amount":-2,"type":"max_hp"}],"preview":[{"ids":["stone_vow"],"kind":"omen","text":"Blessing: Stone Vow. Start each combat with 4 @icon(stoneskin). (3 combats)"},{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"−2 max @icon(health)."}],"reason":"","receipt":["Blessing: Stone Vow (3 combats).","−2 max @icon(health)."],"section":4}
+TXT57 CASE petrified_pilgrims/touch depth20 true
+TXT57 EVENT petrified_pilgrims/touch 20 {"coord":"(18, -13)","element":"earth","label":"Touch the foremost pilgrim","narrative":"The stone creeps a little way up your fingers and stays. It does not hurt. It does not leave.","outcomes":[{"fights":3,"id":"stone_vow","type":"omen"},{"amount":-3,"type":"max_hp"}],"preview":[{"ids":["stone_vow"],"kind":"omen","text":"Blessing: Stone Vow. Start each combat with 4 @icon(stoneskin). (3 combats)"},{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"−3 max @icon(health)."}],"reason":"","receipt":["Blessing: Stone Vow (3 combats).","−3 max @icon(health)."],"section":4}
+TXT57 CASE petrified_pilgrims/touch max_hp_above "Requires more than 6 max Health."
+TXT57 CASE petrified_pilgrims/leave depth0 true
+TXT57 EVENT petrified_pilgrims/leave 0 {"coord":"(18, -13)","element":"earth","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":4}
+TXT57 CASE petrified_pilgrims/leave depth20 true
+TXT57 EVENT petrified_pilgrims/leave 20 {"coord":"(18, -13)","element":"earth","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":4}
+TXT57 CASE root_choked_vault/tear depth0 true
+TXT57 EVENT root_choked_vault/tear 0 {"coord":"(18, -13)","element":"earth","label":"Tear through the roots","narrative":"The roots fight back. You win.","outcomes":[{"amount":-5,"type":"hp"},{"id":"clockwork_arrowhead","type":"equipment"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"ids":["clockwork_arrowhead"],"kind":"equipment","text":"Gain Clockwork Arrowhead."}],"reason":"","receipt":["Lost 5 @icon(health).","Gained Clockwork Arrowhead."],"section":4}
+TXT57 CASE root_choked_vault/tear depth20 true
+TXT57 EVENT root_choked_vault/tear 20 {"coord":"(18, -13)","element":"earth","label":"Tear through the roots","narrative":"The roots fight back. You win.","outcomes":[{"amount":-6,"type":"hp"},{"id":"clockwork_arrowhead","type":"equipment"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"ids":["clockwork_arrowhead"],"kind":"equipment","text":"Gain Clockwork Arrowhead."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained Clockwork Arrowhead."],"section":4}
+TXT57 CASE root_choked_vault/tear hp_above "Requires more than 5 Health."
+TXT57 CASE root_choked_vault/squeeze depth0 true
+TXT57 EVENT root_choked_vault/squeeze 0 {"coord":"(18, -13)","element":"earth","label":"Squeeze through the gap","narrative":"You come out with something, and with most of your skin.","outcomes":[{"amount":-2,"type":"hp"},{"id":"tinkers_knives","type":"equipment"}],"preview":[{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"Lose 2 @icon(health)."},{"ids":["tinkers_knives"],"kind":"equipment","text":"Gain Tinker's Knives."}],"reason":"","receipt":["Lost 2 @icon(health).","Gained Tinker's Knives."],"section":4}
+TXT57 CASE root_choked_vault/squeeze depth20 true
+TXT57 EVENT root_choked_vault/squeeze 20 {"coord":"(18, -13)","element":"earth","label":"Squeeze through the gap","narrative":"You come out with something, and with most of your skin.","outcomes":[{"amount":-3,"type":"hp"},{"id":"tinkers_knives","type":"equipment"}],"preview":[{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."},{"ids":["tinkers_knives"],"kind":"equipment","text":"Gain Tinker's Knives."}],"reason":"","receipt":["Lost 3 @icon(health).","Gained Tinker's Knives."],"section":4}
+TXT57 CASE root_choked_vault/squeeze hp_above "Requires more than 2 Health."
+TXT57 CASE root_choked_vault/leave depth0 true
+TXT57 EVENT root_choked_vault/leave 0 {"coord":"(18, -13)","element":"earth","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":4}
+TXT57 CASE root_choked_vault/leave depth20 true
+TXT57 EVENT root_choked_vault/leave 20 {"coord":"(18, -13)","element":"earth","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":4}
+TXT57 CASE cinder_supplicant/hand depth0 true
+TXT57 EVENT cinder_supplicant/hand 0 {"coord":"(9, -2)","element":"fire","label":"Offer your hand","narrative":"The flame takes its due. In return it shows you three ways to burn.","outcomes":[{"amount":-4,"type":"hp"},{"cards":["salamander_heart","pyroclasm","immolation"],"type":"card_choice"}],"preview":[{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."},{"ids":["salamander_heart","pyroclasm","immolation"],"kind":"card_choice","text":"Choose 1: Salamander Heart, Pyroclasm or Immolation."}],"reason":"","receipt":["Lost 4 @icon(health).","Next: choose 1 of 3 spells."],"section":2}
+TXT57 CASE cinder_supplicant/hand depth20 true
+TXT57 EVENT cinder_supplicant/hand 20 {"coord":"(9, -2)","element":"fire","label":"Offer your hand","narrative":"The flame takes its due. In return it shows you three ways to burn.","outcomes":[{"amount":-5,"type":"hp"},{"cards":["salamander_heart","pyroclasm","immolation"],"type":"card_choice"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"ids":["salamander_heart","pyroclasm","immolation"],"kind":"card_choice","text":"Choose 1: Salamander Heart, Pyroclasm or Immolation."}],"reason":"","receipt":["Lost 5 @icon(health).","Next: choose 1 of 3 spells."],"section":2}
+TXT57 CASE cinder_supplicant/hand hp_above "Requires more than 4 Health."
+TXT57 CASE cinder_supplicant/embers depth0 true
+TXT57 EVENT cinder_supplicant/embers 0 {"coord":"(9, -2)","element":"fire","label":"Feed it Embers","narrative":"The brazier swallows your Embers and spits back a spell.","outcomes":[{"amount":-50,"type":"embers"},{"destination":"deck","id":"molten_reach","type":"card"}],"preview":[{"amount":-50,"ids":[],"kind":"plain","resource":"ember","text":"Pay 50 Embers."},{"ids":["molten_reach"],"kind":"card","text":"Gain Molten Reach."}],"reason":"","receipt":["Paid 50 Embers.","Gained Molten Reach."],"section":2}
+TXT57 CASE cinder_supplicant/embers depth20 true
+TXT57 EVENT cinder_supplicant/embers 20 {"coord":"(9, -2)","element":"fire","label":"Feed it Embers","narrative":"The brazier swallows your Embers and spits back a spell.","outcomes":[{"amount":-65,"type":"embers"},{"destination":"deck","id":"molten_reach","type":"card"}],"preview":[{"amount":-65,"ids":[],"kind":"plain","resource":"ember","text":"Pay 65 Embers."},{"ids":["molten_reach"],"kind":"card","text":"Gain Molten Reach."}],"reason":"","receipt":["Paid 65 Embers.","Gained Molten Reach."],"section":2}
+TXT57 CASE cinder_supplicant/embers embers_at_least "Requires 50 Embers."
+TXT57 CASE cinder_supplicant/leave depth0 true
+TXT57 EVENT cinder_supplicant/leave 0 {"coord":"(9, -2)","element":"fire","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":2}
+TXT57 CASE cinder_supplicant/leave depth20 true
+TXT57 EVENT cinder_supplicant/leave 20 {"coord":"(9, -2)","element":"fire","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":2}
+TXT57 CASE ember_font/quench depth0 true
+TXT57 EVENT ember_font/quench 0 {"coord":"(9, -2)","element":"fire","label":"Quench your weapon","narrative":"The metal drinks the fire and keeps some for itself. So do you.","outcomes":[{"from":"training_sword","slot":"weapon","to":"windlass_repeater","type":"reforge"},{"fights":2,"id":"kindled","type":"omen"}],"preview":[{"ids":["training_sword","windlass_repeater"],"kind":"reforge","text":"Your Training Sword becomes Windlass Repeater."},{"ids":["kindled"],"kind":"omen","text":"Bane: Kindled. Start each combat standing on @icon(surface_fire). (2 combats)"}],"reason":"","receipt":["Training Sword became Windlass Repeater.","Bane: Kindled (2 combats)."],"section":2}
+TXT57 CASE ember_font/quench depth20 true
+TXT57 EVENT ember_font/quench 20 {"coord":"(9, -2)","element":"fire","label":"Quench your weapon","narrative":"The metal drinks the fire and keeps some for itself. So do you.","outcomes":[{"from":"training_sword","slot":"weapon","to":"windlass_repeater","type":"reforge"},{"fights":2,"id":"kindled","type":"omen"}],"preview":[{"ids":["training_sword","windlass_repeater"],"kind":"reforge","text":"Your Training Sword becomes Windlass Repeater."},{"ids":["kindled"],"kind":"omen","text":"Bane: Kindled. Start each combat standing on @icon(surface_fire). (2 combats)"}],"reason":"","receipt":["Training Sword became Windlass Repeater.","Bane: Kindled (2 combats)."],"section":2}
+TXT57 CASE ember_font/quench has_equipment "Requires an equipped weapon."
+TXT57 CASE ember_font/pull depth0 true
+TXT57 EVENT ember_font/pull 0 {"coord":"(9, -2)","element":"fire","label":"Pull a blade from the font","narrative":"The hilt is very hot. You hold on.","outcomes":[{"amount":-6,"type":"hp"},{"id":"rimebite_hatchet","type":"equipment"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"ids":["rimebite_hatchet"],"kind":"equipment","text":"Gain Rimebite Hatchet."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained Rimebite Hatchet."],"section":2}
+TXT57 CASE ember_font/pull depth20 true
+TXT57 EVENT ember_font/pull 20 {"coord":"(9, -2)","element":"fire","label":"Pull a blade from the font","narrative":"The hilt is very hot. You hold on.","outcomes":[{"amount":-7,"type":"hp"},{"id":"rimebite_hatchet","type":"equipment"}],"preview":[{"amount":-7,"ids":[],"kind":"plain","resource":"health","text":"Lose 7 @icon(health)."},{"ids":["rimebite_hatchet"],"kind":"equipment","text":"Gain Rimebite Hatchet."}],"reason":"","receipt":["Lost 7 @icon(health).","Gained Rimebite Hatchet."],"section":2}
+TXT57 CASE ember_font/pull hp_above "Requires more than 6 Health."
+TXT57 CASE ember_font/leave depth0 true
+TXT57 EVENT ember_font/leave 0 {"coord":"(9, -2)","element":"fire","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":2}
+TXT57 CASE ember_font/leave depth20 true
+TXT57 EVENT ember_font/leave 20 {"coord":"(9, -2)","element":"fire","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":2}
+TXT57 CASE bell_of_the_gale/ring depth0 true
+TXT57 EVENT bell_of_the_gale/ring 0 {"coord":"(13, -5)","element":"air","label":"Ring it","narrative":"The note goes through you and keeps going. Your blood runs faster. So does everything that heard.","outcomes":[{"fights":3,"id":"quickened_blood","type":"omen"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"ids":["quickened_blood"],"kind":"omen","text":"Blessing: Quickened Blood. Your first turn in each combat has 1 extra @icon(card_play). (3 combats)"},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Blessing: Quickened Blood (3 combats).","Bane: Hunted (2 combats)."],"section":3}
+TXT57 CASE bell_of_the_gale/ring depth20 true
+TXT57 EVENT bell_of_the_gale/ring 20 {"coord":"(13, -5)","element":"air","label":"Ring it","narrative":"The note goes through you and keeps going. Your blood runs faster. So does everything that heard.","outcomes":[{"fights":3,"id":"quickened_blood","type":"omen"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"ids":["quickened_blood"],"kind":"omen","text":"Blessing: Quickened Blood. Your first turn in each combat has 1 extra @icon(card_play). (3 combats)"},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Blessing: Quickened Blood (3 combats).","Bane: Hunted (2 combats)."],"section":3}
+TXT57 CASE bell_of_the_gale/strip depth0 true
+TXT57 EVENT bell_of_the_gale/strip 0 {"coord":"(13, -5)","element":"air","label":"Strip its bronze","narrative":"You pry away what you can carry. The bell falls silent, and the wind with it.","outcomes":[{"amount":45,"type":"embers"}],"preview":[{"amount":45,"ids":[],"kind":"plain","resource":"ember","text":"Gain 45 Embers."}],"reason":"","receipt":["Gained 45 Embers."],"section":3}
+TXT57 CASE bell_of_the_gale/strip depth20 true
+TXT57 EVENT bell_of_the_gale/strip 20 {"coord":"(13, -5)","element":"air","label":"Strip its bronze","narrative":"You pry away what you can carry. The bell falls silent, and the wind with it.","outcomes":[{"amount":45,"type":"embers"}],"preview":[{"amount":45,"ids":[],"kind":"plain","resource":"ember","text":"Gain 45 Embers."}],"reason":"","receipt":["Gained 45 Embers."],"section":3}
+TXT57 CASE bell_of_the_gale/leave depth0 true
+TXT57 EVENT bell_of_the_gale/leave 0 {"coord":"(13, -5)","element":"air","label":"Leave it to the wind","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":3}
+TXT57 CASE bell_of_the_gale/leave depth20 true
+TXT57 EVENT bell_of_the_gale/leave 20 {"coord":"(13, -5)","element":"air","label":"Leave it to the wind","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":3}
+TXT57 CASE windcut_bridge/run depth0 true
+TXT57 EVENT windcut_bridge/run 0 {"coord":"(13, -5)","element":"air","label":"Run across","narrative":"You reach the pack before the wind reaches you. Most of you, anyway.","outcomes":[{"amount":-4,"type":"hp"},{"id":"jaw_trap","type":"item"},{"id":"whetstone","type":"item"},{"id":"grapple_hook","type":"equipment"}],"preview":[{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."},{"ids":["jaw_trap"],"kind":"item","text":"Gain Jaw Trap."},{"ids":["whetstone"],"kind":"item","text":"Gain Whetstone."},{"ids":["grapple_hook"],"kind":"equipment","text":"Gain Grapple Hook."}],"reason":"","receipt":["Lost 4 @icon(health).","Gained Jaw Trap.","Gained Whetstone.","Gained Grapple Hook."],"section":3}
+TXT57 CASE windcut_bridge/run depth20 true
+TXT57 EVENT windcut_bridge/run 20 {"coord":"(13, -5)","element":"air","label":"Run across","narrative":"You reach the pack before the wind reaches you. Most of you, anyway.","outcomes":[{"amount":-5,"type":"hp"},{"id":"jaw_trap","type":"item"},{"id":"whetstone","type":"item"},{"id":"grapple_hook","type":"equipment"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"ids":["jaw_trap"],"kind":"item","text":"Gain Jaw Trap."},{"ids":["whetstone"],"kind":"item","text":"Gain Whetstone."},{"ids":["grapple_hook"],"kind":"equipment","text":"Gain Grapple Hook."}],"reason":"","receipt":["Lost 5 @icon(health).","Gained Jaw Trap.","Gained Whetstone.","Gained Grapple Hook."],"section":3}
+TXT57 CASE windcut_bridge/run hp_above "Requires more than 4 Health."
+TXT57 CASE windcut_bridge/crawl depth0 true
+TXT57 EVENT windcut_bridge/crawl 0 {"coord":"(13, -5)","element":"air","label":"Crawl across","narrative":"Slow, scraped and safe. Most of the pack went over the edge before you got there.","outcomes":[{"amount":-2,"type":"hp"},{"id":"hourglass_sand","type":"item"}],"preview":[{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"Lose 2 @icon(health)."},{"ids":["hourglass_sand"],"kind":"item","text":"Gain Hourglass Sand."}],"reason":"","receipt":["Lost 2 @icon(health).","Gained Hourglass Sand."],"section":3}
+TXT57 CASE windcut_bridge/crawl depth20 true
+TXT57 EVENT windcut_bridge/crawl 20 {"coord":"(13, -5)","element":"air","label":"Crawl across","narrative":"Slow, scraped and safe. Most of the pack went over the edge before you got there.","outcomes":[{"amount":-3,"type":"hp"},{"id":"hourglass_sand","type":"item"}],"preview":[{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."},{"ids":["hourglass_sand"],"kind":"item","text":"Gain Hourglass Sand."}],"reason":"","receipt":["Lost 3 @icon(health).","Gained Hourglass Sand."],"section":3}
+TXT57 CASE windcut_bridge/crawl hp_above "Requires more than 2 Health."
+TXT57 CASE windcut_bridge/leave depth0 true
+TXT57 EVENT windcut_bridge/leave 0 {"coord":"(13, -5)","element":"air","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":3}
+TXT57 CASE windcut_bridge/leave depth20 true
+TXT57 EVENT windcut_bridge/leave 20 {"coord":"(13, -5)","element":"air","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":3}
+TXT57 CASE frozen_champion/shatter depth0 true
+TXT57 EVENT frozen_champion/shatter 0 {"coord":"(4, 5)","element":"ice","label":"Shatter the ice","narrative":"The ice breaks like a shout. She falls into a thousand pieces. Her sword does not.","outcomes":[{"amount":-6,"type":"hp"},{"id":"rimebite_hatchet","type":"equipment"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"ids":["rimebite_hatchet"],"kind":"equipment","text":"Gain Rimebite Hatchet."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained Rimebite Hatchet."],"section":1}
+TXT57 CASE frozen_champion/shatter depth20 true
+TXT57 EVENT frozen_champion/shatter 20 {"coord":"(4, 5)","element":"ice","label":"Shatter the ice","narrative":"The ice breaks like a shout. She falls into a thousand pieces. Her sword does not.","outcomes":[{"amount":-7,"type":"hp"},{"id":"rimebite_hatchet","type":"equipment"}],"preview":[{"amount":-7,"ids":[],"kind":"plain","resource":"health","text":"Lose 7 @icon(health)."},{"ids":["rimebite_hatchet"],"kind":"equipment","text":"Gain Rimebite Hatchet."}],"reason":"","receipt":["Lost 7 @icon(health).","Gained Rimebite Hatchet."],"section":1}
+TXT57 CASE frozen_champion/shatter hp_above "Requires more than 6 Health."
+TXT57 CASE frozen_champion/thaw depth0 true
+TXT57 EVENT frozen_champion/thaw 0 {"coord":"(4, 5)","element":"ice","label":"Thaw her with Embers","narrative":"She lives for three breaths, long enough to press her hand to your chest and pass something on.","outcomes":[{"amount":-60,"type":"embers"},{"amount":1,"type":"defiance"}],"preview":[{"amount":-60,"ids":[],"kind":"plain","resource":"ember","text":"Pay 60 Embers."},{"ids":["defiance"],"kind":"defiance","text":"Gain 1 @icon(defiance) for this run."}],"reason":"","receipt":["Paid 60 Embers.","Gained 1 @icon(defiance) for this run."],"section":1}
+TXT57 CASE frozen_champion/thaw depth20 true
+TXT57 EVENT frozen_champion/thaw 20 {"coord":"(4, 5)","element":"ice","label":"Thaw her with Embers","narrative":"She lives for three breaths, long enough to press her hand to your chest and pass something on.","outcomes":[{"amount":-75,"type":"embers"},{"amount":1,"type":"defiance"}],"preview":[{"amount":-75,"ids":[],"kind":"plain","resource":"ember","text":"Pay 75 Embers."},{"ids":["defiance"],"kind":"defiance","text":"Gain 1 @icon(defiance) for this run."}],"reason":"","receipt":["Paid 75 Embers.","Gained 1 @icon(defiance) for this run."],"section":1}
+TXT57 CASE frozen_champion/thaw embers_at_least "Requires 60 Embers."
+TXT57 CASE frozen_champion/leave depth0 true
+TXT57 EVENT frozen_champion/leave 0 {"coord":"(4, 5)","element":"ice","label":"Leave her watching","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":1}
+TXT57 CASE frozen_champion/leave depth20 true
+TXT57 EVENT frozen_champion/leave 20 {"coord":"(4, 5)","element":"ice","label":"Leave her watching","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":1}
+TXT57 CASE hoarfrost_spring/bathe depth0 true
+TXT57 EVENT hoarfrost_spring/bathe 0 {"coord":"(4, 5)","element":"ice","label":"Bathe","narrative":"The cold closes your wounds and settles into your joints.","outcomes":[{"amount":10,"type":"heal"},{"fights":3,"id":"leaden_limbs","type":"omen"}],"preview":[{"amount":10,"ids":[],"kind":"plain","resource":"health","text":"Heal 10 @icon(health)."},{"ids":["leaden_limbs"],"kind":"omen","text":"Bane: Leaden Limbs. Your first turn in each combat has 1 less @kw(movement). (3 combats)"}],"reason":"","receipt":["Healed 10 @icon(health).","Bane: Leaden Limbs (3 combats)."],"section":1}
+TXT57 CASE hoarfrost_spring/bathe depth20 true
+TXT57 EVENT hoarfrost_spring/bathe 20 {"coord":"(4, 5)","element":"ice","label":"Bathe","narrative":"The cold closes your wounds and settles into your joints.","outcomes":[{"amount":10,"type":"heal"},{"fights":3,"id":"leaden_limbs","type":"omen"}],"preview":[{"amount":10,"ids":[],"kind":"plain","resource":"health","text":"Heal 10 @icon(health)."},{"ids":["leaden_limbs"],"kind":"omen","text":"Bane: Leaden Limbs. Your first turn in each combat has 1 less @kw(movement). (3 combats)"}],"reason":"","receipt":["Healed 10 @icon(health).","Bane: Leaden Limbs (3 combats)."],"section":1}
+TXT57 CASE hoarfrost_spring/flask depth0 true
+TXT57 EVENT hoarfrost_spring/flask 0 {"coord":"(4, 5)","element":"ice","label":"Fill a flask","narrative":"It never warms.","outcomes":[{"id":"bone_ward_charm","type":"item"}],"preview":[{"ids":["bone_ward_charm"],"kind":"item","text":"Gain Bone-Ward Charm."}],"reason":"","receipt":["Gained Bone-Ward Charm."],"section":1}
+TXT57 CASE hoarfrost_spring/flask depth20 true
+TXT57 EVENT hoarfrost_spring/flask 20 {"coord":"(4, 5)","element":"ice","label":"Fill a flask","narrative":"It never warms.","outcomes":[{"id":"bone_ward_charm","type":"item"}],"preview":[{"ids":["bone_ward_charm"],"kind":"item","text":"Gain Bone-Ward Charm."}],"reason":"","receipt":["Gained Bone-Ward Charm."],"section":1}
+TXT57 CASE hoarfrost_spring/leave depth0 true
+TXT57 EVENT hoarfrost_spring/leave 0 {"coord":"(4, 5)","element":"ice","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":1}
+TXT57 CASE hoarfrost_spring/leave depth20 true
+TXT57 EVENT hoarfrost_spring/leave 20 {"coord":"(4, 5)","element":"ice","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":1}
+TXT57 CASE storm_obelisk/grasp depth0 true
+TXT57 EVENT storm_obelisk/grasp 0 {"coord":"(2, 2)","element":"lightning","label":"Grasp it","narrative":"The storm passes through you and leaves something behind, along with the burn.","outcomes":[{"amount":-9,"type":"hp"},{"id":"vaulting_sigil","type":"relic"}],"preview":[{"amount":-9,"ids":[],"kind":"plain","resource":"health","text":"Lose 9 @icon(health)."},{"ids":["vaulting_sigil"],"kind":"relic","text":"Gain Vaulting Sigil."}],"reason":"","receipt":["Lost 9 @icon(health).","Gained Vaulting Sigil."],"section":0}
+TXT57 CASE storm_obelisk/grasp depth20 true
+TXT57 EVENT storm_obelisk/grasp 20 {"coord":"(2, 2)","element":"lightning","label":"Grasp it","narrative":"The storm passes through you and leaves something behind, along with the burn.","outcomes":[{"amount":-10,"type":"hp"},{"id":"vaulting_sigil","type":"relic"}],"preview":[{"amount":-10,"ids":[],"kind":"plain","resource":"health","text":"Lose 10 @icon(health)."},{"ids":["vaulting_sigil"],"kind":"relic","text":"Gain Vaulting Sigil."}],"reason":"","receipt":["Lost 10 @icon(health).","Gained Vaulting Sigil."],"section":0}
+TXT57 CASE storm_obelisk/grasp hp_above "Requires more than 9 Health."
+TXT57 CASE storm_obelisk/shard depth0 true
+TXT57 EVENT storm_obelisk/shard 0 {"coord":"(2, 2)","element":"lightning","label":"Chip a shard loose","narrative":"It bites you on the way out, but it comes.","outcomes":[{"amount":-2,"type":"hp"},{"id":"throwing_net","type":"item"}],"preview":[{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"Lose 2 @icon(health)."},{"ids":["throwing_net"],"kind":"item","text":"Gain Throwing Net."}],"reason":"","receipt":["Lost 2 @icon(health).","Gained Throwing Net."],"section":0}
+TXT57 CASE storm_obelisk/shard depth20 true
+TXT57 EVENT storm_obelisk/shard 20 {"coord":"(2, 2)","element":"lightning","label":"Chip a shard loose","narrative":"It bites you on the way out, but it comes.","outcomes":[{"amount":-3,"type":"hp"},{"id":"throwing_net","type":"item"}],"preview":[{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."},{"ids":["throwing_net"],"kind":"item","text":"Gain Throwing Net."}],"reason":"","receipt":["Lost 3 @icon(health).","Gained Throwing Net."],"section":0}
+TXT57 CASE storm_obelisk/shard hp_above "Requires more than 2 Health."
+TXT57 CASE storm_obelisk/leave depth0 true
+TXT57 EVENT storm_obelisk/leave 0 {"coord":"(2, 2)","element":"lightning","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":0}
+TXT57 CASE storm_obelisk/leave depth20 true
+TXT57 EVENT storm_obelisk/leave 20 {"coord":"(2, 2)","element":"lightning","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":0}
+TXT57 CASE tempest_choir/join depth0 true
+TXT57 EVENT tempest_choir/join 0 {"coord":"(2, 2)","element":"lightning","label":"Join the hymn","narrative":"The song is mostly thunder. You learn the words anyway.","outcomes":[{"amount":-3,"type":"hp"},{"cards":["thunderclap","overclock","storm_relay"],"type":"card_choice"}],"preview":[{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."},{"ids":["thunderclap","overclock","storm_relay"],"kind":"card_choice","text":"Choose 1: Thunderclap, Overclock or Storm Relay."}],"reason":"","receipt":["Lost 3 @icon(health).","Next: choose 1 of 3 spells."],"section":0}
+TXT57 CASE tempest_choir/join depth20 true
+TXT57 EVENT tempest_choir/join 20 {"coord":"(2, 2)","element":"lightning","label":"Join the hymn","narrative":"The song is mostly thunder. You learn the words anyway.","outcomes":[{"amount":-4,"type":"hp"},{"cards":["thunderclap","overclock","storm_relay"],"type":"card_choice"}],"preview":[{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."},{"ids":["thunderclap","overclock","storm_relay"],"kind":"card_choice","text":"Choose 1: Thunderclap, Overclock or Storm Relay."}],"reason":"","receipt":["Lost 4 @icon(health).","Next: choose 1 of 3 spells."],"section":0}
+TXT57 CASE tempest_choir/join hp_above "Requires more than 3 Health."
+TXT57 CASE tempest_choir/steal depth0 true
+TXT57 EVENT tempest_choir/steal 0 {"coord":"(2, 2)","element":"lightning","label":"Rob the collection plate","narrative":"The singing stops.","outcomes":[{"amount":50,"type":"embers"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"amount":50,"ids":[],"kind":"plain","resource":"ember","text":"Gain 50 Embers."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained 50 Embers.","Bane: Hunted (2 combats)."],"section":0}
+TXT57 CASE tempest_choir/steal depth20 true
+TXT57 EVENT tempest_choir/steal 20 {"coord":"(2, 2)","element":"lightning","label":"Rob the collection plate","narrative":"The singing stops.","outcomes":[{"amount":50,"type":"embers"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"amount":50,"ids":[],"kind":"plain","resource":"ember","text":"Gain 50 Embers."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained 50 Embers.","Bane: Hunted (2 combats)."],"section":0}
+TXT57 CASE tempest_choir/leave depth0 true
+TXT57 EVENT tempest_choir/leave 0 {"coord":"(2, 2)","element":"lightning","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":0}
+TXT57 CASE tempest_choir/leave depth20 true
+TXT57 EVENT tempest_choir/leave 20 {"coord":"(2, 2)","element":"lightning","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":0}
+TXT57 CASE umbral_bargain/accept depth0 true
+TXT57 EVENT umbral_bargain/accept 0 {"coord":"(22, -17)","element":"shadow","label":"Accept","narrative":"It gives you exactly what you asked for. It takes exactly what it was owed.","outcomes":[{"id":"briar_throne","type":"relic"},{"amount":-6,"type":"max_hp"}],"preview":[{"ids":["briar_throne"],"kind":"relic","text":"Gain Briar Throne."},{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"−6 max @icon(health)."}],"reason":"","receipt":["Gained Briar Throne.","−6 max @icon(health)."],"section":5}
+TXT57 CASE umbral_bargain/accept depth20 true
+TXT57 EVENT umbral_bargain/accept 20 {"coord":"(22, -17)","element":"shadow","label":"Accept","narrative":"It gives you exactly what you asked for. It takes exactly what it was owed.","outcomes":[{"id":"briar_throne","type":"relic"},{"amount":-7,"type":"max_hp"}],"preview":[{"ids":["briar_throne"],"kind":"relic","text":"Gain Briar Throne."},{"amount":-7,"ids":[],"kind":"plain","resource":"health","text":"−7 max @icon(health)."}],"reason":"","receipt":["Gained Briar Throne.","−7 max @icon(health)."],"section":5}
+TXT57 CASE umbral_bargain/accept max_hp_above "Requires more than 10 max Health."
+TXT57 CASE umbral_bargain/haggle depth0 true
+TXT57 EVENT umbral_bargain/haggle 0 {"coord":"(22, -17)","element":"shadow","label":"Haggle","narrative":"It laughs with your laugh. The price is smaller. So is the gift.","outcomes":[{"id":"bloodmoon_chalice","type":"relic"},{"amount":-3,"type":"max_hp"}],"preview":[{"ids":["bloodmoon_chalice"],"kind":"relic","text":"Gain Bloodmoon Chalice."},{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"−3 max @icon(health)."}],"reason":"","receipt":["Gained Bloodmoon Chalice.","−3 max @icon(health)."],"section":5}
+TXT57 CASE umbral_bargain/haggle depth20 true
+TXT57 EVENT umbral_bargain/haggle 20 {"coord":"(22, -17)","element":"shadow","label":"Haggle","narrative":"It laughs with your laugh. The price is smaller. So is the gift.","outcomes":[{"id":"bloodmoon_chalice","type":"relic"},{"amount":-4,"type":"max_hp"}],"preview":[{"ids":["bloodmoon_chalice"],"kind":"relic","text":"Gain Bloodmoon Chalice."},{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"−4 max @icon(health)."}],"reason":"","receipt":["Gained Bloodmoon Chalice.","−4 max @icon(health)."],"section":5}
+TXT57 CASE umbral_bargain/haggle max_hp_above "Requires more than 6 max Health."
+TXT57 CASE umbral_bargain/refuse depth0 true
+TXT57 EVENT umbral_bargain/refuse 0 {"coord":"(22, -17)","element":"shadow","label":"Refuse","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE umbral_bargain/refuse depth20 true
+TXT57 EVENT umbral_bargain/refuse 20 {"coord":"(22, -17)","element":"shadow","label":"Refuse","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE your_own_body/search depth0 true
+TXT57 EVENT your_own_body/search 0 {"coord":"(22, -17)","element":"shadow","label":"Search it","narrative":"Everything in its pockets is familiar. Some of it is still warm.","outcomes":[{"id":"throwing_net","type":"item"},{"id":"smoke_bomb","type":"item"},{"id":"smoke_bomb","type":"item"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["throwing_net"],"kind":"item","text":"Gain Throwing Net."},{"ids":["smoke_bomb"],"kind":"item","text":"Gain Smoke Bomb."},{"ids":["smoke_bomb"],"kind":"item","text":"Gain Smoke Bomb."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Gained Throwing Net.","Gained Smoke Bomb.","Gained Smoke Bomb.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE your_own_body/search depth20 true
+TXT57 EVENT your_own_body/search 20 {"coord":"(22, -17)","element":"shadow","label":"Search it","narrative":"Everything in its pockets is familiar. Some of it is still warm.","outcomes":[{"id":"throwing_net","type":"item"},{"id":"smoke_bomb","type":"item"},{"id":"smoke_bomb","type":"item"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["throwing_net"],"kind":"item","text":"Gain Throwing Net."},{"ids":["smoke_bomb"],"kind":"item","text":"Gain Smoke Bomb."},{"ids":["smoke_bomb"],"kind":"item","text":"Gain Smoke Bomb."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Gained Throwing Net.","Gained Smoke Bomb.","Gained Smoke Bomb.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE your_own_body/bury depth0 true
+TXT57 EVENT your_own_body/bury 0 {"coord":"(22, -17)","element":"shadow","label":"Bury it","narrative":"It takes a long time with bare hands. When you are done, you feel harder to kill.","outcomes":[{"amount":-4,"type":"hp"},{"amount":1,"type":"defiance"}],"preview":[{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."},{"ids":["defiance"],"kind":"defiance","text":"Gain 1 @icon(defiance) for this run."}],"reason":"","receipt":["Lost 4 @icon(health).","Gained 1 @icon(defiance) for this run."],"section":5}
+TXT57 CASE your_own_body/bury depth20 true
+TXT57 EVENT your_own_body/bury 20 {"coord":"(22, -17)","element":"shadow","label":"Bury it","narrative":"It takes a long time with bare hands. When you are done, you feel harder to kill.","outcomes":[{"amount":-5,"type":"hp"},{"amount":1,"type":"defiance"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"ids":["defiance"],"kind":"defiance","text":"Gain 1 @icon(defiance) for this run."}],"reason":"","receipt":["Lost 5 @icon(health).","Gained 1 @icon(defiance) for this run."],"section":5}
+TXT57 CASE your_own_body/bury hp_above "Requires more than 4 Health."
+TXT57 CASE your_own_body/walk depth0 true
+TXT57 EVENT your_own_body/walk 0 {"coord":"(22, -17)","element":"shadow","label":"Walk on","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE your_own_body/walk depth20 true
+TXT57 EVENT your_own_body/walk 20 {"coord":"(22, -17)","element":"shadow","label":"Walk on","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE toll_collector/pay depth0 true
+TXT57 EVENT toll_collector/pay 0 {"coord":"(22, -17)","element":"shadow","label":"Pay the toll","narrative":"It stamps your wrist with something warm. The next few doors open easier.","outcomes":[{"amount":-40,"type":"embers"},{"fights":3,"id":"ember_ward","type":"omen"}],"preview":[{"amount":-40,"ids":[],"kind":"plain","resource":"ember","text":"Pay 40 Embers."},{"ids":["ember_ward"],"kind":"omen","text":"Blessing: Ember Ward. Start each combat with 6 @icon(block). (3 combats)"}],"reason":"","receipt":["Paid 40 Embers.","Blessing: Ember Ward (3 combats)."],"section":5}
+TXT57 CASE toll_collector/pay depth20 true
+TXT57 EVENT toll_collector/pay 20 {"coord":"(22, -17)","element":"shadow","label":"Pay the toll","narrative":"It stamps your wrist with something warm. The next few doors open easier.","outcomes":[{"amount":-50,"type":"embers"},{"fights":3,"id":"ember_ward","type":"omen"}],"preview":[{"amount":-50,"ids":[],"kind":"plain","resource":"ember","text":"Pay 50 Embers."},{"ids":["ember_ward"],"kind":"omen","text":"Blessing: Ember Ward. Start each combat with 6 @icon(block). (3 combats)"}],"reason":"","receipt":["Paid 50 Embers.","Blessing: Ember Ward (3 combats)."],"section":5}
+TXT57 CASE toll_collector/pay embers_at_least "Requires 40 Embers."
+TXT57 CASE toll_collector/take depth0 true
+TXT57 EVENT toll_collector/take 0 {"coord":"(22, -17)","element":"shadow","label":"Take the lockbox","narrative":"It doesn't stop you. It stands, folds the stool and follows at a distance.","outcomes":[{"amount":90,"type":"embers"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"amount":90,"ids":[],"kind":"plain","resource":"ember","text":"Gain 90 Embers."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained 90 Embers.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE toll_collector/take depth20 true
+TXT57 EVENT toll_collector/take 20 {"coord":"(22, -17)","element":"shadow","label":"Take the lockbox","narrative":"It doesn't stop you. It stands, folds the stool and follows at a distance.","outcomes":[{"amount":90,"type":"embers"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"amount":90,"ids":[],"kind":"plain","resource":"ember","text":"Gain 90 Embers."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained 90 Embers.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE drowned_chapel/wade depth0 true
+TXT57 EVENT drowned_chapel/wade 0 {"coord":"(22, -17)","element":"shadow","label":"Wade to the altar","narrative":"You come back with the reliquary. The cold comes back with you, and it stays in your legs.","outcomes":[{"id":"iron_lung","type":"relic"},{"fights":3,"id":"leaden_limbs","type":"omen"}],"preview":[{"ids":["iron_lung"],"kind":"relic","text":"Gain Iron Lung."},{"ids":["leaden_limbs"],"kind":"omen","text":"Bane: Leaden Limbs. Your first turn in each combat has 1 less @kw(movement). (3 combats)"}],"reason":"","receipt":["Gained Iron Lung.","Bane: Leaden Limbs (3 combats)."],"section":5}
+TXT57 CASE drowned_chapel/wade depth20 true
+TXT57 EVENT drowned_chapel/wade 20 {"coord":"(22, -17)","element":"shadow","label":"Wade to the altar","narrative":"You come back with the reliquary. The cold comes back with you, and it stays in your legs.","outcomes":[{"id":"iron_lung","type":"relic"},{"fights":3,"id":"leaden_limbs","type":"omen"}],"preview":[{"ids":["iron_lung"],"kind":"relic","text":"Gain Iron Lung."},{"ids":["leaden_limbs"],"kind":"omen","text":"Bane: Leaden Limbs. Your first turn in each combat has 1 less @kw(movement). (3 combats)"}],"reason":"","receipt":["Gained Iron Lung.","Bane: Leaden Limbs (3 combats)."],"section":5}
+TXT57 CASE drowned_chapel/wash depth0 true
+TXT57 EVENT drowned_chapel/wash 0 {"coord":"(22, -17)","element":"shadow","label":"Wash your wounds","narrative":"The wounds close. The chapel is darker when you look up, and so is everywhere after it.","outcomes":[{"amount":12,"type":"heal_percent"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":12,"ids":[],"kind":"plain","resource":"health","text":"Heal 12 @icon(health)."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["Healed 12 @icon(health).","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE drowned_chapel/wash depth20 true
+TXT57 EVENT drowned_chapel/wash 20 {"coord":"(22, -17)","element":"shadow","label":"Wash your wounds","narrative":"The wounds close. The chapel is darker when you look up, and so is everywhere after it.","outcomes":[{"amount":12,"type":"heal_percent"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":12,"ids":[],"kind":"plain","resource":"health","text":"Heal 12 @icon(health)."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["Healed 12 @icon(health).","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE drowned_chapel/leave depth0 true
+TXT57 EVENT drowned_chapel/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE drowned_chapel/leave depth20 true
+TXT57 EVENT drowned_chapel/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE patient_surgeon/stitches depth0 true
+TXT57 EVENT patient_surgeon/stitches 0 {"coord":"(22, -17)","element":"shadow","label":"Pay for stitches","narrative":"He is very good. You try not to think about where he practiced.","outcomes":[{"amount":-35,"type":"embers"},{"amount":20,"type":"heal_percent"}],"preview":[{"amount":-35,"ids":[],"kind":"plain","resource":"ember","text":"Pay 35 Embers."},{"amount":20,"ids":[],"kind":"plain","resource":"health","text":"Heal 20 @icon(health)."}],"reason":"","receipt":["Paid 35 Embers.","Healed 20 @icon(health)."],"section":5}
+TXT57 CASE patient_surgeon/stitches depth20 true
+TXT57 EVENT patient_surgeon/stitches 20 {"coord":"(22, -17)","element":"shadow","label":"Pay for stitches","narrative":"He is very good. You try not to think about where he practiced.","outcomes":[{"amount":-45,"type":"embers"},{"amount":20,"type":"heal_percent"}],"preview":[{"amount":-45,"ids":[],"kind":"plain","resource":"ember","text":"Pay 45 Embers."},{"amount":20,"ids":[],"kind":"plain","resource":"health","text":"Heal 20 @icon(health)."}],"reason":"","receipt":["Paid 45 Embers.","Healed 20 @icon(health)."],"section":5}
+TXT57 CASE patient_surgeon/stitches embers_at_least "Requires 35 Embers."
+TXT57 CASE patient_surgeon/sell depth0 true
+TXT57 EVENT patient_surgeon/sell 0 {"coord":"(22, -17)","element":"shadow","label":"Sell him a pint","narrative":"He counts out the Embers with wet fingers and thanks you for your patience.","outcomes":[{"amount":-5,"type":"hp"},{"amount":70,"type":"embers"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"amount":70,"ids":[],"kind":"plain","resource":"ember","text":"Gain 70 Embers."}],"reason":"","receipt":["Lost 5 @icon(health).","Gained 70 Embers."],"section":5}
+TXT57 CASE patient_surgeon/sell depth20 true
+TXT57 EVENT patient_surgeon/sell 20 {"coord":"(22, -17)","element":"shadow","label":"Sell him a pint","narrative":"He counts out the Embers with wet fingers and thanks you for your patience.","outcomes":[{"amount":-6,"type":"hp"},{"amount":70,"type":"embers"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"amount":70,"ids":[],"kind":"plain","resource":"ember","text":"Gain 70 Embers."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained 70 Embers."],"section":5}
+TXT57 CASE patient_surgeon/sell hp_above "Requires more than 5 Health."
+TXT57 CASE patient_surgeon/leave depth0 true
+TXT57 EVENT patient_surgeon/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE patient_surgeon/leave depth20 true
+TXT57 EVENT patient_surgeon/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE twin_doors/warm depth0 true
+TXT57 EVENT twin_doors/warm 0 {"coord":"(22, -17)","element":"shadow","label":"The warm door","narrative":"Behind it, a smithy on fire and a piece of gear left on the anvil. The heat follows you out.","outcomes":[{"id":"tower_shield","type":"equipment"},{"fights":2,"id":"kindled","type":"omen"}],"preview":[{"ids":["tower_shield"],"kind":"equipment","text":"Gain Tower Shield."},{"ids":["kindled"],"kind":"omen","text":"Bane: Kindled. Start each combat standing on @icon(surface_fire). (2 combats)"}],"reason":"","receipt":["Gained Tower Shield.","Bane: Kindled (2 combats)."],"section":5}
+TXT57 CASE twin_doors/warm depth20 true
+TXT57 EVENT twin_doors/warm 20 {"coord":"(22, -17)","element":"shadow","label":"The warm door","narrative":"Behind it, a smithy on fire and a piece of gear left on the anvil. The heat follows you out.","outcomes":[{"id":"tower_shield","type":"equipment"},{"fights":2,"id":"kindled","type":"omen"}],"preview":[{"ids":["tower_shield"],"kind":"equipment","text":"Gain Tower Shield."},{"ids":["kindled"],"kind":"omen","text":"Bane: Kindled. Start each combat standing on @icon(surface_fire). (2 combats)"}],"reason":"","receipt":["Gained Tower Shield.","Bane: Kindled (2 combats)."],"section":5}
+TXT57 CASE twin_doors/cold depth0 true
+TXT57 EVENT twin_doors/cold 0 {"coord":"(22, -17)","element":"shadow","label":"The cold door","narrative":"Behind it, a study, frost on the pages, and a chair turned to face the door. You read quickly.","outcomes":[{"cards":["ice_sculpture","spike_mantle","skybolt"],"type":"card_choice"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["ice_sculpture","spike_mantle","skybolt"],"kind":"card_choice","text":"Choose 1: Ice Sculpture, Spike Mantle or Skybolt."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Next: choose 1 of 3 spells.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE twin_doors/cold depth20 true
+TXT57 EVENT twin_doors/cold 20 {"coord":"(22, -17)","element":"shadow","label":"The cold door","narrative":"Behind it, a study, frost on the pages, and a chair turned to face the door. You read quickly.","outcomes":[{"cards":["ice_sculpture","spike_mantle","skybolt"],"type":"card_choice"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["ice_sculpture","spike_mantle","skybolt"],"kind":"card_choice","text":"Choose 1: Ice Sculpture, Spike Mantle or Skybolt."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Next: choose 1 of 3 spells.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE tinkers_cart/trade depth0 true
+TXT57 EVENT tinkers_cart/trade 0 {"coord":"(22, -17)","element":"shadow","label":"Leave something, take one","narrative":"You put yours on the shelf and take the better one. It seems fair, and that worries you.","outcomes":[{"id":"flash_powder","type":"lose_item"},{"id":"basalt_pavise","type":"equipment"}],"preview":[{"ids":["flash_powder"],"kind":"lose_item","text":"Lose Flash Powder."},{"ids":["basalt_pavise"],"kind":"equipment","text":"Gain Basalt Pavise."}],"reason":"","receipt":["Lost Flash Powder.","Gained Basalt Pavise."],"section":5}
+TXT57 CASE tinkers_cart/trade depth20 true
+TXT57 EVENT tinkers_cart/trade 20 {"coord":"(22, -17)","element":"shadow","label":"Leave something, take one","narrative":"You put yours on the shelf and take the better one. It seems fair, and that worries you.","outcomes":[{"id":"flash_powder","type":"lose_item"},{"id":"basalt_pavise","type":"equipment"}],"preview":[{"ids":["flash_powder"],"kind":"lose_item","text":"Lose Flash Powder."},{"ids":["basalt_pavise"],"kind":"equipment","text":"Gain Basalt Pavise."}],"reason":"","receipt":["Lost Flash Powder.","Gained Basalt Pavise."],"section":5}
+TXT57 CASE tinkers_cart/trade has_item "Requires an item."
+TXT57 CASE tinkers_cart/steal depth0 true
+TXT57 EVENT tinkers_cart/steal 0 {"coord":"(22, -17)","element":"shadow","label":"Just take one","narrative":"You walk away quickly. Behind you, a wheel begins to turn.","outcomes":[{"id":"buckler_of_nails","type":"equipment"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"ids":["buckler_of_nails"],"kind":"equipment","text":"Gain Buckler of Nails."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained Buckler of Nails.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE tinkers_cart/steal depth20 true
+TXT57 EVENT tinkers_cart/steal 20 {"coord":"(22, -17)","element":"shadow","label":"Just take one","narrative":"You walk away quickly. Behind you, a wheel begins to turn.","outcomes":[{"id":"buckler_of_nails","type":"equipment"},{"fights":2,"id":"hunted","type":"omen"}],"preview":[{"ids":["buckler_of_nails"],"kind":"equipment","text":"Gain Buckler of Nails."},{"ids":["hunted"],"kind":"omen","text":"Bane: Hunted. Each normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health. (2 combats)"}],"reason":"","receipt":["Gained Buckler of Nails.","Bane: Hunted (2 combats)."],"section":5}
+TXT57 CASE tinkers_cart/leave depth0 true
+TXT57 EVENT tinkers_cart/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE tinkers_cart/leave depth20 true
+TXT57 EVENT tinkers_cart/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE candle_auction/high depth0 true
+TXT57 EVENT candle_auction/high 0 {"coord":"(22, -17)","element":"shadow","label":"Bid high","narrative":"Nobody bids against you. Nobody looks at you either, as you carry it out.","outcomes":[{"amount":-90,"type":"embers"},{"id":"echoing_blade","type":"relic"}],"preview":[{"amount":-90,"ids":[],"kind":"plain","resource":"ember","text":"Pay 90 Embers."},{"ids":["echoing_blade"],"kind":"relic","text":"Gain Echoing Blade."}],"reason":"","receipt":["Paid 90 Embers.","Gained Echoing Blade."],"section":5}
+TXT57 CASE candle_auction/high depth20 true
+TXT57 EVENT candle_auction/high 20 {"coord":"(22, -17)","element":"shadow","label":"Bid high","narrative":"Nobody bids against you. Nobody looks at you either, as you carry it out.","outcomes":[{"amount":-115,"type":"embers"},{"id":"echoing_blade","type":"relic"}],"preview":[{"amount":-115,"ids":[],"kind":"plain","resource":"ember","text":"Pay 115 Embers."},{"ids":["echoing_blade"],"kind":"relic","text":"Gain Echoing Blade."}],"reason":"","receipt":["Paid 115 Embers.","Gained Echoing Blade."],"section":5}
+TXT57 CASE candle_auction/high embers_at_least "Requires 90 Embers."
+TXT57 CASE candle_auction/low depth0 true
+TXT57 EVENT candle_auction/low 0 {"coord":"(22, -17)","element":"shadow","label":"Bid low","narrative":"The candle gutters out just in time. The room sighs, and you are handed a small parcel.","outcomes":[{"amount":-40,"type":"embers"},{"id":"quick_draw_bandolier","type":"relic"}],"preview":[{"amount":-40,"ids":[],"kind":"plain","resource":"ember","text":"Pay 40 Embers."},{"ids":["quick_draw_bandolier"],"kind":"relic","text":"Gain Quick-Draw Bandolier."}],"reason":"","receipt":["Paid 40 Embers.","Gained Quick-Draw Bandolier."],"section":5}
+TXT57 CASE candle_auction/low depth20 true
+TXT57 EVENT candle_auction/low 20 {"coord":"(22, -17)","element":"shadow","label":"Bid low","narrative":"The candle gutters out just in time. The room sighs, and you are handed a small parcel.","outcomes":[{"amount":-50,"type":"embers"},{"id":"quick_draw_bandolier","type":"relic"}],"preview":[{"amount":-50,"ids":[],"kind":"plain","resource":"ember","text":"Pay 50 Embers."},{"ids":["quick_draw_bandolier"],"kind":"relic","text":"Gain Quick-Draw Bandolier."}],"reason":"","receipt":["Paid 50 Embers.","Gained Quick-Draw Bandolier."],"section":5}
+TXT57 CASE candle_auction/low embers_at_least "Requires 40 Embers."
+TXT57 CASE candle_auction/sell depth0 true
+TXT57 EVENT candle_auction/sell 0 {"coord":"(22, -17)","element":"shadow","label":"Sell your paddle","narrative":"The bidder beside you pays without turning its head. You did not see it take the paddle.","outcomes":[{"amount":25,"type":"embers"}],"preview":[{"amount":25,"ids":[],"kind":"plain","resource":"ember","text":"Gain 25 Embers."}],"reason":"","receipt":["Gained 25 Embers."],"section":5}
+TXT57 CASE candle_auction/sell depth20 true
+TXT57 EVENT candle_auction/sell 20 {"coord":"(22, -17)","element":"shadow","label":"Sell your paddle","narrative":"The bidder beside you pays without turning its head. You did not see it take the paddle.","outcomes":[{"amount":25,"type":"embers"}],"preview":[{"amount":25,"ids":[],"kind":"plain","resource":"ember","text":"Gain 25 Embers."}],"reason":"","receipt":["Gained 25 Embers."],"section":5}
+TXT57 CASE the_sleeper/rob depth0 true
+TXT57 EVENT the_sleeper/rob 0 {"coord":"(22, -17)","element":"shadow","label":"Cut its purse","narrative":"It doesn't wake. One eye opens anyway, and it follows you all the way out.","outcomes":[{"amount":80,"type":"embers"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"amount":80,"ids":[],"kind":"plain","resource":"ember","text":"Gain 80 Embers."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Gained 80 Embers.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE the_sleeper/rob depth20 true
+TXT57 EVENT the_sleeper/rob 20 {"coord":"(22, -17)","element":"shadow","label":"Cut its purse","narrative":"It doesn't wake. One eye opens anyway, and it follows you all the way out.","outcomes":[{"amount":80,"type":"embers"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"amount":80,"ids":[],"kind":"plain","resource":"ember","text":"Gain 80 Embers."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Gained 80 Embers.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE the_sleeper/around depth0 true
+TXT57 EVENT the_sleeper/around 0 {"coord":"(22, -17)","element":"shadow","label":"Take the long way","narrative":"It takes hours. You learn a great deal about these halls, and nothing at all about what it was.","outcomes":[{"hops":3.0,"rooms":["(22, -17)","(22, -14)","(22, -12)","(22, -11)","(23, -23)","(23, -22)","(23, -21)"],"type":"reveal"}],"preview":[{"ids":[],"kind":"plain","text":"Reveal the routes up to 3 rooms ahead."}],"reason":"","receipt":["Revealed 7 rooms."],"section":5}
+TXT57 CASE the_sleeper/around depth20 true
+TXT57 EVENT the_sleeper/around 20 {"coord":"(22, -17)","element":"shadow","label":"Take the long way","narrative":"It takes hours. You learn a great deal about these halls, and nothing at all about what it was.","outcomes":[{"hops":3.0,"rooms":["(22, -17)","(22, -14)","(22, -12)","(22, -11)","(23, -23)","(23, -22)","(23, -21)"],"type":"reveal"}],"preview":[{"ids":[],"kind":"plain","text":"Reveal the routes up to 3 rooms ahead."}],"reason":"","receipt":["Revealed 7 rooms."],"section":5}
+TXT57 CASE ash_confessional/some depth0 true
+TXT57 EVENT ash_confessional/some 0 {"coord":"(22, -17)","element":"shadow","label":"Confess a little","narrative":"You feel lighter. One of your spells no longer works quite the way you remember.","outcomes":[{"from":"waning_pulse","slot":2,"to":"guiding_flare","type":"transform_magic"},{"amount":8,"type":"heal"}],"preview":[{"ids":["waning_pulse","guiding_flare"],"kind":"transform","text":"Waning Pulse becomes Guiding Flare."},{"amount":8,"ids":[],"kind":"plain","resource":"health","text":"Heal 8 @icon(health)."}],"reason":"","receipt":["Waning Pulse became Guiding Flare.","Healed 8 @icon(health)."],"section":5}
+TXT57 CASE ash_confessional/some depth20 true
+TXT57 EVENT ash_confessional/some 20 {"coord":"(22, -17)","element":"shadow","label":"Confess a little","narrative":"You feel lighter. One of your spells no longer works quite the way you remember.","outcomes":[{"from":"waning_pulse","slot":2,"to":"guiding_flare","type":"transform_magic"},{"amount":8,"type":"heal"}],"preview":[{"ids":["waning_pulse","guiding_flare"],"kind":"transform","text":"Waning Pulse becomes Guiding Flare."},{"amount":8,"ids":[],"kind":"plain","resource":"health","text":"Heal 8 @icon(health)."}],"reason":"","receipt":["Waning Pulse became Guiding Flare.","Healed 8 @icon(health)."],"section":5}
+TXT57 CASE ash_confessional/some has_attuned_magic "Requires a spell in your deck."
+TXT57 CASE ash_confessional/all depth0 true
+TXT57 EVENT ash_confessional/all 0 {"coord":"(22, -17)","element":"shadow","label":"Confess everything","narrative":"It takes a long time. It takes a good deal more than you offered.","outcomes":[{"from":"pale_spark","slot":0,"to":"hush_of_winter","type":"transform_magic"},{"from":"dull_bolt","slot":1,"to":"break_the_veil","type":"transform_magic"},{"from":"waning_pulse","slot":2,"to":"fan_the_flames","type":"transform_magic"},{"amount":-4,"type":"max_hp"}],"preview":[{"ids":["pale_spark","hush_of_winter"],"kind":"transform","text":"Pale Spark becomes Hush of Winter."},{"ids":["dull_bolt","break_the_veil"],"kind":"transform","text":"Dull Bolt becomes Break the Veil."},{"ids":["waning_pulse","fan_the_flames"],"kind":"transform","text":"Waning Pulse becomes Fan the Flames."},{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"−4 max @icon(health)."}],"reason":"","receipt":["Pale Spark became Hush of Winter.","Dull Bolt became Break the Veil.","Waning Pulse became Fan the Flames.","−4 max @icon(health)."],"section":5}
+TXT57 CASE ash_confessional/all depth20 true
+TXT57 EVENT ash_confessional/all 20 {"coord":"(22, -17)","element":"shadow","label":"Confess everything","narrative":"It takes a long time. It takes a good deal more than you offered.","outcomes":[{"from":"pale_spark","slot":0,"to":"hush_of_winter","type":"transform_magic"},{"from":"dull_bolt","slot":1,"to":"break_the_veil","type":"transform_magic"},{"from":"waning_pulse","slot":2,"to":"fan_the_flames","type":"transform_magic"},{"amount":-5,"type":"max_hp"}],"preview":[{"ids":["pale_spark","hush_of_winter"],"kind":"transform","text":"Pale Spark becomes Hush of Winter."},{"ids":["dull_bolt","break_the_veil"],"kind":"transform","text":"Dull Bolt becomes Break the Veil."},{"ids":["waning_pulse","fan_the_flames"],"kind":"transform","text":"Waning Pulse becomes Fan the Flames."},{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"−5 max @icon(health)."}],"reason":"","receipt":["Pale Spark became Hush of Winter.","Dull Bolt became Break the Veil.","Waning Pulse became Fan the Flames.","−5 max @icon(health)."],"section":5}
+TXT57 CASE ash_confessional/all has_attuned_magic "Requires a spell in your deck."
+TXT57 CASE ash_confessional/all max_hp_above "Requires more than 8 max Health."
+TXT57 CASE ash_confessional/leave depth0 true
+TXT57 EVENT ash_confessional/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Say nothing","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE ash_confessional/leave depth20 true
+TXT57 EVENT ash_confessional/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Say nothing","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE last_expedition/take depth0 true
+TXT57 EVENT last_expedition/take 0 {"coord":"(22, -17)","element":"shadow","label":"Take their gear","narrative":"They watch you do it. They are still watching when you look back from the end of the hall.","outcomes":[{"id":"tourney_lance","type":"equipment"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["tourney_lance"],"kind":"equipment","text":"Gain Tourney Lance."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Gained Tourney Lance.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE last_expedition/take depth20 true
+TXT57 EVENT last_expedition/take 20 {"coord":"(22, -17)","element":"shadow","label":"Take their gear","narrative":"They watch you do it. They are still watching when you look back from the end of the hall.","outcomes":[{"id":"tourney_lance","type":"equipment"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["tourney_lance"],"kind":"equipment","text":"Gain Tourney Lance."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Gained Tourney Lance.","Bane: Dread (3 combats)."],"section":5}
+TXT57 CASE last_expedition/stay depth0 true
+TXT57 EVENT last_expedition/stay 0 {"coord":"(22, -17)","element":"shadow","label":"Sit with them","narrative":"You stay until it is over. You leave with nothing in your hands, and you walk faster than you came.","outcomes":[{"fights":3,"id":"quickened_blood","type":"omen"}],"preview":[{"ids":["quickened_blood"],"kind":"omen","text":"Blessing: Quickened Blood. Your first turn in each combat has 1 extra @icon(card_play). (3 combats)"}],"reason":"","receipt":["Blessing: Quickened Blood (3 combats)."],"section":5}
+TXT57 CASE last_expedition/stay depth20 true
+TXT57 EVENT last_expedition/stay 20 {"coord":"(22, -17)","element":"shadow","label":"Sit with them","narrative":"You stay until it is over. You leave with nothing in your hands, and you walk faster than you came.","outcomes":[{"fights":3,"id":"quickened_blood","type":"omen"}],"preview":[{"ids":["quickened_blood"],"kind":"omen","text":"Blessing: Quickened Blood. Your first turn in each combat has 1 extra @icon(card_play). (3 combats)"}],"reason":"","receipt":["Blessing: Quickened Blood (3 combats)."],"section":5}
+TXT57 CASE hungry_door/item depth0 true
+TXT57 EVENT hungry_door/item 0 {"coord":"(22, -17)","element":"shadow","label":"Feed it something","narrative":"It swallows, considers and opens. You take what you can carry.","outcomes":[{"id":"bone_ward_charm","type":"lose_item"},{"id":"pitch_gloves","type":"relic"},{"amount":40,"type":"embers"}],"preview":[{"ids":["bone_ward_charm"],"kind":"lose_item","text":"Lose Bone-Ward Charm."},{"ids":["pitch_gloves"],"kind":"relic","text":"Gain Pitch Gloves."},{"amount":40,"ids":[],"kind":"plain","resource":"ember","text":"Gain 40 Embers."}],"reason":"","receipt":["Lost Bone-Ward Charm.","Gained Pitch Gloves.","Gained 40 Embers."],"section":5}
+TXT57 CASE hungry_door/item depth20 true
+TXT57 EVENT hungry_door/item 20 {"coord":"(22, -17)","element":"shadow","label":"Feed it something","narrative":"It swallows, considers and opens. You take what you can carry.","outcomes":[{"id":"bone_ward_charm","type":"lose_item"},{"id":"pitch_gloves","type":"relic"},{"amount":40,"type":"embers"}],"preview":[{"ids":["bone_ward_charm"],"kind":"lose_item","text":"Lose Bone-Ward Charm."},{"ids":["pitch_gloves"],"kind":"relic","text":"Gain Pitch Gloves."},{"amount":40,"ids":[],"kind":"plain","resource":"ember","text":"Gain 40 Embers."}],"reason":"","receipt":["Lost Bone-Ward Charm.","Gained Pitch Gloves.","Gained 40 Embers."],"section":5}
+TXT57 CASE hungry_door/item has_item "Requires an item."
+TXT57 CASE hungry_door/blood depth0 true
+TXT57 EVENT hungry_door/blood 0 {"coord":"(22, -17)","element":"shadow","label":"Feed it your blood","narrative":"It drinks and drinks, then lets you in. The coins are warm.","outcomes":[{"amount":-6,"type":"hp"},{"amount":110,"type":"embers"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"amount":110,"ids":[],"kind":"plain","resource":"ember","text":"Gain 110 Embers."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained 110 Embers."],"section":5}
+TXT57 CASE hungry_door/blood depth20 true
+TXT57 EVENT hungry_door/blood 20 {"coord":"(22, -17)","element":"shadow","label":"Feed it your blood","narrative":"It drinks and drinks, then lets you in. The coins are warm.","outcomes":[{"amount":-7,"type":"hp"},{"amount":110,"type":"embers"}],"preview":[{"amount":-7,"ids":[],"kind":"plain","resource":"health","text":"Lose 7 @icon(health)."},{"amount":110,"ids":[],"kind":"plain","resource":"ember","text":"Gain 110 Embers."}],"reason":"","receipt":["Lost 7 @icon(health).","Gained 110 Embers."],"section":5}
+TXT57 CASE hungry_door/blood hp_above "Requires more than 6 Health."
+TXT57 CASE hungry_door/leave depth0 true
+TXT57 EVENT hungry_door/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE hungry_door/leave depth20 true
+TXT57 EVENT hungry_door/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE ember_shaft/climb depth0 true
+TXT57 EVENT ember_shaft/climb 0 {"coord":"(22, -17)","element":"shadow","label":"Climb down","narrative":"The rope holds until you are nearly back up. Your pockets are full, and you stop bleeding eventually.","outcomes":[{"amount":-5,"type":"hp"},{"amount":90,"type":"embers"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"amount":90,"ids":[],"kind":"plain","resource":"ember","text":"Gain 90 Embers."}],"reason":"","receipt":["Lost 5 @icon(health).","Gained 90 Embers."],"section":5}
+TXT57 CASE ember_shaft/climb depth20 true
+TXT57 EVENT ember_shaft/climb 20 {"coord":"(22, -17)","element":"shadow","label":"Climb down","narrative":"The rope holds until you are nearly back up. Your pockets are full, and you stop bleeding eventually.","outcomes":[{"amount":-6,"type":"hp"},{"amount":90,"type":"embers"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"amount":90,"ids":[],"kind":"plain","resource":"ember","text":"Gain 90 Embers."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained 90 Embers."],"section":5}
+TXT57 CASE ember_shaft/climb hp_above "Requires more than 5 Health."
+TXT57 CASE ember_shaft/offer depth0 true
+TXT57 EVENT ember_shaft/offer 0 {"coord":"(22, -17)","element":"shadow","label":"Throw one in","narrative":"It falls for a long time. Below, the bed brightens, and the dark seems to owe you something.","outcomes":[{"amount":-20,"type":"embers"},{"fights":3,"id":"ember_tithe","type":"omen"}],"preview":[{"amount":-20,"ids":[],"kind":"plain","resource":"ember","text":"Pay 20 Embers."},{"ids":["ember_tithe"],"kind":"omen","text":"Blessing: Ember Tithe. Enemies drop 50% more Embers. (3 combats)"}],"reason":"","receipt":["Paid 20 Embers.","Blessing: Ember Tithe (3 combats)."],"section":5}
+TXT57 CASE ember_shaft/offer depth20 true
+TXT57 EVENT ember_shaft/offer 20 {"coord":"(22, -17)","element":"shadow","label":"Throw one in","narrative":"It falls for a long time. Below, the bed brightens, and the dark seems to owe you something.","outcomes":[{"amount":-25,"type":"embers"},{"fights":3,"id":"ember_tithe","type":"omen"}],"preview":[{"amount":-25,"ids":[],"kind":"plain","resource":"ember","text":"Pay 25 Embers."},{"ids":["ember_tithe"],"kind":"omen","text":"Blessing: Ember Tithe. Enemies drop 50% more Embers. (3 combats)"}],"reason":"","receipt":["Paid 25 Embers.","Blessing: Ember Tithe (3 combats)."],"section":5}
+TXT57 CASE ember_shaft/offer embers_at_least "Requires 20 Embers."
+TXT57 CASE ember_shaft/leave depth0 true
+TXT57 EVENT ember_shaft/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE ember_shaft/leave depth20 true
+TXT57 EVENT ember_shaft/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE blind_scribe/longer depth0 true
+TXT57 EVENT blind_scribe/longer 0 {"coord":"(22, -17)","element":"shadow","label":"Make it longer","narrative":"His pen scratches on. You feel sturdier, and the halls feel longer and darker for it.","outcomes":[{"amount":4,"type":"max_hp"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":4,"ids":[],"kind":"plain","resource":"health","text":"+4 max @icon(health)."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["+4 max @icon(health).","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE blind_scribe/longer depth20 true
+TXT57 EVENT blind_scribe/longer 20 {"coord":"(22, -17)","element":"shadow","label":"Make it longer","narrative":"His pen scratches on. You feel sturdier, and the halls feel longer and darker for it.","outcomes":[{"amount":4,"type":"max_hp"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":4,"ids":[],"kind":"plain","resource":"health","text":"+4 max @icon(health)."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["+4 max @icon(health).","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE blind_scribe/better depth0 true
+TXT57 EVENT blind_scribe/better 0 {"coord":"(22, -17)","element":"shadow","label":"Make it better","narrative":"He crosses out a line and writes a finer one. You miss whatever was on it.","outcomes":[{"cards":["tectonic_maul","shatter","plasma_arc"],"type":"card_choice"},{"amount":-2,"type":"max_hp"}],"preview":[{"ids":["tectonic_maul","shatter","plasma_arc"],"kind":"card_choice","text":"Choose 1: Tectonic Maul, Shatter or Plasma Arc."},{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"−2 max @icon(health)."}],"reason":"","receipt":["Next: choose 1 of 3 spells.","−2 max @icon(health)."],"section":5}
+TXT57 CASE blind_scribe/better depth20 true
+TXT57 EVENT blind_scribe/better 20 {"coord":"(22, -17)","element":"shadow","label":"Make it better","narrative":"He crosses out a line and writes a finer one. You miss whatever was on it.","outcomes":[{"cards":["tectonic_maul","shatter","plasma_arc"],"type":"card_choice"},{"amount":-3,"type":"max_hp"}],"preview":[{"ids":["tectonic_maul","shatter","plasma_arc"],"kind":"card_choice","text":"Choose 1: Tectonic Maul, Shatter or Plasma Arc."},{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"−3 max @icon(health)."}],"reason":"","receipt":["Next: choose 1 of 3 spells.","−3 max @icon(health)."],"section":5}
+TXT57 CASE blind_scribe/better max_hp_above "Requires more than 6 max Health."
+TXT57 CASE quarry_mouth/dig depth0 true
+TXT57 EVENT quarry_mouth/dig 0 {"coord":"(18, -13)","element":"earth","label":"Dig out the seam","narrative":"The stone grips your arms to the elbow before it gives up what it was keeping.","outcomes":[{"amount":-4,"type":"hp"},{"id":"cinderweave_mail","type":"equipment"}],"preview":[{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."},{"ids":["cinderweave_mail"],"kind":"equipment","text":"Gain Cinderweave Mail."}],"reason":"","receipt":["Lost 4 @icon(health).","Gained Cinderweave Mail."],"section":4}
+TXT57 CASE quarry_mouth/dig depth20 true
+TXT57 EVENT quarry_mouth/dig 20 {"coord":"(18, -13)","element":"earth","label":"Dig out the seam","narrative":"The stone grips your arms to the elbow before it gives up what it was keeping.","outcomes":[{"amount":-5,"type":"hp"},{"id":"cinderweave_mail","type":"equipment"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"ids":["cinderweave_mail"],"kind":"equipment","text":"Gain Cinderweave Mail."}],"reason":"","receipt":["Lost 5 @icon(health).","Gained Cinderweave Mail."],"section":4}
+TXT57 CASE quarry_mouth/dig hp_above "Requires more than 4 Health."
+TXT57 CASE quarry_mouth/press depth0 true
+TXT57 EVENT quarry_mouth/press 0 {"coord":"(18, -13)","element":"earth","label":"Press your skin to it","narrative":"It takes a thin layer of you, and leaves a thin layer of itself.","outcomes":[{"fights":3,"id":"stone_vow","type":"omen"},{"amount":-2,"type":"max_hp"}],"preview":[{"ids":["stone_vow"],"kind":"omen","text":"Blessing: Stone Vow. Start each combat with 4 @icon(stoneskin). (3 combats)"},{"amount":-2,"ids":[],"kind":"plain","resource":"health","text":"−2 max @icon(health)."}],"reason":"","receipt":["Blessing: Stone Vow (3 combats).","−2 max @icon(health)."],"section":4}
+TXT57 CASE quarry_mouth/press depth20 true
+TXT57 EVENT quarry_mouth/press 20 {"coord":"(18, -13)","element":"earth","label":"Press your skin to it","narrative":"It takes a thin layer of you, and leaves a thin layer of itself.","outcomes":[{"fights":3,"id":"stone_vow","type":"omen"},{"amount":-3,"type":"max_hp"}],"preview":[{"ids":["stone_vow"],"kind":"omen","text":"Blessing: Stone Vow. Start each combat with 4 @icon(stoneskin). (3 combats)"},{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"−3 max @icon(health)."}],"reason":"","receipt":["Blessing: Stone Vow (3 combats).","−3 max @icon(health)."],"section":4}
+TXT57 CASE quarry_mouth/press max_hp_above "Requires more than 6 max Health."
+TXT57 CASE quarry_mouth/leave depth0 true
+TXT57 EVENT quarry_mouth/leave 0 {"coord":"(18, -13)","element":"earth","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":4}
+TXT57 CASE quarry_mouth/leave depth20 true
+TXT57 EVENT quarry_mouth/leave 20 {"coord":"(18, -13)","element":"earth","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":4}
+TXT57 CASE kiln_of_names/fire depth0 true
+TXT57 EVENT kiln_of_names/fire 0 {"coord":"(9, -2)","element":"fire","label":"Fire it","narrative":"You slide yourself into the heat and feel it set. You are harder now, and you run hot.","outcomes":[{"amount":4,"type":"max_hp"},{"fights":2,"id":"kindled","type":"omen"}],"preview":[{"amount":4,"ids":[],"kind":"plain","resource":"health","text":"+4 max @icon(health)."},{"ids":["kindled"],"kind":"omen","text":"Bane: Kindled. Start each combat standing on @icon(surface_fire). (2 combats)"}],"reason":"","receipt":["+4 max @icon(health).","Bane: Kindled (2 combats)."],"section":2}
+TXT57 CASE kiln_of_names/fire depth20 true
+TXT57 EVENT kiln_of_names/fire 20 {"coord":"(9, -2)","element":"fire","label":"Fire it","narrative":"You slide yourself into the heat and feel it set. You are harder now, and you run hot.","outcomes":[{"amount":4,"type":"max_hp"},{"fights":2,"id":"kindled","type":"omen"}],"preview":[{"amount":4,"ids":[],"kind":"plain","resource":"health","text":"+4 max @icon(health)."},{"ids":["kindled"],"kind":"omen","text":"Bane: Kindled. Start each combat standing on @icon(surface_fire). (2 combats)"}],"reason":"","receipt":["+4 max @icon(health).","Bane: Kindled (2 combats)."],"section":2}
+TXT57 CASE kiln_of_names/smash depth0 true
+TXT57 EVENT kiln_of_names/smash 0 {"coord":"(9, -2)","element":"fire","label":"Smash it","narrative":"Something inside you cracks with it. Between the shards, the kiln has left you a choice.","outcomes":[{"amount":-3,"type":"hp"},{"cards":["cinder_wall","rite_of_the_pyre","salamander_heart"],"type":"card_choice"}],"preview":[{"amount":-3,"ids":[],"kind":"plain","resource":"health","text":"Lose 3 @icon(health)."},{"ids":["cinder_wall","rite_of_the_pyre","salamander_heart"],"kind":"card_choice","text":"Choose 1: Cinder Wall, Rite of the Pyre or Salamander Heart."}],"reason":"","receipt":["Lost 3 @icon(health).","Next: choose 1 of 3 spells."],"section":2}
+TXT57 CASE kiln_of_names/smash depth20 true
+TXT57 EVENT kiln_of_names/smash 20 {"coord":"(9, -2)","element":"fire","label":"Smash it","narrative":"Something inside you cracks with it. Between the shards, the kiln has left you a choice.","outcomes":[{"amount":-4,"type":"hp"},{"cards":["cinder_wall","rite_of_the_pyre","salamander_heart"],"type":"card_choice"}],"preview":[{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."},{"ids":["cinder_wall","rite_of_the_pyre","salamander_heart"],"kind":"card_choice","text":"Choose 1: Cinder Wall, Rite of the Pyre or Salamander Heart."}],"reason":"","receipt":["Lost 4 @icon(health).","Next: choose 1 of 3 spells."],"section":2}
+TXT57 CASE kiln_of_names/smash hp_above "Requires more than 3 Health."
+TXT57 CASE kiln_of_names/leave depth0 true
+TXT57 EVENT kiln_of_names/leave 0 {"coord":"(9, -2)","element":"fire","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":2}
+TXT57 CASE kiln_of_names/leave depth20 true
+TXT57 EVENT kiln_of_names/leave 20 {"coord":"(9, -2)","element":"fire","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":2}
+TXT57 CASE howling_gallery/listen depth0 true
+TXT57 EVENT howling_gallery/listen 0 {"coord":"(13, -5)","element":"air","label":"Listen","narrative":"By the far end you know the song, and it knows you.","outcomes":[{"cards":["razor_gale","skybreak_current","rite_of_tailwinds"],"type":"card_choice"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["razor_gale","skybreak_current","rite_of_tailwinds"],"kind":"card_choice","text":"Choose 1: Razor Gale, Skybreak Current or Rite of Tailwinds."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Next: choose 1 of 3 spells.","Bane: Dread (3 combats)."],"section":3}
+TXT57 CASE howling_gallery/listen depth20 true
+TXT57 EVENT howling_gallery/listen 20 {"coord":"(13, -5)","element":"air","label":"Listen","narrative":"By the far end you know the song, and it knows you.","outcomes":[{"cards":["razor_gale","skybreak_current","rite_of_tailwinds"],"type":"card_choice"},{"fights":3,"id":"dread","type":"omen"}],"preview":[{"ids":["razor_gale","skybreak_current","rite_of_tailwinds"],"kind":"card_choice","text":"Choose 1: Razor Gale, Skybreak Current or Rite of Tailwinds."},{"ids":["dread"],"kind":"omen","text":"Bane: Dread. Start each combat with 3 @icon(expose). (3 combats)"}],"reason":"","receipt":["Next: choose 1 of 3 spells.","Bane: Dread (3 combats)."],"section":3}
+TXT57 CASE howling_gallery/stop depth0 true
+TXT57 EVENT howling_gallery/stop 0 {"coord":"(13, -5)","element":"air","label":"Stop your ears","narrative":"You cross in silence, counting the windows, and you see the routes beyond them plainly.","outcomes":[{"hops":3.0,"rooms":["(14, -7)"],"type":"reveal"}],"preview":[{"ids":[],"kind":"plain","text":"Reveal what the unknown rooms up to 3 rooms ahead hold."}],"reason":"","receipt":["Revealed 1 unknown room."],"section":3}
+TXT57 CASE howling_gallery/stop depth20 true
+TXT57 EVENT howling_gallery/stop 20 {"coord":"(13, -5)","element":"air","label":"Stop your ears","narrative":"You cross in silence, counting the windows, and you see the routes beyond them plainly.","outcomes":[{"hops":3.0,"rooms":["(14, -7)"],"type":"reveal"}],"preview":[{"ids":[],"kind":"plain","text":"Reveal what the unknown rooms up to 3 rooms ahead hold."}],"reason":"","receipt":["Revealed 1 unknown room."],"section":3}
+TXT57 CASE glass_lake/break depth0 true
+TXT57 EVENT glass_lake/break 0 {"coord":"(4, 5)","element":"ice","label":"Break the ice","narrative":"An arm comes up and hands it to you. The cold takes your legs for its trouble.","outcomes":[{"id":"windlass_repeater","type":"equipment"},{"fights":3,"id":"leaden_limbs","type":"omen"}],"preview":[{"ids":["windlass_repeater"],"kind":"equipment","text":"Gain Windlass Repeater."},{"ids":["leaden_limbs"],"kind":"omen","text":"Bane: Leaden Limbs. Your first turn in each combat has 1 less @kw(movement). (3 combats)"}],"reason":"","receipt":["Gained Windlass Repeater.","Bane: Leaden Limbs (3 combats)."],"section":1}
+TXT57 CASE glass_lake/break depth20 true
+TXT57 EVENT glass_lake/break 20 {"coord":"(4, 5)","element":"ice","label":"Break the ice","narrative":"An arm comes up and hands it to you. The cold takes your legs for its trouble.","outcomes":[{"id":"windlass_repeater","type":"equipment"},{"fights":3,"id":"leaden_limbs","type":"omen"}],"preview":[{"ids":["windlass_repeater"],"kind":"equipment","text":"Gain Windlass Repeater."},{"ids":["leaden_limbs"],"kind":"omen","text":"Bane: Leaden Limbs. Your first turn in each combat has 1 less @kw(movement). (3 combats)"}],"reason":"","receipt":["Gained Windlass Repeater.","Bane: Leaden Limbs (3 combats)."],"section":1}
+TXT57 CASE glass_lake/bow depth0 true
+TXT57 EVENT glass_lake/bow 0 {"coord":"(4, 5)","element":"ice","label":"Bow to them","narrative":"They bow back and raise their lanterns, and for a while you can see further than you should.","outcomes":[{"fights":4,"id":"lantern_sight","type":"omen"}],"preview":[{"ids":["lantern_sight"],"kind":"omen","text":"Blessing: Lantern Sight. Start each combat with 3 turns of @icon(vision). (4 combats)"}],"reason":"","receipt":["Blessing: Lantern Sight (4 combats)."],"section":1}
+TXT57 CASE glass_lake/bow depth20 true
+TXT57 EVENT glass_lake/bow 20 {"coord":"(4, 5)","element":"ice","label":"Bow to them","narrative":"They bow back and raise their lanterns, and for a while you can see further than you should.","outcomes":[{"fights":4,"id":"lantern_sight","type":"omen"}],"preview":[{"ids":["lantern_sight"],"kind":"omen","text":"Blessing: Lantern Sight. Start each combat with 3 turns of @icon(vision). (4 combats)"}],"reason":"","receipt":["Blessing: Lantern Sight (4 combats)."],"section":1}
+TXT57 CASE glass_lake/leave depth0 true
+TXT57 EVENT glass_lake/leave 0 {"coord":"(4, 5)","element":"ice","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":1}
+TXT57 CASE glass_lake/leave depth20 true
+TXT57 EVENT glass_lake/leave 20 {"coord":"(4, 5)","element":"ice","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":1}
+TXT57 CASE copper_saint/halo depth0 true
+TXT57 EVENT copper_saint/halo 0 {"coord":"(2, 2)","element":"lightning","label":"Take the halo","narrative":"It comes away in your hand. So does most of the feeling in that hand, for a while.","outcomes":[{"amount":-6,"type":"hp"},{"id":"basalt_calendar","type":"relic"}],"preview":[{"amount":-6,"ids":[],"kind":"plain","resource":"health","text":"Lose 6 @icon(health)."},{"ids":["basalt_calendar"],"kind":"relic","text":"Gain Basalt Kiln."}],"reason":"","receipt":["Lost 6 @icon(health).","Gained Basalt Kiln."],"section":0}
+TXT57 CASE copper_saint/halo depth20 true
+TXT57 EVENT copper_saint/halo 20 {"coord":"(2, 2)","element":"lightning","label":"Take the halo","narrative":"It comes away in your hand. So does most of the feeling in that hand, for a while.","outcomes":[{"amount":-7,"type":"hp"},{"id":"basalt_calendar","type":"relic"}],"preview":[{"amount":-7,"ids":[],"kind":"plain","resource":"health","text":"Lose 7 @icon(health)."},{"ids":["basalt_calendar"],"kind":"relic","text":"Gain Basalt Kiln."}],"reason":"","receipt":["Lost 7 @icon(health).","Gained Basalt Kiln."],"section":0}
+TXT57 CASE copper_saint/halo hp_above "Requires more than 6 Health."
+TXT57 CASE copper_saint/stand depth0 true
+TXT57 EVENT copper_saint/stand 0 {"coord":"(2, 2)","element":"lightning","label":"Stand in the water","narrative":"It finds you. When the ringing stops, your heart is going twice as fast.","outcomes":[{"amount":-4,"type":"hp"},{"fights":3,"id":"quickened_blood","type":"omen"}],"preview":[{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"Lose 4 @icon(health)."},{"ids":["quickened_blood"],"kind":"omen","text":"Blessing: Quickened Blood. Your first turn in each combat has 1 extra @icon(card_play). (3 combats)"}],"reason":"","receipt":["Lost 4 @icon(health).","Blessing: Quickened Blood (3 combats)."],"section":0}
+TXT57 CASE copper_saint/stand depth20 true
+TXT57 EVENT copper_saint/stand 20 {"coord":"(2, 2)","element":"lightning","label":"Stand in the water","narrative":"It finds you. When the ringing stops, your heart is going twice as fast.","outcomes":[{"amount":-5,"type":"hp"},{"fights":3,"id":"quickened_blood","type":"omen"}],"preview":[{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"Lose 5 @icon(health)."},{"ids":["quickened_blood"],"kind":"omen","text":"Blessing: Quickened Blood. Your first turn in each combat has 1 extra @icon(card_play). (3 combats)"}],"reason":"","receipt":["Lost 5 @icon(health).","Blessing: Quickened Blood (3 combats)."],"section":0}
+TXT57 CASE copper_saint/stand hp_above "Requires more than 4 Health."
+TXT57 CASE copper_saint/leave depth0 true
+TXT57 EVENT copper_saint/leave 0 {"coord":"(2, 2)","element":"lightning","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":0}
+TXT57 CASE copper_saint/leave depth20 true
+TXT57 EVENT copper_saint/leave 20 {"coord":"(2, 2)","element":"lightning","label":"Leave","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":0}
+TXT57 CASE last_hearth/warm depth0 true
+TXT57 EVENT last_hearth/warm 0 {"coord":"(22, -17)","element":"shadow","label":"Warm your hands","narrative":"It is the best you have felt in days. It is much darker when you finally stand.","outcomes":[{"amount":20,"type":"heal_percent"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":20,"ids":[],"kind":"plain","resource":"health","text":"Heal 20 @icon(health)."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["Healed 20 @icon(health).","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE last_hearth/warm depth20 true
+TXT57 EVENT last_hearth/warm 20 {"coord":"(22, -17)","element":"shadow","label":"Warm your hands","narrative":"It is the best you have felt in days. It is much darker when you finally stand.","outcomes":[{"amount":20,"type":"heal_percent"},{"fights":3,"id":"deepening_dark","type":"omen"}],"preview":[{"amount":20,"ids":[],"kind":"plain","resource":"health","text":"Heal 20 @icon(health)."},{"ids":["deepening_dark"],"kind":"omen","text":"Bane: Deepening Dark. The @icon(umbra) is one stage deeper in each combat. (3 combats)"}],"reason":"","receipt":["Healed 20 @icon(health).","Bane: Deepening Dark (3 combats)."],"section":5}
+TXT57 CASE last_hearth/coal depth0 true
+TXT57 EVENT last_hearth/coal 0 {"coord":"(22, -17)","element":"shadow","label":"Take a coal","narrative":"It burns through everything you wrap it in. You carry it anyway.","outcomes":[{"amount":1,"type":"defiance"},{"amount":-4,"type":"max_hp"}],"preview":[{"ids":["defiance"],"kind":"defiance","text":"Gain 1 @icon(defiance) for this run."},{"amount":-4,"ids":[],"kind":"plain","resource":"health","text":"−4 max @icon(health)."}],"reason":"","receipt":["Gained 1 @icon(defiance) for this run.","−4 max @icon(health)."],"section":5}
+TXT57 CASE last_hearth/coal depth20 true
+TXT57 EVENT last_hearth/coal 20 {"coord":"(22, -17)","element":"shadow","label":"Take a coal","narrative":"It burns through everything you wrap it in. You carry it anyway.","outcomes":[{"amount":1,"type":"defiance"},{"amount":-5,"type":"max_hp"}],"preview":[{"ids":["defiance"],"kind":"defiance","text":"Gain 1 @icon(defiance) for this run."},{"amount":-5,"ids":[],"kind":"plain","resource":"health","text":"−5 max @icon(health)."}],"reason":"","receipt":["Gained 1 @icon(defiance) for this run.","−5 max @icon(health)."],"section":5}
+TXT57 CASE last_hearth/coal max_hp_above "Requires more than 8 max Health."
+TXT57 CASE last_hearth/leave depth0 true
+TXT57 EVENT last_hearth/leave 0 {"coord":"(22, -17)","element":"shadow","label":"Walk on","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE last_hearth/leave depth20 true
+TXT57 EVENT last_hearth/leave 20 {"coord":"(22, -17)","element":"shadow","label":"Walk on","narrative":"","outcomes":[],"preview":[],"reason":"","receipt":[],"section":5}
+TXT57 CASE whispering_well/drink full_health ["Heal 0 @icon(health).","Healed 0 @icon(health).",40]
+TXT57 CASE drowned_chapel/wash full_health ["Heal 0 @icon(health).","Healed 0 @icon(health).",40]
+TXT57 CASE hoarfrost_spring/bathe full_health ["Heal 0 @icon(health).","Healed 0 @icon(health).",40]
+TXT57 CASE last_hearth/warm full_health ["Heal 0 @icon(health).","Healed 0 @icon(health).",40]
+TXT57 CASE abandoned_forge/weapon empty_reforge_pool ["Gain 40 Embers.","training_sword"]
+TXT57 CASE shrine_last_door/kneel defiance_continue [true,true,1,1,1]
+TXT57 OMEN ember_ward "Ember Ward\nBlessing\nStart each combat with 6 @icon(block).\n3 combats left"
+TXT57 CASE ember_ward effect 6
+TXT57 CASE ember_ward duration [3,2,1,0]
+TXT57 OMEN stone_vow "Stone Vow\nBlessing\nStart each combat with 4 @icon(stoneskin).\n3 combats left"
+TXT57 CASE stone_vow effect 4
+TXT57 CASE stone_vow duration [3,2,1,0]
+TXT57 OMEN quickened_blood "Quickened Blood\nBlessing\nYour first turn in each combat has 1 extra @icon(card_play).\n3 combats left"
+TXT57 CASE quickened_blood effect [1,0,0]
+TXT57 CASE quickened_blood duration [3,2,1,0]
+TXT57 OMEN lantern_sight "Lantern Sight\nBlessing\nStart each combat with 3 turns of @icon(vision).\n4 combats left"
+TXT57 CASE lantern_sight effect [3,2,1,0]
+TXT57 CASE lantern_sight duration [4,3,2,1,0]
+TXT57 OMEN ember_tithe "Ember Tithe\nBlessing\nEnemies drop 50% more Embers.\n3 combats left"
+TXT57 CASE ember_tithe effect [11,0]
+TXT57 CASE ember_tithe duration [3,2,1,0]
+TXT57 OMEN hunted "Hunted\nBane\nEach normal combat gets one more enemy, up to 5; if it can't, its enemies get +20% Health.\n2 combats left"
+TXT57 CASE hunted duration [2,1,0]
+TXT57 OMEN dread "Dread\nBane\nStart each combat with 3 @icon(expose).\n3 combats left"
+TXT57 CASE dread effect 3
+TXT57 CASE dread duration [3,2,1,0]
+TXT57 OMEN leaden_limbs "Leaden Limbs\nBane\nYour first turn in each combat has 1 less @kw(movement).\n3 combats left"
+TXT57 CASE leaden_limbs effect [-1,0]
+TXT57 CASE leaden_limbs duration [3,2,1,0]
+TXT57 OMEN kindled "Kindled\nBane\nStart each combat standing on @icon(surface_fire).\n2 combats left"
+TXT57 CASE kindled effect true
+TXT57 CASE kindled duration [2,1,0]
+TXT57 OMEN deepening_dark "Deepening Dark\nBane\nThe @icon(umbra) is one stage deeper in each combat.\n3 combats left"
+TXT57 CASE deepening_dark effect ["fringe","heart"]
+TXT57 CASE deepening_dark duration [3,2,1,0]
+TXT57 OMEN tithe_of_ash "Tithe of Ash\nBane\nEnemies drop 50% fewer Embers.\n3 combats left"
+TXT57 CASE tithe_of_ash effect [4,0]
+TXT57 CASE tithe_of_ash duration [3,2,1,0]
+TXT57 CASE hunted roster [3,5,72,2]
+TXT57 CASE omens save_continue [true,true,2,3]
+TXT57 CASE depth_01 picker "Guardians stand on more routes."
+TXT57 CASE depth_01 modifier [10,16]
+TXT57 CASE depth_02 picker "Enemies strike harder."
+TXT57 CASE depth_02 modifier [6,0,0]
+TXT57 CASE depth_03 picker "Guardians strike harder."
+TXT57 CASE depth_03 modifier [0,2]
+TXT57 CASE depth_04 picker "Dragons strike harder."
+TXT57 CASE depth_04 modifier [0,2]
+TXT57 CASE depth_05 picker "The Ember Hearth restores less."
+TXT57 CASE depth_05 modifier [6,5]
+TXT57 CASE depth_06 picker "You begin each run wounded."
+TXT57 CASE depth_06 modifier [41,35]
+TXT57 CASE depth_07 picker "Enemies are hardier."
+TXT57 CASE depth_07 modifier [46,41]
+TXT57 CASE depth_08 picker "Guardians are hardier."
+TXT57 CASE depth_08 modifier [41,46]
+TXT57 CASE depth_09 picker "Dragons are hardier."
+TXT57 CASE depth_09 modifier [41,45]
+TXT57 CASE depth_10 picker "You begin each run Hunted."
+TXT57 CASE depth_10 modifier [10,[{"fights_left":2,"id":"hunted"}]]
+TXT57 CASE depth_11 picker "The Umbra presses closer."
+TXT57 CASE depth_11 modifier [4,3,4,4]
+TXT57 CASE depth_12 picker "Rare spells are offered less often."
+TXT57 CASE depth_12 modifier [[10,8,6,5],[12,7,4,3]]
+TXT57 CASE depth_13 picker "Dragons yield fewer Embers."
+TXT57 CASE depth_13 modifier [8,3]
+TXT57 CASE depth_14 picker "Your body is frailer."
+TXT57 CASE depth_14 modifier [41,39]
+TXT57 CASE depth_15 picker "Events demand more."
+TXT57 CASE depth_15 modifier [-6,-3,-35,25]
+TXT57 CASE depth_16 picker "The Scavenger charges more."
+TXT57 CASE depth_16 modifier [30,50]
+TXT57 CASE depth_17 picker "Enemies act sooner."
+TXT57 CASE depth_17 modifier [5,3,6]
+TXT57 CASE depth_18 picker "Fatigue bites deeper."
+TXT57 CASE depth_18 modifier 3
+TXT57 CASE depth_19 picker "Guardians bring another follower."
+TXT57 CASE depth_19 modifier ["rime_whelp",5,5]
+TXT57 CASE depth_20 picker "Noctyrax wakes enraged."
+TXT57 CASE depth_20 modifier [57,4,45]
+TXT57 CASE depth_score bonus [15,2]
+TXT57 CASE scavenger_prices d0_debtfalse [100,100,35]
+TXT57 SERVICE scavenger "Iron Cleaver\nPrice: 100 Embers"
+TXT57 CASE scavenger_prices d0_debttrue [100,150,35]
+TXT57 SERVICE scavenger "Iron Cleaver\nPrice: 100 Embers"
+TXT57 CASE scavenger_prices d16_debtfalse [110,110,35]
+TXT57 SERVICE scavenger "Iron Cleaver\nPrice: 110 Embers"
+TXT57 CASE scavenger_prices d16_debttrue [110,165,35]
+TXT57 SERVICE scavenger "Iron Cleaver\nPrice: 110 Embers"
+TXT57 CASE scavenger_prices price_table true
+TXT57 SERVICE price_tiers {"gear/common":true,"gear/epic":true,"gear/legendary":true,"gear/rare":true,"item/common":true,"item/epic":true,"item/rare":true,"magic/common":true,"magic/epic":true,"magic/legendary":true,"magic/rare":true}
+TXT57 CASE scavenger_purge prices_and_payment [50,75,75,3]
+TXT57 CASE hearth_linger depth0 ["+6 Health",6,"room"]
+TXT57 CASE hearth_linger depth5 ["+5 Health",5,"room"]
+TXT57 CASE hearth_purge free_remove ["−1 SPELL",3,0]
+TXT57 CASE hearth_embrace wallet_quote ["80 EMBERS","embrace",80]
+TXT57 CASE hearth_strength level_quote ["40 EMBERS","+1 SKILL POINT",true,1,40]
+TXT57 CASE warband reward_profile [true,true,11]
+TXT57 CASE umbral_snare exit_bonus [false,"Normal combat reward, plus 6 Embers per open door.",12]
+TXT57 CASE ember_hoarder hoard [7,"The Hoarder's hoard: +7 Embers"]
+TXT57 CASE last_light dawn_bonus ["+2 Health per brazier still lit at dawn",6,2]
+TXT57 PROBE DONE 567 cases

@@ -3,7 +3,6 @@ extends RefCounted
 # Prepare only the already-committed offer, under its final hidden host. Reveal
 # changes visibility/process inheritance without re-entering hundreds of nodes.
 # No engine roll, state commit, animation delay or speculative gameplay occurs.
-const Prepared = preload("res://scripts/prepared_reward_choices.gd")
 const Frames = preload("res://scripts/encounter_asset_preparation.gd")
 const Glyphs = preload("res://scripts/ui_glyph_preparation.gd")
 const Sequence = preload("res://scripts/post_combat_reward_sequence.gd")
@@ -48,9 +47,25 @@ static func inputs_for(scene: Control, state: Dictionary) -> Dictionary:
 	if scene._run_engine.is_dragon_reward(state):
 		return {"dragon": (state["pending_reward"] as Dictionary).duplicate(true),
 			"size": scene.get_viewport_rect().size, "scale": scene.get_window().content_scale_factor}
-	var inputs: Dictionary = Prepared.new()._render_inputs(scene, state)
-	inputs.erase("reveal")
-	return inputs
+	var reward: Dictionary = state.get("pending_reward", {})
+	var cards: Array = reward.get("cards", [])
+	var current_definitions: Dictionary = {}
+	var ownership: Dictionary = {}
+	for card_id: String in cards:
+		current_definitions[card_id] = scene._card_def(card_id).duplicate(true)
+		ownership[card_id] = scene._reward_card_choice_context(card_id, state)
+	return {
+		"cards": cards.duplicate(true), "definitions": current_definitions, "ownership": ownership,
+		"deck_element": scene._reward_deck_caption_element(state),
+		"heal": maxi(0, int(reward.get("heal_amount", 0))),
+		"hp": int(state.get("player_hp", 0)), "max_hp": int(state.get("player_max_hp", 0)),
+		"viewport": scene.get_viewport_rect().size,
+		"card_size": scene._reward_choice_card_size(cards.size(), int(reward.get("heal_amount", 0)) > 0),
+		"scale": scene.get_window().content_scale_factor,
+		"oversampling": scene.get_viewport().get_oversampling(),
+		"settings": scene._settings.duplicate(true), "skin": scene._ui_skin,
+		"ui_root": scene.ui_root, "theme": scene.ui_root.theme,
+	}
 
 func _active(owner: WeakRef, revision: int) -> bool:
 	var scene: Variant = owner.get_ref()

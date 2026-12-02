@@ -59,7 +59,7 @@ func prepare(scene: Control) -> void:
 		CardPool.prepare_hand(scene, incoming)
 		span = null
 	var copies: Dictionary = {}
-	var owns_card_inputs: bool = state.has("card_upgrades") or state.has("card_mods") or state.has("skill_ids") or state.has("relics")
+	var owns_card_inputs: bool = state.has("card_upgrades") or state.has("card_mods") or state.has("skill_ranks") or state.has("relics")
 	for index: int in range(hand.size()):
 		await scene._next_enemy_round_preparation_frame()
 		if not _active(scene, data): return

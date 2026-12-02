@@ -17,7 +17,6 @@ const RUN_PATH: String = "user://dmo03_probe_run.save"
 const SETTINGS_PATH: String = "user://dmo03_probe_settings.json"
 const TEST_FEEDBACK_URL: String = "https://example.invalid/dmo-03-feedback"
 const MENU_RUN_TEST_SEED: int = 90211
-const SKILLS_TEST_SEED: int = 90212
 
 var _validate_only: bool = false
 var _original_config: Dictionary
@@ -60,7 +59,6 @@ func _run() -> void:
 	await _links_row("embrace", "06_links_withdrawal.png")
 	await _main_menu()
 	await _settings_in_run()
-	await _keystone()
 	OS.set_environment("LABYRINTH_DEMO", "0")
 	await _full_recap()
 	DemoRules._config = _original_config
@@ -166,28 +164,6 @@ func _settings_in_run() -> void:
 	var discord: Control = panel.find_child("DemoDiscordLink", true, false) as Control
 	_require(absf(discord.get_global_rect().end.x - (panel.get_global_rect().end.x - 30)) <= 2, "Run Settings links match approved right inset within 2px")
 	await _capture("10_settings_in_run.png")
-	await _free(instance)
-
-func _keystone() -> void:
-	var instance: Node = await _fresh_run_scene()
-	var progression: Dictionary = ProgressionStore.default_data()
-	progression["level"] = 3
-	progression["skill_ids"] = ["quick_wits", "measured_breath"]
-	ProgressionStore.save_data(progression)
-	instance.set("_progression", progression)
-	instance.call("_load_run_state", RunEngine.new().create_new_run(SKILLS_TEST_SEED, progression))
-	instance.call("_close_dialogue")
-	await _settle()
-	instance.call("_open_character_overlay", "skills")
-	await _settle()
-	var tree: Control = instance.get("_skill_tree_view") as Control
-	tree.call("focus_skill", "encore")
-	await _settle()
-	for skill_id: String in ["encore", "open_arsenal", "confluence", "last_door", "open_sky"]:
-		var node: Control = tree.call("node_for_skill", skill_id) as Control
-		var tag: Label = node.get_node("DemoKeystoneCaption") as Label
-		_require(absf(tag.position.y - node.size.y - 6) <= 2, "Keystone teaser matches approved 6px gap")
-	await _capture("11_skills_keystone.png")
 	await _free(instance)
 
 func _full_recap() -> void:

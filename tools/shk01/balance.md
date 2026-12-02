@@ -1,0 +1,221 @@
+# Shock balance comparison against codex/release
+
+The hero's card gate makes attack cards unavailable during Shock. These intrinsic
+scores assume a legal play and the model has no hero Shock uptime coefficient.
+
+Calibration pools were 61.787289 attack and 6.985509 support. Shock changes from 2.5 to 2.25. Retaliate Shock changes from 1.00 to 0.90.
+
+## Cards
+
+- static_lash: 3.148 → 3.075
+- storm_relay: 3.876 → 3.770
+- thunderline: 4.746 → 4.627
+- storm_jar: 2.270 → 2.164
+- static_mantle: 2.700 → 2.600
+- ball_lightning: 5.094 → 4.957
+- frost_circuit: 4.339 → 4.111
+- skybolt: 6.624 → 6.374
+
+## Enemies
+
+- arc_thrall: 2.350 → 2.250
+- bell_tender: 0.675 → 0.675
+- lightning_wisp: 1.514 → 1.479
+- storm_cantor: 1.238 → 1.238
+- storm_capacitor: 0.675 → 0.675
+- zekarion: 1.800 → 1.800
+
+## Authored encounter rosters
+
+Encounter pressure sums per-unit printed attack and Shock pressure.
+Lightning Storm contact is shown separately at its authored dial.
+
+- element/lightning: 3.029 → 2.957
+- biome/lightning_helpers: 2.189 → 2.154
+- biome/lightning_thralls: 4.700 → 4.500
+- biome/lightning_capacitor: 2.189 → 2.154
+- t1_element/lightning_wisp-lightning_wisp-crawler: 4.491 → 4.420
+- t1_biome/lightning_wisp-bell_tender-crawler: 3.652 → 3.616
+- t1_biome/arc_thrall-arc_thrall-crawler: 6.162 → 5.963
+- t1_biome/storm_capacitor-lightning_wisp-crawler: 3.652 → 3.616
+- t1_biome_element/cinder_ooze-lightning_wisp-bell_tender: 3.498 → 3.463
+- t1_biome_element/cinder_ooze-arc_thrall-arc_thrall: 6.009 → 5.809
+- t1_biome_element/cinder_ooze-storm_capacitor-lightning_wisp: 3.498 → 3.463
+- t1_biome_element/bile_bloomer-lightning_wisp-bell_tender: 3.048 → 3.013
+- t1_biome_element/bile_bloomer-arc_thrall-arc_thrall: 5.559 → 5.359
+- t1_biome_element/bile_bloomer-storm_capacitor-lightning_wisp: 3.048 → 3.013
+- t1_biome_element/frostglass_lancer-lightning_wisp-bell_tender: 3.877 → 3.841
+- t1_biome_element/frostglass_lancer-arc_thrall-arc_thrall: 6.387 → 6.188
+- t1_biome_element/frostglass_lancer-storm_capacitor-lightning_wisp: 3.877 → 3.841
+- t1_biome_element/chainbound_gaoler-lightning_wisp-bell_tender: 3.359 → 3.324
+- t1_biome_element/chainbound_gaoler-arc_thrall-arc_thrall: 5.870 → 5.670
+- t1_biome_element/chainbound_gaoler-storm_capacitor-lightning_wisp: 3.359 → 3.324
+- t1_biome_element/lightning_wisp-lightning_wisp-burrow_grub: 3.569 → 3.497
+- t1_biome_element/lightning_wisp-lightning_wisp-briar_weaver: 3.629 → 3.557
+- t1_biome_element/lightning_wisp-lightning_wisp-hoarfrost_seer: 3.479 → 3.407
+- t1_biome_element/lightning_wisp-lightning_wisp-gale_herald: 3.479 → 3.407
+- t1_biome_element/lightning_wisp-lightning_wisp-gloam_stalker: 3.749 → 3.677
+- t1_warden_biome/warden-lightning_wisp-bell_tender: 4.889 → 4.854
+- t1_warden_biome/warden-arc_thrall-arc_thrall: 7.400 → 7.200
+- t1_warden_biome/warden-storm_capacitor-lightning_wisp: 4.889 → 4.854
+- t2_element/lightning_wisp-lightning_wisp-crawler-harrier: 6.321 → 6.250
+- t2_element/lightning_wisp-lightning_wisp-crawler-harrier-acolyte: 7.761 → 7.690
+- t2_biome_warden/lightning_wisp-bell_tender-warden-harrier: 6.719 → 6.684
+- t2_biome_warden/arc_thrall-arc_thrall-warden-harrier: 9.230 → 9.030
+- t2_biome_warden/storm_capacitor-lightning_wisp-warden-harrier: 6.719 → 6.684
+- t2_biome_warden/lightning_wisp-bell_tender-warden-harrier-crawler: 8.182 → 8.146
+- t2_biome_warden/arc_thrall-arc_thrall-warden-harrier-crawler: 10.693 → 10.493
+- t2_biome_warden/storm_capacitor-lightning_wisp-warden-harrier-crawler: 8.182 → 8.146
+- t2_biome_element/lightning_wisp-bell_tender-cinder_ooze-crawler: 4.961 → 4.925
+- t2_biome_element/arc_thrall-arc_thrall-cinder_ooze-crawler: 7.472 → 7.272
+- t2_biome_element/storm_capacitor-lightning_wisp-cinder_ooze-crawler: 4.961 → 4.925
+- t2_biome_element/lightning_wisp-bell_tender-bile_bloomer-crawler: 4.511 → 4.475
+- t2_biome_element/arc_thrall-arc_thrall-bile_bloomer-crawler: 7.022 → 6.822
+- t2_biome_element/storm_capacitor-lightning_wisp-bile_bloomer-crawler: 4.511 → 4.475
+- t2_biome_element/lightning_wisp-bell_tender-frostglass_lancer-crawler: 5.339 → 5.304
+- t2_biome_element/arc_thrall-arc_thrall-frostglass_lancer-crawler: 7.850 → 7.650
+- t2_biome_element/storm_capacitor-lightning_wisp-frostglass_lancer-crawler: 5.339 → 5.304
+- t2_biome_element/lightning_wisp-bell_tender-chainbound_gaoler-crawler: 4.822 → 4.786
+- t2_biome_element/arc_thrall-arc_thrall-chainbound_gaoler-crawler: 7.332 → 7.133
+- t2_biome_element/storm_capacitor-lightning_wisp-chainbound_gaoler-crawler: 4.822 → 4.786
+- t2_biome_element/stoneback_mite-stoneback_mite-lightning_wisp-lightning_wisp: 5.279 → 5.207
+- t2_biome_element/burrow_grub-lightning_wisp-lightning_wisp-crawler: 5.031 → 4.960
+- t2_biome_element/burrow_grub-stoneback_mite-lightning_wisp-lightning_wisp: 4.694 → 4.622
+- t2_biome_element/briar_weaver-lightning_wisp-lightning_wisp-crawler: 5.091 → 5.020
+- t2_biome_element/ash_hound-ash_hound-lightning_wisp-lightning_wisp: 5.279 → 5.207
+- t2_biome_element/ember_tick-ember_tick-lightning_wisp-lightning_wisp: 4.379 → 4.307
+- t2_biome_element/slag_mortar-ember_tick-lightning_wisp-lightning_wisp: 4.089 → 4.018
+- t2_biome_element/rime_whelp-rime_spitter-lightning_wisp-lightning_wisp: 5.054 → 4.982
+- t2_biome_element/hoarfrost_seer-lightning_wisp-lightning_wisp-crawler: 4.941 → 4.870
+- t2_biome_element/hoarfrost_seer-rime_whelp-lightning_wisp-lightning_wisp: 4.604 → 4.532
+- t2_biome_element/glacial_mirror-rime_spitter-lightning_wisp-lightning_wisp: 5.204 → 5.132
+- t2_biome_element/roc_fledgling-roc_fledgling-lightning_wisp-lightning_wisp: 5.279 → 5.207
+- t2_biome_element/gale_herald-lightning_wisp-lightning_wisp-crawler: 4.941 → 4.870
+- t2_biome_element/gale_herald-roc_fledgling-lightning_wisp-lightning_wisp: 4.604 → 4.532
+- t2_biome_element/gust_shrike-gust_shrike-lightning_wisp-lightning_wisp: 6.029 → 5.957
+- t2_biome_element/lightning_wisp-bell_tender-lightning_wisp-lightning_wisp: 5.218 → 5.111
+- t2_biome_element/arc_thrall-arc_thrall-lightning_wisp-lightning_wisp: 7.729 → 7.457
+- t2_biome_element/storm_capacitor-lightning_wisp-lightning_wisp-lightning_wisp: 5.218 → 5.111
+- t2_biome_element/gloam_stalker-lightning_wisp-lightning_wisp-crawler: 5.211 → 5.140
+- t2_biome_element/gloam_stalker-wick_shade-lightning_wisp-lightning_wisp: 4.199 → 4.127
+- t2_biome_element/hollow_mimic-wick_shade-lightning_wisp-lightning_wisp: 4.754 → 4.682
+- t2_biome_element/lightning_wisp-bell_tender-cinder_ooze-crawler-harrier: 6.791 → 6.755
+- t2_biome_element/arc_thrall-arc_thrall-cinder_ooze-crawler-harrier: 9.302 → 9.102
+- t2_biome_element/storm_capacitor-lightning_wisp-cinder_ooze-crawler-harrier: 6.791 → 6.755
+- t2_biome_element/lightning_wisp-bell_tender-bile_bloomer-crawler-harrier: 6.341 → 6.305
+- t2_biome_element/arc_thrall-arc_thrall-bile_bloomer-crawler-harrier: 8.852 → 8.652
+- t2_biome_element/storm_capacitor-lightning_wisp-bile_bloomer-crawler-harrier: 6.341 → 6.305
+- t2_biome_element/lightning_wisp-bell_tender-frostglass_lancer-crawler-harrier: 7.169 → 7.134
+- t2_biome_element/arc_thrall-arc_thrall-frostglass_lancer-crawler-harrier: 9.680 → 9.480
+- t2_biome_element/storm_capacitor-lightning_wisp-frostglass_lancer-crawler-harrier: 7.169 → 7.134
+- t2_biome_element/lightning_wisp-bell_tender-chainbound_gaoler-crawler-harrier: 6.652 → 6.616
+- t2_biome_element/arc_thrall-arc_thrall-chainbound_gaoler-crawler-harrier: 9.162 → 8.963
+- t2_biome_element/storm_capacitor-lightning_wisp-chainbound_gaoler-crawler-harrier: 6.652 → 6.616
+- t2_biome_element/stoneback_mite-stoneback_mite-lightning_wisp-lightning_wisp-crawler: 6.741 → 6.670
+- t2_biome_element/burrow_grub-lightning_wisp-lightning_wisp-crawler-harrier: 6.861 → 6.790
+- t2_biome_element/burrow_grub-stoneback_mite-lightning_wisp-lightning_wisp-crawler: 6.156 → 6.085
+- t2_biome_element/briar_weaver-lightning_wisp-lightning_wisp-crawler-harrier: 6.921 → 6.850
+- t2_biome_element/ash_hound-ash_hound-lightning_wisp-lightning_wisp-crawler: 6.741 → 6.670
+- t2_biome_element/ember_tick-ember_tick-lightning_wisp-lightning_wisp-crawler: 5.841 → 5.770
+- t2_biome_element/ember_tick-ember_tick-ember_tick-lightning_wisp-lightning_wisp: 5.054 → 4.982
+- t2_biome_element/slag_mortar-ember_tick-lightning_wisp-lightning_wisp-crawler: 5.552 → 5.480
+- t2_biome_element/rime_whelp-rime_spitter-lightning_wisp-lightning_wisp-crawler: 6.516 → 6.445
+- t2_biome_element/hoarfrost_seer-lightning_wisp-lightning_wisp-crawler-harrier: 6.771 → 6.700
+- t2_biome_element/hoarfrost_seer-rime_whelp-lightning_wisp-lightning_wisp-crawler: 6.066 → 5.995
+- t2_biome_element/glacial_mirror-rime_spitter-lightning_wisp-lightning_wisp-crawler: 6.666 → 6.595
+- t2_biome_element/roc_fledgling-roc_fledgling-lightning_wisp-lightning_wisp-crawler: 6.741 → 6.670
+- t2_biome_element/gale_herald-lightning_wisp-lightning_wisp-crawler-harrier: 6.771 → 6.700
+- t2_biome_element/gale_herald-roc_fledgling-lightning_wisp-lightning_wisp-crawler: 6.066 → 5.995
+- t2_biome_element/gust_shrike-gust_shrike-lightning_wisp-lightning_wisp-crawler: 7.491 → 7.420
+- t2_biome_element/lightning_wisp-bell_tender-lightning_wisp-lightning_wisp-crawler: 6.680 → 6.573
+- t2_biome_element/arc_thrall-arc_thrall-lightning_wisp-lightning_wisp-crawler: 9.191 → 8.920
+- t2_biome_element/storm_capacitor-lightning_wisp-lightning_wisp-lightning_wisp-crawler: 6.680 → 6.573
+- t2_biome_element/wick_shade-wick_shade-veilbound_acolyte-lightning_wisp-lightning_wisp: 4.210 → 4.138
+- t2_biome_element/gloam_stalker-lightning_wisp-lightning_wisp-crawler-harrier: 7.041 → 6.970
+- t2_biome_element/gloam_stalker-wick_shade-lightning_wisp-lightning_wisp-crawler: 5.661 → 5.590
+- t2_biome_element/hollow_mimic-wick_shade-lightning_wisp-lightning_wisp-crawler: 6.216 → 6.145
+- t2_element_pair/lightning_wisp-lightning_wisp-lightning_wisp-lightning_wisp: 6.057 → 5.914
+- t2_element_pair/lightning_wisp-lightning_wisp-lightning_wisp-lightning_wisp-crawler: 7.520 → 7.377
+- t2_biome_support/lightning_wisp-bell_tender-acolyte-grave_surgeon: 3.929 → 3.894
+- t2_biome_support/arc_thrall-arc_thrall-acolyte-grave_surgeon: 6.440 → 6.240
+- t2_biome_support/storm_capacitor-lightning_wisp-acolyte-grave_surgeon: 3.929 → 3.894
+- t2_biome_support/lightning_wisp-bell_tender-acolyte-grave_surgeon-crawler: 5.392 → 5.356
+- t2_biome_support/arc_thrall-arc_thrall-acolyte-grave_surgeon-crawler: 7.902 → 7.702
+- t2_biome_support/storm_capacitor-lightning_wisp-acolyte-grave_surgeon-crawler: 5.392 → 5.356
+- t3_element/lightning_wisp-lightning_wisp-warden-harrier-crawler: 9.021 → 8.950
+- t3_biome_element/lightning_wisp-bell_tender-cinder_ooze-warden-acolyte: 7.638 → 7.603
+- t3_biome_element/arc_thrall-arc_thrall-cinder_ooze-warden-acolyte: 10.149 → 9.949
+- t3_biome_element/storm_capacitor-lightning_wisp-cinder_ooze-warden-acolyte: 7.638 → 7.603
+- t3_biome_element/lightning_wisp-bell_tender-bile_bloomer-warden-acolyte: 7.188 → 7.153
+- t3_biome_element/arc_thrall-arc_thrall-bile_bloomer-warden-acolyte: 9.699 → 9.499
+- t3_biome_element/storm_capacitor-lightning_wisp-bile_bloomer-warden-acolyte: 7.188 → 7.153
+- t3_biome_element/lightning_wisp-bell_tender-frostglass_lancer-warden-acolyte: 8.017 → 7.981
+- t3_biome_element/arc_thrall-arc_thrall-frostglass_lancer-warden-acolyte: 10.527 → 10.327
+- t3_biome_element/storm_capacitor-lightning_wisp-frostglass_lancer-warden-acolyte: 8.017 → 7.981
+- t3_biome_element/lightning_wisp-bell_tender-chainbound_gaoler-warden-acolyte: 7.499 → 7.464
+- t3_biome_element/arc_thrall-arc_thrall-chainbound_gaoler-warden-acolyte: 10.010 → 9.810
+- t3_biome_element/storm_capacitor-lightning_wisp-chainbound_gaoler-warden-acolyte: 7.499 → 7.464
+- t3_biome_element/stoneback_mite-stoneback_mite-lightning_wisp-lightning_wisp-warden: 7.979 → 7.907
+- t3_biome_element/burrow_grub-lightning_wisp-lightning_wisp-warden-acolyte: 7.709 → 7.637
+- t3_biome_element/burrow_grub-stoneback_mite-lightning_wisp-lightning_wisp-warden: 7.394 → 7.322
+- t3_biome_element/briar_weaver-lightning_wisp-lightning_wisp-warden-acolyte: 7.769 → 7.697
+- t3_biome_element/ash_hound-ash_hound-lightning_wisp-lightning_wisp-warden: 7.979 → 7.907
+- t3_biome_element/ember_tick-ember_tick-lightning_wisp-lightning_wisp-warden: 7.079 → 7.007
+- t3_biome_element/ember_tick-ember_tick-ember_tick-lightning_wisp-lightning_wisp: 5.054 → 4.982
+- t3_biome_element/slag_mortar-ember_tick-lightning_wisp-lightning_wisp-warden: 6.789 → 6.718
+- t3_biome_element/rime_whelp-rime_spitter-lightning_wisp-lightning_wisp-warden: 7.754 → 7.682
+- t3_biome_element/hoarfrost_seer-lightning_wisp-lightning_wisp-warden-acolyte: 7.619 → 7.547
+- t3_biome_element/hoarfrost_seer-rime_whelp-lightning_wisp-lightning_wisp-warden: 7.304 → 7.232
+- t3_biome_element/glacial_mirror-rime_spitter-lightning_wisp-lightning_wisp-warden: 7.904 → 7.832
+- t3_biome_element/roc_fledgling-roc_fledgling-lightning_wisp-lightning_wisp-warden: 7.979 → 7.907
+- t3_biome_element/gale_herald-lightning_wisp-lightning_wisp-warden-acolyte: 7.619 → 7.547
+- t3_biome_element/gale_herald-roc_fledgling-lightning_wisp-lightning_wisp-warden: 7.304 → 7.232
+- t3_biome_element/gust_shrike-gust_shrike-lightning_wisp-lightning_wisp-warden: 8.729 → 8.657
+- t3_biome_element/lightning_wisp-bell_tender-lightning_wisp-lightning_wisp-warden: 7.918 → 7.811
+- t3_biome_element/arc_thrall-arc_thrall-lightning_wisp-lightning_wisp-warden: 10.429 → 10.157
+- t3_biome_element/storm_capacitor-lightning_wisp-lightning_wisp-lightning_wisp-warden: 7.918 → 7.811
+- t3_biome_element/wick_shade-wick_shade-veilbound_acolyte-lightning_wisp-lightning_wisp: 4.210 → 4.138
+- t3_biome_element/gloam_stalker-lightning_wisp-lightning_wisp-warden-acolyte: 7.889 → 7.817
+- t3_biome_element/gloam_stalker-wick_shade-lightning_wisp-lightning_wisp-warden: 6.899 → 6.827
+- t3_biome_element/hollow_mimic-wick_shade-lightning_wisp-lightning_wisp-warden: 7.454 → 7.382
+- t3_biome_swarm/lightning_wisp-bell_tender-lightning_wisp-bell_tender-warden: 7.079 → 7.007
+- t3_biome_swarm/lightning_wisp-bell_tender-arc_thrall-arc_thrall-warden: 9.589 → 9.354
+- t3_biome_swarm/lightning_wisp-bell_tender-storm_capacitor-lightning_wisp-warden: 7.079 → 7.007
+- t3_biome_swarm/arc_thrall-arc_thrall-arc_thrall-arc_thrall-warden: 12.100 → 11.700
+- t3_biome_swarm/arc_thrall-arc_thrall-storm_capacitor-lightning_wisp-warden: 9.589 → 9.354
+- t3_biome_swarm/storm_capacitor-lightning_wisp-storm_capacitor-lightning_wisp-warden: 7.079 → 7.007
+- t3_element_pair/cinder_ooze-cinder_ooze-lightning_wisp-bell_tender-warden: 7.507 → 7.472
+- t3_element_pair/cinder_ooze-cinder_ooze-arc_thrall-arc_thrall-warden: 10.018 → 9.818
+- t3_element_pair/cinder_ooze-cinder_ooze-storm_capacitor-lightning_wisp-warden: 7.507 → 7.472
+- t3_element_pair/bile_bloomer-bile_bloomer-lightning_wisp-bell_tender-warden: 6.607 → 6.572
+- t3_element_pair/bile_bloomer-bile_bloomer-arc_thrall-arc_thrall-warden: 9.118 → 8.918
+- t3_element_pair/bile_bloomer-bile_bloomer-storm_capacitor-lightning_wisp-warden: 6.607 → 6.572
+- t3_element_pair/frostglass_lancer-frostglass_lancer-lightning_wisp-bell_tender-warden: 8.264 → 8.229
+- t3_element_pair/frostglass_lancer-frostglass_lancer-arc_thrall-arc_thrall-warden: 10.775 → 10.575
+- t3_element_pair/frostglass_lancer-frostglass_lancer-storm_capacitor-lightning_wisp-warden: 8.264 → 8.229
+- t3_element_pair/chainbound_gaoler-chainbound_gaoler-lightning_wisp-bell_tender-warden: 7.229 → 7.194
+- t3_element_pair/chainbound_gaoler-chainbound_gaoler-arc_thrall-arc_thrall-warden: 9.740 → 9.540
+- t3_element_pair/chainbound_gaoler-chainbound_gaoler-storm_capacitor-lightning_wisp-warden: 7.229 → 7.194
+- t3_element_pair/lightning_wisp-lightning_wisp-lightning_wisp-lightning_wisp-burrow_grub: 6.597 → 6.454
+- t3_element_pair/lightning_wisp-lightning_wisp-lightning_wisp-lightning_wisp-briar_weaver: 6.657 → 6.514
+- t3_element_pair/lightning_wisp-lightning_wisp-lightning_wisp-lightning_wisp-hoarfrost_seer: 6.507 → 6.364
+- t3_element_pair/lightning_wisp-lightning_wisp-lightning_wisp-lightning_wisp-gale_herald: 6.507 → 6.364
+- t3_element_pair/lightning_wisp-lightning_wisp-lightning_wisp-lightning_wisp-gloam_stalker: 6.777 → 6.634
+- t3_biome_support/lightning_wisp-bell_tender-warden-acolyte-grave_surgeon: 6.629 → 6.594
+- t3_biome_support/arc_thrall-arc_thrall-warden-acolyte-grave_surgeon: 9.140 → 8.940
+- t3_biome_support/storm_capacitor-lightning_wisp-warden-acolyte-grave_surgeon: 6.629 → 6.594
+- warband/lightning/T1: 6.889 → 6.654 + 1.800 per landed dynamo beat, unchanged
+- warband/lightning/T2: 7.564 → 7.329 + 1.800 per landed dynamo beat, unchanged
+- warband/lightning/T3: 9.079 → 8.807 + 1.800 per landed dynamo beat, unchanged
+- umbral_snare/lightning/2-doors/0-hunters: 1.451 → 1.451 + 1.350 per landed snare_lightning beat, unchanged
+- umbral_snare/lightning/2-doors/1-hunters: 3.801 → 3.701 + 1.350 per landed snare_lightning beat, unchanged
+- umbral_snare/lightning/2-doors/2-hunters: 6.151 → 5.951 + 1.350 per landed snare_lightning beat, unchanged
+- umbral_snare/lightning/2-doors/3-hunters: 8.501 → 8.201 + 1.350 per landed snare_lightning beat, unchanged
+- umbral_snare/lightning/3-doors/0-hunters: 1.732 → 1.732 + 1.350 per landed snare_lightning beat, unchanged
+- umbral_snare/lightning/3-doors/1-hunters: 4.082 → 3.982 + 1.350 per landed snare_lightning beat, unchanged
+- umbral_snare/lightning/3-doors/2-hunters: 6.432 → 6.232 + 1.350 per landed snare_lightning beat, unchanged
+- umbral_snare/lightning/3-doors/3-hunters: 8.782 → 8.482 + 1.350 per landed snare_lightning beat, unchanged
+- last_light/lightning: 3.089 → 3.054
+- guardian/storm_cantor: 3.427 → 3.391 + 1.800 per landed storm_cantor beat, unchanged
+- dragon/zekarion: 1.800 → 1.800 + 2.700 per landed zekarion beat, unchanged
+- Zekarion at half Health: +3.150 per landed Lightning Storm beat, unchanged

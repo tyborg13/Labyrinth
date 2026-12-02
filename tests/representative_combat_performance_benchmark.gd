@@ -43,7 +43,7 @@ func _initialize() -> void:
 	await _settle_render_frames(WARMUP_FRAMES)
 	var fixture: Dictionary = {
 		"depth": initial.get("room_depth", 0), "hand": _workload_hand(),
-		"relics": initial.get("relics", []), "skills": initial.get("skill_ids", []),
+		"relics": initial.get("relics", []), "skill_ranks": initial.get("skill_ranks", {}),
 		"enemies": initial.get("enemies", []), "player": initial.get("player", {}),
 		"illusions": initial.get("illusions", []), "surfaces": initial.get("surfaces", {}),
 	}
@@ -51,14 +51,13 @@ func _initialize() -> void:
 	var idle: Dictionary = await _measure_idle(sampler)
 	var previews: Dictionary = await _measure_preview_matrix(instance)
 	var actions: Dictionary = await _measure_action_matrix(instance, sampler)
-	var abilities: Dictionary = await _measure_ability_action_matrix(instance, sampler)
 	var movement: Dictionary = await _measure_movement_pool_action(instance, sampler)
 	var rounds: Dictionary = await _measure_enemy_round_matrix(instance, sampler)
 	var visuals: Dictionary = await _capture_wildfire_action_visuals(instance)
 	_expect(_unfocused_observation_count == 0, "representative timings must remain focused throughout")
 	_expect(root.size == _viewport_size and root.get_texture().get_size() == Vector2(_viewport_size), "representative proof retains 1920x1080 pixels")
 	var result: Dictionary = {
-		"workload_id": "representative_combat_v1", "profile": _profile,
+		"workload_id": "representative_combat_v2", "profile": _profile,
 		"sample_boundary": "RenderingServer.frame_post_draw_v1", "fixture": fixture,
 		"viewport": "1920x1080", "ui_scale": 1.0,
 		"reduced_motion": settings["reduced_motion"],
@@ -68,7 +67,7 @@ func _initialize() -> void:
 		"probe_unfocused_observations": _unfocused_observation_count,
 		"probe_focus_pauses": _focus_pause_count,
 		"idle": idle, "preview_matrix": previews, "action_matrix": actions,
-		"ability_action_matrix": abilities, "movement_pool_action": movement,
+		"movement_pool_action": movement,
 		"enemy_round_matrix": rounds, "action_visual_proof": visuals,
 		"semantic_errors": _errors,
 	}
@@ -89,11 +88,6 @@ func _workload_hand() -> Array[String]:
 func _benchmark_composition_ids() -> Array[String]:
 	var result: Array[String]
 	result.append("specialists")
-	return result
-
-func _benchmark_manual_skill_ids() -> Array[String]:
-	var result: Array[String]
-	if _profile == "middle": result.append_array(["quick_wits", "encore"])
 	return result
 
 func _composition_enemies(_composition: String) -> Array:
@@ -130,14 +124,11 @@ func _enemy(enemy_id: int, enemy_type: String, pos: Vector2i) -> Dictionary:
 func _install_stress_combat(instance: Node, _composition: String) -> Dictionary:
 	instance.call("_cancel_drag_play")
 	instance.call("_cancel_card_selection")
-	instance.call("_cancel_combat_skill_card_selection")
-	instance.call("_close_skill_status_popover", false)
-	instance.call("_cancel_surface_skill_selection")
 	instance.call("_reset_card_resolution")
-	var skills: Array[String]
+	var ranks: Dictionary = {}
 	var relics: Array[String]
 	if _profile == "middle":
-		skills.append_array(["quick_wits", "encore", "measured_breath", "sure_footed"])
+		ranks = {"reavers_edge": 1, "kindling": 1, "lamplight": 1, "granite": 1}
 		relics.append_array(["ember_lens", "pilgrim_boots", "mirror_shard"])
 	var depth: int = 2 if _profile == "early" else 7
 	var layout: Dictionary = {
@@ -151,7 +142,7 @@ func _install_stress_combat(instance: Node, _composition: String) -> Dictionary:
 	}
 	var hand: Array[String] = _workload_hand()
 	var state: Dictionary = _combat.create_combat(90210 + depth, layout, {
-		"hp": 80, "max_hp": 80, "deck_cards": hand, "relics": relics, "skill_ids": skills,
+		"hp": 80, "max_hp": 80, "deck_cards": hand, "relics": relics, "skill_ranks": ranks,
 		"hand_size": hand.size(), "cards_per_turn": 3, "draw_per_turn": hand.size(), "heal_bonus": 0,
 	})
 	state["illusions"] = _stress_illusions()
@@ -161,7 +152,7 @@ func _install_stress_combat(instance: Node, _composition: String) -> Dictionary:
 	state["deck"]["burned"] = []
 	var progression: Dictionary = ContextualCombatTutorial.complete_tutorial(ProgressionStore.default_data())
 	progression["level"] = 1 if _profile == "early" else 5
-	progression["skill_ids"] = skills.duplicate()
+	progression["skill_ranks"] = ranks.duplicate()
 	progression["run_counter"] = 2
 	instance.set("_progression", progression)
 	var run: Dictionary = (instance.get("_run_state") as Dictionary).duplicate(true)
@@ -169,7 +160,6 @@ func _install_stress_combat(instance: Node, _composition: String) -> Dictionary:
 	run["depth"] = depth
 	run["current_room"] = layout["coord"]
 	run["current_room_layout"] = layout.duplicate(true)
-	run["skill_ids"] = skills.duplicate()
 	run["relics"] = relics.duplicate()
 	run["progression"] = progression.duplicate(true)
 	run["combat_state"] = state

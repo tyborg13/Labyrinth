@@ -97,8 +97,10 @@ These assumptions are baked into the current coefficients:
 - Stagger delays a turn. Shock and Immobilize restrict actions. Expose increases damage taken.
 - Pierce attacks deal HP damage through block and stoneskin without removing
   those defenses.
-- Shock lets the enemy keep movement, but strips non-movement actions for that
-  turn.
+- Shocked units can't attack on their next turn. A hero card with an attack
+  record cannot play during a Shocked turn. The scorer values a landed Shock
+  on an enemy as denied attack-record pressure and scores hero cards under
+  ordinary legal play. The model has no hero Shock uptime coefficient.
 - Expose adds damage to the next hit against the target, then clears.
 - Stoneskin is persistent defense and is valued above temporary block.
 - Permanent levels grant one run-scoped Defiance charge at levels
@@ -152,22 +154,13 @@ equipping the Cracked Lantern after the first Umbra victory. Previously saved
 runs keep their loadouts and printed card rules. The early gear rate changes
 acquisition timing. All individual card scores still use the same coefficients.
 
-### Qualitative Progression Policy
+### Progression Policy
 
-The scorer uses a no-skill reference profile. Learned skills can change card
-access, card persistence, play timing, positioning, surface placement and relocation,
-defense carryover, and discard or draw choices, but those benefits are not
-folded into a card's intrinsic printed score.
-
-This is intentionally a context boundary rather than a coefficient change:
-
-- A single pool-wide skill uplift would make every card score depend on an
-  assumed meta build and would hide the value of choosing a different route.
-- Several skills improve flexibility or rescue a specific situation rather than
-  adding a stable amount of health saved per play.
-- Local analytics exposes `progression_skills`, so realized card results can be
-  compared between learned-skill cohorts without changing the printed-card
-  baseline.
+The scorer uses a no-skill reference profile. Skill ranks can modify damage,
+reach, defense and ground contact during a run. These cohort effects belong
+to playtest and analytics comparisons. The progression snapshot records
+`progression_skills` and `progression_skill_ranks` for those comparisons.
+The intrinsic card score uses printed values.
 
 When reviewing a card with an unusually strong skill interaction, record that
 interaction beside the neutral score and verify it in playtests. Do not add the
@@ -436,7 +429,16 @@ These are the current default weights used by `tools/card_heuristic.py`:
 - Expose next-hit setup: `0.32` per point
 - "On Ice: also Stagger N" is `N x 0.30` control at the Ice setup availability
   (`0.50`, or `0.80` after an earlier painter in the same card).
-- Shock: `2.5`
+- Shock: `2.25`. Rescale the previous `2.5` by the attack share of scored
+  non-movement effects. Normalize authored intent weights per enemy, use an
+  equal weight per Shock-susceptible enemy, and use the authored 3:1 Charge to
+  Discharge cycle. Landed attack pressure uses the existing damage and Pierce
+  coefficients. Retained support uses the existing Block, Stoneskin, heal,
+  Retaliate and surface coefficients. This printed-action comparison omits
+  unpriced setup such as summons, Charge and delayed geometry. The totals
+  are 61.787289 attack and 6.985509 support. Apply the same share to the
+  existing Retaliate Shock coefficient. `tools/shk01/rescore.py` reproduces
+  the comparison.
 - Immobilize one-turn movement lock: `1.7`
 - Push: `0.28` per tile
 - Pull: `0.14` per tile
@@ -651,6 +653,12 @@ existing peers. No progression, relic, draw-per-turn or fatigue assumption is
 added by the two printed draw riders.
 
 ## Maintenance Rules
+
+The intrinsic reference profile has no ranked skills. Use
+`progression_skill_ranks` to compare learned builds. The skl-02 turn-start,
+relaying, persistence, reactive damage and card-access effects resolve in
+combat and enter cohort analysis through `skill_triggered`. Printed-card
+coefficients continue to measure card text on the reference build.
 
 Balance revision `status_payoffs_v1` (crd-08): `state_bonus` conditions
 `exposed`, `immobilized`, `staggered`, and `shocked` share a `0.30`
@@ -993,7 +1001,7 @@ coefficient. The scorer exposes both contracts in `dragon_feedback_rules` under
 Scored by `tools/card_heuristic.py` (rules in `spec/card_keywords_wave3.md`):
 
 - Retaliate: `0.35` per point (already folds in the chance of a melee hit before
-  your next turn), Shock rider `1.0`, Push rider `0.20` per tile. Damage counts
+  your next turn), Shock rider `0.90`, Push rider `0.20` per tile. Damage counts
   as offense, Shock and Push as control.
 - Quicken: `0.40` tempo per Time point for the next card.
 - Next attack: `0.40` per bonus damage point, `0.60` for Pierce, `0.45` per Chain
@@ -1106,7 +1114,7 @@ the base decoy keeps `0.48` per illusion health point and `0.12` per placement r
 
 - Retorts: an enemy damages a charged illusion before it fades `0.55` of the time.
   `on_damaged` is the retort damage at that playability with one target (offense) plus
-  `2.5 x shock x 0.55` control; `reflect` is `min(health, 3) x 0.45 x 0.55` offense.
+  `2.25 x shock x 0.55` control; `reflect` is `min(health, 3) x 0.45 x 0.55` offense.
 - `surface_ring`: the surface value of a four-tile cardinal ring at `0.60` retention.
 - `ring_around_self`: `2.5` expected illusions (the extra `1.5` at the health value).
 - `adjacent_to_enemy`: `0.60` control for the flanking placement plus Expose at `0.32`
@@ -1251,7 +1259,7 @@ copy mechanic with Echo/Retaliate. No intrinsic card coefficients change.
 
 | Enemy | HP / initiative / Embers | Authored local-depth-2 cadence | Existing comparison | Pressure and counterplay |
 | --- | --- | --- | --- | --- |
-| Storm Capacitor | 22 / 16 / 13 | Three 20-Time Charge turns, then a 21-Time Discharge; mean 20.25 | Stone Warden's durable anchor; Lightning Wisp's electrical reach | Persistent Charge 0–3; nearest target within 4, then side-adjacent hops for 6/5/4/3. Every tie prefers the hero, then lowest current HP, tile y, tile x. Immobile and anchored; becoming Shocked removes one Charge. Kill before three pips, Shock, or separate units; chain can kill allies under the existing friendly-fire reward rules. |
+| Storm Capacitor | 22 / 16 / 13 | Three 20-Time Charge turns, then a 21-Time Discharge; mean 20.25 | Stone Warden's durable anchor; Lightning Wisp's electrical reach | Persistent Charge 0–3; nearest target within 4, then side-adjacent hops for 6/5/4/3. Every tie prefers the hero, then lowest current HP, tile y, tile x. Immobile and anchored; becoming Shocked removes one Charge. Charge still resolves while Shocked. Kill before three pips, Shock, or separate units; chain can kill allies under the existing friendly-fire reward rules. |
 | Hollow Mimic | 14 / 12 / 11 | Authored weighted mean 17 | Veilbound Acolyte's ranged pressure; Gloam Stalker's positioning | Echo: 3 shadow damage at range 4, then Retaliate 3 until the Mimic's next turn. Melee or adjacent hero attacks trigger one Retaliate. Block and Stoneskin absorb Retaliate damage. Expose leaves Retaliate damage unchanged. Distant ranged/area attacks avoid Retaliate. Shade Bolt 4/range 4; Recede moves away 2 without Block. |
 
 The scorer's `en06_enemies` context mirrors these assumptions. The director owns

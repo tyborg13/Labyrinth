@@ -8,6 +8,7 @@ const Burst = preload("res://scripts/enemy_mechanics/death_burst.gd")
 const Retaliate = preload("res://scripts/retaliate_rules.gd")
 const Illusions = preload("res://scripts/illusion_card_rules.gd")
 const CommonRelics = preload("res://scripts/common_relic_rules.gd")
+const Ice = preload("res://scripts/ice_contact_rules.gd")
 
 static func handles(action: Dictionary) -> bool:
 	return str(action.get("type", "")) in ["burrow", "erupt"]
@@ -50,6 +51,7 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 	var occupants: Array[Dictionary] = engine._surface_actor_records(state)
 	var struck_illusions: Dictionary = {}
 	var struck_player: bool = false
+	var living_rock_at_hit: int = 0
 	var health_loss: int = 0
 	var block_loss: int = 0
 	var emerged: Dictionary = enemy.duplicate(true)
@@ -78,6 +80,8 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 		if str(actor["kind"]) == "illusion": Illusions.note_enemy_hit(engine, state, struck_illusions, actor, attack)
 		var hp_before: int = int(state["player"].get("hp", 0))
 		var block_before: int = int(state["player"].get("block", 0))
+		if str(actor["kind"]) == "player" and int(action.get("damage", 0)) > 0:
+			living_rock_at_hit = preload("res://scripts/combat_skill_rules.gd").living_rock(state)
 		state = Burst.damage_actor(engine, state, actor, int(action.get("damage", 0)))
 		if str(actor["kind"]) == "player":
 			struck_player = true
@@ -100,6 +104,8 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 	enemy["pos"] = destination
 	enemy["burrowed"] = false
 	enemy.erase("erupt_tile")
+	# The Grub enters Ice when it surfaces, even at its old mound.
+	Ice.contact_on_placement(engine, state, "enemy", enemy)
 	var source_tiles: Dictionary = {destination: true}
 	for actor: Dictionary in neighbors:
 		var direction: Vector2i = engine._cardinal_direction(engine._closest_enemy_tile_to(actor["unit"], destination) - destination)
@@ -109,7 +115,7 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 	enemy["expose"] = int(enemy.get("expose", 0)) + int(action.get("self_expose", 0))
 	if struck_player:
 		state = CommonRelics.blocked_attack(engine, state, int(enemy["id"]), health_loss, block_loss)
-		state = Retaliate.after_enemy_hit(engine, state, int(enemy["id"]), attack, destination)
+		state = Retaliate.after_enemy_hit(engine, state, int(enemy["id"]), attack, destination, {}, living_rock_at_hit)
 	if not struck_illusions.is_empty(): state = Illusions.after_enemy_hit(engine, state, int(enemy["id"]), struck_illusions)
 	return state
 

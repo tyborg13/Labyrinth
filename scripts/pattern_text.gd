@@ -3,6 +3,7 @@ extends RefCounted
 const View = preload("res://scripts/aoe_pattern_view.gd")
 const Syntax: String = "@pattern\\(([a-z0-9_]+)(?::([0-9]+))?(?::(origin|hero))?\\)"
 const RULE_COPY: String = "res://data/pattern_rule_text.json"
+const SUMMARY_SEPARATOR: String = " · "
 static var _rule_copy: Dictionary
 static var _syntax: RegEx
 static var _textures: Dictionary = {}
@@ -22,9 +23,43 @@ static func matches(text: String) -> Array[RegExMatch]:
 	return _syntax.search_all(text)
 
 static func strip(text: String) -> String:
-	for token: RegExMatch in matches(text):
-		text = text.replace(token.get_string() + " ", "").replace(token.get_string(), "")
+	var tokens: Array[RegExMatch] = matches(text)
+	if tokens.is_empty(): return text
+	var separator: String = SUMMARY_SEPARATOR
+	var separator_length: int = separator.length()
+	# Work from the end so earlier match positions stay valid.
+	for index: int in range(tokens.size() - 1, -1, -1):
+		var start: int = tokens[index].get_start()
+		var end: int = tokens[index].get_end()
+		if text.substr(end, separator_length) == separator:
+			end += separator_length
+		elif start >= separator_length and text.substr(start - separator_length, separator_length) == separator:
+			start -= separator_length
+		elif text.substr(end, 1) == " ":
+			# Prose also uses pattern tokens followed by a single space.
+			end += 1
+		text = text.left(start) + text.substr(end)
 	return text
+
+## Keep inline diagrams out of separator slots when a view lifts them out.
+static func join_summary_parts(text: String) -> String:
+	if not text.contains("·"): return text.strip_edges()
+	var parts := PackedStringArray()
+	var leading_diagrams := PackedStringArray()
+	for raw: String in text.split("·", false):
+		var part: String = raw.strip_edges()
+		if part.is_empty(): continue
+		if strip(part).strip_edges().is_empty():
+			if parts.is_empty():
+				leading_diagrams.append(part)
+			else:
+				parts[-1] += " " + part
+			continue
+		if not leading_diagrams.is_empty():
+			part = " ".join(leading_diagrams) + " " + part
+			leading_diagrams.clear()
+		parts.append(part)
+	return " ".join(leading_diagrams) if parts.is_empty() else SUMMARY_SEPARATOR.join(parts)
 
 static func diagram(shape: String, extent: int = 0, origin: String = "") -> String:
 	var size_suffix: String = ":%d" % extent if extent > 0 else ""

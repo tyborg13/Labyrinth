@@ -5,6 +5,7 @@ const Combat = preload("res://scripts/combat_engine.gd")
 const RunScene = preload("res://scripts/run_scene.gd")
 const Board = preload("res://scripts/combat_board_view.gd")
 const Inspector = preload("res://scripts/pre_battle_inspection_view.gd")
+const RowText = preload("res://tests/helpers/pre_battle_row_text.gd")
 const Foes = preload("res://scripts/pre_battle_view.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Chips = preload("res://scripts/intent_badges.gd")
@@ -171,9 +172,9 @@ func _hit(context: String, state: Dictionary, expected: int, icon: String, dossi
 	if dossier:
 		scene.set("_pre_battle_preview_run_state", {"combat_state": state})
 		var panel: Control = Inspector.build(scene, enemy)
-		var rows: Array[Node] = panel.find_children("PreBattleMoveEffect", "Label", true, false)
+		var rows: Array[Node] = panel.find_children("PreBattleMoveEffect", "", true, false)
 		var expected_text: String = "%s %d" % [Icons.label(icon), dealt]
-		_compare("Dossier tooltip", context, (rows[0] as Label).text.contains(expected_text) if not rows.is_empty() else false, true)
+		_compare("Dossier tooltip", context, not rows.is_empty() and RowText.visible_text(rows[0]).contains(expected_text), true)
 		panel.free()
 
 func _forecast(source: Dictionary, context: String) -> void:
@@ -224,6 +225,7 @@ func _rule_beat(source: Dictionary) -> void:
 	var state: Dictionary = source.duplicate(true)
 	var enemy: Dictionary = state["enemies"][0]
 	var intent: Dictionary = _intent(state, enemy, "peal")
+	enemy["intent"] = intent
 	preload("res://scripts/board_surface_rules.gd").place(state, state["player"]["pos"], "electrified")
 	preload("res://tests/suites/battlefield_rules_suite.gd").mature_fuel(state)
 	var after: Dictionary = Beats.fire(engine, state.duplicate(true))
@@ -278,8 +280,8 @@ func _command() -> void:
 		_compare("Warband move row", str(captain), _number(board._move_rows_for_unit(unit, unit["intent"]), "melee"), dealt)
 		scene.set("_pre_battle_preview_run_state", {"combat_state": state})
 		var dossier: Control = Inspector.build(scene, hound)
-		var row: Label = dossier.find_child("PreBattleMoveEffect", true, false)
-		_compare("Warband dossier move row", str(captain), row.text.contains("Melee %d" % dealt), true)
+		var row: Node = dossier.find_child("PreBattleMoveEffect", true, false)
+		_compare("Warband dossier move row", str(captain), RowText.visible_text(row).contains("Melee %d" % dealt), true)
 		dossier.free()
 
 func _icefall() -> void:

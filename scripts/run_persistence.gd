@@ -2,6 +2,7 @@ extends Node
 
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const AnalyticsStore = preload("res://scripts/analytics_store.gd")
+const RankedSkills = preload("res://scripts/ranked_combat_skill_analytics.gd")
 const OpeningBoonRules = preload("res://scripts/opening_boon_rules.gd")
 const Writer = preload("res://scripts/ordered_background_writer.gd")
 const Checkpoint = preload("res://scripts/run_checkpoint.gd")
@@ -39,7 +40,10 @@ static func reward_checkpoint_key(state: Dictionary) -> String:
 static func load_resumable_checkpoint(recover_terminal_profile: bool = false) -> Dictionary:
 	return ProgressionStore.read_resumable_checkpoint(recover_terminal_profile).get("state", {})
 
-static func replay_run_closing_receipts(profile: Dictionary, checkpoint: Dictionary, hidden_wins: Array = []) -> void:
+static func replay_run_closing_receipts(profile: Dictionary, checkpoint: Dictionary, hidden_wins: Array = [], hidden_ranked: Array = []) -> void:
+	var recovered: Array[Dictionary] = RankedSkills.records({"progression": profile})
+	recovered.append_array(hidden_ranked)
+	RankedSkills.deliver(AnalyticsStore.new(), checkpoint, recovered)
 	var embedded: Dictionary = checkpoint.get("progression", {}) if checkpoint.get("progression") is Dictionary else {}
 	var outbox_key: String = ProgressionStore.PROGRESSION_ANALYTICS_OUTBOX_KEY
 	var pending: Variant = embedded.get(outbox_key)
@@ -263,6 +267,7 @@ static func save_for_departure(scene: Node) -> bool:
 
 static func _save_terminal_for_departure(tree: SceneTree, scene: Node, state: Dictionary, held: bool) -> bool:
 	var disk := await ProgressionStore.load_data_in_tree(tree)
+	var award_run := state
 	state = terminal_state_for_departure(state, disk)
 	var pending: bool = OpeningBoonRules.heirloom_prompt_pending(state)
 	if prompt_needs_checkpoint(state) and not await _write_departing_checkpoint(tree, scene, state): return false
@@ -279,28 +284,41 @@ static func _save_terminal_for_departure(tree: SceneTree, scene: Node, state: Di
 		for event: Dictionary in events:
 			retained = ProgressionStore.queue_progression_analytics_event(retained,
 				event["event_type"], event["idempotency_key"], event["context"], event["payload"])
-	if not await ProgressionStore.save_data_in_tree(tree, retained):
+	if not await ProgressionStore.save_data_in_tree(tree, retained, award_run):
 		push_error("Failed to persist terminal progression; the resumable fallback remains intact.")
 		return false
 	terminal["progression"] = retained
+	ProgressionStore.acknowledge_moltshard_delivery(terminal, retained)
 	scene._apply_terminal_settlement(settlement)
 	if not await _write_departing_checkpoint(tree, scene, terminal): return false
 	if pending: await _append_receipts_in_tree(tree, scene._analytics_store, events)
 	scene._analytics_flush_surface_events(terminal.get("combat_state", {}), terminal)
 	scene._analytics_flush_map_events(terminal)
-	if not pending: return await ProgressionStore.clear_saved_run_in_tree(tree)
+	if not pending and RankedSkills.deliver(scene._analytics_store, terminal):
+		return await ProgressionStore.clear_saved_run_in_tree(tree)
 	return true
 
 static func active_departure_profile(active: Dictionary, disk: Dictionary, embedded: Dictionary) -> Dictionary:
 	var source: Dictionary = active if int(active.get("progression_revision", 0)) >= int(disk.get("progression_revision", 0)) else disk
 	var profile := ProgressionStore.merge_progression_analytics_outbox(source, disk)
+	ProgressionStore.merge_moltshard_progression(profile, embedded)
+	ProgressionStore.merge_moltshard_progression(profile, active)
 	ProgressionStore.merge_run_completion_ids(profile, active)
 	ProgressionStore.merge_depth_progress(profile, disk)
 	ProgressionStore.merge_depth_progress(profile, embedded)
 	# The checkpoint owns this run's held wallet. A profile may have a
 	# different, already settled bank after a cloud conflict.
 	profile["embers"] = int(disk.get("embers", 0))
+	profile.erase(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY)
 	return profile
+
+static func persist_held_prompt_before_quit(scene: Node, state: Dictionary, award_run: Dictionary) -> bool:
+	var retained := preload("res://scripts/opening_boon_recovery.gd").retaining_events(scene, state, scene._progression)
+	if not ProgressionStore.save_data(retained, award_run):
+		push_error("Failed to persist terminal progression; the resumable fallback remains intact.")
+		return false
+	scene._progression = retained
+	return true
 
 static func _save_active_for_departure(tree: SceneTree, scene: Node, state: Dictionary) -> bool:
 	var disk := await ProgressionStore.load_data_in_tree(tree)
@@ -311,14 +329,16 @@ static func _save_active_for_departure(tree: SceneTree, scene: Node, state: Dict
 	ProgressionStore.merge_run_completion_ids(profile, embedded)
 	if state.has("progression"):
 		ProgressionStore.merge_run_completion_ids(embedded, profile)
-	var profile_saved := await ProgressionStore.save_data_in_tree(tree, profile)
+	var profile_saved := await ProgressionStore.save_data_in_tree(tree, profile, state)
+	if profile_saved: ProgressionStore.merge_moltshard_progression(embedded, profile)
 	if not await _write_departing_checkpoint(tree, scene, state): return false
 	var outbox := ProgressionStore.deliverable_progression_receipts(
 		ProgressionStore.progression_analytics_outbox(embedded), profile if profile_saved else disk
 	)
 	# Title or Continue replays the win receipts from this frozen checkpoint.
 	# Departure can still deliver unrelated receipts through its existing path.
-	outbox = outbox.filter(func(receipt: Dictionary) -> bool: return not ProgressionStore.is_combat_win_receipt(receipt))
+	outbox = outbox.filter(func(receipt: Dictionary) -> bool:
+		return not ProgressionStore.is_combat_win_receipt(receipt) and not RankedSkills.is_ranked(receipt))
 	var run_skill_events: Array = scene._run_skill_receipts(state, state.get("combat_state", {}))
 	var cursor_updated := false
 	if not outbox.is_empty() and await _append_receipts_in_tree(tree, scene._analytics_store, outbox):
@@ -326,7 +346,7 @@ static func _save_active_for_departure(tree: SceneTree, scene: Node, state: Dict
 		for event: Dictionary in outbox: keys.append(event["idempotency_key"])
 		var acknowledged := ProgressionStore.acknowledge_progression_analytics_events(profile, keys)
 		if profile_saved:
-			profile_saved = await ProgressionStore.save_data_in_tree(tree, acknowledged)
+			profile_saved = await ProgressionStore.save_data_in_tree(tree, acknowledged, state)
 			if profile_saved:
 				state["progression"] = ProgressionStore.acknowledge_progression_analytics_events(embedded, keys)
 				cursor_updated = true
@@ -354,8 +374,13 @@ static func _opening_receipts(scene: Node, state: Dictionary) -> Array[Dictionar
 	return events
 
 static func _write_departing_checkpoint(tree: SceneTree, scene: Node, state: Dictionary) -> bool:
+	RankedSkills.stage(scene, state, state.get("combat_state", {}))
 	_queue_checkpoint(scene, state, "explicit_save")
-	return await ProgressionStore.flush_pending_run_saves_in_tree(tree)
+	if not await ProgressionStore.flush_pending_run_saves_in_tree(tree): return false
+	# Replay the actual durable snapshot, including any legacy ranked outbox.
+	# It remains replayable on Continue if an older ordered receipt is pending.
+	RankedSkills.deliver(scene._analytics_store, state)
+	return true
 
 static func save_loaded_checkpoint(scene: Node, state: Dictionary) -> bool:
 	_queue_checkpoint(scene, state, "", true)
@@ -363,16 +388,18 @@ static func save_loaded_checkpoint(scene: Node, state: Dictionary) -> bool:
 
 static func _queue_checkpoint(scene: Node, state: Dictionary, failure_boundary: String = "", show_victory_failure: bool = false) -> void:
 	var key := reward_checkpoint_key(state)
+	var queued_state: Dictionary = state.duplicate(true)
 	var settled: Callable
-	if not key.is_empty():
-		# Do not pin a receipt. The writer calls this observer again if an
-		# ordinary background retry makes a previously failed checkpoint durable.
-		settled = _report_reward_checkpoint.bind(weakref(scene), key, show_victory_failure)
-	ProgressionStore.queue_owned_run_state(state.duplicate(true), failure_boundary, null, settled)
+	if not key.is_empty() or queued_state.has(RankedSkills.RECEIPTS):
+		# Do not pin a receipt. An ordinary retry can make the checkpoint durable.
+		settled = _report_queued_checkpoint.bind(weakref(scene), key, show_victory_failure, queued_state)
+	ProgressionStore.queue_owned_run_state(queued_state, failure_boundary, null, settled)
 
-static func _report_reward_checkpoint(saved: bool, host: WeakRef, key: String, show_victory_failure: bool) -> void:
+static func _report_queued_checkpoint(saved: bool, host: WeakRef, key: String, show_victory_failure: bool, state: Dictionary) -> void:
 	var scene: Node = host.get_ref()
-	if is_instance_valid(scene): scene._record_reward_checkpoint(key, saved, show_victory_failure)
+	if saved and state.has(RankedSkills.RECEIPTS):
+		RankedSkills.deliver(scene._analytics_store if is_instance_valid(scene) else AnalyticsStore.new(), state)
+	if is_instance_valid(scene) and not key.is_empty(): scene._record_reward_checkpoint(key, saved, show_victory_failure)
 
 static func prompt_needs_checkpoint(state: Dictionary) -> bool:
 	if not OpeningBoonRules.heirloom_prompt_pending(state): return false
@@ -428,13 +455,19 @@ static func persist_owned(scene: Node, owned_state: Dictionary, boundary: String
 
 static func _persist_snapshot(scene: Node, run_state: Dictionary, hold_for_animation: bool, boundary: String, owns_snapshot: bool,
 		receipt: Writer.Receipt = null) -> Dictionary:
-	var prepared := _begin_snapshot(scene, run_state, owns_snapshot)
+	var queue_key: String = scene.COMBAT_CONTINUATION_KEY
+	var continuing: bool = hold_for_animation and run_state.get("mode") == "combat" and run_state.has(queue_key) \
+		and is_same(run_state[queue_key], scene._run_state.get(queue_key))
+	# Continue built a fresh checkpoint with the same live queue. Give it a
+	# new state shell for playback and detach the queue only for storage.
+	var prepared := _begin_snapshot(scene, run_state.duplicate(false) if continuing else run_state, owns_snapshot or continuing)
 	var state: Dictionary = prepared["state"]
 	if not prepared["ready"]: return {"state": state, "saved": false}
 	var mode: String = str(state.get("mode", ""))
 	var saved: bool = false
 	var profile_saved: bool = true
 	var terminal_profile_committed := false
+	var held_snapshot: Dictionary = {}
 	var run_before_profile: bool = boundary in ["heirloom_left", "heirloom_confirmed"]
 	if mode in ["victory", "defeat"]:
 		flush(scene)
@@ -442,10 +475,12 @@ static func _persist_snapshot(scene: Node, run_state: Dictionary, hold_for_anima
 			scene._save_in_progress = false
 			push_error("Failed to persist the terminal heirloom checkpoint.")
 			return {"state": state, "saved": false}
+		var award_run := state
 		var terminal_resume_state: Dictionary = state.duplicate(true)
 		var settlement: Dictionary = scene._prepare_terminal_settlement(state, run_before_profile)
 		state = settlement["state"]
-		var candidate: Dictionary = state["progression"]
+		var candidate := ProgressionStore.carry_undelivered_moltshard(state["progression"], award_run)
+		state["progression"] = candidate
 		if run_before_profile:
 			if not terminal_resume_state.has("heirloom_terminal_wallet"):
 				candidate["progression_revision"] = int(candidate.get("progression_revision", 0)) + 1
@@ -453,14 +488,17 @@ static func _persist_snapshot(scene: Node, run_state: Dictionary, hold_for_anima
 			# change the profile; a deferred profile write is recoverable from it.
 			saved = ProgressionStore.save_run_state(state)
 			if saved:
-				profile_saved = ProgressionStore.save_data(candidate)
-				if profile_saved: scene._apply_terminal_settlement(settlement)
+				profile_saved = ProgressionStore.save_data(candidate, award_run)
+				if profile_saved:
+					ProgressionStore.acknowledge_moltshard_delivery(state, candidate)
+					scene._apply_terminal_settlement(settlement)
 				else: push_error("Failed to persist the heirloom profile; the saved choice remains recoverable.")
 			if not saved or not profile_saved: state = terminal_resume_state
 		else:
-			saved = ProgressionStore.save_data(candidate)
+			saved = ProgressionStore.save_data(candidate, award_run)
 			terminal_profile_committed = saved
 			if saved:
+				ProgressionStore.acknowledge_moltshard_delivery(state, candidate)
 				scene._apply_terminal_settlement(settlement)
 				# Publish the terminal record before cleanup. An interrupted or
 				# blocked clear must leave the terminal state authoritative.
@@ -472,12 +510,18 @@ static func _persist_snapshot(scene: Node, run_state: Dictionary, hold_for_anima
 		var durable_boundary: bool = boundary == "explicit_save" or boundary.ends_with("_outbox") or boundary.ends_with("_ack") or boundary.ends_with("_cursor")
 		var failure_boundary: String = "" if durable_boundary else (boundary if not boundary.is_empty() else "unspecified")
 		if mode == "combat":
+			var queued_state: Dictionary = state if owns_snapshot else SectionMapGraph.checkpoint_copy(state)
 			var settled: Callable
 			if receipt != null:
-				settled = _finish_combat_receipt.bind(weakref(scene), state, boundary)
+				settled = _finish_combat_receipt.bind(weakref(scene), queued_state, boundary)
+			elif boundary != "player_card" and boundary != "player_movement" and queued_state.has(RankedSkills.RECEIPTS):
+				settled = _report_queued_checkpoint.bind(weakref(scene), "", false, queued_state)
 			# Public/held callers still receive independently mutable run fields;
 			# the queued request shares only the guarded journal prefix.
-			saved = ProgressionStore.queue_owned_run_state(state if owns_snapshot else SectionMapGraph.checkpoint_copy(state), failure_boundary, receipt, settled)
+			# The held override can change top-level fields as analytics advance.
+			# Give it its own shell around the storage snapshot's detached data.
+			if continuing: held_snapshot = queued_state.duplicate(false)
+			saved = ProgressionStore.queue_owned_run_state(queued_state, failure_boundary, receipt, settled)
 		else:
 			_queue_checkpoint(scene, state, "", hold_for_animation or boundary == "reward_intro_complete")
 			saved = ProgressionStore.flush_pending_run_saves()
@@ -487,10 +531,11 @@ static func _persist_snapshot(scene: Node, run_state: Dictionary, hold_for_anima
 			saved = ProgressionStore.flush_pending_run_saves() and saved
 	var phase: int = scene._record_runtime_performance_phase("combat_checkpoint_persist_storage", prepared["phase"])
 	_finish_snapshot(scene, state, boundary, hold_for_animation, saved, profile_saved, receipt,
-		prepared["resume_run_skill_request"], phase, prepared["started"])
+		prepared["resume_run_skill_request"], phase, prepared["started"], held_snapshot)
 	return {"state": state, "saved": saved, "terminal_profile_committed": terminal_profile_committed}
 
-static func persist_reward_in_tree(scene: Node, run_state: Dictionary, boundary: String, hold_for_animation: bool = false) -> Dictionary:
+static func persist_reward_in_tree(scene: Node, run_state: Dictionary, boundary: String, run_generation: int, hold_for_animation: bool = false) -> Dictionary:
+	if run_generation != scene._run_load_generation: return {"state": run_state, "saved": false}
 	var prepared := _begin_snapshot(scene, run_state, false)
 	var state: Dictionary = prepared["state"]
 	if not prepared["ready"]: return {"state": state, "saved": false}
@@ -498,10 +543,13 @@ static func persist_reward_in_tree(scene: Node, run_state: Dictionary, boundary:
 	# Departure can snapshot it while the live reward waits for durability.
 	if hold_for_animation:
 		scene._committed_run_state_override = SectionMapGraph.checkpoint_copy(state)
+		scene._committed_run_state_override_saved = false
 		scene._track_reward_checkpoint(state)
 	_queue_checkpoint(scene, state, "", hold_for_animation or boundary == "reward_intro_complete")
 	scene._record_runtime_performance_phase("reward_checkpoint_submit", prepared["phase"])
 	var saved := await ProgressionStore.flush_pending_run_saves_in_tree(scene.get_tree())
+	if run_generation != scene._run_load_generation: return {"state": state, "saved": false}
+	if hold_for_animation: scene._committed_run_state_override_saved = saved
 	var phase: int = Time.get_ticks_usec() if scene._runtime_performance_instrumentation_enabled else 0
 	_finish_snapshot(scene, state, boundary, false, saved, true, null, prepared["resume_run_skill_request"], phase)
 	return {"state": state, "saved": saved}
@@ -526,9 +574,9 @@ static func _begin_snapshot(scene: Node, run_state: Dictionary, owns_snapshot: b
 
 static func _finish_snapshot(scene: Node, state: Dictionary, boundary: String, hold_for_animation: bool,
 		saved: bool, profile_saved: bool, receipt: Writer.Receipt, resume_run_skill_request: bool, phase: int,
-		total_started: int = 0) -> void:
+		total_started: int = 0, held_snapshot: Dictionary = {}) -> void:
 	if hold_for_animation:
-		scene._committed_run_state_override = SectionMapGraph.checkpoint_copy(state)
+		scene._committed_run_state_override = SectionMapGraph.checkpoint_copy(state) if held_snapshot.is_empty() else held_snapshot
 	scene._record_runtime_performance_phase("combat_checkpoint_persist_hold_duplicate", phase)
 	scene._save_in_progress = false
 	if not saved:
@@ -545,12 +593,16 @@ static func _finish_combat_receipt(saved: bool, host: WeakRef, state: Dictionary
 		push_error("Failed to persist committed run boundary: %s" % boundary)
 		return
 	var scene: Node = host.get_ref()
+	if state.has(RankedSkills.RECEIPTS):
+		RankedSkills.deliver(scene._analytics_store if is_instance_valid(scene) else AnalyticsStore.new(), state)
 	if is_instance_valid(scene) and not scene.has_meta(DEPARTURE_META): _after_saved_snapshot(scene, state, "combat", true)
 
 static func _after_saved_snapshot(scene: Node, state: Dictionary, mode: String, profile_saved: bool) -> void:
 	var opening_events_saved: bool = scene._opening_boon_flow.flush_events(scene, state)
-	if mode in ["victory", "defeat"] and not OpeningBoonRules.heirloom_prompt_pending(state) and opening_events_saved and profile_saved:
-		ProgressionStore.clear_saved_run()
+	if mode in ["victory", "defeat"]:
+		var ranked_saved: bool = RankedSkills.deliver(scene._analytics_store, state)
+		if not OpeningBoonRules.heirloom_prompt_pending(state) and opening_events_saved and profile_saved and ranked_saved:
+			ProgressionStore.clear_saved_run()
 	scene._analytics_flush_surface_events(state.get("combat_state", {}) as Dictionary, state)
 	scene._analytics_flush_map_events(state)
 

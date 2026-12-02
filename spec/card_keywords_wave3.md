@@ -125,7 +125,7 @@ SurfaceRelicRules, GuardianRelicRules, `card_def_for_progression`,
 ## Heuristic values
 
 `tools/card_heuristic.py` (see the card balance heuristic spec): Retaliate `0.35`/point,
-Bleed `0.30`/point, Shock `1.0`, Push `0.20`/tile; Quicken `0.40` tempo per Time;
+Bleed `0.30`/point, Shock `0.90`, Push `0.20`/tile; Quicken `0.40` tempo per Time;
 next-attack damage `0.40`/point, Pierce `0.60`, Chain `0.45`/hop, `per_tile_moved`
 expects the card's own movement plus 1 tile. A Rite sums per-effect estimates over 3
 remaining activations into `breakdown.rite`, with no extra penalty beyond Exhaust.

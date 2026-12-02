@@ -76,6 +76,13 @@ floor shadows); the former navy button bodies clashed with it.
   relic on a pool of its accent light, a gold name, a divider, then the exact
   rules text, which always receives enough height to show in full
   (`tests/relic_offer_fit_probe.gd` checks every relic).
+- **Skills sigil and plate** (`skill_tree_view.gd`): a six-spoke engraved iron
+  sigil puts painted medallions around Reaver's Edge. Learned ranks light
+  grooves and rank arcs in path colours. Available rims breathe and hold
+  steady with reduced motion. The adjacent gilded plate pairs an Ember meter
+  with a choice well, exact skill rules and the Learn button. Reset opens a
+  confirmation in the same plate with mini medallions and a crimson action.
+  The Moltshard chip carries the ember ring while Keep or Reset is active.
 - **Initiative rail** (`scripts/turn_order_ink.gd`): a painted, Expedition 33
   style column. Each actor sits on a hand-painted dry-brush stroke
   (`assets/art/ui/turn_order_ink/`; Codex-generated originals, prompt and

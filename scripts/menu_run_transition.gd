@@ -314,6 +314,8 @@ static func _load_destination_while_alive(transition: CanvasLayer, tree: SceneTr
 	transition._handed_off = true
 	tree.current_scene = transition.destination
 	transition.destination.process_mode = transition._destination_process_mode
+	if transition.destination.has_method("initial_presentation_revealed"):
+		transition.destination.call("initial_presentation_revealed")
 	# The room is playable immediately; its music waits for the outgoing
 	# track to fade out completely and a brief quiet beat. Never overlap.
 	transition._handoff_menu_music_to_room()

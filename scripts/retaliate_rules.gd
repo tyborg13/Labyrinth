@@ -38,7 +38,7 @@ static func clear(state: Dictionary) -> void:
 	if not DefenseRelicRules.has_effect(Data.relic_effects_for_state(state), "persistent_retaliate"):
 		state.erase(STATE_KEY)
 
-static func totals(state: Dictionary, effects: Array) -> Dictionary:
+static func totals(state: Dictionary, effects: Array, living_rock: int = -1) -> Dictionary:
 	var current: Dictionary = state.get(STATE_KEY, {}) as Dictionary if typeof(state.get(STATE_KEY, null)) == TYPE_DICTIONARY else {}
 	var total: Dictionary = {
 		"amount": maxi(0, int(current.get("amount", 0))),
@@ -55,6 +55,11 @@ static func totals(state: Dictionary, effects: Array) -> Dictionary:
 		var name: String = str(effect.get("source_name", ""))
 		if not name.is_empty() and not (total["sources"] as Array).has(name):
 			(total["sources"] as Array).append(name)
+	if living_rock < 0:
+		living_rock = preload("res://scripts/combat_skill_rules.gd").living_rock(state)
+	if living_rock > 0:
+		total["amount"] = int(total["amount"]) + living_rock
+		(total["sources"] as Array).append(preload("res://scripts/skill_tree_library.gd").display_name("living_rock"))
 	total["active"] = int(total["amount"]) > 0 or int(total["shock"]) > 0 or int(total["push"]) > 0
 	return total
 
@@ -70,11 +75,11 @@ static func is_melee_hit(engine: RefCounted, state: Dictionary, attacker: Dictio
 
 ## Hooked after the enemy->player hit loop in CombatEngine._resolve_board_attack,
 ## inside its damage batch so deaths flush with this context.
-static func after_enemy_hit(engine: RefCounted, state: Dictionary, attacker_id: int, action: Dictionary, struck_tile: Vector2i = Vector2i(-999999, -999999), trace: Dictionary = {}) -> Dictionary:
+static func after_enemy_hit(engine: RefCounted, state: Dictionary, attacker_id: int, action: Dictionary, struck_tile: Vector2i = Vector2i(-999999, -999999), trace: Dictionary = {}, living_rock_at_hit: int = 0) -> Dictionary:
 	var player: Dictionary = state.get("player", {}) as Dictionary
 	if int(player.get("hp", 0)) <= 0:
 		return state
-	var total: Dictionary = totals(state, engine._relic_effects(state))
+	var total: Dictionary = totals(state, engine._relic_effects(state), living_rock_at_hit)
 	if not bool(total.get("active", false)):
 		return state
 	var index: int = engine._enemy_index_for_id(state, attacker_id)
@@ -88,6 +93,8 @@ static func after_enemy_hit(engine: RefCounted, state: Dictionary, attacker_id: 
 	var previous_context: Dictionary = (state.get("damage_context", {}) as Dictionary).duplicate(true)
 	var context: Dictionary = {"actor_kind": "player", "actor_id": -1, "source_kind": "retaliate", "player_card": false, "causal_owner": "player", "target_enemy_id": attacker_id}
 	state["damage_context"] = context
+	if living_rock_at_hit > 0:
+		preload("res://scripts/combat_skill_rules.gd").trigger(state, "living_rock")
 	var amount: int = int(total["amount"])
 	if amount > 0:
 		# pla-01: Expose adds to every damaging hit, Retaliate included.

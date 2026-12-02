@@ -352,7 +352,7 @@ def encounter_assumptions() -> dict[str, Any]:
         "en06_enemies": {
             "source": "spec/peer_benchmark/staged/enemies/wave_e2.json",
             "storm_capacitor": {"hp": 22, "initiative": 16, "embers": 13, "cycle": (3 * (16 + 4) + (16 + 5)) / 4,
-                                "charge": "persistent 0..3; three Charge activations then Discharge; becoming Shocked removes one",
+                                "charge": "persistent 0..3; three Charge activations then Discharge; becoming Shocked removes one, and Charge still resolves during Shock",
                                 "discharge": "nearest hero/enemy within Manhattan 4; every tie: hero, lowest current HP, tile y, tile x; nearest side-adjacent unstruck target; 6/5/4/3 damage; ordinary friendly-fire rewards",
                                 "movement": "immobile; force and wind anchored"},
             "hollow_mimic": {"source": "spec/enemies/hollow_mimic.md (mim-01)", "hp": 14, "initiative": 12, "embers": 11, "authored_weighted_cycle": 12 + (3 * 6 + 2 * 4 + 4) / 6,
@@ -428,6 +428,8 @@ def encounter_assumptions() -> dict[str, Any]:
         "qualitative_progression": {
             "score_profile": SKILL_SCORE_PROFILE,
             "cohort_field": "progression_skills",
+            "ranked_cohort_field": "progression_skill_ranks",
+            "trigger_cohort_event": "skill_triggered",
             "coefficient_policy": "exclude skill effects from intrinsic printed-card scores",
             "defiance": {
                 "level_interval": DEFIANCE_LEVEL_INTERVAL,
@@ -525,7 +527,8 @@ class HeuristicWeights:
     chain_extra_targets: float = 0.45
     pierce_value: float = 0.75
     expose_value_per_point: float = 0.32
-    shock_value: float = 2.5
+    # Attack-only share of the old non-movement denial (tools/shk01/rescore.py).
+    shock_value: float = 2.25
     immobilize_value: float = 1.7
     push_value_per_tile: float = 0.28
     pull_value_per_tile: float = 0.14
@@ -560,7 +563,7 @@ class HeuristicWeights:
     # Wave-3 keywords (spec/card_keywords_wave3.md). Retaliate already folds in
     # the chance that an enemy strikes you in melee before your next turn.
     retaliate_per_point: float = 0.35
-    retaliate_shock_value: float = 1.0
+    retaliate_shock_value: float = 0.90
     retaliate_push_per_tile: float = 0.20
     quicken_per_time: float = 0.40
     next_attack_damage_per_point: float = 0.40

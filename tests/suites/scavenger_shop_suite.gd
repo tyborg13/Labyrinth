@@ -3,6 +3,7 @@ extends RefCounted
 const GameData = preload("res://scripts/game_data.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
+const ShopView = preload("res://scripts/scavenger_shop_view.gd")
 
 const SCAN_DEPTH: int = 8
 const PURCHASE_BUDGET: int = 1000
@@ -12,6 +13,51 @@ static func run(expect: Callable) -> void:
 	_test_each_category_buys_and_refills_in_place(expect)
 	_test_coherent_cross_category_sales(expect)
 	_test_legacy_merchant_save_migration(expect)
+	_test_debt_quote(expect)
+
+static func _test_debt_quote(expect: Callable) -> void:
+	var engine := RunEngine.new()
+	var state: Dictionary = engine.create_new_run(57, ProgressionStore.default_data())
+	var merchant: Dictionary = {}
+	for room: Dictionary in state["rooms"].values():
+		if room.get("type") == RunEngine.MERCHANT_SCAVENGER:
+			merchant = room
+			break
+	expect.call(not merchant.is_empty(), "Debt fixture has a generated Scavenger")
+	if merchant.is_empty(): return
+	state["current_room"] = merchant["coord"]
+	state["boon_debt"] = {"room": merchant["coord"]}
+	merchant[RunEngine.MERCHANT_STOCK_KEY] = ["iron_cleaver"]
+	var shop := ShopView.new()
+	var buy := Button.new()
+	shop.set("_run_engine", engine)
+	shop.set("_detail_action", buy)
+	shop.set("_selected_item_id", "iron_cleaver")
+	for row: Array in [[0, 150], [16, 165]]:
+		var depth: int = row[0]
+		var amount: int = row[1]
+		state["umbra_depth"] = depth
+		var poor: Dictionary = engine.set_held_embers(state, amount - 1)
+		shop.set("_run_state", poor)
+		var tag: Control = shop.call("_price_tag", "iron_cleaver", false)
+		var tooltip: String = shop.call("_offer_tooltip", "iron_cleaver", false, false)
+		shop.call("_sync_detail_action", true)
+		var cannot_buy: bool = buy.disabled
+		var quoted: String = buy.text
+		var funded: Dictionary = engine.set_held_embers(state, amount)
+		shop.set("_run_state", funded)
+		shop.call("_sync_detail_action", true)
+		var bought: Dictionary = engine.buy_merchant_item(funded, RunEngine.MERCHANT_SCAVENGER, "iron_cleaver")
+		expect.call(tag.get("amount") == amount and not tag.get("affordable")
+			and tooltip == "Iron Cleaver\nPrice: %d Embers — need 1 more" % amount
+			and quoted == "Buy · %d Embers" % amount and cannot_buy and not buy.disabled
+			and engine.held_embers(bought) == 0 and "iron_cleaver" in bought["equipment_inventory"],
+			"Depth %d Debt quote agrees across shelf, Buy, shortfall and transaction: %s" % [depth,
+				[tag.get("amount"), tag.get("affordable"), tooltip, quoted, cannot_buy, buy.disabled,
+					engine.held_embers(bought), bought.get("notice", "")]])
+		tag.free()
+	buy.free()
+	shop.free()
 
 static func _test_generation_and_stock_shape(expect: Callable) -> void:
 	var engine := RunEngine.new()

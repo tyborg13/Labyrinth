@@ -36,14 +36,11 @@ static func resolve(scene: Node, state: Dictionary, tile: Vector2i, rest: Dictio
 
 static func decorate(scene: Node, state: Dictionary, presentation: Dictionary, tile: Vector2i, intent_preview: Variant = null, prepared_rest: Variant = null) -> void:
 	var intent_state: Dictionary = scene._enemy_intent_preview_state(state) if intent_preview == null else intent_preview
-	var skill_events: Array = presentation.get("surface_preview_events", []) if scene._hovering_surface_skill() else []
-	if not skill_events.is_empty() and Lob.has_lob(scene._combat_state):
-		intent_state = scene._surface_preview_cache["state"]
 	var rest: Dictionary
-	if prepared_rest != null and is_same(intent_state, scene._combat_state) and not scene._hovering_surface_skill():
+	if prepared_rest != null and is_same(intent_state, scene._combat_state):
 		rest = prepared_rest
 	else:
-		rest = scene._stage_hover_refresh.rest_badges(scene, intent_state, "", null, skill_events)
+		rest = scene._stage_hover_refresh.rest_badges(scene, intent_state, "")
 	var keys: Array[String] = resolve(scene, state, tile, rest, not scene._targeted_card_aiming_active())
 	if rest.has(Red.FLOOR_KEY) or rest.has(Threats.LOB_AIM_KEY) or rest.has(Threats.MARKER_KEY):
 		rest = rest.duplicate(false)

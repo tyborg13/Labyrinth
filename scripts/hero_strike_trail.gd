@@ -4,8 +4,10 @@ extends RefCounted
 ## every attack. Board projection is resolved afresh after zoom/layout edits.
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Trail = preload("res://scripts/strike_trail_fx.gd")
+const Fx = preload("res://scripts/attack_fx_library.gd")
 var _cache: Dictionary = {}
 var _cache_owner: Array = []
+var _contact := Trail.ContactEvent.new()
 var sample_build_count: int = 0
 
 static func handles(effect: Dictionary) -> bool:
@@ -15,11 +17,16 @@ static func handles(effect: Dictionary) -> bool:
 func prepare(board: Control, effect: Dictionary, progress: float) -> Array[Dictionary]:
 	var empty: Array[Dictionary]
 	if not handles(effect) or bool(board.presentation.get("reduced_motion", false)):
+		_contact.clear()
 		return empty
 	var from_tile: Vector2i = effect.get("from", Vector2i(-1, -1))
 	var to_tile: Vector2i = effect.get("to", Vector2i(-1, -1))
 	if from_tile.x < 0 or to_tile.x < 0:
 		return empty
+	var frame_count: int = int(effect.get("protagonist_melee_frames", 0))
+	if frame_count <= 0: frame_count = Fx.animation_frame_count(effect, Trail.FALLBACK_ATTACK_POSES, false)
+	var feedback: float = Fx.feedback_start_progress(effect)
+	var replay: bool = _contact.replay(effect, progress, Trail.sampled_contact(feedback, frame_count), feedback)
 	var motion: String = str(effect.get("protagonist_weapon_motion", "sword"))
 	var settings: Dictionary = Trail.motion_settings(motion)
 	var window: Vector2 = settings["window"]
@@ -38,8 +45,9 @@ func prepare(board: Control, effect: Dictionary, progress: float) -> Array[Dicti
 		# RunScene remaps area attack progress before presenting the body. Sample
 		# that same attack timeline; .42 remains contact in clip input space.
 		var body_motion: Dictionary = board.presentation.get("protagonist_motion", {})
-		previous_progress = previous_attack_progress(effect, progress)
+		if not replay: previous_progress = previous_attack_progress(effect, progress)
 		progress = float(body_motion.get("phase", progress))
+		if replay: progress = Trail.CONTACT
 		var source_samples: Array[Dictionary] = _source_samples(renderer, motion, window)
 		if source_samples.is_empty() or Trail.envelope(progress, window) <= 0.0:
 			return empty
@@ -48,8 +56,15 @@ func prepare(board: Control, effect: Dictionary, progress: float) -> Array[Dicti
 		for sample: Dictionary in source_samples:
 			samples.append({"progress": sample["progress"], "tip": body.position + (sample["tip"] as Vector2) * body.size / 255.0,
 				"inner": body.position + (sample["inner"] as Vector2) * body.size / 255.0})
+	if replay: progress = Trail.CONTACT
+	var sweep_peak: float = Trail.CONTACT
+	if kind == "sweep" and effect.get("kind") == "melee":
+		var contact_frame: int = ceili(Trail.CONTACT * frame_count)
+		if not replay: sweep_peak = float(contact_frame) / float(frame_count)
+		window.x = maxf(window.x, float(contact_frame - Trail.SWEEP_LEAD_FRAMES) / float(frame_count))
 	var seed: int = int(effect.get("seed", _effect_seed(effect)))
-	return Trail.pixel_geometry(samples, kind, progress, Trail.CONTACT, window, str(effect.get("element", "none")), scale, seed, settings["length"], previous_progress)
+	var batches: Array[Dictionary] = Trail.pixel_geometry(samples, kind, progress, Trail.CONTACT, window, str(effect.get("element", "none")), scale, seed, settings["length"], previous_progress, null, -1.0, {}, sweep_peak)
+	return Trail.with_knee_clip(batches, Trail.target_body(board, to_tile))
 
 static func _effect_seed(effect: Dictionary) -> int:
 	# Sampling metadata must not change the existing deterministic sparks.
@@ -64,7 +79,7 @@ static func previous_attack_progress(effect: Dictionary, progress: float) -> flo
 	# Integrate the path traversed since the previous displayed body pose. A
 	# six-frame area delivery otherwise skips the entire .42 contact exposure.
 	var prior: float = maxf(0.0, progress - 1.0 / float(frames))
-	var contact: float = preload("res://scripts/attack_fx_library.gd").feedback_start_progress(effect)
+	var contact: float = Fx.feedback_start_progress(effect)
 	return Trail.CONTACT * prior / contact if prior <= contact else Trail.CONTACT + (1.0 - Trail.CONTACT) * (prior - contact) / (1.0 - contact)
 
 func _source_samples(renderer: Node, motion: String, window: Vector2) -> Array[Dictionary]:

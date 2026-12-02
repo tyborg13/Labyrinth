@@ -7,6 +7,7 @@ const GameData = preload("res://scripts/game_data.gd")
 const BoardSurfaces = preload("res://scripts/board_surface_rules.gd")
 const Glossary = preload("res://scripts/glossary.gd")
 const ActionIcons = preload("res://scripts/action_icon_library.gd")
+const Omens = preload("res://scripts/omen_rules.gd")
 
 const GRIMOIRE_PATH: String = "res://data/grimoire.json"
 const UNLOCKED_KEY: String = "grimoire_unlocked"
@@ -194,7 +195,7 @@ static func omen_entries() -> Array:
 		var body: Array = [description]
 		for key: String in preload("res://scripts/inline_icon_text.gd").concept_keys(description):
 			body.append(ActionIcons.tooltip(key))
-		body.append("Lasts %d fights." % int(omen["fights"]))
+		body.append("Lasts %s." % Omens.combat_count_text(int(omen["fights"])))
 		result.append({"id": "omen:" + id, "section": OMEN_SECTION,
 			"title": omen["name"], "body": body, "default": true, "omen_id": id})
 	return result
@@ -992,9 +993,10 @@ static func _card_entry_body(card_id: String, card: Dictionary) -> Array:
 	var description: String = str(card.get("description", "")).strip_edges()
 	if not description.is_empty():
 		body.append(description)
+	var is_rite: bool = typeof(card.get("rite", null)) == TYPE_DICTIONARY and not (card["rite"] as Dictionary).is_empty()
 	if CardFaces.spec_for(card_id).get("compact_grimoire", false):
-		if not (card.get("rite", {}) as Dictionary).is_empty():
-			body.append("Rite: Exhaust. Lasts for the rest of this combat.")
+		if is_rite:
+			body.append(Glossary.definition("rite"))
 		return body
 	var facts: Array = []
 	var rarity: String = str(GameData.card_rarity_from_def(card)).capitalize()
@@ -1010,8 +1012,8 @@ static func _card_entry_body(card_id: String, card: Dictionary) -> Array:
 	if not facts.is_empty():
 		body.append(". ".join(facts) + ".")
 	var notes: Array = []
-	if typeof(card.get("rite", null)) == TYPE_DICTIONARY and not (card["rite"] as Dictionary).is_empty():
-		notes.append("Rite: Exhaust. Lasts for the rest of this combat")
+	if is_rite:
+		notes.append(Glossary.definition("rite").trim_suffix("."))
 	elif bool(card.get("burn", false)):
 		notes.append("Exhausts for the rest of combat after use")
 	if bool(card.get("consume_on_play", false)):

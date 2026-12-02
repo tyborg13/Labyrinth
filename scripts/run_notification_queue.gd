@@ -7,7 +7,7 @@ const NODE_NAME: String = "DeferredRunNotifications"
 const FULL_PANEL_FIELDS: Array = [
 	"_event_view", "_magic_purge_overlay", "_pre_battle_scrim",
 	"_grimoire_scrim", "_upgrade_scrim", "_large_map_scrim", "_menu_scrim",
-	"_pile_scrim", "_skill_choice_scrim", "_skill_status_scrim",
+	"_pile_scrim",
 	"_skill_reset_confirmation_scrim", "_pinned_tooltip_scrim",
 	"_graftwright_view", "_scavenger_shop_view", "_run_end_recap",
 ]
@@ -27,6 +27,7 @@ var _recap_actions: Array[Control]
 var _departure_notice: String = ""
 var _departure_remaining: float = 0.0
 var _departure_layer_raised: bool = false
+var _paint_confirmation_pending: bool = false
 var _notice_z_index: int
 var _notice_z_relative: bool
 var _notice_mouse_behavior: Control.MouseBehaviorRecursive
@@ -70,6 +71,13 @@ static func replace_persistent(host: Node, message: String) -> void:
 			queue._current = {}
 		queue._last_persistent = message
 		if queue._last_requested == previous: queue._last_requested = message
+	queue._show_next()
+
+static func show_transient(host: Node, message: String, on_shown: Callable = Callable()) -> void:
+	if message.is_empty(): return
+	var queue: Node = _ensure(host)
+	queue._capture(message, true)
+	if on_shown.is_valid(): queue.queued.back()["on_shown"] = on_shown
 	queue._show_next()
 
 static func show_departure_failure(host: Node, message: String) -> void:
@@ -161,6 +169,9 @@ func advance(seconds: float) -> void:
 			_show_next()
 		return
 	if not _owners.is_empty() or _current.is_empty() or _full_panel_open(_host): return
+	if _current.has("on_shown"):
+		_paint_current()
+		return
 	_remaining -= seconds
 	if _remaining > 0.0: return
 	_current = {}
@@ -183,7 +194,30 @@ func _show_next() -> void:
 func _paint_current() -> void:
 	if _current.is_empty(): return
 	_host.get("log_label").text = str(_current["text"])
-	_host.get("log_overlay").visible = not _full_panel_open(_host)
+	var panel: Control = _host.get("log_overlay")
+	var awaiting_paint: bool = _current.has("on_shown")
+	panel.visible = not _full_panel_open(_host) and (not awaiting_paint or not _paint_blocked())
+	if not panel.is_visible_in_tree() or not awaiting_paint or _paint_confirmation_pending: return
+	_paint_confirmation_pending = true
+	if DisplayServer.get_name() == "headless":
+		get_tree().process_frame.connect(_confirm_current_paint, CONNECT_ONE_SHOT)
+	else:
+		RenderingServer.frame_post_draw.connect(_confirm_current_paint, CONNECT_ONE_SHOT)
+
+func _paint_blocked() -> bool:
+	return not _host.is_inside_tree() or _host.is_queued_for_deletion() or (
+		_host.has_method("_run_notice_paint_blocked") and _host._run_notice_paint_blocked()
+	)
+
+func _confirm_current_paint() -> void:
+	_paint_confirmation_pending = false
+	if _departed or not _owners.is_empty() or _full_panel_open(_host) or _paint_blocked(): return
+	if not _host.get("log_overlay").is_visible_in_tree() or str(_host.get("log_label").text) != _current.get("text", ""): return
+	var on_shown: Callable = _current.get("on_shown", Callable())
+	if not on_shown.is_valid(): return
+	_current.erase("on_shown")
+	_remaining = float(_host.COMBAT_LOG_TRANSIENT_SECONDS)
+	on_shown.call()
 
 func _paint_departure_notice() -> void:
 	var panel: Control = _host.get("log_overlay")
@@ -249,6 +283,7 @@ func _exit_tree() -> void:
 	# restart replay. No timer, external signal or destination observer is owned.
 	while not queued.is_empty():
 		var notice: Dictionary = queued.pop_front()
+		if notice.has("on_shown"): continue
 		if bool(notice["transient"]):
 			_host.call("_show_combat_log_message", str(notice["text"]))
 		else:

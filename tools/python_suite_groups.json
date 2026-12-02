@@ -26,6 +26,7 @@
         "test_runner_cancellation",
         "test_rules_text_lint",
         "test_short_card_tooltips",
+        "test_skl06_art_provenance",
         "test_text_budget"
       ],
       "triggers": [

@@ -32,7 +32,6 @@ const DragonBossSuite = preload("res://tests/suites/dragon_boss_suite.gd")
 const TooltipConsistencySuite = preload("res://tests/suites/tooltip_consistency_suite.gd")
 const InlineIconDescriptionSuite = preload("res://tests/suites/inline_icon_description_suite.gd")
 const SkillTreeSuite = preload("res://tests/suites/skill_tree_suite.gd")
-const SkillCombatSuite = preload("res://tests/suites/skill_combat_suite.gd")
 const PlayerMovementSuite = preload("res://tests/suites/player_movement_suite.gd")
 const InitiativeOrderSuite = preload("res://tests/suites/initiative_order_suite.gd")
 const SkillRunSuite = preload("res://tests/suites/skill_run_suite.gd")
@@ -140,7 +139,6 @@ func _initialize() -> void:
 	preload("res://tests/suites/dragon_pressure_mechanics_suite.gd").run(Callable(self, "_assert"))
 	preload("res://tests/suites/dragon_spire_routes_suite.gd").run(Callable(self, "_assert"))
 	SkillTreeSuite.run(Callable(self, "_assert"))
-	SkillCombatSuite.run(Callable(self, "_assert"))
 	PlayerMovementSuite.run(Callable(self, "_assert"))
 	preload("res://tests/suites/cbt_01_suite.gd").run(Callable(self, "_assert"))
 	InitiativeOrderSuite.run(Callable(self, "_assert"))
@@ -2137,8 +2135,8 @@ func _test_hand_draw_caps_at_seven() -> void:
 func _test_relic_effect_hooks() -> void:
 	SurfaceRelicSuite.run(Callable(self, "_assert"))
 	var combat: CombatEngine = CombatEngine.new()
-	var state: Dictionary = combat.create_combat(1601, _simple_room_layout(), {"hp": 24, "max_hp": 24, "deck_cards": ["quick_stab"], "relics": ["reinforced_shield"], "hand_size": 1})
-	_assert(int((state.get("player", {}) as Dictionary).get("stoneskin", 0)) == 4, "Retained start-combat Stoneskin relic applies before the first turn")
+	var state: Dictionary = combat.create_combat(1601, _simple_room_layout(), {"hp": 24, "max_hp": 24, "deck_cards": ["quick_stab"], "relics": ["grave_dirt"], "hand_size": 1})
+	_assert(int((state.get("player", {}) as Dictionary).get("stoneskin", 0)) == 4, "Grave Dirt grants 4 Stoneskin before the first turn")
 	state = combat.create_combat(1603, _simple_room_layout(), {"hp": 3, "max_hp": 24, "deck_cards": ["quick_stab"], "relics": ["phoenix_ember"], "hand_size": 1, "defiance_capacity": 1, "defiance_remaining": 1})
 	state = combat.call("_damage_player", state, 9, true)
 	_assert(int(state["player"]["hp"]) == 6 and int(state.get("defiance_remaining")) == 0, "Phoenix spends one Defiance and restores quarter maximum health")
@@ -3093,7 +3091,7 @@ func _test_ice_expose_and_shock_control_turn_flow() -> void:
 	player_state["player"] = player
 	player_state = combat.prepare_next_player_turn(player_state)
 	_assert(combat.player_action_can_resolve(player_state, {"type": "move", "range": 2}), "Shock should still allow movement actions")
-	_assert(not combat.player_action_can_resolve(player_state, {"type": "block", "amount": 4}), "Shock should block non-movement player actions for the turn")
+	_assert(combat.player_action_can_resolve(player_state, {"type": "block", "amount": 4}) and not combat.player_action_can_resolve(player_state, {"type": "melee", "damage": 4}), "Shock allows Block and prevents melee")
 
 func _test_immobilize_control_turn_flow() -> void:
 	var combat: CombatEngine = CombatEngine.new()
@@ -5474,22 +5472,22 @@ func _test_boss_victory_restores_player_health() -> void:
 	_assert(int(run_state.get("player_hp", 0)) == 18, "Defeating Noctyrax should apply the same 25% boss-victory recovery")
 
 func _test_progression_save_and_purchase(default_progression: Dictionary) -> void:
-	var data: Dictionary = ProgressionStore.add_embers(default_progression, 180)
+	var data: Dictionary = ProgressionStore.add_embers(default_progression, 40)
 	_assert(ProgressionStore.save_data(data), "Progression save should succeed")
 	var loaded: Dictionary = ProgressionStore.load_data()
-	_assert(int(loaded.get("embers", 0)) == 180, "Saved progression embers should reload as held embers")
+	_assert(int(loaded.get("embers", 0)) == 40, "Saved progression embers should reload as held embers")
 	_assert(int(loaded.get("level", 0)) == 1, "Progression should start at level one")
-	_assert(ProgressionStore.next_level_cost(loaded) == 180, "The first level-up cost should require a meaningful run")
+	_assert(ProgressionStore.next_level_cost(loaded) == 40, "The first level-up cost should require a meaningful run")
 	_assert(ProgressionStore.can_level_up(loaded), "A funded profile should be able to purchase its next level")
 	loaded = ProgressionStore.purchase_level(loaded)
 	_assert(int(loaded.get("level", 0)) == 2, "Buying a level should permanently raise character level")
 	_assert(int(loaded.get("embers", 0)) == 0, "Buying a level should spend held embers")
 	_assert(ProgressionStore.selected_skill_ids(loaded).is_empty(), "A level-up should not force a skill choice")
 	_assert(ProgressionStore.unspent_skill_points(loaded) == 1, "A level-up should bank exactly one skill point")
-	_assert(not ProgressionStore.can_learn_skill(loaded, "borrowed_time"), "Learning should reject skills with unmet prerequisites")
-	_assert(ProgressionStore.can_learn_skill(loaded, "quick_wits"), "A legal root should be learnable with the banked point")
-	loaded = ProgressionStore.learn_skill(loaded, "quick_wits")
-	_assert(ProgressionStore.selected_skill_ids(loaded) == ["quick_wits"] and ProgressionStore.unspent_skill_points(loaded) == 0, "Learning should immediately spend one point and retain the chosen skill")
+	_assert(not ProgressionStore.can_learn_skill(loaded, "slow_burn"), "Learning should reject skills with unmet prerequisites")
+	_assert(ProgressionStore.can_learn_skill(loaded, "reavers_edge"), "A legal root should be learnable with the banked point")
+	loaded = ProgressionStore.learn_skill(loaded, "reavers_edge")
+	_assert(ProgressionStore.selected_skill_ids(loaded) == ["reavers_edge"] and ProgressionStore.unspent_skill_points(loaded) == 0, "Learning should immediately spend one point and retain the chosen skill")
 	_assert(not loaded.has("stats") and not loaded.has("unspent_stat_points"), "The live progression profile should not retain retired stat allocation fields")
 	var unchanged_card: Dictionary = GameData.card_def_for_progression("quick_stab", loaded)
 	var unchanged_action: Dictionary = (unchanged_card.get("actions", []) as Array)[0]
@@ -5501,7 +5499,7 @@ func _test_progression_save_and_purchase(default_progression: Dictionary) -> voi
 		"hp": 120,
 		"max_hp": 200,
 		"deck_cards": ["quick_stab"],
-		"skill_ids": ProgressionStore.selected_skill_ids(loaded),
+		"skill_ranks": ProgressionStore.skill_ranks(loaded),
 		"level": loaded.get("level", 1),
 		"relics": [],
 		"hand_size": 1,
@@ -5511,7 +5509,7 @@ func _test_progression_save_and_purchase(default_progression: Dictionary) -> voi
 	var run_engine: RunEngine = RunEngine.new()
 	var run_state: Dictionary = run_engine.create_new_run(9, loaded)
 	_assert(run_engine.held_embers(run_state) == 42, "New runs should carry the current held ember count")
-	_assert(ProgressionStore.has_skill(run_state.get("progression", {}), "quick_wits"), "New runs should carry learned skills")
+	_assert(ProgressionStore.has_skill(run_state.get("progression", {}), "reavers_edge"), "New runs should carry learned skills")
 
 func _test_emaciated_man_does_not_unlock_card_upgrade_dialogue() -> void:
 	var dialogue_engine: DialogueEngine = DialogueEngine.new()
@@ -6551,13 +6549,6 @@ func _test_run_scene_direct_card_and_player_movement_selection() -> void:
 	var movement_count: Label = instance.get("_movement_meter_count") as Label
 	var movement_capacity: int = CombatEngine.new().player_movement_capacity(instance.get("_combat_state"))
 	_assert(movement_meter != null and movement_count != null and movement_count.text == "%d/%d Movement" % [movement_capacity, movement_capacity], "Combat HUD should show the full independent movement pool")
-	_assert(not bool(instance.call("_combat_skill_activation_surface_available")), "Manual combat skills should not activate against a cached movement target set")
-	var armed_state: Dictionary = combat_state.duplicate(true)
-	armed_state["skill_ids"] = ["ghost_stride"]
-	armed_state = CombatEngine.new().arm_ghost_stride(armed_state)
-	instance.call("_commit_combat_skill_state", armed_state, "ghost_stride")
-	await process_frame
-	_assert(not bool(instance.get("_player_movement_selected")), "A defensive combat-skill state change should invalidate movement targeting")
 	_install_combat_interaction_fixture(instance, "quick_stab", Vector2i(2, 5), [Vector2i(3, 5)], 9215)
 	await process_frame
 	combat_state = instance.get("_combat_state")
@@ -7307,9 +7298,9 @@ func _test_run_scene_campfire_choices_use_relic_overlay() -> void:
 	_assert(_label_with_text(relic_overlay, "CONTINUE") == null, "Campfire linger choice should not duplicate continue text in a chip")
 	_assert(_label_with_text(relic_overlay, "BANK HELD") == null, "Campfire abandon choice should not duplicate bank text in a chip")
 	_assert(_label_with_text(relic_overlay, "END RUN") == null, "Campfire abandon choice should not duplicate end-run text in a chip")
-	_assert(_label_with_text(relic_overlay, "NEED 180") != null, "Campfire level-up choice should show the missing ember chip")
+	_assert(_label_with_text(relic_overlay, "NEED 40") != null, "Campfire level-up choice should show the missing ember chip")
 	_assert(_label_with_text(relic_overlay, "HELD 0") != null, "Campfire level-up choice should show current held embers when disabled")
-	_assert(_label_with_text(relic_overlay, "Need 180 Embers") != null, "Campfire level-up choice should be disabled when held embers are short")
+	_assert(_label_with_text(relic_overlay, "Level up, continue") != null, "Campfire retains the Draw Strength action caption even when the cost chips show a shortfall")
 	var disabled_strength_panel: Control = null
 	if relic_bar != null and relic_bar.get_child_count() > 2:
 		disabled_strength_panel = relic_bar.get_child(2) as Control
@@ -7335,7 +7326,7 @@ func _test_run_scene_campfire_choices_use_relic_overlay() -> void:
 	instance.call("_refresh_choice_bar")
 	relic_overlay = instance.get("_relic_choice_overlay") as Control
 	relic_bar = instance.get("_relic_choice_bar") as HBoxContainer
-	_assert(_label_with_text(relic_overlay, "180 EMBERS") != null, "Campfire level-up choice should reveal its cost chip when affordable")
+	_assert(_label_with_text(relic_overlay, "40 EMBERS") != null, "Campfire level-up choice should reveal its cost chip when affordable")
 	_assert(_label_with_text(relic_overlay, "+1 SKILL POINT") != null, "Campfire level-up choice should reveal its qualitative benefit when affordable")
 	_assert(_label_with_text(relic_overlay, "Level up, continue") != null, "Campfire level-up choice should explain the skill choice without changing the flow")
 	var enabled_strength_panel: Control = null
@@ -7986,8 +7977,6 @@ func _test_run_scene_card_play_meter_spends_before_resolution_rewards() -> void:
 	instance.call("_layout_choice_button_overlay")
 	var count_label: Label = instance.get("_play_meter_count") as Label
 	_assert(count_label != null and count_label.text == "2 Card Plays", "Card play meter should start from available combat plays")
-	var banked_badge: Control = instance.get("_play_meter_banked_badge") as Control
-	_assert(banked_badge != null and not banked_badge.visible, "Card play meter should hide its banked-play badge when no play is stored")
 	_assert(count_label != null and absf(count_label.position.y) <= 1.0 and absf(count_label.size.y - 58.0) <= 1.0, "Default card-play copy should be vertically centered in the full 58px plaque")
 	instance.call("_begin_card_play_meter_spend_preview")
 	_assert(count_label != null and count_label.text == "1 Card Play", "Card play meter should spend the played card immediately")
@@ -7998,36 +7987,6 @@ func _test_run_scene_card_play_meter_spends_before_resolution_rewards() -> void:
 	instance.set("_card_play_count_override", -1)
 	instance.set("_card_play_resolution_spend", 0)
 	instance.set("_card_play_budget_override", {})
-	combat_state["skill_ids"] = ["measured_breath", "borrowed_time"]
-	combat_state["banked_play_active"] = 1
-	combat_state["banked_play_spent_this_activation"] = 0
-	combat_state["cards_played_this_turn"] = 0
-	run_state["combat_state"] = combat_state
-	instance.set("_run_state", run_state)
-	_set_run_scene_combat_state_for_test(instance, combat_state)
-	instance.call("_refresh_card_play_meter")
-	for settle_frame: int in range(8):
-		if int(instance.get("_hand_layout_pending_revision")) != int(instance.get("_hand_layout_revision")):
-			break
-		await process_frame
-	_assert(int(instance.get("_hand_layout_pending_revision")) != int(instance.get("_hand_layout_revision")), "Card-play dock coverage should wait for the bounded asynchronous hand-layout fit")
-	var banked_label: Label = instance.get("_play_meter_banked_label") as Label
-	_assert(count_label != null and count_label.text == "3 Card Plays", "The large card-play count should include the banked play available this turn")
-	_assert(banked_badge != null and banked_badge.visible and banked_label != null and banked_label.text == "1 BANKED • NO TIME", "A stored Borrowed Time play should have its own explicit badge")
-	_assert(count_label != null and count_label.position.y >= 3.0 and count_label.size.y <= 26.0, "Banked-play state should intentionally split the plaque into count and banked rows")
-	var play_meter: Control = instance.get("_play_meter") as Control
-	_assert(play_meter != null and play_meter.visible, "Wide banked-play copy should retain the visible card-play dock")
-	_assert_current_combat_dock_geometry(instance, "Wide banked-play copy")
-	combat_state["cards_played_this_turn"] = 2
-	_set_run_scene_combat_state_for_test(instance, combat_state)
-	instance.call("_refresh_card_play_meter")
-	_assert(count_label != null and count_label.text == "1 Card Play" and banked_label != null and banked_label.text == "1 BANKED • NO TIME", "A currently usable banked play must not look like an exhausted turn")
-	combat_state["cards_played_this_turn"] = 0
-	_set_run_scene_combat_state_for_test(instance, combat_state)
-	instance.call("_begin_card_play_meter_spend_preview")
-	await instance.call("_animate_card_play_reward", 3)
-	var rewarded_budget: Dictionary = instance.call("_displayed_card_play_budget") as Dictionary
-	_assert(int(rewarded_budget.get("ordinary_remaining", 0)) == 2 and int(rewarded_budget.get("banked_remaining", 0)) == 1, "A play granted during resolution should increase ordinary capacity without recreating the banked slot")
 	instance.queue_free()
 	await process_frame
 
@@ -9123,7 +9082,7 @@ func _test_run_scene_character_stats_overlay_opens() -> void:
 	_assert(point_resource != null and point_resource.text == "0" and point_resource.get_parent().name == "ProgressionSkillPointsChip" and _label_with_text(point_resource.get_parent(), "SKILL POINTS") != null, "The character overlay should show banked skill points as the value and caption in their stat chip")
 	_assert(moltshard_resource != null and moltshard_resource.text == "0" and moltshard_resource.get_parent().name == "ProgressionMoltshardsChip" and _label_with_text(moltshard_resource.get_parent(), "MOLTSHARDS") != null, "The character overlay should show reset resources as the value and caption in their stat chip")
 	_assert(upgrade_scrim.find_child("CharacterSkillTree", true, false) != null, "The character overlay should render the data-driven skill tree")
-	_assert(_label_with_text(upgrade_scrim, "Quick Wits") != null, "The skill tree should show its root abilities")
+	_assert(_label_with_text(upgrade_scrim, "Reaver's Edge") != null, "The skill tree should show its root abilities")
 	_assert(_label_with_text(upgrade_scrim, "Might") == null and _label_with_text(upgrade_scrim, "Fire Magick") == null, "The Skills overlay should not expose retired stat allocation rows")
 	instance.call("_switch_character_overlay_mode", "equipment")
 	await process_frame
@@ -9443,9 +9402,11 @@ func _test_run_scene_character_stats_overlay_opens() -> void:
 		_assert(upgrade_dialog.custom_minimum_size.y <= progression_viewport.y - UiTypography.SAFE_MARGIN * 2.0, "The campfire level-up overlay should preserve safe margins so its action row remains visible")
 	_assert(_label_with_text(upgrade_scrim, "Character") != null, "Campfire leveling should open the persistent Character surface")
 	_assert(upgrade_scrim.find_child("CharacterSkillTree", true, false) != null, "The level-up overlay should reuse the skill tree")
-	_assert(_label_with_text(upgrade_scrim, "Quick Wits") != null, "The level-up tree should show a legal root choice")
+	_assert(_label_with_text(upgrade_scrim, "Reaver's Edge") != null, "The level-up tree should show a legal root choice")
 	_assert(_button_with_text(upgrade_scrim, "+") == null and _button_with_text(upgrade_scrim, "-") == null, "The level-up overlay should not expose stat steppers")
-	_assert(_button_with_text(upgrade_scrim, "Learn · 1 Point") != null, "The persistent tree should let the focused ability be learned immediately")
+	var skill_tree: SkillTreeView = instance.get("_skill_tree_view")
+	var learn: Button = skill_tree.plate.learn if skill_tree != null else null
+	_assert(learn != null and learn.is_visible_in_tree() and learn.text == "Learn · 1 point" and not learn.disabled, "The persistent tree should let the focused ability be learned immediately")
 	instance.queue_free()
 	await process_frame
 

@@ -1,11 +1,48 @@
 extends RefCounted
 ## Contact-playback rigs publish impact FX only at contact. Their trail has a
 ## separate presentation clock, so the actual pre-contact swing can emit light.
+const Trail = preload("res://scripts/strike_trail_fx.gd")
 const Points = preload("res://scripts/enemy_strike_points.gd")
 const Action = preload("res://scripts/maquette_cutout_runtime/action.gd")
 const SavedPose = preload("res://scripts/maquette_cutout_runtime/strike_points.gd")
 const SWING_SPEED_FRACTION: float = 0.25
 const CONTACT_TAIL: float = 0.10
+const SWEEP_LEAD_SECONDS: float = float(Trail.SWEEP_LEAD_FRAMES) / 60.0
+
+static func sweep_clock(source: Dictionary, effect: Dictionary, shown: Dictionary, boundary: float,
+		window: Vector2, adapter: Dictionary) -> Dictionary:
+	var frames: int = int(shown.get("effect_frame_count", 0))
+	var step: float = 1.0 / float(maxi(1, frames))
+	var contact_frame: int = ceili((boundary - 0.0001) * frames)
+	var peak: float = float(contact_frame) * step if frames > 0 else boundary
+	var earliest: float = 0.0
+	if not adapter.is_empty():
+		# The adapter already maps its exact authored contact to the effect boundary.
+		peak = boundary
+		var clip: String = Action.clip_for(effect, source)
+		var frame_seconds: float = Action.seconds_for(source["type"], clip) / int(adapter["clip_frames"])
+		var prior_frames: int = _lead_samples(frame_seconds)
+		var intervals: int = int(adapter["contact_frame"])
+		if intervals > 0:
+			earliest = peak * float(maxi(0, intervals - prior_frames)) / float(intervals)
+	elif frames > 0:
+		# Ordinary sweeps use the production pose cadence. The legacy Warden
+		# and maquette attacks submit one authored pose per 60 Hz step.
+		var frame_seconds: float = 1.0 / Action.FPS
+		if str(source["type"]) == "warden":
+			frame_seconds = Points.MODELS["warden"].ATTACK_FRAME_SECONDS
+		var prior_frames: int = _lead_samples(frame_seconds)
+		earliest = float(maxi(0, contact_frame - prior_frames)) * step
+	return {"window": Vector2(maxf(window.x, earliest), window.y), "peak": peak}
+
+static func _lead_samples(frame_seconds: float) -> int:
+	# The first eligible pose may be held through a display boundary.
+	# Leave that boundary between the envelope start and its first light.
+	return maxi(0, floori((SWEEP_LEAD_SECONDS + 0.000001) / frame_seconds) - 1)
+
+static func visual_progress(progress: float, peak: float) -> float:
+	return Action.contact_phase(progress, peak, Trail.CONTACT)
+
 var _profiles: Dictionary = {}
 
 static func decorate(shown: Dictionary, effect: Dictionary, actor: Dictionary,
@@ -49,6 +86,6 @@ func profile(renderer: Node, actor: Dictionary, effect: Dictionary, settings: Di
 			start = frame-1
 	var result: Dictionary = {"window":Vector2(boundary*phases[start]/contact,boundary+CONTACT_TAIL),
 		"contact_tail":CONTACT_TAIL,"swing_start_frame":start,"contact_frame":contact_frame,
-		"clip_frames":intervals+1,"peak_source_speed":peak,"clock":"contact_playback_swing"}
+		"clip_frames":intervals+1,"contact_tip":previous,"peak_source_speed":peak,"clock":"contact_playback_swing"}
 	_profiles[key] = result
 	return result

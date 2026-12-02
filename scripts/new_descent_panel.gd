@@ -14,6 +14,12 @@ const UiSkin = preload("res://scripts/ui_skin.gd")
 const InputRouter = preload("res://scripts/input_router.gd")
 const Rule = preload("res://scripts/ui_gilded_rule.gd")
 const PANEL_SIZE: Vector2 = Vector2(860, 780)
+const MAX_PANEL_WIDTH: float = 1360.0
+const SINGLE_LIST_INSET: float = 130.0
+const DENSE_LIST_INSET: float = 64.0
+const NUMBER_GUTTER: float = 44.0
+const SINGLE_ROW_FONT_SIZE: int = 21
+const DENSE_ROW_FONT_SIZE: int = 19
 const ARROW_SIZE: Vector2 = Vector2(54, 54)
 const LIST_TOP: float = 236.0
 const FOOTER_TOP: float = 680.0
@@ -21,6 +27,7 @@ const MOCKUP_ROW_HEIGHT: float = 44.0
 const DENSE_ROW_PITCH: float = 30.0
 const DENSE_COLUMN_GAP: float = 40.0
 const NEW_TAG_SIZE := Vector2(58, 20)
+const NEW_TAG_RESERVE: float = NEW_TAG_SIZE.x + 10.0
 const UNLOCK_HINT_FONT_SIZE: int = 17
 
 class DialogMaterial extends Control:
@@ -45,11 +52,13 @@ var _left: Button
 var _right: Button
 var _begin: Button
 var _back: Button
+var _dense_panel_width: float
 
 func _ready() -> void:
 	name = "NewDescentPanel"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_dense_panel_width = _measure_dense_panel_width()
 	_build()
 	resized.connect(_layout)
 	_layout()
@@ -130,6 +139,9 @@ func _build() -> void:
 	_begin.focus_neighbor_top = _begin.get_path_to(_right)
 	_left.focus_neighbor_bottom = _left.get_path_to(_back)
 	_right.focus_neighbor_bottom = _right.get_path_to(_begin)
+	# Keep the title, controls and hint at their release offsets from the panel centre.
+	for child: Control in _panel.get_children():
+		if child != _list: child.set_anchors_preset(Control.PRESET_CENTER_TOP)
 
 func _label(id: String, text: String, font: Font, font_size: int, color: Color, rect: Rect2, parent: Control = null) -> Label:
 	var label := Label.new()
@@ -185,7 +197,27 @@ func _button(id: String, text: String, rect: Rect2, primary: bool) -> Button:
 	return button
 
 func _layout() -> void:
-	if _panel != null: _panel.position = (size - PANEL_SIZE) * 0.5
+	if _panel != null: _panel.position = (size - _panel.size) * 0.5
+
+func _measure_dense_panel_width() -> float:
+	var font: Font = Typography.text_font()
+	var widest_row: float = 0.0
+	for level: Dictionary in Rules.levels(Rules.MAX_DEPTH):
+		widest_row = maxf(widest_row, _row_width(str(level["text"]), font, DENSE_ROW_FONT_SIZE) + NEW_TAG_RESERVE)
+	return clampf(2.0 * (widest_row + DENSE_LIST_INSET) + DENSE_COLUMN_GAP, PANEL_SIZE.x, MAX_PANEL_WIDTH)
+
+func _row_width(text: String, font: Font, font_size: int) -> float:
+	return ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x) + NUMBER_GUTTER
+
+func _required_column_widths(levels: Array[Dictionary], font: Font, font_size: int) -> Vector2:
+	var required_widths := Vector2.ZERO
+	for level: Dictionary in levels:
+		var depth: int = level["depth"]
+		var column: int = 1 if depth > 10 else 0
+		var badge_width: float = NEW_TAG_RESERVE if depth == selected_depth else 0.0
+		var row_width: float = _row_width(str(level["text"]), font, font_size) + badge_width
+		required_widths[column] = maxf(required_widths[column], row_width)
+	return required_widths
 
 func _refresh() -> void:
 	_title.text = Rules.depth_name(selected_depth)
@@ -200,11 +232,24 @@ func _refresh() -> void:
 	for child: Node in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
+	var levels: Array[Dictionary] = Rules.levels(selected_depth)
 	var two_columns: bool = selected_depth > 10
-	_list.position = Vector2(64 if two_columns else 130, LIST_TOP)
-	_list.size = Vector2(732 if two_columns else 600, 0)
 	var column_gap: float = DENSE_COLUMN_GAP if two_columns else 0.0
-	var column_width: float = (_list.size.x - column_gap) * 0.5 if two_columns else _list.size.x
+	var row_font: Font = Typography.text_font()
+	var row_font_size: int = DENSE_ROW_FONT_SIZE if two_columns else SINGLE_ROW_FONT_SIZE
+	var required_widths: Vector2 = _required_column_widths(levels, row_font, row_font_size)
+	_panel.size.x = _dense_panel_width if two_columns else PANEL_SIZE.x
+	_layout()
+	# Keep a single list centred if its newest row needs some of the inset.
+	var single_inset: float = clampf((PANEL_SIZE.x - required_widths.x) * 0.5, 0.0, SINGLE_LIST_INSET)
+	var inset: float = DENSE_LIST_INSET if two_columns else single_inset
+	_list.position = Vector2(inset, LIST_TOP)
+	_list.size = Vector2(_panel.size.x - 2.0 * inset, 0)
+	var available_width: float = _list.size.x - column_gap
+	var first_column_width: float = available_width * 0.5 if two_columns else available_width
+	# If the cap prevents equal columns, give the longer column the spare width.
+	if two_columns and required_widths.x + required_widths.y <= available_width:
+		first_column_width = clampf(first_column_width, required_widths.x, available_width - required_widths.y)
 	var rows: int = mini(selected_depth, 10)
 	var hint_visible: bool = selected_depth == unlocked_depth and unlocked_depth < Rules.MAX_DEPTH
 	var list_limit: float = FOOTER_TOP - (40.0 if hint_visible else 18.0) - LIST_TOP
@@ -213,23 +258,22 @@ func _refresh() -> void:
 	if selected_depth == 0:
 		_label("DepthZeroRule", "The Umbra as you first knew it.", Typography.text_font(), 21, Palette.TEXT_2, Rect2(0, 0, 600, 44), _list)
 		bottom = 44
-	for level: Dictionary in Rules.levels(selected_depth):
+	for level: Dictionary in levels:
 		var index: int = int(level["depth"]) - 1
 		var column: int = int(index / 10) if two_columns else 0
 		var row: int = index % 10 if two_columns else index
-		var x: float = column * (column_width + column_gap)
+		var column_width: float = first_column_width if column == 0 else available_width - first_column_width
+		var x: float = 0.0 if column == 0 else first_column_width + column_gap
 		var y: float = row * row_height
 		var newest: bool = int(level["depth"]) == selected_depth
 		var number: Label = _label("ModifierNumber%d" % (index + 1), str(index + 1), Typography.ui_font(), 15, Palette.TEXT_3, Rect2(x, y, 28, row_height), _list)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var text_width: float = column_width - 44 - (68 if newest else 0)
-		var body: Label = _label("ModifierText%d" % (index + 1), str(level["text"]), Typography.text_font(), 19 if two_columns else 21, Palette.TEXT if newest else Palette.TEXT_2, Rect2(x + 44, y, text_width, row_height), _list)
-		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var text_width: float = column_width - NUMBER_GUTTER - (NEW_TAG_RESERVE if newest else 0.0)
+		var body: Label = _label("ModifierText%d" % (index + 1), str(level["text"]), row_font, row_font_size, Palette.TEXT if newest else Palette.TEXT_2, Rect2(x + NUMBER_GUTTER, y, text_width, row_height), _list)
+		body.clip_text = true
 		body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		# A wrapped newest row has no later row in its column. Keep the fixed
-		# pitch while allowing its full text above the unlock hint.
-		body.size.y = maxf(row_height, body.get_theme_font("font").get_multiline_string_size(body.text, HORIZONTAL_ALIGNMENT_LEFT, text_width, body.get_theme_font_size("font_size")).y)
+		body.size.x = text_width
 		if newest:
 			var tag := Panel.new()
 			tag.name = "DepthNewTag"

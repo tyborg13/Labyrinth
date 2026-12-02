@@ -84,8 +84,6 @@ func _can_offer_undo() -> bool:
 		and not _host.get("_drag_cancel_in_progress")
 		and not _host.call("_guided_tutorial_hard_gate_active")
 		and int(_host.get("_drag_card_index")) < 0
-		and str(_host.get("_combat_skill_card_selection_zone")).is_empty()
-		and not _host.get("_surface_aim").active()
 		and _host.get("_combat_engine").is_player_turn(_host.get("_combat_state"))
 	)
 

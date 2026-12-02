@@ -175,23 +175,6 @@
       ]
     },
     {
-      "pattern": "*/1920x1080/11_skills_keystone.png",
-      "width": 1920,
-      "height": 1080,
-      "regions": [
-        {
-          "rect": [
-            395,
-            850,
-            870,
-            30
-          ],
-          "min_luma_range": 20,
-          "min_luma_stdev": 3
-        }
-      ]
-    },
-    {
       "pattern": "*/1920x1080/12_full_build_recap.png",
       "width": 1920,
       "height": 1080,

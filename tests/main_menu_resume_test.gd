@@ -11,15 +11,28 @@ const AssetLoader = preload("res://scripts/asset_loader.gd")
 const GraftwrightSuite = preload("res://tests/suites/graftwright_suite.gd")
 const CombatEngine = preload("res://scripts/combat_engine.gd")
 const DragonBossInspection = preload("res://tools/dragon_boss_inspection.gd")
+const Settings = preload("res://scripts/settings_store.gd")
+const SkillTree = preload("res://scripts/skill_tree_library.gd")
+const Tutorial = preload("res://scripts/contextual_combat_tutorial.gd")
+const OpeningBoon = preload("res://scripts/opening_boon_rules.gd")
 
 const PROGRESSION_PATH: String = "user://main_menu_resume_test_progression.json"
 const RUN_PATH: String = "user://main_menu_resume_test_run.save"
+const SETTINGS_PATH: String = "user://main_menu_resume_test_settings.json"
 const FINISHED_RUN_ID: String = "run_fixture_finished"
 const OTHER_RUN_ID: String = "run_fixture_other"
 const REPLACED_RUN_ID: String = "run_fixture_replacement"
 
 const RECOVERY_ROOM := Vector2i(4, 0)
 const DEFEATED_RUN := 2
+const LEGACY_SKILL_SEED: int = 81
+const LEGACY_HELD_EMBERS: int = 80
+const LEGACY_BANKED_EMBERS: int = 20
+const LEGACY_MOLTSHARDS: int = 3
+const LEGACY_NOTICE: String = ProgressionStore.SKILL_MIGRATION_NOTICE_KEY
+const LEGACY_RESUME_TIMEOUT_MSEC: int = 30000
+const EVENT_DISMISS_TIMEOUT_MSEC: int = 3000
+const LEGACY_HEARTH := Vector2i(0, 2)
 
 class BootHost extends RunScene:
 	func _ready() -> void: pass
@@ -36,17 +49,17 @@ func _initialize() -> void:
 		return
 	ProgressionStore.set_storage_path(PROGRESSION_PATH)
 	ProgressionStore.set_run_storage_path(RUN_PATH)
+	Settings.set_storage_path(SETTINGS_PATH)
 	_cleanup_storage()
-	await _test_valid_save_summary_and_replacement_gate()
-	await _test_graftwright_saves_resume()
-	await _test_dragon_reward_save_resumes()
-	await _test_no_save_hides_summary()
-	await _test_corrupt_save_is_hidden_and_recoverable()
-	await _test_completed_checkpoint_selection()
-	_test_backup_resume_rotation()
-	_test_interrupted_new_descent_marker()
-	_test_interrupted_descent_then_defeat()
-	_test_terminal_withdrawal_without_profile()
+	_test_profile_patch_requires_existing_profile()
+	await _test_tutorial_receipt_preserves_newer_profile()
+	await _test_notice_waits_for_boon_and_departure()
+	await _test_departing_room_does_not_paint_notice()
+	await _test_failed_warning_retains_checkpoint_receipt()
+	await _test_failed_notice_retries_without_refunding(false)
+	await _test_failed_notice_retries_without_refunding(true)
+	if not args.has("--skl01-round3-only"):
+		await _run_resume_matrix()
 	_cleanup_storage()
 	await process_frame
 	await process_frame
@@ -63,6 +76,415 @@ func _initialize() -> void:
 		push_error(failure)
 	print("TEST RESULT: FAIL — %d main menu resume safety failure(s)" % _failures.size())
 	quit(1)
+
+func _run_resume_matrix() -> void:
+	await _test_legacy_skill_continue()
+	await _test_continue_records_umbra_without_banking()
+	await _test_notice_preserves_failed_progression_repair()
+	await _test_event_defers_skill_notice_until_visible()
+	await _test_valid_save_summary_and_replacement_gate()
+	await _test_graftwright_saves_resume()
+	await _test_dragon_reward_save_resumes()
+	await _test_no_save_hides_summary()
+	await _test_corrupt_save_is_hidden_and_recoverable()
+	await _test_completed_checkpoint_selection()
+	_test_backup_resume_rotation()
+	_test_interrupted_new_descent_marker()
+	_test_interrupted_descent_then_defeat()
+	_test_terminal_withdrawal_without_profile()
+
+func _test_profile_patch_requires_existing_profile() -> void:
+	var marker: String = ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY
+	_assert(not ProgressionStore.save_profile_fields({marker: 1}) and not FileAccess.file_exists(PROGRESSION_PATH), "Missing profile and backup reject a patch without creating a profile")
+	_cleanup_storage()
+	const TORN_PROFILE := "{\"embers\":20,"
+	_write_profile_fixture(PROGRESSION_PATH, TORN_PROFILE)
+	_assert(not ProgressionStore.save_profile_fields({marker: 1}) and FileAccess.get_file_as_string(PROGRESSION_PATH) == TORN_PROFILE, "Incomplete JSON and no readable backup reject a patch without changing bytes")
+	var backup: Dictionary = ProgressionStore.set_embers(OpeningBoonFixture.unlocked_profile(), LEGACY_BANKED_EMBERS)
+	backup["level"] = 3
+	backup["skill_ranks"] = {"reavers_edge": 2}
+	backup["unrelated_fixture_field"] = "retain"
+	_write_profile_fixture(PROGRESSION_PATH + ".backup", JSON.stringify(backup))
+	_assert(ProgressionStore.save_profile_fields({marker: 1}), "A readable backup allows the profile patch to recover")
+	var patched: Dictionary = ProgressionStore.load_data()
+	_assert(patched["embers"] == LEGACY_BANKED_EMBERS and patched["skill_ranks"] == backup["skill_ranks"] and patched["unrelated_fixture_field"] == "retain" and patched[marker] == 1, "Backup patch retains bank, ranks and unrelated fields")
+	print("ROUND3 PROFILE PATCH: missing, incomplete JSON, readable backup")
+	_cleanup_storage()
+
+func _test_tutorial_receipt_preserves_newer_profile() -> void:
+	var profile: Dictionary = ProgressionStore.set_embers(OpeningBoonFixture.unlocked_profile(), LEGACY_BANKED_EMBERS)
+	profile["level"] = 2
+	var engine := RunEngine.new()
+	var run: Dictionary = engine.set_held_embers(_valid_combat_run(profile), LEGACY_HELD_EMBERS)
+	_assert(ProgressionStore.save_data(profile) and ProgressionStore.save_run_state(run), "Tutorial receipt fixture saves")
+	var scene: Node = await _continue_through_cover()
+	if scene != null:
+		var newer: Dictionary = ProgressionStore.load_data()
+		newer["level"] = 3
+		newer["skill_ranks"] = {"reavers_edge": 2}
+		newer["progression_revision"] += 10
+		_assert(ProgressionStore.save_data(newer), "A newer disk profile arrives after Continue")
+		scene.set("_guided_tutorial_phase_id", Tutorial.PHASE_UMBRA)
+		scene.call("_guided_tutorial_complete_milestone", Tutorial.MILESTONE_UMBRA)
+		var disk: Dictionary = ProgressionStore.load_data()
+		_assert(Tutorial.has_completed(disk, Tutorial.MILESTONE_UMBRA) and disk["level"] == 3 and disk["skill_ranks"] == newer["skill_ranks"] and disk["progression_revision"] == newer["progression_revision"] + 1 and disk["embers"] == LEGACY_BANKED_EMBERS, "Umbra tutorial patches only its receipt onto the newer disk profile")
+		_assert(scene.get("_progression")["progression_revision"] == profile["progression_revision"], "The older room does not adopt the newer disk revision")
+		print("ROUND3 TUTORIAL RECEIPT: bank=%d level=%d ranks=%s revision=%d" % [disk["embers"], disk["level"], disk["skill_ranks"], disk["progression_revision"]])
+		await _save_and_quit_through_menu(scene)
+	_cleanup_storage()
+
+func _test_notice_waits_for_boon_and_departure() -> void:
+	_save_legacy_migration_checkpoint(true)
+	var text: String = SkillTree.notice("migration_refund")
+	var scene: Node = await _continue_through_cover(func() -> void:
+		var destination: Node = current_scene.get("destination")
+		destination.get("_opening_boon_flow").show_offers(destination)
+	)
+	if scene == null:
+		_cleanup_storage()
+		return
+	await process_frame
+	_assert(scene.get("_opening_boon_flow").overlay.is_visible_in_tree(), "Opening Boon is really visible")
+	_assert(not _migration_notice_visible(scene, text) and ProgressionStore.load_data().has(LEGACY_NOTICE), "Opening Boon holds the migration notice and the disk ticket")
+	_assert_refund_state(true, "Covered Continue")
+	scene.get("_opening_boon_flow").close(scene)
+	await _save_and_quit_through_menu(scene)
+	_assert_refund_state(true, "Save and Quit without a visible migration notice")
+	scene = await _continue_through_cover()
+	if scene != null:
+		await _open_skills_for_migration_notice(scene)
+		_assert(_migration_notice_visible(scene, text), "The first Skills visit after Continue paints the still-pending notice")
+		_assert_refund_state(true, "Skills while the notice is visible")
+		scene.call("_close_card_upgrade_overlay")
+		_assert_refund_state(false, "Close after the notice paints")
+		await _save_and_quit_through_menu(scene)
+		_assert_refund_state(false, "Save and Quit after the notice paints")
+		var checkpoint: Dictionary = ProgressionStore.load_saved_run()
+		checkpoint["progression"][LEGACY_NOTICE] = true
+		_write_raw_checkpoint(checkpoint)
+		scene = await _continue_through_cover()
+		if scene != null:
+			await _open_skills_for_migration_notice(scene)
+			_assert(not _migration_notice_visible(scene, text), "Acknowledged ticket stays cleared on a third Continue")
+			scene.call("_close_card_upgrade_overlay")
+			_assert_refund_state(false, "Third Continue", false)
+			await _save_and_quit_through_menu(scene)
+			_assert_refund_state(false, "Save and Quit with a previously acknowledged legacy checkpoint")
+	print("ROUND3 NOTICE PAINT: Opening Boon, departure, painted Continue, second departure")
+	_cleanup_storage()
+
+func _test_departing_room_does_not_paint_notice() -> void:
+	_save_legacy_migration_checkpoint(false)
+	var scene: Node = await _continue_through_cover(func() -> void:
+		current_scene.get("destination").call("_open_menu_overlay")
+	)
+	if scene != null:
+		var text: String = SkillTree.notice("migration_refund")
+		_assert(not _migration_notice_visible(scene, text) and ProgressionStore.load_data().has(LEGACY_NOTICE), "A real run menu holds the pending notice before departure")
+		await _save_and_quit_through_menu(scene, text)
+		_assert_refund_state(true, "Save and Quit while the menu holds a pending notice")
+	print("ROUND3 DEPARTURE: cover closed without painting the migration notice")
+	_cleanup_storage()
+
+func _test_failed_warning_retains_checkpoint_receipt() -> void:
+	var profile: Dictionary = ProgressionStore.set_embers(OpeningBoonFixture.unlocked_profile(), LEGACY_BANKED_EMBERS)
+	profile["run_counter"] = 2
+	profile[ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY] = 1
+	var engine := RunEngine.new()
+	var run: Dictionary = engine.set_held_embers(engine.create_new_run(LEGACY_SKILL_SEED, profile, false), LEGACY_HELD_EMBERS)
+	# State after the warning dialogue completed and its checkpoint saved,
+	# while the disk profile itself was still unwritable.
+	run["progression"] = ProgressionStore.mark_umbra_warning_seen(run["progression"])
+	_assert(ProgressionStore.save_data(profile) and ProgressionStore.save_run_state(run), "Failed warning receipt recovery fixture saves")
+	var scene: Node = await _continue_through_cover()
+	if scene != null:
+		_assert(scene.get("_progression")[ProgressionStore.UMBRA_WARNING_SEEN_KEY], "Continue retains a completed warning receipt from its checkpoint after a failed profile write")
+		await _save_and_quit_through_menu(scene)
+		_assert(ProgressionStore.load_data()[ProgressionStore.UMBRA_WARNING_SEEN_KEY], "Save and Quit retains the completed warning receipt")
+	print("ROUND3 WARNING RECEIPT: completed checkpoint survives the stale profile")
+	_cleanup_storage()
+
+func _test_failed_notice_retries_without_refunding(retry_on_departure: bool) -> void:
+	_save_legacy_migration_checkpoint(false)
+	var temp_path: String = ProjectSettings.globalize_path(PROGRESSION_PATH + ".tmp")
+	var scene: Node = await _continue_through_cover(func() -> void:
+		_assert(DirAccess.make_dir_absolute(temp_path) == OK, "Block the acknowledgement after Continue installs the migration")
+	)
+	if scene != null:
+		await _open_skills_for_migration_notice(scene)
+		_assert(_migration_notice_visible(scene, SkillTree.notice("migration_refund")), "The pending notice paints in Skills before acknowledgement")
+		scene.call("_close_card_upgrade_overlay")
+		_assert_refund_state(true, "Failed acknowledgement")
+		_assert(DirAccess.remove_absolute(temp_path) == OK, "The profile temp path is writable again")
+		if not retry_on_departure:
+			scene.set("_guided_tutorial_phase_id", Tutorial.PHASE_UMBRA)
+			scene.call("_guided_tutorial_complete_milestone", Tutorial.MILESTONE_UMBRA)
+			_assert_refund_state(false, "Next successful profile patch retries acknowledgement")
+		await _save_and_quit_through_menu(scene)
+		_assert_refund_state(false, "Save and Quit retries or retains the cleared ticket")
+		scene = await _continue_through_cover()
+		if scene != null:
+			await _open_skills_for_migration_notice(scene)
+			_assert(not _migration_notice_visible(scene, SkillTree.notice("migration_refund")), "Retry prevents the notice from repeating in Skills")
+			scene.call("_close_card_upgrade_overlay")
+			_assert_refund_state(false, "Continue after acknowledgement retry")
+			await _save_and_quit_through_menu(scene)
+	if DirAccess.dir_exists_absolute(temp_path): DirAccess.remove_absolute(temp_path)
+	print("ROUND3 NOTICE RETRY: next_write=%s free_points=1 moltshards=3 disk_only=true" % ["save_and_quit" if retry_on_departure else "tutorial_receipt"])
+	_cleanup_storage()
+
+func _save_legacy_migration_checkpoint(with_boon: bool) -> void:
+	var profile: Dictionary = _write_old_skill_profile()
+	var engine := RunEngine.new()
+	var run: Dictionary = engine.create_new_run(LEGACY_SKILL_SEED, profile, false)
+	run = engine.set_held_embers(run, LEGACY_HELD_EMBERS)
+	if with_boon: run = OpeningBoon.offer(run)
+	# Simulate a legacy checkpoint or an earlier skl-01 checkpoint, bypassing
+	# current checkpoint serialization so stale tickets really reach Continue.
+	run["progression"][LEGACY_NOTICE] = true
+	run["progression"].erase("skill_ranks")
+	run["progression"]["skill_ids"] = ["quick_wits"]
+	run["progression"]["progression_revision"] -= 1
+	_write_raw_checkpoint(run)
+
+func _write_raw_checkpoint(run: Dictionary) -> void:
+	var file := FileAccess.open(RUN_PATH, FileAccess.WRITE)
+	file.store_var(run)
+	file.close()
+
+func _assert_refund_state(ticket_expected: bool, boundary: String, inspect_serialized: bool = true) -> void:
+	var source: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROGRESSION_PATH))
+	var disk: Dictionary = ProgressionStore.load_data()
+	_assert(source is Dictionary and source.has("skill_ranks") and not source.has("skill_ids"), "%s keeps the refund committed on disk" % boundary)
+	_assert(ProgressionStore.unspent_skill_points(disk) == 1 and disk["skill_ranks"].is_empty() and disk["moltshards"] == LEGACY_MOLTSHARDS and disk["embers"] == LEGACY_BANKED_EMBERS, "%s preserves one free point, three Moltshards and 20 banked Embers" % boundary)
+	_assert(disk.has(LEGACY_NOTICE) == ticket_expected, "%s leaves the expected ticket on disk" % boundary)
+	if inspect_serialized:
+		var file := FileAccess.open(RUN_PATH, FileAccess.READ)
+		var checkpoint: Dictionary = file.get_var() if file != null else {}
+		if file != null: file.close()
+		_assert(not checkpoint.is_empty() and not (checkpoint.get("progression", {}) as Dictionary).has(LEGACY_NOTICE), "%s checkpoint has no migration ticket" % boundary)
+	_assert(not ProgressionStore.load_saved_run().get("progression", {}).has(LEGACY_NOTICE), "%s loaded checkpoint has no migration ticket" % boundary)
+	if is_instance_valid(current_scene) and current_scene.has_method("initial_presentation_revealed"):
+		var active: Dictionary = current_scene.get("_progression")
+		_assert(not active.has(LEGACY_NOTICE), "%s live progression has no migration ticket" % boundary)
+
+func _save_and_quit_through_menu(scene: Node, blocked_notice: String = "") -> void:
+	scene.call("_open_menu_overlay")
+	var button: Button = null
+	for candidate: Node in (scene.get("_menu_dialog") as Control).find_children("*", "Button", true, false):
+		if candidate.text == "Save and Quit": button = candidate
+	_assert(button != null and button.is_visible_in_tree() and not button.disabled, "Save and Quit is available through the real run menu")
+	if button == null: return
+	button.pressed.emit()
+	if not blocked_notice.is_empty():
+		_assert(not _migration_notice_visible(scene, blocked_notice), "Closing the menu for departure cannot paint a pending migration notice")
+	var deadline: int = Time.get_ticks_msec() + LEGACY_RESUME_TIMEOUT_MSEC
+	while (current_scene == null or not current_scene.has_method("_prepare_new_game")) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_assert(not is_instance_valid(scene) and current_scene != null and current_scene.has_method("_prepare_new_game"), "Save and Quit returns to the production title")
+	# Let the title's deferred Grimoire warmup finish before reuse or cleanup.
+	for frame: int in 3: await process_frame
+
+func _write_profile_fixture(path: String, contents: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(contents)
+	file.close()
+
+func _test_legacy_skill_continue() -> void:
+	var engine := RunEngine.new()
+	var profile: Dictionary = OpeningBoonFixture.unlocked_profile()
+	profile["level"] = 2
+	profile["embers"] = LEGACY_BANKED_EMBERS
+	var run: Dictionary = engine.set_held_embers(engine.create_new_run(LEGACY_SKILL_SEED, profile, false), LEGACY_HELD_EMBERS)
+	profile.erase("skill_ranks")
+	profile["progression_schema"] = 7
+	profile["skill_ids"] = ["quick_wits"]
+	run["progression"] = profile.duplicate(true)
+	run["progression"]["embers"] = LEGACY_HELD_EMBERS
+	var room: Dictionary = engine.room_metadata(run, LEGACY_HEARTH)
+	room["revealed"] = true
+	room["visited"] = true
+	room["cleared"] = true
+	run["rooms"]["0,2"] = room
+	run["current_room"] = LEGACY_HEARTH
+	run["current_room_layout"] = engine._display_layout_for_room(LEGACY_SKILL_SEED, room, Vector2i(1, 0))
+	run["mode"] = "campfire"
+	var file := FileAccess.open(PROGRESSION_PATH, FileAccess.WRITE)
+	file.store_string(JSON.stringify(profile))
+	file.close()
+	_assert(ProgressionStore.save_run_state(run), "Legacy campfire checkpoint saves")
+	var settings: Dictionary = Settings.load_settings()
+	var original_settings: Dictionary = settings.duplicate(true)
+	settings["reduced_motion"] = true
+	Settings.save_settings(settings)
+	var acknowledged: Dictionary = {}
+	var text: String = SkillTree.notice("migration_refund")
+	for attempt: int in 2:
+		var menu: Node = await _instantiate_menu()
+		_assert(not menu.continue_button.disabled, "Legacy campfire stays resumable")
+		menu.continue_button.pressed.emit()
+		var transition: Node = current_scene
+		if transition == null or transition == menu or not transition.has_signal("phase_changed"):
+			_assert(false, "Continue must start the production loading cover")
+			menu.queue_free()
+			break
+		var proof: Dictionary = {"covered": false, "finished": false}
+		transition.phase_changed.connect(func(phase: StringName) -> void:
+			if phase != &"revealing": return
+			var destination: Node = transition.get("destination")
+			var covered_profile: Dictionary = ProgressionStore.load_data()
+			proof["covered"] = not _migration_notice_visible(destination, text) and covered_profile["embers"] == LEGACY_BANKED_EMBERS and bool(covered_profile.get(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY, false)) == (attempt == 0)
+		)
+		transition.finished.connect(func(_destination: Node) -> void: proof["finished"] = true)
+		var deadline: int = Time.get_ticks_msec() + LEGACY_RESUME_TIMEOUT_MSEC
+		while not proof["finished"] and is_instance_valid(transition) and Time.get_ticks_msec() < deadline:
+			await process_frame
+		_assert(proof["covered"] and proof["finished"], "Migration notice stays pending behind the Continue cover")
+		if not proof["finished"]: break
+		var scene: Node = current_scene
+		await process_frame
+		await _open_skills_for_migration_notice(scene)
+		_assert(_migration_notice_visible(scene, text) == (attempt == 0), "The migration notice is available only on the first Skills visit")
+		scene.call("_close_card_upgrade_overlay")
+		var disk: Dictionary = ProgressionStore.load_data()
+		var resumed: Dictionary = scene.get("_run_state")
+		print("SKILL CONTINUE attempt=%d mode=%s held=%d banked=%d notice=%s" % [attempt + 1, resumed["mode"], engine.held_embers(resumed), disk["embers"], _migration_notice_visible(scene, text)])
+		_assert(resumed["mode"] == "campfire" and engine.held_embers(resumed) == LEGACY_HELD_EMBERS and disk["embers"] == LEGACY_BANKED_EMBERS, "Continue keeps campfire mode, 80 held and 20 banked")
+		_assert(ProgressionStore.unspent_skill_points(disk) == 1 and not disk.has(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY), "Legacy skill refunds once and the profile acknowledges the notice")
+		if attempt == 0:
+			acknowledged = disk
+		else:
+			_assert(disk == acknowledged and not _migration_notice_visible(scene, text), "Second Continue leaves the whole profile unchanged without repeating the notice")
+		scene.queue_free()
+		await process_frame
+	Settings.save_settings(original_settings)
+	_cleanup_storage()
+
+func _open_skills_for_migration_notice(scene: Node) -> void:
+	scene.call("_close_dialogue")
+	scene.call("_open_character_overlay", "skills")
+	await process_frame
+	await process_frame
+
+func _migration_notice_visible(scene: Node, text: String) -> bool:
+	var view: SkillTreeView = scene.get("_skill_tree_view")
+	if not is_instance_valid(view) or not view.plate.migration_notice.is_visible_in_tree(): return false
+	var notice := view.plate.migration_notice.find_child("*", true, false)
+	for part: Node in notice.get_children():
+		if part is RichTextLabel and part.get_parsed_text() == text: return true
+	return false
+
+func _test_continue_records_umbra_without_banking() -> void:
+	var profile: Dictionary = ProgressionStore.set_embers(OpeningBoonFixture.unlocked_profile(), LEGACY_BANKED_EMBERS)
+	var engine := RunEngine.new()
+	var run: Dictionary = engine.set_held_embers(_valid_combat_run(profile), LEGACY_HELD_EMBERS)
+	run["combat_state"]["umbra"]["stage"] = CombatEngine.UMBRA_STAGE_FRINGE
+	var marker: String = ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY
+	_assert(not int(profile[marker]) and ProgressionStore.save_data(profile) and ProgressionStore.save_run_state(run), "First Umbra checkpoint saves with no warning recorded")
+	for attempt: int in 2:
+		var scene: Node = await _continue_through_cover()
+		if scene == null: break
+		var disk: Dictionary = ProgressionStore.load_data()
+		var resumed: Dictionary = scene.get("_run_state")
+		print("CONTINUE UMBRA attempt=%d held=%d banked=%d warning_run=%d" % [attempt + 1, engine.held_embers(resumed), disk["embers"], disk[marker]])
+		_assert(disk["embers"] == LEGACY_BANKED_EMBERS and engine.held_embers(resumed) == LEGACY_HELD_EMBERS and int(disk[marker]) == maxi(1, int(run["run_index"]) + 1), "First Umbra warning records once without banking held Embers")
+		await _free_continued_scene(scene)
+	_cleanup_storage()
+
+func _test_notice_preserves_failed_progression_repair() -> void:
+	var profile: Dictionary = _write_old_skill_profile()
+	var newer: Dictionary = profile.duplicate(true)
+	newer["level"] = 3
+	newer["skill_ranks"] = {"reavers_edge": 2}
+	newer["progression_revision"] = int(profile["progression_revision"]) + 1
+	var run: Dictionary = RunEngine.new().set_held_embers(_valid_combat_run(newer), LEGACY_HELD_EMBERS)
+	_assert(ProgressionStore.save_run_state(run), "A newer embedded skill build saves")
+	var temp_path: String = ProjectSettings.globalize_path(PROGRESSION_PATH + ".tmp")
+	_assert(DirAccess.make_dir_absolute(temp_path) == OK, "A directory blocks the first profile repair")
+	var scene: Node = await _continue_through_cover(func() -> void:
+		_assert(ProgressionStore.load_data()["level"] == profile["level"], "Profile repair failed transiently before reveal")
+		_assert(DirAccess.remove_absolute(temp_path) == OK, "The profile is writable again before the notice appears")
+	)
+	if scene != null:
+		await _open_skills_for_migration_notice(scene)
+		scene.call("_close_card_upgrade_overlay")
+		var disk: Dictionary = ProgressionStore.load_data()
+		var active: Dictionary = scene.get("_progression")
+		_assert(disk["progression_revision"] == profile["progression_revision"] and active["progression_revision"] == newer["progression_revision"], "Notice acknowledgement does not change either progression revision")
+		_assert(disk["level"] == profile["level"] and not disk.has(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY), "The notice acknowledges only its disk ticket")
+		await _free_continued_scene(scene)
+		var resumed: Node = await _continue_through_cover()
+		if resumed != null:
+			disk = ProgressionStore.load_data()
+			_assert(disk["level"] == 3 and disk["skill_ranks"] == newer["skill_ranks"] and disk["embers"] == LEGACY_BANKED_EMBERS, "The second Continue repairs the newer build and preserves the bank")
+			_assert(not disk.has(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY) and not _migration_notice_visible(resumed, SkillTree.notice("migration_refund")), "Repair cannot revive an acknowledged notice")
+			await _free_continued_scene(resumed)
+	if DirAccess.dir_exists_absolute(temp_path): DirAccess.remove_absolute(temp_path)
+	_cleanup_storage()
+
+func _test_event_defers_skill_notice_until_visible() -> void:
+	var profile: Dictionary = _write_old_skill_profile()
+	var engine := RunEngine.new()
+	var run: Dictionary = preload("res://tests/suites/event_rules_suite.gd")._event_state(engine)
+	run["progression"] = profile
+	run[RunEngine.MAP_INTRO_SECTIONS_KEY] = [0]
+	_assert(ProgressionStore.save_run_state(run), "An open legacy event saves")
+	var text: String = SkillTree.notice("migration_refund")
+	for attempt: int in 2:
+		var scene: Node = await _continue_through_cover()
+		if scene == null: break
+		_assert((scene.get("_run_state") as Dictionary)["mode"] == "event" and not _migration_notice_visible(scene, text), "Open event covers the migration notice")
+		_assert(ProgressionStore.load_data().get(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY, false), "A notice hidden by the event remains pending on disk")
+		if attempt == 1:
+			await scene.call("_on_section_map_event", "survey")
+			await scene.call("_on_section_map_event", "continue")
+			var deadline: int = Time.get_ticks_msec() + EVENT_DISMISS_TIMEOUT_MSEC
+			while Time.get_ticks_msec() < deadline and scene.get("_run_state")["mode"] == "event":
+				if scene.get("_large_map_scrim").visible:
+					_assert(ProgressionStore.load_data().get(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY, false), "The survey map leaves the notice pending")
+					scene.call("_close_large_map")
+				await process_frame
+			_assert(not _migration_notice_visible(scene, text) and ProgressionStore.load_data().has(LEGACY_NOTICE), "Closing the event keeps the notice pending for Skills")
+			await _open_skills_for_migration_notice(scene)
+			_assert(_migration_notice_visible(scene, text), "Opening Skills after the event shows the pending notice")
+			scene.call("_close_card_upgrade_overlay")
+			_assert(not ProgressionStore.load_data().has(LEGACY_NOTICE), "Closing Skills acknowledges the notice once")
+		await _free_continued_scene(scene)
+	_cleanup_storage()
+
+func _write_old_skill_profile() -> Dictionary:
+	var profile: Dictionary = ProgressionStore.set_embers(OpeningBoonFixture.unlocked_profile(), LEGACY_BANKED_EMBERS)
+	profile["level"] = 2
+	profile["progression_schema"] = 7
+	profile["skill_ids"] = ["quick_wits"]
+	profile["moltshards"] = LEGACY_MOLTSHARDS
+	profile.erase("skill_ranks")
+	_write_profile_fixture(PROGRESSION_PATH, JSON.stringify(profile))
+	return ProgressionStore.load_data()
+
+func _continue_through_cover(on_reveal: Callable = Callable()) -> Node:
+	var menu: Node = current_scene if current_scene != null and current_scene.has_method("_prepare_new_game") else await _instantiate_menu()
+	menu.continue_button.pressed.emit()
+	var transition: Node = current_scene
+	if transition == null or transition == menu or not transition.has_signal("phase_changed"):
+		_assert(false, "Continue must start the production loading cover")
+		menu.queue_free()
+		return null
+	var proof: Dictionary = {"destination": null}
+	transition.phase_changed.connect(func(phase: StringName) -> void:
+		if phase == &"revealing" and on_reveal.is_valid(): on_reveal.call()
+	)
+	transition.finished.connect(func(destination: Node) -> void: proof["destination"] = destination)
+	var deadline: int = Time.get_ticks_msec() + LEGACY_RESUME_TIMEOUT_MSEC
+	while proof["destination"] == null and is_instance_valid(transition) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_assert(is_instance_valid(proof["destination"]), "Continue hands off a visible run")
+	return proof["destination"]
+
+func _free_continued_scene(scene: Node) -> void:
+	preload("res://scripts/run_persistence.gd").flush(scene)
+	scene.queue_free()
+	await process_frame
 
 func _terminal_crash_phase(args: PackedStringArray) -> void:
 	var kind := ""
@@ -363,11 +785,13 @@ func _test_valid_save_summary_and_replacement_gate() -> void:
 	var progression: Dictionary = ProgressionStore.default_data()
 	progression["embers"] = 91
 	progression["level"] = 3
-	progression["skill_ids"] = ["quick_wits", "discerning_eye"]
+	progression["skill_ranks"] = {"reavers_edge": 2}
 	progression = ProgressionStore.normalized_data(progression)
 	_assert(ProgressionStore.save_data(progression), "Valid-save fixture should write progression")
 	var run_state: Dictionary = _valid_combat_run(progression)
 	run_state["analytics"] = {"run_id": REPLACED_RUN_ID}
+	run_state["progression"].erase("skill_ranks")
+	run_state["progression"]["skill_ids"] = ["quick_wits", "measured_breath"]
 	_assert(ProgressionStore.save_run_state(run_state), "Valid-save fixture should write the run")
 	var bytes_before: PackedByteArray = _run_file_bytes()
 	var instance: Node = await _instantiate_menu()
@@ -425,6 +849,8 @@ func _test_valid_save_summary_and_replacement_gate() -> void:
 	var ends := _run_ended_events(REPLACED_RUN_ID)
 	_assert(ends.size() == 1 and ends[0]["idempotency_key"] == "run_ended|" + REPLACED_RUN_ID and ends[0]["payload"]["outcome"] == "abandoned",
 		"Confirmed replacement should end the previous run exactly once")
+	if ends.size() == 1:
+		_assert(ends[0]["progression_skills"] == ["quick_wits", "measured_breath"] and ends[0]["progression_skill_ranks"] == {}, "Abandon records legacy learned IDs without inventing ranks")
 	var replacement_bytes := _run_file_bytes()
 	var stale := FileAccess.open(RUN_PATH, FileAccess.WRITE)
 	stale.store_buffer(bytes_before)
@@ -598,8 +1024,11 @@ func _run_file_bytes() -> PackedByteArray:
 func _cleanup_storage() -> void:
 	ProgressionStore.clear_saved_run()
 	var progression_path: String = ProjectSettings.globalize_path(PROGRESSION_PATH)
-	if FileAccess.file_exists(PROGRESSION_PATH):
-		DirAccess.remove_absolute(progression_path)
+	for path: String in [progression_path, progression_path + ".backup"]:
+		if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+	if current_scene != null and current_scene.has_method("_prepare_new_game"):
+		current_scene.queue_free()
+		current_scene = null
 
 func _stop_menu_music(instance: Node) -> void:
 	var music_player: AudioStreamPlayer = instance.get_node_or_null("MusicPlayer") as AudioStreamPlayer

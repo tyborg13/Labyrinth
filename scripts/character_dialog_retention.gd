@@ -111,26 +111,10 @@ static func refresh_skills(scene: Node, previous: Dictionary, current: Dictionar
 	var body: Node = frame.get_child(0)
 	if body.name != "SkillTreeOverlayBody" or not is_instance_valid(scene._skill_tree_view) or scene._skill_tree_view.get_parent() != body: return false
 	if not is_instance_valid(scene._skill_reset_button) or not body.is_ancestor_of(scene._skill_reset_button): return false
-	# The original builder always retains the graph, including its authored
-	# node transforms. Validate chrome motion without treating graph zoom or
-	# focused-node scale as a reason to destroy the surrounding controls.
 	if not scene._character_row_can_retain(dialog) or not scene._character_row_can_retain(frame) or not scene._character_row_can_retain(scene._skill_reset_button): return false
 	if not refresh_header(scene, previous, current): return false
 	scene._character_inventory_rows.release_focus(dialog)
-	scene._skill_tree_view.configure({
-		"mode": preload("res://scripts/skill_tree_view.gd").MODE_VIEW,
-		"owned_ids": preload("res://scripts/progression_store.gd").selected_skill_ids(scene._progression),
-		"required_count": preload("res://scripts/progression_store.gd").skill_points_for_level(int(scene._progression.get("level", 1))),
-		"unspent_points": preload("res://scripts/progression_store.gd").unspent_skill_points(scene._progression),
-		"editing_enabled": scene._skill_editing_can_edit(),
-		"focused_id": scene._progression_focused_skill_id,
-	})
-	scene._skill_reset_button.text = scene._skill_reset_button_text()
-	scene._skill_reset_button.disabled = not scene._skill_reset_can_apply()
-	scene._skill_reset_button.tooltip_text = scene._skill_reset_unavailable_reason()
-	scene._apply_progression_command_button_style(scene._skill_reset_button)
-	preload("res://scripts/ui_typography.gd").apply_button_role(scene._skill_reset_button, preload("res://scripts/ui_typography.gd").ROLE_BODY)
-	scene._skill_tree_view.set_external_focus_targets(dialog.find_child("CharacterSkillsTab", true, false), scene._skill_reset_button)
+	scene._refresh_skill_progression_surface()
 	scene._skill_tree_view.call_deferred("grab_tree_focus")
 	return true
 

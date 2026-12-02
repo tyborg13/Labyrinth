@@ -167,6 +167,8 @@ func _test_grimoire() -> void:
 	var director: Dictionary = _json(COPY_PATH)
 	var facts: Dictionary = _json("res://tests/fixtures/card_panel_grimoire_facts.json")
 	var pla02_pages: Dictionary = _json("res://tests/fixtures/pla02_grimoire_pages.json")["pages"]
+	# txt-57 added the skill-trigger exception without changing the pla-02 facts.
+	pla02_pages["keyword:shock"].insert(1, "Thunderhead and Stormwall do nothing on a turn you start Shocked.")
 	var entries: Dictionary = Grimoire.entry_map()
 	var ice: Dictionary = _json(PLA06_COPY)
 	var updated: Dictionary = _json(TXT20_COPY)["grimoire_bodies"]

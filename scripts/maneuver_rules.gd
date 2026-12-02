@@ -118,10 +118,6 @@ static func movement_block_reason(state: Dictionary) -> String:
 		return "Movement unavailable: you are Immobilized until the end of this turn."
 	return ""
 
-## A cleanse that removes Shock must be playable while Shocked.
-static func resolves_while_shocked(action: Dictionary) -> bool:
-	return str(action.get("type", "")) == "cleanse" and (action.get("statuses", []) as Array).has("shock")
-
 ## Skate: a step onto Ice costs no movement. Returns -1 when the rule is idle.
 static func skate_step_cost(state: Dictionary, unit: Dictionary, to: Vector2i) -> int:
 	if unit.has("id") or not player_skating(state):
@@ -423,7 +419,7 @@ static func swap_targets(engine: RefCounted, state: Dictionary, action: Dictiona
 		for raw_enemy: Dictionary in engine._live_enemies(state):
 			var enemy: Dictionary = engine._normalized_enemy(raw_enemy)
 			# Only a one-tile body fits the hero's tile.
-			if enemy.get("footprint", Vector2i.ONE) != Vector2i.ONE:
+			if enemy.get("footprint", Vector2i.ONE) != Vector2i.ONE or bool(enemy.get("burrowed", false)):
 				continue
 			if not engine.is_enemy_visible_to_player(state, enemy, lookup):
 				continue
@@ -522,9 +518,10 @@ static func apply_convert_block_to_stoneskin(engine: RefCounted, state: Dictiona
 	if converted <= 0:
 		return state
 	player["block"] = 0
-	player["stoneskin"] = int(player.get("stoneskin", 0)) + converted
+	var gained: int = engine.player_stoneskin_gain(state, converted)
+	player["stoneskin"] = int(player.get("stoneskin", 0)) + gained
 	state["player"] = player
-	return engine._trigger_stoneskin_relics(state, converted)
+	return engine._trigger_stoneskin_relics(state, gained)
 
 static func gain_mantle(state: Dictionary, amount: int) -> void:
 	if amount <= 0:

@@ -21,7 +21,7 @@ func _initialize() -> void:
 	card_ids.sort()
 	var profile: Dictionary = ProgressionStore.default_data()
 	profile["level"] = 14
-	profile["skill_ids"] = Boundary.SKILLS.duplicate()
+	profile["skill_ranks"] = Boundary.SKILL_RANKS.duplicate()
 	var selected_skills: Array[String] = ProgressionStore.selected_skill_ids(profile)
 	var results: Dictionary = {}
 	var failures: Array[String]
@@ -30,7 +30,7 @@ func _initialize() -> void:
 			var base: Dictionary = Fixture._fixture(combat, fixture)
 			if developed:
 				base["relics"] = Boundary.RELICS.duplicate()
-				base["skill_ids"] = selected_skills.duplicate()
+				base["skill_ranks"] = ProgressionStore.skill_ranks(profile)
 			var cases: Dictionary = {}
 			for card_id: String in card_ids:
 				var state: Dictionary = base.duplicate(true)

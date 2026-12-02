@@ -238,6 +238,7 @@ static func _resolve_lob_land(engine: RefCounted, state: Dictionary, index: int,
 	state["_surface_damage_batch"] = true
 	var hero_before: Dictionary = state["player"].duplicate(true)
 	var struck_hero: bool = false
+	var living_rock_at_hit: int = 0
 	var struck_illusions: Dictionary = {}
 	for actor: Dictionary in engine._surface_actor_records(state):
 		var amount: int = 0
@@ -249,7 +250,9 @@ static func _resolve_lob_land(engine: RefCounted, state: Dictionary, index: int,
 		if str(actor["kind"]) == "enemy":
 			state = engine._damage_enemy_hit(state, engine._enemy_index_for_id(state, int(actor["id"])), amount, false, false)
 		else:
-			if str(actor["kind"]) == "player": struck_hero = true
+			if str(actor["kind"]) == "player":
+				struck_hero = true
+				living_rock_at_hit = preload("res://scripts/combat_skill_rules.gd").living_rock(state)
 			else: preload("res://scripts/illusion_card_rules.gd").note_enemy_hit(engine, state, struck_illusions, actor, hit)
 			state = engine._damage_actor_target(state, actor, amount, false, hit)
 	# Reuse blocked-attack, retaliate and illusion-hit rules without card bonuses.
@@ -257,7 +260,7 @@ static func _resolve_lob_land(engine: RefCounted, state: Dictionary, index: int,
 		state = preload("res://scripts/common_relic_rules.gd").blocked_attack(engine, state, int(enemy["id"]), maxi(0, int(hero_before["hp"]) - int(state["player"]["hp"])), maxi(0, int(hero_before["block"]) - int(state["player"]["block"])))
 		var hit: Dictionary = action.duplicate(true)
 		hit["_origin_tile"] = enemy["pos"]
-		state = preload("res://scripts/retaliate_rules.gd").after_enemy_hit(engine, state, int(enemy["id"]), hit, hero_before["pos"])
+		state = preload("res://scripts/retaliate_rules.gd").after_enemy_hit(engine, state, int(enemy["id"]), hit, hero_before["pos"], {}, living_rock_at_hit)
 	if not struck_illusions.is_empty(): state = preload("res://scripts/illusion_card_rules.gd").after_enemy_hit(engine, state, int(enemy["id"]), struck_illusions)
 	state["_surface_damage_batch"] = previous_batch
 	if not previous_batch: state = engine._flush_surface_deaths(state)

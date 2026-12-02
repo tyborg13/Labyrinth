@@ -7,6 +7,9 @@ const Surfaces = preload("res://scripts/board_surface_rules.gd")
 const EFFECT_TYPES: Array = ["start_block", "start_stoneskin", "start_expose", "start_vision_turns", "first_turn_card_plays", "first_turn_movement", "start_on_fire", "umbra_stage_delta", "ember_drop_percent", "extra_enemies"]
 const START_APPLIED_KEY: String = "omen_start_applied_ids"
 
+static func combat_count_text(count: int) -> String:
+	return "%d %s" % [count, "combat" if count == 1 else "combats"]
+
 static func active(state: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary]
 	for entry: Dictionary in state.get("omens", []):

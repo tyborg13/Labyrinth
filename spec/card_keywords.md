@@ -15,6 +15,22 @@ the card starts (`prepare_player_card` then `card_play_actions`); per-hit
 bonuses are applied inside the ordinary attack resolver, which hover previews
 run on a copy.
 
+## Shock
+
+Shocked units can't attack on their next turn.
+
+An attack record deals damage, sets up or lands delayed damage, or moves an
+opponent. A status-only record such as Caltrops places its ground and applies
+its status. A hero card with an attack record is unplayable for the Shocked
+turn. Changing Winds checks the chosen target. An enemy Swap is an attack.
+A friendly Illusion Swap is legal.
+
+A Shocked enemy pays its printed Time and resolves its non-attack records in
+order. Each attack record is skipped with its riders and anything else that
+record places or changes. A delayed landing keeps its marks until the next
+activation at which its owner can land it. A cleanse that removes Shock clears
+the current restriction.
+
 ## Stagger
 
 Data: action field `stagger: N` on `melee`, `ranged`, `aoe`, `push`, `pull`

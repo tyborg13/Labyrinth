@@ -324,11 +324,7 @@ static func _test_claim_and_deferred_offer(expect: Callable) -> void:
 		old["mode"] = "treasure"
 		var claimed: Dictionary = engine.claim_relic(old, retired_id)
 		expect.call(claimed["relics"] == _ids([replacement]), "U1 claim/%s: legacy offers grant a live ID" % retired_id)
-	var run_state: Dictionary = SkillFixture._new_run(engine, ["curators_patience"])
-	run_state["mode"] = "treasure"
-	run_state["pending_relics"] = ["pilgrim_boots", "true_north"]
-	var claimed: Dictionary = engine.claim_relic(run_state, "pilgrim_boots", "true_north")
-	expect.call(claimed[RunEngine.SKILL_STATE_KEY]["pending_relic"] == "bonded_set", "U1: Curator saves the live ID when deferring a legacy offer")
+	var claimed: Dictionary = engine.create_new_run(19807, Store.default_data())
 	# Real treasure entry uses the normalized reserve alongside ordinary offers.
 	var origin := Vector2i(3, 0)
 	var destination := Vector2i(3, 1)
@@ -378,6 +374,8 @@ static func _test_authored_copy(expect: Callable) -> void:
 	var copy20: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/txt20_rules_copy.json"))["relic_descriptions"]
 	var vrb01: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/vrb01_relic_copy.json"))
 	var vrb02: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/vrb02_glossary.json"))["relic_copy"]
+	# txt-47 (wording batch 1, owner APPROVED) rewords three Illusion relics.
+	var txt47: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/txt47_relic_copy.json"))
 	var copy26: Dictionary = {}
 	for edit: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://spec/peer_benchmark/staged/txt-26/text_edits.json")):
 		copy26[edit["id"]] = edit
@@ -390,7 +388,7 @@ static func _test_authored_copy(expect: Callable) -> void:
 			var edit: Dictionary = copy26[relic_id]
 			text = text.replace(edit["old"], edit["new"])
 		var markup: String = str(GameData.relic_def(relic_id).get("description", ""))
-		var expected: String = GameData._format_relic_description({"description": vrb02.get(relic_id, vrb01.get(relic_id, text)), "effects": GameData.relics()[relic_id]["effects"]})
+		var expected: String = GameData._format_relic_description({"description": txt47.get(relic_id, vrb02.get(relic_id, vrb01.get(relic_id, text))), "effects": GameData.relics()[relic_id]["effects"]})
 		expect.call(markup == expected, "U1 exact copy/%s: preserve every word, token, number and punctuation mark" % relic_id)
 	# An inline icon stands alone: letters glued to it ("@icon(stagger)ed",
 	# "@icon(illusion)s") render as a glyph followed by a stray suffix.

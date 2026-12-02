@@ -441,7 +441,7 @@ static func _test_exact_projection_respects_action_denying_statuses(expect: Call
 	var shocked_threat: Dictionary = combat.enemy_threat_tiles(shocked_state, 0)
 	expect.call(_tiles(shocked_threat.get("projected_path", [])).size() > 1 and _tiles(shocked_threat.get("projected_attack", [])).is_empty(), "Shocked enemies should retain exact movement but suppress the skipped attack projection")
 	var shocked_resolved: Dictionary = combat.resolve_enemy_turn_with_steps(shocked_state, 0).get("state", {})
-	expect.call(((shocked_resolved.get("enemies", []) as Array)[0] as Dictionary).get("pos", Vector2i.ZERO) == shocked_threat.get("projected_destination", Vector2i.ZERO) and int((shocked_resolved.get("player", {}) as Dictionary).get("hp", 0)) == 24, "Shocked exact projection should match movement-only resolution")
+	expect.call(((shocked_resolved.get("enemies", []) as Array)[0] as Dictionary).get("pos", Vector2i.ZERO) == shocked_threat.get("projected_destination", Vector2i.ZERO) and int((shocked_resolved.get("player", {}) as Dictionary).get("hp", 0)) == 24, "Shocked exact projection matches the surviving Move of this intent")
 
 	var immobilized_enemy: Dictionary = _enemy(Vector2i(5, 4), intent)
 	immobilized_enemy["immobilize"] = true

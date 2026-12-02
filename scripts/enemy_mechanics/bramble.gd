@@ -1,5 +1,6 @@
 extends RefCounted
 ## Thornwall is delayed Upheaval; no separate terrain or collision rules.
+const ShockRules = preload("res://scripts/shock_rules.gd")
 const Areas = preload("res://scripts/boss_area_rules.gd")
 const Terrain = preload("res://scripts/combat_terrain_rules.gd")
 const Burrow = preload("res://scripts/enemy_mechanics/burrow.gd")
@@ -69,11 +70,8 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 
 static func begin_turn(engine: RefCounted, state: Dictionary, index: int) -> Dictionary:
 	var enemy: Dictionary = state["enemies"][index]
-	var pending: Dictionary = enemy.get("upheaval_pending", {})
-	if pending.is_empty(): return state
-	# Several source turns can fit before the next player activation. Preserve
-	# the warning when the shared Upheaval fuel boundary postpones its raise.
-	if not Upheaval.Fuel.eligible(state, pending.get("marks_source", {})): return state
+	if not ShockRules.pending_wall_due(state, enemy): return state
+	var pending: Dictionary = enemy["upheaval_pending"]
 	enemy.erase("upheaval_pending")
 	var previous: Dictionary = state.get("damage_context", {}).duplicate(true)
 	state["damage_context"] = {"actor_kind": "enemy", "actor_id": int(enemy["id"]), "source_kind": "direct_attack", "player_card": false}

@@ -5,7 +5,6 @@ const Scene = preload("res://scripts/run_scene.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Floor = preload("res://scripts/board_surface_presentation.gd")
 const ChainFeedback = preload("res://scripts/chain_attack_feedback.gd")
-const Aim = preload("res://scripts/surface_aim_flow.gd")
 
 func _initialize() -> void:
 	preload("res://scripts/parallel_runtime.gd").apply_from_environment()
@@ -31,7 +30,7 @@ func _initialize() -> void:
 	assert(scene.call("_preview_path_hits_lookup", leaving_ice, {Vector2i.ONE: true}), "Leaving Ice must resolve Chill departure in previews")
 	var analytics = preload("res://scripts/analytics_store.gd")
 	var combat := preload("res://scripts/combat_engine.gd").new()
-	await _test_board_surface_cancel(combat)
+	await _test_board_card_replay(combat)
 	_test_detonate_card_damage(scene, combat)
 	_test_action_step_damage(scene, combat)
 	analytics.set_storage_dir("user://surface_presentation_analytics")
@@ -87,7 +86,7 @@ func _test_legacy_surface_event_versions(combat: RefCounted) -> void:
 		assert(int(events[index]["payload"].get("rules_version", 0)) == expected, "Surface event payload retains the producer's rules version")
 	scene.free()
 
-func _test_board_surface_cancel(combat: RefCounted) -> void:
+func _test_board_card_replay(combat: RefCounted) -> void:
 	var view := SubViewport.new()
 	view.size = Vector2i(1920, 1080)
 	root.add_child(view)
@@ -101,16 +100,6 @@ func _test_board_surface_cancel(combat: RefCounted) -> void:
 	scene.set("_run_state", run)
 	scene.set("_combat_state", state)
 	scene.call("_refresh_ui")
-	var before: Dictionary = (scene.get("_combat_state") as Dictionary).duplicate(true)
-	var aim: RefCounted = scene.get("_surface_aim")
-	aim.call("begin", "prismatic_instinct", false)
-	await scene.call("_on_board_cancel_requested")
-	assert(not aim.call("active"), "Board right-click/B must cancel Prismatic targeting")
-	aim.call("begin", "confluence", true)
-	aim.set("origin", Vector2i(3, 4))
-	await scene.call("_on_board_cancel_requested")
-	assert(not aim.call("active") and aim.get("origin") == Vector2i(-1, -1), "Board right-click/B must discard Confluence's selected source")
-	assert(scene.get("_combat_state") == before, "Cancelling ground selection must not spend the ability or change the board")
 	state["player"]["pos"] = Vector2i(3, 3)
 	state["player"]["hp"] = 30
 	state["player"]["max_hp"] = 100

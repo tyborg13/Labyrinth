@@ -105,7 +105,8 @@ func floating_texts(scene: Node, event: Dictionary) -> Array:
 func status_step(engine: RefCounted, step: Dictionary) -> Dictionary:
 	return without_burst_losses(engine, step, {"death_burst_events": _events.slice(0, _baseline)}, {"death_burst_events": step["death_burst_events_after"]})
 
-func finish_resolved_slice(scene: Node, state: Dictionary, resolved: Dictionary) -> void:
+func finish_resolved_slice(scene: Node, state: Dictionary, resolved: Dictionary, run_generation: int) -> void:
+	if run_generation != scene._run_load_generation: return
 	if (resolved.get("death_burst_events", []) as Array).size() <= (state.get("death_burst_events", []) as Array).size(): return
 	# Non-Gust battlefield beats (notably Upheaval displacement) can resolve
 	# after the final action without emitting their own animation step. Present
@@ -113,7 +114,9 @@ func finish_resolved_slice(scene: Node, state: Dictionary, resolved: Dictionary)
 	var before: Dictionary = state.duplicate(true)
 	prepare(before, resolved)
 	await scene._animate_enemy_loss_feedback_between_states(before, resolved)
-	await scene._animate_turn_order_alongside_defeats(before, resolved)
+	if run_generation != scene._run_load_generation: return
+	await scene._animate_turn_order_and_defeats_for_run(run_generation, before, resolved)
+	if run_generation != scene._run_load_generation: return
 	state.clear()
 	state.merge(resolved.duplicate(true), true)
 	scene._render_board_state(state, {})

@@ -349,7 +349,11 @@ func _end_pointer_press() -> void:
 	_drag_sound_pending = false
 	_press_cue_click = false
 
-func play_action_confirmation() -> void:
+func play_action_confirmation(owned_click: bool = false) -> void:
+	# A control that owns its click can wait for a valid release before sounding.
+	if owned_click:
+		_play_click_feedback(true)
+		return
 	if is_inside_tree() and cue_owns_feedback(get_viewport().gui_get_focus_owner()): return
 	# Native keyboard/controller actions share the forged click. A pointer
 	# press already plays it; do not double that sound on the release signal.

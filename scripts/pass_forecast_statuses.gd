@@ -1,6 +1,7 @@
 extends RefCounted
 ## Receipts on the existing forecast copy, never live/save state. Observe action
 ## boundaries before turn-start consumption so Shock/Freeze do not disappear.
+const ShockRules = preload("res://scripts/shock_rules.gd")
 const Keywords = preload("res://scripts/card_keyword_rules.gd")
 const KEY: String = "_pass_forecast_status_receipt"
 const FIELDS: Array = ["shock", "freeze", "immobilize", "chilled", "expose", "petrify", "stagger"]
@@ -20,6 +21,7 @@ static func note_enemy_stagger(cursor: Dictionary, enemy: Dictionary, before: Di
 	var applied: int = Keywords.player_stagger_delay(before)
 	if applied <= 0: return
 	for action: Dictionary in enemy.get("intent", {}).get("actions", []):
+		if int(enemy.get("shock", 0)) > 0 and ShockRules.is_attack(action, before): continue
 		if int(action.get("stagger", 0)) <= 0 and int(action.get("surface_bonus", {}).get("stagger", 0)) <= 0:
 			continue
 		var limits: Dictionary = cursor.get_or_add("enemy_stagger_limits", {})

@@ -53,8 +53,6 @@ func _initialize() -> void:
 	print("RUNTIME INTEGRATION STEP: enemy_lock_ui_verified")
 	var frame_sliced_unlock: Dictionary = await _verify_frame_sliced_unlock_atomicity(instance)
 	print("RUNTIME INTEGRATION STEP: sliced_unlock_verified")
-	var skill_sigil_event_cache: Dictionary = await _verify_skill_sigil_event_cache(instance)
-	print("RUNTIME INTEGRATION STEP: sigil_cache_verified")
 	var board: Control = instance.get_node("BoardUnderlay/CombatBoard") as Control
 	var unit_shadow_local_mesh: Dictionary = _verify_unit_shadow_local_mesh_equivalence(board)
 	var source_snapshot: Dictionary = installed_state.duplicate(true)
@@ -65,7 +63,6 @@ func _initialize() -> void:
 		"flurry_preview_shortcut": flurry_preview_shortcut,
 		"enemy_round_lock_ui": enemy_round_lock_ui,
 		"frame_sliced_unlock": frame_sliced_unlock,
-		"skill_sigil_event_cache": skill_sigil_event_cache,
 		"unit_shadow_local_mesh": unit_shadow_local_mesh,
 	}
 	var render_counts_before: Dictionary = board.call("render_instrumentation_snapshot") as Dictionary
@@ -582,68 +579,6 @@ func _verify_frame_sliced_unlock_atomicity(instance: Node) -> Dictionary:
 		"dense_record_overhead_usec": dense_overhead_usec,
 		"dense_commit_overhead_usec": dense_commit_overhead_usec,
 		"dense_incremental_wall_usec": maxi(0, dense_on_usec - dense_off_usec),
-	}
-
-func _verify_skill_sigil_event_cache(instance: Node) -> Dictionary:
-	var original_combat_state: Dictionary = (instance.get("_combat_state") as Dictionary).duplicate(true)
-	var original_signature: String = str(instance.get("_relic_bar_signature"))
-	var original_event_revision_seen: int = int(instance.get("_skill_event_revision_seen"))
-	var original_run_event_revision_seen: int = int(instance.get("_run_skill_event_revision_seen"))
-	var fixture: Dictionary = original_combat_state.duplicate(true)
-	fixture["skill_ids"] = ["quick_wits"]
-	fixture["skill_event_revision"] = original_event_revision_seen
-	instance.set("_combat_state", fixture)
-	instance.set("_relic_bar_signature", "")
-	instance.call("_refresh_relic_bar")
-	await process_frame
-	var original_sigil: Button = instance.get("_skill_sigil") as Button
-	_expect(original_sigil != null and is_instance_valid(original_sigil), "skill event cache fixture must build its ability sigil")
-	if original_sigil == null or not is_instance_valid(original_sigil):
-		instance.set("_combat_state", original_combat_state)
-		instance.set("_relic_bar_signature", original_signature)
-		instance.set("_skill_event_revision_seen", original_event_revision_seen)
-		instance.set("_run_skill_event_revision_seen", original_run_event_revision_seen)
-		return {}
-	var original_instance_id: int = original_sigil.get_instance_id()
-	var original_presentation: Dictionary = {
-		"owned_count": int(original_sigil.get_meta("owned_count", -1)),
-		"ready_count": int(original_sigil.get_meta("ready_count", -1)),
-		"preview_skill_ids": (original_sigil.get_meta("preview_skill_ids", []) as Array).duplicate(),
-		"child_count": original_sigil.get_child_count(),
-	}
-	var cached_signature: String = str(instance.get("_relic_bar_signature"))
-	var event_only_fixture: Dictionary = fixture.duplicate(true)
-	event_only_fixture["skill_event_revision"] = original_event_revision_seen + 1
-	instance.set("_combat_state", event_only_fixture)
-	instance.call("_refresh_relic_bar")
-	await process_frame
-	var cached_sigil: Button = instance.get("_skill_sigil") as Button
-	var cached_presentation: Dictionary = {}
-	if cached_sigil != null and is_instance_valid(cached_sigil):
-		cached_presentation = {
-			"owned_count": int(cached_sigil.get_meta("owned_count", -1)),
-			"ready_count": int(cached_sigil.get_meta("ready_count", -1)),
-			"preview_skill_ids": (cached_sigil.get_meta("preview_skill_ids", []) as Array).duplicate(),
-			"child_count": cached_sigil.get_child_count(),
-		}
-	_expect(cached_sigil != null and is_instance_valid(cached_sigil), "event-only skill revision must retain a live ability sigil")
-	_expect(cached_sigil != null and cached_sigil.get_instance_id() == original_instance_id, "event-only skill revision must not rebuild the ability sigil subtree")
-	_expect(str(instance.get("_relic_bar_signature")) == cached_signature, "event-only skill revision must preserve the visible relic-bar signature")
-	_expect(cached_presentation == original_presentation, "event-only skill revision must preserve ability sigil presentation")
-	_expect(int(instance.get("_skill_event_revision_seen")) == original_event_revision_seen + 1, "event-only skill revision must advance the pulse cursor")
-	_expect(cached_sigil != null and cached_sigil.pivot_offset != Vector2.ZERO, "event-only skill revision must still dispatch the existing sigil pulse")
-	var subtree_reused: bool = cached_sigil != null and cached_sigil.get_instance_id() == original_instance_id
-	instance.set("_combat_state", original_combat_state)
-	instance.set("_skill_event_revision_seen", original_event_revision_seen)
-	instance.set("_run_skill_event_revision_seen", original_run_event_revision_seen)
-	instance.set("_relic_bar_signature", "")
-	instance.call("_refresh_relic_bar")
-	await process_frame
-	return {
-		"sigil_instance_id": original_instance_id,
-		"presentation_digest": hash(cached_presentation),
-		"event_revision_advanced": true,
-		"subtree_reused": subtree_reused,
 	}
 
 func _verify_unit_shadow_local_mesh_equivalence(board: Control) -> Dictionary:

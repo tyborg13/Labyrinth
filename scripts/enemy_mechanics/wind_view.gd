@@ -476,6 +476,7 @@ static func refresh_chip(scene: Control, display_state: Dictionary = {}) -> void
 	scene._refresh_battlefield_rule_hud(display_state)
 
 static func animate(scene: Control, state: Dictionary, step: Dictionary) -> void:
+	var run_generation: int = scene._run_load_generation
 	var before: Dictionary = step.get("en02_state_before", state).duplicate(true)
 	var after: Dictionary = step["en02_state_after"]
 	# Both room Headwind and a caller's Gust arrive here before the defeat
@@ -485,6 +486,7 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary) -> void
 		var value: Dictionary = before.get("wind", {})
 		scene._play_sfx(Sfx.entry_for_enemy_step(step))
 		await preload("res://scripts/forced_displacement_view.gd").animate(scene, before, after, Wind.actors(before, value["direction"]), {"effect": step})
+		if run_generation != scene._run_load_generation: return
 	state.clear()
 	state.merge(after.duplicate(true), true)
 	scene._render_board_state(state, {})
@@ -492,7 +494,7 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary) -> void
 	var feedback_step: Dictionary = preload("res://scripts/enemy_mechanics/burst_playback.gd").without_burst_losses(_query_engine(), step, before, after)
 	var feedback: Array[Dictionary] = damage_texts(scene, feedback_step)
 	if not feedback.is_empty(): await scene._animate_floating_text_presentation(state, scene._death_hold_presentation(before, state, {"floating_texts": feedback}))
-	await scene._animate_turn_order_alongside_defeats(before, state)
+	await scene._animate_turn_order_and_defeats_for_run(run_generation, before, state)
 
 static func animate_room_completion(scene: Control, before: Dictionary, after: Dictionary) -> bool:
 	if not Wind.room_sourced(before, before.get("wind", {})) or before == after: return false

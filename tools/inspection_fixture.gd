@@ -350,8 +350,8 @@ func _print_help() -> void:
 	print("Common options:")
 	print("  --seed N")
 	print("  --umbra-warning (start with the one-time Emaciated Man Umbra warning due)")
-	print("  --embers N --held-embers N --level N --skills id_a,id_b --moltshards N")
-	print("    --skills may contain any legal selection up to the level's earned point cap; omitted points remain unspent.")
+	print("  --embers N --held-embers N --level N --skills id_a,id_a,id_b --moltshards N")
+	print("    --skills may contain one ID per learned rank up to the level's earned point cap; omitted points remain unspent.")
 	print("  --player-hp N --player-max-hp N (natural units: 24 = 24 HP) --player-position 2:4 --relics ember_lens,pilgrim_boots")
 	print("  --attuned-magic card_a,card_b --magic-inventory card_c,card_d")
 	print("  --equip weapon=training_sword,offhand=splintered_shield")
@@ -408,14 +408,17 @@ func _build_progression() -> Dictionary:
 	if requested_skills.size() > earned_skill_count:
 		_fail("--skills may contain at most %d ids for level %d." % [earned_skill_count, int(progression.get("level", 1))])
 		return progression
-	if not SkillTreeLibrary.selection_is_valid(requested_skills):
-		_fail("--skills must form one legal tree selection with all prerequisites and exclusivity rules satisfied.")
-		return progression
+	var ranks: Dictionary = {}
+	for skill_id: String in requested_skills:
+		ranks[skill_id] = int(ranks.get(skill_id, 0)) + 1
+	if SkillTreeLibrary.normalized_ranks(ranks, int(progression["level"])) != ranks:
+		_fail("--skills must form a legal rank allocation.")
+		return {}
 	var requested_moltshards: int = int(_options.get("moltshards", 0))
 	if requested_moltshards < 0:
 		_fail("--moltshards must be zero or greater.")
 		return progression
-	progression["skill_ids"] = SkillTreeLibrary.normalized_ids(requested_skills)
+	progression["skill_ranks"] = ranks
 	progression["moltshards"] = requested_moltshards
 	if bool(_options.get("umbra_warning", false)):
 		progression = ProgressionStore.prepare_for_new_run(progression)

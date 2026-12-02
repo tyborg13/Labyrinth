@@ -78,6 +78,8 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 		BoardSurfaceRules.remove(state, tile, "elemental", str(consumed[tile]), removal_source)
 	var affected: Array[int]
 	var player_struck: bool = false
+	var living_rock_at_hit: int = 0
+	var live_ground_triggered: bool = false
 	var struck_player_tile: Vector2i = engine.INVALID_TILE
 	var attack_health_loss: int = 0
 	var attack_block_loss: int = 0
@@ -118,6 +120,9 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 			if str(hit["kind"]) == "enemy":
 				trace_hit["enemy_id"] = hit["id"]
 		if str(hit["kind_trace"]) == "relay":
+			if bool(hit.get("live_ground", false)) and not live_ground_triggered:
+				preload("res://scripts/combat_skill_rules.gd").trigger(state, "live_ground")
+				live_ground_triggered = true
 			if capture_states:
 				trace_hit["state"] = state.duplicate(true)
 			native_trace.append(trace_hit)
@@ -142,7 +147,6 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 				continue
 			if player_bonuses:
 				hit_action = engine._action_with_target_state_relic_modifiers(state, hit_action, index)
-				if not echo: hit_action = engine._action_with_light_target_skill_modifier(state, hit_action, index, hit)
 				hit_action = CardKeywordRules.action_with_state_bonus(engine, state, hit_action, index)
 				hit_action = CommonRelicRules.before_melee_hit(state, hit_action, hit, melee_fuel)
 			hit_action = SurfaceCardRules.before_enemy_hit(engine, state, hit_action, hit, index, family_context)
@@ -156,10 +160,11 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 			# does not land, and the attack's other hits land as usual.
 			if reflected_ids.has(int(hit["id"])):
 				continue
-			var damage: int = engine._damage_for_enemy_target(state, hit_action, index, player_bonuses)
+			var reflects: bool = ReflectRules.reflects_hit(engine, state, hit_action, origin, hit)
+			var damage: int = engine._damage_for_enemy_target(state, hit_action, index, player_bonuses, not reflects)
 			var hit_damage: int = IllusionRelicRules.direct_amount(engine, state, state["enemies"][index], damage) if player_bonuses else damage
 			if echo: hit_damage = IllusionRelicRules.half(hit_damage)
-			if hit_damage > 0 and ReflectRules.reflects_hit(engine, state, hit_action, origin, hit):
+			if hit_damage > 0 and reflects:
 				reflected_ids[int(hit["id"])] = true
 				if not group_force.is_empty(): group_force["blocked_ids"][int(hit["id"])] = true
 				state = ReflectRules.bounce(engine, state, index, hit_damage, "illusion" if echo else actor_kind, int(action["_echo_attacker_id"]) if echo else actor_id, hit_action, trace)
@@ -189,7 +194,6 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 			state = engine._apply_action_keywords_to_enemy(state, index, IllusionRelicRules.echo_forces(hit_action) if echo else hit_action, force_source, player_bonuses)
 			if not echo: state = engine._apply_card_stagger(state, int(hit["id"]), hit_action, actor_kind, contact)
 			state = SurfaceCardRules.after_enemy_hit(engine, state, hit_action, family_context)
-			if player_bonuses and not echo: engine._mark_light_target_skill_trigger(state, hit_action)
 			affected.append(index)
 		else:
 			var hit_origin: Vector2i = origin
@@ -201,6 +205,8 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 				IllusionCardRules.note_enemy_hit(engine, state, struck_illusions, hit, hit_action)
 			var block_before_hit: int = int((state.get("player", {}) as Dictionary).get("block", 0))
 			var health_lost_before_hit: int = int((state.get("run_stats", {}) as Dictionary).get(engine.RUN_STAT_DAMAGE_RECEIVED, 0))
+			if not player_struck and actor_kind == "enemy" and str(hit["kind"]) == "player" and int(hit_action.get("damage", 0)) > 0:
+				living_rock_at_hit = preload("res://scripts/combat_skill_rules.gd").living_rock(state)
 			state = engine._damage_actor_target(state, hit, int(hit_action.get("damage", 0)), engine._action_pierces_defense(hit_action), hit_action)
 			if actor_kind == "enemy" and str(hit["kind"]) == "player":
 				# Count health actually lost before Defiance/prevent-lethal recovery.
@@ -230,7 +236,7 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 	# hit enemies only: no terrain damage and no trap triggers on their tiles.
 	var enemies_only: bool = bool(resolved.get("_enemies_only", false))
 	if actor_kind == "player":
-		var terrain_damage: int = engine.final_damage_for_player_action(state, resolved)
+		var terrain_damage: int = engine.final_damage_for_player_action(state, resolved, false)
 		if not enemies_only:
 			var terrain_targets: Array[int] = IllusionRelicRules.unprotected_terrain_targets(engine, state, action, actor_kind, engine._terrain_indices_in_tiles(state, impact))
 			state = engine._damage_terrain_indices(state, terrain_targets, terrain_damage)
@@ -238,7 +244,6 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 			engine._mark_first_attack_used(state)
 		if not echo:
 			state = engine._trigger_resolved_action_light(state, resolved, target, affected)
-			engine._mark_light_target_skill_trigger(state, resolved)
 	else:
 		var terrain_targets: Array[int] = engine._terrain_indices_in_tiles(state, impact)
 		if bool(resolved.get("preserve_owned_terrain",false)):
@@ -262,7 +267,7 @@ static func resolve(engine: RefCounted, state: Dictionary, action: Dictionary, t
 	preload("res://scripts/reaction_presentation_trace.gd").action_finished(engine, trace, state)
 	state = RetaliateRules.after_player_hits(engine, state, retaliators, resolved, trace)
 	if player_struck:
-		state = RetaliateRules.after_enemy_hit(engine, state, actor_id, resolved, struck_player_tile, trace)
+		state = RetaliateRules.after_enemy_hit(engine, state, actor_id, resolved, struck_player_tile, trace, living_rock_at_hit)
 	if not struck_illusions.is_empty():
 		state = IllusionCardRules.after_enemy_hit(engine, state, actor_id, struck_illusions, trace)
 	state["_surface_damage_batch"] = previous_batch

@@ -435,6 +435,7 @@ static func _test_illusion_swap(engine: CombatEngine, expect: Callable) -> void:
 	expect.call(engine.valid_targets_for_player_action(state, husk).is_empty(), "Empty Husk has no target without an illusion")
 	state = _with_illusion(engine, state, Vector2i(5, 4), 3)
 	(state["player"] as Dictionary)["block"] = 5
+	state["loot"] = [{"id": "swap_embers", "kind": "dropped_embers", "pos": Vector2i(5, 4), "amount": 3}]
 	Surface.place(state, Vector2i(5, 4), "ice", {"actor_kind": "player"})
 	Surface.place(state, PLAYER_TILE, "fire", {"actor_kind": "player"})
 	expect.call(engine.valid_targets_for_player_action(state, husk) == [Vector2i(5, 4)], "Empty Husk targets your illusion")
@@ -445,6 +446,7 @@ static func _test_illusion_swap(engine: CombatEngine, expect: Callable) -> void:
 	expect.call(int(player.get("block", 0)) == 0 and int(husk_illusion.get("max_hp", 0)) == 8, "transfer_block moves all Block onto the illusion as extra health")
 	expect.call(int(husk_illusion.get("hp", 0)) == 8 - Surface.FIRE_ENTRY_DAMAGE, "The illusion's arrival triggers the Fire it lands on")
 	expect.call(int(player.get("expose", 0)) == 2, "The hero gains Expose 2 on arrival onto Ice")
+	expect.call(after["loot"][0].get("claimed", false) and int(after.get("recovered_embers_total", 0)) == 3, "Empty Husk still collects loot on arrival")
 	expect.call(_events(state, after, IllusionCardRules.SWAP_EVENT).size() == 1, "An illusion_swapped event records the swap")
 	var prepared: Dictionary = _prepared(engine, state, "w4c_fx_empty_husk")
 	expect.call(_preview_matches(engine, prepared["state"], prepared["actions"][0], Vector2i(5, 4)), "Empty Husk preview equals resolution")

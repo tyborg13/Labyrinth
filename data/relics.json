@@ -1111,7 +1111,7 @@
   "widow_thread": {
     "name": "Widow Thread",
     "rarity": "rare",
-    "description": "While you have an @term(illusion), your attacks apply +1 @term(expose).",
+    "description": "While you have an @term(illusion), your attacks also give @term(expose) 1.",
     "icon_path": "res://assets/art/relics/widow_thread.png",
     "accent": "#4b84d8",
     "design_version": 3,
@@ -1563,7 +1563,7 @@
   "glassway_compass": {
     "name": "Glassway Compass",
     "rarity": "epic",
-    "description": "Your @kw(move) and @kw(blink) can end on one of your @term(illusion|Illusions) to @kw(swap) with that illusion, skipping the tiles between.",
+    "description": "Your @kw(move) and @kw(blink) can end on one of your @term(illusion|Illusions) to @kw(swap) with that Illusion, skipping the tiles between.",
     "icon_path": "res://assets/art/relics/glassway_compass.png",
     "accent": "#9b62d6",
     "design_version": 4,
@@ -2345,7 +2345,7 @@
   "changelings_rattle": {
     "name": "Changeling's Rattle",
     "rarity": "rare",
-    "description": "When an enemy destroys your @term(illusion), that enemy suffers @kw(stagger) 3 and @term(expose) 2.",
+    "description": "When an enemy destroys your @term(illusion), that enemy gains @kw(stagger) 3 and @term(expose) 2.",
     "icon_path": "res://assets/art/relics/changelings_rattle.png",
     "accent": "#4b84d8",
     "design_version": 4,

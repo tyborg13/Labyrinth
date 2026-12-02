@@ -1,0 +1,53 @@
+{
+  "min_images": 9,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "*01_depth_picker.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*01_depth_picker_depth_1.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*02_debt_depth_0.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*02_debt_depth_16.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*03_forge_empty_preview.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*04_forge_empty_result.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*05_grimoire_depth.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*06_grimoire_shock.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "*07_grimoire_illusion.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

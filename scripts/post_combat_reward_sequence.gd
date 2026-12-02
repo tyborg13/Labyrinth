@@ -6,6 +6,8 @@ const UiTypography = preload("res://scripts/ui_typography.gd")
 
 const VICTORY_LABEL_NAME: String = "PostCombatVictoryLabel"
 const VICTORY_STEP_FINISHED := &"victory_step_finished"
+const VICTORY_STEP_CANCEL := &"victory_step_cancel"
+const HUD_CLEAR_TWEEN := &"victory_hud_clear_tween"
 const CARD_BACK_NAME: String = "RewardRevealCardBack"
 const CARD_FRAME_NAME: String = "CardScaleFrame"
 
@@ -87,6 +89,7 @@ static func show_victory_proof_state(overlay: Control) -> void:
 static func hide_victory(overlay: Control) -> void:
 	if overlay == null:
 		return
+	cancel_victory(overlay)
 	overlay.visible = false
 	var label: Label = victory_label(overlay)
 	if label != null:
@@ -120,6 +123,7 @@ static func clear_combat_hud(controls: Array[Control], hand: Control, reduced_mo
 			control.modulate.a = 0.0
 			continue
 		var clear: Tween = control.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		control.set_meta(HUD_CLEAR_TWEEN, clear)
 		clear.tween_property(control, "modulate:a", 0.0, HUD_CLEAR_SECONDS)
 		if control == hand:
 			clear.tween_property(control, "position:y", control.position.y + HUD_CLEAR_HAND_SINK_PIXELS, HUD_CLEAR_SECONDS)
@@ -128,30 +132,55 @@ static func clear_combat_hud(controls: Array[Control], hand: Control, reduced_mo
 static func restore_combat_hud(resting: Dictionary, hand: Control) -> void:
 	for control: Variant in resting:
 		if is_instance_valid(control):
+			if control.has_meta(HUD_CLEAR_TWEEN):
+				(control.get_meta(HUD_CLEAR_TWEEN) as Tween).kill()
+				control.remove_meta(HUD_CLEAR_TWEEN)
 			(control as Control).modulate = resting[control]
 	if resting.has(hand):
 		(hand.get_parent() as Container).queue_sort()
 
 static func cancel_victory(overlay: Control) -> void:
-	if is_instance_valid(overlay): overlay.emit_signal(VICTORY_STEP_FINISHED, false)
+	if is_instance_valid(overlay) and overlay.has_meta(VICTORY_STEP_CANCEL):
+		var cancel: Callable = overlay.get_meta(VICTORY_STEP_CANCEL)
+		cancel.call()
 
 
 # A node-bound tween can be discarded without emitting finished. Let the scene
 # cancel the same wait before its suspended callers lose their owner.
 static func _victory_step(overlay: Control, completion: Signal) -> Signal:
-	completion.connect(overlay.emit_signal.bind(VICTORY_STEP_FINISHED, true), CONNECT_ONE_SHOT)
+	# A signal emission can have already copied the one-shot callback when
+	# another listener cancels. Both paths consume this particular step.
+	var step: Dictionary = {"pending": true}
+	var consume: Callable = func() -> bool:
+		if not step["pending"]: return false
+		step["pending"] = false
+		overlay.remove_meta(VICTORY_STEP_CANCEL)
+		return true
+	var finish: Callable = func() -> void:
+		if not consume.call(): return
+		overlay.emit_signal(VICTORY_STEP_FINISHED, true)
+	var cancel: Callable = func() -> void:
+		if not consume.call(): return
+		if completion.is_connected(finish): completion.disconnect(finish)
+		var tween: Tween = completion.get_object() as Tween
+		if tween != null: tween.kill()
+		overlay.emit_signal(VICTORY_STEP_FINISHED, false)
+	overlay.set_meta(VICTORY_STEP_CANCEL, cancel)
+	completion.connect(finish, CONNECT_ONE_SHOT)
 	return Signal(overlay, VICTORY_STEP_FINISHED)
 
 
-static func play_victory(overlay: Control, reduced_motion: bool, before_hide: Callable = Callable()) -> bool:
+static func play_victory(overlay: Control, reduced_motion: bool, before_hide: Callable = Callable(), still_current: Callable = Callable()) -> bool:
 	var label: Label = victory_label(overlay)
 	if overlay == null or label == null or not overlay.is_inside_tree():
 		return true
 	show_victory_proof_state(overlay)
 	if not await _victory_step(overlay, overlay.get_tree().process_frame): return false
+	if still_current.is_valid() and not still_current.call(): return false
 	label.pivot_offset = label.size * 0.5
 	if reduced_motion:
 		if not await _victory_step(overlay, overlay.get_tree().create_timer(victory_hold_seconds(true)).timeout): return false
+		if still_current.is_valid() and not still_current.call(): return false
 		if before_hide.is_valid(): before_hide.call()
 		hide_victory(overlay)
 		return true
@@ -165,16 +194,20 @@ static func play_victory(overlay: Control, reduced_motion: bool, before_hide: Ca
 	unfurl.tween_property(label, "rotation", 0.0, VICTORY_UNFURL_SECONDS)
 	unfurl.tween_property(label, "modulate:a", 1.0, VICTORY_UNFURL_SECONDS * 0.58)
 	if not await _victory_step(overlay, unfurl.finished): return false
+	if still_current.is_valid() and not still_current.call(): return false
 	var settle: Tween = label.create_tween()
 	settle.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	settle.tween_property(label, "scale", Vector2.ONE, VICTORY_SETTLE_SECONDS)
 	if not await _victory_step(overlay, settle.finished): return false
+	if still_current.is_valid() and not still_current.call(): return false
 	if not await _victory_step(overlay, overlay.get_tree().create_timer(victory_hold_seconds(false)).timeout): return false
+	if still_current.is_valid() and not still_current.call(): return false
 	var fade: Tween = label.create_tween().set_parallel(true)
 	fade.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fade.tween_property(label, "modulate:a", 0.0, VICTORY_FADE_SECONDS)
 	fade.tween_property(label, "scale", Vector2(1.08, 0.94), VICTORY_FADE_SECONDS)
 	if not await _victory_step(overlay, fade.finished): return false
+	if still_current.is_valid() and not still_current.call(): return false
 	if before_hide.is_valid(): before_hide.call()
 	hide_victory(overlay)
 	return true
@@ -309,14 +342,19 @@ static func play_reward_reveal(
 	card_slots: Array[Control],
 	secondary_actions: Control,
 	reduced_motion: bool,
-	card_flip_cue: Callable = Callable()
-) -> void:
+	card_flip_cue: Callable = Callable(),
+	still_current: Callable = Callable()
+) -> bool:
 	if sequence_host == null or not sequence_host.is_inside_tree():
-		return
-	await sequence_host.get_tree().process_frame
+		return false
+	var tree: SceneTree = sequence_host.get_tree()
+	var guarded: bool = not still_current.is_null()
+	await tree.process_frame
+	if not is_instance_valid(sequence_host) or not sequence_host.is_inside_tree(): return false
+	if guarded and (not still_current.is_valid() or not still_current.call()): return false
 	if reduced_motion:
 		settle_reward(banner, title, card_slots, secondary_actions)
-		return
+		return true
 
 	if banner != null:
 		banner.pivot_offset = banner.size * 0.5
@@ -351,8 +389,21 @@ static func play_reward_reveal(
 		reveal.tween_property(secondary_actions, "modulate:a", 1.0, SECONDARY_ACTION_FADE_SECONDS).set_delay(maxf(0.0, last_flip_end - SECONDARY_ACTION_FADE_SECONDS)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	# Also supports an empty offer without constructing an empty Tween.
 	reveal.tween_interval(last_flip_end)
+	# The bound predicate does not keep its scene alive. Check it before each
+	# call so teardown drains the hook through the same cancellation path.
+	var host_ref: WeakRef = weakref(sequence_host)
+	var cancel_stale: Callable = func() -> void:
+		var host: Node = host_ref.get_ref()
+		if host != null and host.is_inside_tree() and still_current.is_valid() and still_current.call(): return
+		reveal.kill()
+		reveal.finished.emit()
+	if guarded: tree.process_frame.connect(cancel_stale)
 	await reveal.finished
+	if tree.process_frame.is_connected(cancel_stale): tree.process_frame.disconnect(cancel_stale)
+	if not is_instance_valid(sequence_host) or not sequence_host.is_inside_tree(): return false
+	if guarded and (not still_current.is_valid() or not still_current.call()): return false
 	settle_reward(banner, title, card_slots, secondary_actions)
+	return true
 
 
 static func _schedule_card_flip(timeline: Tween, slot: Control, delay: float, card_flip_cue: Callable) -> void:

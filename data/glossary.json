@@ -542,206 +542,136 @@
     "aliases": []
   },
   {
-    "id": "skill_quick_wits",
-    "name": "Quick Wits",
-    "icon": "skill_quick_wits",
-    "definition": "Once per combat, discard a card to @icon(draw) 1 card. Costs no @icon(card_play) or @icon(time).",
+    "id": "skill_reavers_edge",
+    "name": "Reaver's Edge",
+    "icon": "skill_reavers_edge",
+    "definition": "Your @kw(melee) hits deal +1 damage to enemies.",
     "aliases": []
   },
   {
-    "id": "skill_measured_breath",
-    "name": "Measured Breath",
-    "icon": "skill_measured_breath",
-    "definition": "At turn end, bank up to one unused @icon(card_play) for your next turn.",
+    "id": "skill_kindling",
+    "name": "Kindling",
+    "icon": "skill_kindling",
+    "definition": "@term(surface_fire) deals +1 damage to enemies.",
     "aliases": []
   },
   {
-    "id": "skill_ghost_stride",
-    "name": "Ghost Stride",
-    "icon": "skill_ghost_stride",
-    "definition": "Once per combat, activate to turn your next free Movement into @icon(blink) 2.",
+    "id": "skill_slow_burn",
+    "name": "Slow Burn",
+    "icon": "skill_slow_burn",
+    "definition": "Your @kw(burst) doesn't destroy @term(surface_fire).",
     "aliases": []
   },
   {
-    "id": "skill_discerning_eye",
-    "name": "Discerning Eye",
-    "icon": "skill_discerning_eye",
-    "definition": "Once between bosses, replace each card in a non-boss combat reward.",
+    "id": "skill_firestorm",
+    "name": "Firestorm",
+    "icon": "skill_firestorm",
+    "definition": "Whenever an enemy dies on @term(surface_fire), place Fire on each adjacent tile except yours.",
     "aliases": []
   },
   {
-    "id": "skill_rehearsed_escape",
-    "name": "Rehearsed Escape",
-    "icon": "skill_rehearsed_escape",
-    "definition": "Once per combat, activate to discard your next non-item card with @icon(exhaust) instead.",
+    "id": "skill_conductor",
+    "name": "Conductor",
+    "icon": "skill_conductor",
+    "definition": "Your @kw(chain) reaches +1 tile.",
     "aliases": []
   },
   {
-    "id": "skill_makeshift_tool",
-    "name": "Makeshift Tool",
-    "icon": "skill_makeshift_tool",
-    "definition": "Once per combat, activate to send your next @kw(item|item) to your discard instead of using it up.",
+    "id": "skill_live_ground",
+    "name": "Live Ground",
+    "icon": "skill_live_ground",
+    "definition": "Your @kw(chain) uses any ground as relays.",
     "aliases": []
   },
   {
-    "id": "skill_carry_the_guard",
-    "name": "Carry the Guard",
-    "icon": "skill_carry_the_guard",
-    "definition": "Once per combat, activate while you have @icon(block). At the end of your turn, that Block becomes @icon(stoneskin).",
+    "id": "skill_thunderhead",
+    "name": "Thunderhead",
+    "icon": "skill_thunderhead",
+    "definition": "At the start of your turn, each enemy on @term(surface_electrified) takes 3 damage.",
     "aliases": []
   },
   {
-    "id": "skill_pain_remembers",
-    "name": "Pain Remembers",
-    "icon": "skill_pain_remembers",
-    "definition": "After your first @icon(health) loss each combat, return the next non-item discard to your hand if there's room.",
+    "id": "skill_battering_wind",
+    "name": "Battering Wind",
+    "icon": "skill_battering_wind",
+    "definition": "Your @term(collision|Collisions) deal +1 damage to enemies per unmoved tile.",
     "aliases": []
   },
   {
-    "id": "skill_sure_footed",
-    "name": "Sure-Footed",
-    "icon": "skill_sure_footed",
-    "definition": "Once per combat, ignore the first @icon(traps) hit or Air @icon(traps) @icon(push) against you.",
+    "id": "skill_off_balance",
+    "name": "Off Balance",
+    "icon": "skill_off_balance",
+    "definition": "Your @term(collision|Collisions) also @kw(stagger) each enemy that collides by 4.",
+    "aliases": []
+  },
+  {
+    "id": "skill_stormwall",
+    "name": "Stormwall",
+    "icon": "skill_stormwall",
+    "definition": "At the start of your turn, @kw(push) each adjacent enemy 1 tile.",
+    "aliases": []
+  },
+  {
+    "id": "skill_granite",
+    "name": "Granite",
+    "icon": "skill_granite",
+    "definition": "Whenever you gain @term(stoneskin), gain 1 more.",
+    "aliases": []
+  },
+  {
+    "id": "skill_rockfall",
+    "name": "Rockfall",
+    "icon": "skill_rockfall",
+    "definition": "Whenever an @term(outcrop) you raised is destroyed, deal 5 damage to each adjacent enemy.",
+    "aliases": []
+  },
+  {
+    "id": "skill_living_rock",
+    "name": "Living Rock",
+    "icon": "skill_living_rock",
+    "definition": "While you have @term(stoneskin), you have @term(retaliate) 3.",
+    "aliases": []
+  },
+  {
+    "id": "skill_lamplight",
+    "name": "Lamplight",
+    "icon": "skill_lamplight",
+    "definition": "Your @term(illuminate) reaches +1 tile.",
     "aliases": []
   },
   {
     "id": "skill_afterimage",
     "name": "Afterimage",
     "icon": "skill_afterimage",
-    "definition": "Once per combat, your first @icon(blink) leaves @icon(illusion) 2 on the tile you Blinked from.",
+    "definition": "The first time you @kw(blink) each turn, leave @term(illusion) 2 on the tile you left.",
     "aliases": []
   },
   {
-    "id": "skill_deferred_choice",
-    "name": "Deferred Choice",
-    "icon": "skill_deferred_choice",
-    "definition": "Skip a card reward to save 1 offered card. Replace 1 card in your next non-boss reward with that card.",
+    "id": "skill_dawn",
+    "name": "Dawn",
+    "icon": "skill_dawn",
+    "definition": "The first time an enemy dies in @term(illuminate) each turn, @kw(draw) 1.",
     "aliases": []
   },
   {
-    "id": "skill_salvager",
-    "name": "Salvager",
-    "icon": "skill_salvager",
-    "definition": "Once between bosses, recover the first equipment drop left uncollected after victory.",
+    "id": "skill_bitter_cold",
+    "name": "Bitter Cold",
+    "icon": "skill_bitter_cold",
+    "definition": "@term(surface_ice) gives enemies +1 @term(expose).",
     "aliases": []
   },
   {
-    "id": "skill_borrowed_time",
-    "name": "Borrowed Time",
-    "icon": "skill_borrowed_time",
-    "definition": "The first card paid for with a banked @icon(card_play) each combat adds no @icon(time).",
+    "id": "skill_creeping_frost",
+    "name": "Creeping Frost",
+    "icon": "skill_creeping_frost",
+    "definition": "Whenever you hit an enemy on @term(surface_ice), place Ice on each adjacent tile except yours.",
     "aliases": []
   },
   {
-    "id": "skill_last_reserve",
-    "name": "Last Reserve",
-    "icon": "skill_last_reserve",
-    "definition": "Once per combat, lethal @icon(fatigue) leaves you at @icon(health) 1.",
-    "aliases": []
-  },
-  {
-    "id": "skill_plunderers_step",
-    "name": "Plunderer's Step",
-    "icon": "skill_plunderers_step",
-    "definition": "The first @icon(move) or @icon(blink) card that collects loot each combat refunds that card's @icon(card_play).",
-    "aliases": []
-  },
-  {
-    "id": "skill_prismatic_instinct",
-    "name": "Prismatic Instinct",
-    "icon": "skill_prismatic_instinct",
-    "definition": "Once per combat, place @icon(surface_fire), @icon(surface_ice), @icon(surface_electrified) or @icon(surface_rubble) within @icon(range) 4. Costs no @icon(card_play) or @icon(time).",
-    "aliases": []
-  },
-  {
-    "id": "skill_curators_patience",
-    "name": "Curator's Patience",
-    "icon": "skill_curators_patience",
-    "definition": "After choosing a relic, save one unchosen relic for your next Relic room.",
-    "aliases": []
-  },
-  {
-    "id": "skill_living_shadow",
-    "name": "Living Shadow",
-    "icon": "skill_living_shadow",
-    "definition": "Once between turns, when your @icon(illusion) is removed, return your latest non-item discard to hand or draw pile if full.",
-    "aliases": []
-  },
-  {
-    "id": "skill_true_bearing",
-    "name": "True Bearing",
-    "icon": "skill_true_bearing",
-    "definition": "Before combat, choose an open starting tile within @icon(range) 2 of the entrance.",
-    "aliases": []
-  },
-  {
-    "id": "skill_encore",
-    "name": "Encore",
-    "icon": "skill_encore",
-    "definition": "Once per combat, return a non-item card from discard to your hand. Costs no @icon(card_play) or @icon(time).",
-    "aliases": []
-  },
-  {
-    "id": "skill_open_arsenal",
-    "name": "Open Arsenal",
-    "icon": "skill_open_arsenal",
-    "definition": "Equip any equipment in your trinket slot.",
-    "aliases": []
-  },
-  {
-    "id": "skill_confluence",
-    "name": "Confluence",
-    "icon": "skill_confluence",
-    "definition": "Once per combat, move ground between 2 visible tiles within @icon(range) 4 of you and each other.",
-    "aliases": []
-  },
-  {
-    "id": "skill_last_door",
-    "name": "Last Door",
-    "icon": "skill_last_door",
-    "definition": "Once between bosses, a non-boss defeat returns you to the previous room at @icon(health) 1.",
-    "aliases": []
-  },
-  {
-    "id": "skill_long_dawn",
-    "name": "Long Dawn",
-    "icon": "skill_long_dawn",
-    "definition": "@icon(vision) you gain lasts 1 more turn.",
-    "aliases": []
-  },
-  {
-    "id": "skill_sunpath",
-    "name": "Sunpath",
-    "icon": "skill_sunpath",
-    "definition": "Once per turn, when you @icon(move) or @icon(blink) 3+ tiles, leave @icon(illuminate) 1 on your path.",
-    "aliases": []
-  },
-  {
-    "id": "skill_witchlight",
-    "name": "Witchlight",
-    "icon": "skill_witchlight",
-    "definition": "Each of your @icon(illusion|Illusions) creates @icon(illuminate) 1 while that Illusion lasts.",
-    "aliases": []
-  },
-  {
-    "id": "skill_dawnbrand",
-    "name": "Dawnbrand",
-    "icon": "skill_dawnbrand",
-    "definition": "The first direct attack each turn against an enemy in @icon(illuminate) inflicts @icon(expose) 1.",
-    "aliases": []
-  },
-  {
-    "id": "skill_afterglow",
-    "name": "Afterglow",
-    "icon": "skill_afterglow",
-    "definition": "When an @icon(illusion) is removed, leave @icon(illuminate) 1 on that Illusion's tile.",
-    "aliases": []
-  },
-  {
-    "id": "skill_open_sky",
-    "name": "Open Sky",
-    "icon": "skill_open_sky",
-    "definition": "While you stand in @icon(illuminate), you have @icon(vision).",
+    "id": "skill_deep_winter",
+    "name": "Deep Winter",
+    "icon": "skill_deep_winter",
+    "definition": "An enemy that enters @term(surface_ice) is also @term(immobilize|Immobilized).",
     "aliases": []
   },
   {

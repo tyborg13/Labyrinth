@@ -7,7 +7,7 @@ const BossAreas = preload("res://scripts/boss_area_rules.gd")
 const CapacitorView = preload("res://scripts/enemy_mechanics/capacitor_view.gd")
 const Data = preload("res://scripts/game_data.gd")
 const Icefall = preload("res://scripts/enemy_mechanics/icefall_view.gd")
-const SUMMARY_SEPARATOR: String = " · "
+const PatternText = preload("res://scripts/pattern_text.gd")
 
 static func base_intent(intent: Dictionary, intents: Array) -> Dictionary:
 	var follow_up: String = str(intent.get("next_intent", ""))
@@ -42,8 +42,15 @@ static func summary(intent: Dictionary, own_rows: Array, shown_icon: String = ""
 		if str(action.get("type", "")) in ["lob_mark", "lob_land"]:
 			return ActionIcons.lob_diagram_text(action)
 	var parts := PackedStringArray()
+	var damage_parts: Dictionary = {}
+	var diagram_parts: Dictionary = {}
 	for row: Array in own_rows:
-		_append_summary_row(parts, row)
+		_append_summary_row(parts, row, damage_parts, diagram_parts)
+	for diagram_index: int in diagram_parts:
+		var damage_index: int = damage_parts.get(diagram_parts[diagram_index], -1)
+		if damage_index < 0: continue
+		parts[damage_index] += " " + parts[diagram_index]
+		parts[diagram_index] = ""
 	if not shown_icon.is_empty():
 		# The catalog shows a single move icon beside its generated summary.
 		# Only drop a standalone part whose own icon is already in that socket.
@@ -54,8 +61,8 @@ static func summary(intent: Dictionary, own_rows: Array, shown_icon: String = ""
 				var word: String = ActionIcons.token_value_text(token).strip_edges()
 				if parts.has(word) and ActionIcons.plain_text_for_tokens([token], true).strip_edges() == word:
 					parts.erase(word)
-					return SUMMARY_SEPARATOR.join(parts)
-	return ("Recovers." if actions.is_empty() else "Special action") if parts.is_empty() else SUMMARY_SEPARATOR.join(parts)
+					return PatternText.join_summary_parts(" · ".join(parts))
+	return ("Recovers." if actions.is_empty() else "Special action") if parts.is_empty() else PatternText.join_summary_parts(" · ".join(parts))
 
 static func _authored_summary(text: String, own_rows: Array) -> String:
 	for row: Array in own_rows:
@@ -67,14 +74,19 @@ static func _authored_summary(text: String, own_rows: Array) -> String:
 				text = text.replace("%s %d" % [old_label, int(token["tooltip_amount"])], cap)
 			elif icon == "eclipse":
 				text = text.replace("Eclipse X", ActionIcons.plain_text_for_tokens([token]))
-	return text
+	return PatternText.join_summary_parts(text)
 
-static func _append_summary_row(parts: PackedStringArray, row: Array) -> void:
+static func _append_summary_row(parts: PackedStringArray, row: Array, damage_parts: Dictionary, diagram_parts: Dictionary) -> void:
 	var previous: Dictionary = {}
 	for token: Dictionary in row:
+		var action_index: int = int(token.get("known_move_action_index", -1))
 		for raw: String in ActionIcons.plain_text_for_tokens([token], true).split("·", false):
 			var part: String = raw.strip_edges()
 			if part.is_empty(): continue
+			if token.has("diagram_markup") and PatternText.strip(part).strip_edges().is_empty():
+				if action_index >= 0: diagram_parts[parts.size()] = action_index
+				parts.append(part)
+				continue
 			if previous.is_empty():
 				parts.append(part)
 			elif previous.get("icon") == "summon_minions" and token.get("kind") == "text":
@@ -87,9 +99,12 @@ static func _append_summary_row(parts: PackedStringArray, row: Array) -> void:
 					parts[-1] += " " + part
 			else:
 				parts.append(part)
+			if action_index >= 0 and token.get("field") == "damage":
+				damage_parts[action_index] = parts.size() - 1
 			previous = token
-		if token.has("known_move_detail"):
-			parts.append(str(token["known_move_detail"]))
+		var detail: String = str(token.get("known_move_detail", "")).strip_edges()
+		if not detail.is_empty():
+			parts.append(detail)
 
 static func rows(intent: Dictionary, source: Dictionary, state: Dictionary = {}, use_base_values: bool = false) -> Array:
 	var enemy_type: String = str(source.get("type", source.get("id", "")))
@@ -99,7 +114,7 @@ static func rows(intent: Dictionary, source: Dictionary, state: Dictionary = {},
 	if result.is_empty():
 		var actions: Array = (intent.get("actions", []) as Array).map(func(action: Variant) -> Variant:
 			return Icefall.presentation_action(state, source, action) if action is Dictionary and not use_base_values else action)
-		result = ActionIcons.rows_for_actions(actions, actions.map(func(_action: Variant) -> Dictionary: return {"actor_kind": "enemy"}))
+		result = ActionIcons.rows_for_actions(actions, actions.map(func(_action: Variant) -> Dictionary: return {"actor_kind": "enemy"}), {}, true)
 	if copy.has("known_summary") and not result.is_empty() and not (result[0] as Array).is_empty():
 		# The summary and token rows describe the same move, including live numbers.
 		result[0][0]["known_move_summary"] = copy["known_summary"]

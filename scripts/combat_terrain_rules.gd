@@ -23,6 +23,8 @@ static func raise_outcrop(engine: RefCounted, state: Dictionary, tile: Vector2i,
 	state["terrain_creation_sequence"] = serial
 	var object: Dictionary = {"id": "outcrop_%d" % serial, "kind": "crag_outcrop", "owner_kind": source.get("actor_kind", "player"), "owner_id": source.get("actor_id", -1), "pos": tile, "hp": health, "max_hp": health, "blocks_sight": true, "surface_on_destroy": "rubble"}
 	object.merge(fields, true)
+	if str(source.get("actor_kind", "")) == "player" and object["kind"] == "crag_outcrop" and preload("res://scripts/combat_skill_rules.gd").learned(state, "rockfall"):
+		object["raised_by_player"] = true
 	if not state.has("terrain"): state["terrain"] = []
 	state["terrain"].append(object)
 	Surfaces.record_event(state, {"kind": "terrain_created", "tile": tile, "terrain_id": object["id"], "terrain_kind": object["kind"], "health": health, "element": "earth", "source": source.duplicate(true)})

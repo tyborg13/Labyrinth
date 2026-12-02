@@ -108,6 +108,7 @@ func _initialize() -> void:
 	_test_transactional_replacement_failure_recovery()
 	_test_profile_transactional_recovery()
 	_test_legacy_save_repair()
+	_test_legacy_skill_equipment_and_boards()
 	await _test_map_intro_save()
 	var base_run: Dictionary = _normal_combat_run()
 	if base_run.is_empty():
@@ -510,7 +511,7 @@ func _test_legacy_save_repair() -> void:
 	var repaired_merchant_room: Dictionary = repaired_rooms.get(merchant_room_key, {}) as Dictionary
 	_assert((repaired_merchant_room.get("merchant_stock", []) as Array).has("cinderweave_mail") and (repaired_merchant_room.get("merchant_stock", []) as Array).has("cinderline_tempo"), "Merchant stock should migrate every renamed content id")
 	var repaired_checkpoint: Dictionary = (((repaired.get("pending_combat_checkpoints", []) as Array)[0] as Dictionary).get("state", {}) as Dictionary)
-	_assert(str((repaired_checkpoint.get("skill_flags", {}) as Dictionary).get("migration_probe_card_id", "")) == "cinderline_tempo", "Pending combat checkpoint flags should migrate nested card ids")
+	_assert(not repaired_checkpoint.has("skill_flags"), "Pending combat checkpoints discard retired skill flags")
 	var repaired_checkpoint_deck: Dictionary = repaired_checkpoint.get("deck", {}) as Dictionary
 	_assert((repaired_checkpoint_deck.get("hand", []) as Array).has("cinderline_tempo") and (repaired_checkpoint_deck.get("hand", []) as Array).has("cinderweave_guard"), "Pending combat checkpoint hands should migrate every renamed card id")
 	_assert(str((((repaired_checkpoint.get("grid", []) as Array)[1] as Array)[1])) == "stone", "Pending combat checkpoint grids should migrate to valid stone terrain")
@@ -534,6 +535,36 @@ func _encoded_legacy_id(values: Array) -> String:
 	for value: Variant in values:
 		bytes.append(int(value))
 	return bytes.get_string_from_ascii()
+
+func _test_legacy_skill_equipment_and_boards() -> void:
+	var legacy: Dictionary = _run_engine.create_new_run(MAP_INTRO_SAVE_SEED, ProgressionStore.default_data())
+	legacy["progression"].erase("skill_ranks")
+	legacy["progression"]["progression_schema"] = 7
+	legacy["progression"]["skill_ids"] = ["open_arsenal"]
+	legacy["equipped_equipment"]["trinket"] = "stitcher_apron"
+	legacy["equipment_inventory"] = []
+	legacy["collected_equipment"] = ["stitcher_apron"]
+	var board: Dictionary = {"skill_ids": ["measured_breath"], "skill_flags": {"used:quick_wits": true}, "banked_plays": 1, "banked_play_active": 1, "banked_play_spent_this_activation": 1, "last_card_used_banked_play": true, "turn_flags": {"skill_turn:old": true, "cards_finished": 1}}
+	var target := Vector2i(4, 1)
+	board["objective"] = {"type": "reach_exit", "exits": [{"target_tile": target, "door_tile": Vector2i(4, 0), "direction": Vector2i.UP, "coord": Vector2i(0, -1)}]}
+	legacy["mode"] = "reward"
+	for key: String in ["guardian_reward", "pending_reward", "pending_escape"]:
+		legacy[key] = {"board_state": board.duplicate(true)}
+	legacy["pending_reward"]["cards"] = ["rime_shard"]
+	legacy["pending_escape"]["target_tile"] = target
+	_assert(ProgressionStore.save_run_state(legacy), "Legacy Open Arsenal run fixture saves")
+	var repaired: Dictionary = _run_engine.repair_loaded_run_state(ProgressionStore.load_saved_run())
+	_assert(repaired["equipped_equipment"]["trinket"] == "" and repaired["equipment_inventory"].count("stitcher_apron") == 1, "Open Arsenal migration stows the off-slot armor and leaves the trinket slot empty")
+	_assert(not repaired["equipment_inventory"].has("bone_dice") and not repaired["collected_equipment"].has("bone_dice"), "Open Arsenal migration does not recreate the sold trinket")
+	for field: String in RunEngine.RETIRED_COMBAT_SKILL_FIELDS: board.erase(field)
+	board["turn_flags"].erase("skill_turn:old")
+	for key: String in ["guardian_reward", "pending_reward", "pending_escape"]:
+		var saved_board: Dictionary = repaired.get(key, {}).get("board_state", {})
+		_assert(saved_board.get("objective") == board["objective"] and saved_board.get("turn_flags") == board["turn_flags"] and not _run_engine._has_retired_combat_skills(saved_board), "Resume scrubs retired skill state from %s board" % key)
+	_assert(ProgressionStore.save_run_state(repaired), "Repaired skill save persists")
+	var reloaded: Dictionary = _run_engine.repair_loaded_run_state(ProgressionStore.load_saved_run())
+	_assert(reloaded["equipped_equipment"]["trinket"] == "" and reloaded["equipment_inventory"].count("stitcher_apron") == 1, "Open Arsenal repair stays idempotent after reload")
+	_matrix_rows.append("legacy_skill_equipment_and_saved_boards")
 
 func _test_player_boundaries(base_run: Dictionary) -> void:
 	var full_combat: Dictionary = _player_fixture(base_run, "quick_stab")

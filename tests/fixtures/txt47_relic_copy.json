@@ -1,0 +1,5 @@
+{
+  "widow_thread": "While you have an @term(illusion), your attacks also give @term(expose) 1.",
+  "glassway_compass": "Your @kw(move) and @kw(blink) can end on one of your @term(illusion|Illusions) to @kw(swap) with that Illusion, skipping the tiles between.",
+  "changelings_rattle": "When an enemy destroys your @term(illusion), that enemy gains @kw(stagger) 3 and @term(expose) 2."
+}

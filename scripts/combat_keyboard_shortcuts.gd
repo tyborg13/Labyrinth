@@ -20,15 +20,6 @@ static func handle(scene: Control, event: InputEvent) -> bool:
 	scene._on_card_pressed(index)
 	return true
 
-# While a skill asks for a hand card (Quick Wits), a click on a card picks it.
-static func handle_skill_card_selection(scene: Control, event: InputEvent) -> bool:
-	var index: int = hand_index(event)
-	if index < 0 or _typing(scene) or scene._combat_skill_card_selection_zone != "hand" or scene._animation_lock: return false
-	if scene._controller_modal_visible() or scene._visible_control(scene._run_end_recap): return false
-	scene.get_viewport().set_input_as_handled()
-	scene._on_combat_skill_hand_card_selected(index)
-	return true
-
 static func hand_index(event: InputEvent) -> int:
 	var key := event as InputEventKey
 	if not _plain_press(key): return -1

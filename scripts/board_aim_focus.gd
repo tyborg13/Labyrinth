@@ -38,7 +38,7 @@ func submit(scene: Node, preview: Dictionary) -> void:
 	var next_choosing: bool = Context.choosing(scene)
 	if next_choosing and not choosing: _close_terrain_popup(scene.board_view)
 	choosing = next_choosing
-	var next_active: bool = choosing and not scene._player_movement_selected and not scene._surface_aim.active() and (scene._selected_card_index >= 0 or scene._drag_targeting_active) and not bool(preview.get("complete", true))
+	var next_active: bool = choosing and not scene._player_movement_selected and (scene._selected_card_index >= 0 or scene._drag_targeting_active) and not bool(preview.get("complete", true))
 	var signature: Array = [next_active, scene._combat_preview_revision, scene._selected_card_index, scene._drag_card_index, scene._pending_action_index, scene._aoe_aim_orientation, scene._pending_orientation_target_tile, preview.get("target_tiles", [])]
 	if signature == _signature: return
 	_signature = signature.duplicate(true)

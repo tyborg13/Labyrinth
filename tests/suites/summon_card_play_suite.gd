@@ -10,6 +10,7 @@ const Run = preload("res://scripts/run_engine.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const Analytics = preload("res://scripts/analytics_store.gd")
 const Guardians = preload("res://scripts/guardian_combat_rules.gd")
+const Compass = preload("res://scripts/enemy_intent_compass.gd")
 const GuardianFixtures = preload("res://tests/suites/guardian_suite.gd")
 const Selection = preload("res://tests/helpers/sum01_proof_fixture.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
@@ -214,17 +215,30 @@ static func _forecast_preparation(engine: RefCounted, board: Control, expect: Ca
 	for status: String in ["freeze", "shock", "petrify"]:
 		var held: Dictionary = fixture("storm_cantor")
 		held["enemies"][0][status] = 1
+		var permits_summon: bool = status == "shock"
+		if permits_summon:
+			# A cancelled attack before the summon must leave the summon receipt's index intact.
+			held["enemies"][0]["intent"]["actions"].push_front({"type": "ranged", "damage": 4, "range": 12})
 		var original: Dictionary = held.duplicate(true)
-		expect.call(not summon_tooltip(board, held).contains(Rules.TOOLTIP), "Forecast respects activation status: " + status)
+		expect.call(summon_tooltip(board, held).contains(Rules.TOOLTIP) == permits_summon, "Forecast respects activation status: " + status)
 		var result: Dictionary = engine.resolve_enemy_turn_with_steps(held, 0, true, false)
-		expect.call(result["state"]["enemies"].size() == held["enemies"].size() and result["state"].get(Rules.PENDING_FIELD, 0) == 0, "Status really prevents summon: " + status)
+		var arrivals: int = 1 if permits_summon else 0
+		expect.call(result["state"]["enemies"].size() == held["enemies"].size() + arrivals and result["state"].get(Rules.PENDING_FIELD, 0) == arrivals and result["state"]["player"]["hp"] == held["player"]["hp"], "Resolution respects activation status: " + status)
 		expect.call(held == original, "Forecast does not consume source status: " + status)
 	var immobile: Dictionary = fixture("storm_cantor")
 	immobile["enemies"][0]["immobilize"] = true
 	expect.call(summon_tooltip(board, immobile).ends_with(Rules.TOOLTIP), "Immobilized still permits the summon action")
 	var immune: Dictionary = fixture()
+	board.combat_state = immune
+	var ordinary_rows: Array = board._intent_rows_for_unit(immune["enemies"][0], immune["enemies"][0]["intent"])
+	var ordinary_result: Dictionary = engine.resolve_enemy_turn_with_steps(immune, 0, true, false)
+	var ordinary_compass: Dictionary = Compass.descriptors_for_state(immune)
+	immune = immune.duplicate(true)
 	immune["enemies"][0]["shock"] = 1
-	expect.call(summon_tooltip(board, immune).ends_with(Rules.TOOLTIP), "Forecast normalizes Zekarion's Shock immunity like production")
+	var immune_tooltip: String = summon_tooltip(board, immune)
+	var immune_rows: Array = board._intent_rows_for_unit(immune["enemies"][0], immune["enemies"][0]["intent"])
+	var immune_result: Dictionary = engine.resolve_enemy_turn_with_steps(immune, 0, true, false)
+	expect.call(immune_tooltip.ends_with(Rules.TOOLTIP) and immune_rows == ordinary_rows and immune_result == ordinary_result and Compass.descriptors_for_state(immune) == ordinary_compass, "Forecast and resolution both normalize Zekarion's Shock immunity")
 	var gated: Dictionary = fixture()
 	action(gated)["requires_surface"] = {"subject": "player", "surface": "ice"}
 	expect.call(not summon_tooltip(board, gated).contains(Rules.TOOLTIP), "Forecast respects the summon action's surface gate")

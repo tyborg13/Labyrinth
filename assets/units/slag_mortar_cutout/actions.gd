@@ -23,7 +23,7 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary, actor: 
 	var direction: Vector2i = state["player"]["pos"] - actor["pos"]
 	var reduced: bool = scene._reduced_motion_enabled()
 	var before: Dictionary = state.duplicate(true)
-	var clock: Dictionary = {"contact": false, "surfaces": {}}
+	var clock: Dictionary = {"contact": false}
 	var feedback: Dictionary = scene._enemy_phase_status_presentation(step) if clip == "brace" else {}
 	var texts: Array = feedback.get("floating_texts", []) if clip == "brace" else preload("res://scripts/enemy_mechanics/wind_view.gd").damage_texts(scene, step) if clip == "land" else []
 	var count: int = 1 if reduced else Action.frames_for(TYPE, clip)
@@ -38,8 +38,7 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary, actor: 
 				if clip == "land": scene._play_sfx(Sfx.entry_for_enemy_step(step))
 				scene._apply_animation_step(state, step)
 				if clip == "land":
-					clock["surfaces"] = state.get("surfaces", {}).duplicate(true)
-					state["surfaces"] = before.get("surfaces", {}).duplicate(true)
+					scene._enemy_impact_ground.begin_break(scene, state, step, elapsed)
 			clock["contact"] = true
 			shown.merge(feedback, true)
 			shown["floating_texts"] = Floating.animate_entries(texts, elapsed, reduced)
@@ -51,7 +50,6 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary, actor: 
 			shown = scene._attack_feedback_death_hold_presentation(before, state, shown)
 		scene._render_board_state(state, shown, true)
 	)
-	if clip == "land": state["surfaces"] = clock["surfaces"]
 	if not texts.is_empty():
 		var tail: Dictionary = motion_for(key, clip, 1.0, direction)
 		tail["floating_texts"] = texts

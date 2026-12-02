@@ -1084,7 +1084,7 @@ intent filtering/planning/resolution, the dawn reward, analytics).
   brazier is already out when it acts, it turns to the lit brazier nearest it then.
   It moves along the shared enemy movement path, then puts the brazier out if it
   stands on it or orthogonally beside it. Rooted Shades still snuff when already
-  beside; Shocked Shades only move. The Shade cycles its intents, so the weight is
+  beside. A Shocked Shade still resolves the separate Snuff record. The Shade cycles its intents, so the weight is
   the number of interleaved cycle slots Snuff fills: Grasp, Snuff, Drift,
   Snuff. Snuff is offered only while the room has a lit brazier the hero can relight
   by stepping (`brazier_relight_on_step`), so the Lamplighter and Noctyrax fights,

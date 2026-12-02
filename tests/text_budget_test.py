@@ -26,6 +26,11 @@ FLURRY_RETIREMENT = json.loads((ROOT / "tests/fixtures/flurry_retirement_copy.js
 PLA08_COPY = json.loads((ROOT / "tests/fixtures/pla08_light_vision_copy.json").read_text())
 TXT20_COPY = json.loads((ROOT / "tests/fixtures/txt20_rules_copy.json").read_text())
 TXT13_APPROVED_COPY = json.loads((ROOT / "tests/fixtures/txt13_approved_copy.json").read_text())
+TXT47_RELIC_DESCRIPTIONS = {
+    "changelings_rattle": "When an enemy destroys your @term(illusion), that enemy gains @kw(stagger) 3 and @term(expose) 2.",
+    "widow_thread": "While you have an @term(illusion), your attacks also give @term(expose) 1.",
+    "glassway_compass": "Your @kw(move) and @kw(blink) can end on one of your @term(illusion|Illusions) to @kw(swap) with that Illusion, skipping the tiles between.",
+}
 # sta-01 and flu-01 supersede these records; keep protected design sources verbatim.
 RETIRED_TERMS = {"dive", "veil", "aoe", *FLURRY_RETIREMENT["retired_glossary_ids"]}
 TEXT_ONLY = {"wait", "movement"}
@@ -132,10 +137,10 @@ class TextBudgetTest(unittest.TestCase):
         # (the fixture names each of them, with surface_relocate below).
         for retired in vrb02["merges"].keys() | vrb02["plain_cards"].keys() | {"surface_relocate"}:
             live.pop(retired)
-        short_copy.update(item=vrb02["item_definition"], element_earth=vrb02["earth_definition"],
-                          skill_makeshift_tool=vrb02["makeshift_definition"])
-        self.assertEqual(set(self.glossary), set(live))
-        self.assertEqual(len(live), 105)
+        short_copy.update(item=vrb02["item_definition"], element_earth=vrb02["earth_definition"])
+        live = {key: row for key, row in live.items() if not key.startswith("skill_") or key == "skill_point"}
+        expected_skill_ids = {"skill_" + key for key in read("data/skills.json")["skills"]}
+        self.assertEqual(set(self.glossary), set(live) | expected_skill_ids)
         self.assertEqual({key: row["legacy_ids"] for key, row in self.glossary.items() if "legacy_ids" in row},
                          vrb02["legacy_ids"])
         for key, source in live.items():
@@ -185,6 +190,7 @@ class TextBudgetTest(unittest.TestCase):
                 expected = TXT20_COPY["relic_descriptions"].get(source["id"], description)
                 expected = apply_director_edit(source["id"], expected)
                 expected = approved_copy.get(source["id"], expected)
+                expected = TXT47_RELIC_DESCRIPTIONS.get(source["id"], expected)
                 self.assertEqual(actual["description"], expected)
                 is_rollout_copy = source["id"] in PLA08_COPY["relic_descriptions"]
                 if is_rollout_copy:
@@ -212,11 +218,8 @@ class TextBudgetTest(unittest.TestCase):
             for value in values:
                 checked += len(TOKEN.findall(value))
                 self.assertEqual(token_errors(value, keys), [], f"{path.relative_to(ROOT)}: invalid token")
-        # The vrb-02 count predates ptf-10's approved event previews, which
-        # add four Health tokens across HP, Heal and Max Health outcomes.
-        # ptf-13 folds two code-side @icon(health) lookups into one generic
-        # caption replace, which spells its token without a literal.
-        self.assertEqual(checked, 400)
+        # Schema 2 replaces the retired skill descriptions and their glossary rows.
+        self.assertEqual(checked, 360)
 
     def test_token_validation_rejects_punctuation_whitespace_and_malformed_cases(self):
         cases = read("tests/fixtures/inline_token_cases.json")
@@ -231,12 +234,13 @@ class TextBudgetTest(unittest.TestCase):
                     if category == "unknown":
                         self.assertEqual(len(TOKEN.findall(markup)), 1)
 
-    def test_duration_skills_match_the_approved_glossary(self):
-        skills = read("data/skills.json")
-        for key in ("long_dawn", "sunpath", "afterglow"):
+    def test_skill_rank_one_matches_the_approved_glossary(self):
+        for key, skill in read("data/skills.json")["skills"].items():
             with self.subTest(skill=key):
-                self.assertEqual(skills[key]["description"], self.glossary[f"skill_{key}"]["definition"])
-                self.assertNotIn("time", [match[2] for match in TOKEN.finditer(skills[key]["description"])])
+                copy = skill.get("text_rank_1", skill["text"])
+                copy = copy.replace("{N}", str(skill.get("rank_values", [1])[0]))
+                self.assertEqual(copy, self.glossary[f"skill_{key}"]["definition"])
+                self.assertLessEqual(words(copy), 20)
 
     def test_token_word_count_includes_inflections_as_one_word(self):
         self.assertEqual(words("Store 3 @kw(surface_consume|Expended) ground tiles."), 5)

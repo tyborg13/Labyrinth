@@ -152,7 +152,21 @@ static func _collision_state(hero: Vector2i, nonce: int) -> Dictionary:
 	state["enemies"][0]["intent"] = Wind.commit(Combat.new(), state, state["enemies"][0], Orders.authored(state, "call_the_wind"))
 	state["player"]["pos"] = hero
 	state["_peer_nonce"] = nonce
-	return state
+	# skl-01 replaced the empty legacy skill fields. Keep them in their original
+	# order for the two authored hashes; none participates in Wind resolution.
+	var frozen: Dictionary = {}
+	for key: String in state:
+		match key:
+			"skill_ranks":
+				frozen["skill_ids"] = []
+				frozen["skill_flags"] = {}
+				continue
+			"level":
+				frozen["banked_plays"] = 0
+				frozen["banked_play_active"] = 0
+				frozen["banked_play_spent_this_activation"] = 0
+		frozen[key] = state[key]
+	return frozen
 
 static func _wind_collision(expect: Callable) -> void:
 	var first: Dictionary = _collision_state(COLLISION_HERO_A, COLLISION_NONCE_A)

@@ -102,6 +102,10 @@ func _show(host: Node, comparison: Dictionary, steady_backdrop: bool, previous_f
 	prompt.z_as_relative = false
 	prompt.z_index = character_scrim.z_index
 	character_scrim.get_parent().add_child(prompt)
+	if comparison["source"] != "scavenger":
+		prompt.set_meta("gear_reward", true)
+		prompt.visibility_changed.connect(host._sync_reward_board_hud)
+		host._sync_reward_board_hud()
 	prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	prompt.build(host._run_state, comparison, host._equipment_slot_label(comparison["slot"]),
 		host._equipment_rarity_label, host._build_loadout_new_tag(), host._card_def, host._scaled_card_slot,

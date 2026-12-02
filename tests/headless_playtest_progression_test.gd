@@ -37,7 +37,7 @@ func _test_level_then_learn_commands() -> void:
 	harness.set("_notes_path", "user://headless_progression_notes.md")
 	harness.set("_progression", progression)
 	harness.set("_run_state", run_state)
-	harness.call("_command_level_up", PackedStringArray(["level", "quick_wits"]))
+	harness.call("_command_level_up", PackedStringArray(["level", "reavers_edge"]))
 	_expect(int((harness.get("_progression") as Dictionary).get("level", 0)) == 1, "The retired level-plus-skill syntax should not mutate progression")
 	_expect(str((harness.get("_run_state") as Dictionary).get("mode", "")) == "campfire", "Rejected combined leveling should leave the campfire choice open")
 
@@ -50,11 +50,11 @@ func _test_level_then_learn_commands() -> void:
 
 	var run_after_reward: Dictionary = run_engine.set_held_embers(harness.get("_run_state") as Dictionary, 70)
 	harness.set("_run_state", run_after_reward)
-	harness.call("_command_learn", PackedStringArray(["learn", "quick_wits"]))
+	harness.call("_command_learn", PackedStringArray(["learn", "reavers_edge"]))
 	var learned: Dictionary = harness.get("_progression") as Dictionary
-	_expect(ProgressionStore.selected_skill_ids(learned) == ["quick_wits"], "The independent learn command should commit one legal skill")
+	_expect(ProgressionStore.selected_skill_ids(learned) == ["reavers_edge"], "The independent learn command should commit one legal skill")
 	_expect(ProgressionStore.unspent_skill_points(learned) == 0, "Learning should spend exactly one banked point")
-	_expect(ProgressionStore.selected_skill_ids((harness.get("_run_state") as Dictionary).get("progression", {})) == ["quick_wits"], "Learning should update the active run snapshot")
+	_expect(ProgressionStore.selected_skill_ids((harness.get("_run_state") as Dictionary).get("progression", {})) == ["reavers_edge"], "Learning should update the active run snapshot")
 	_expect(run_engine.held_embers(harness.get("_run_state") as Dictionary) == 70, "Learning should preserve live held Embers that are newer than the embedded progression snapshot")
 	var events: Array[Dictionary] = AnalyticsStore.load_all_events()
 	_expect(events.size() == 2, "The harness should record separate level-up and skill-learning events")
@@ -64,7 +64,7 @@ func _test_level_then_learn_commands() -> void:
 		var level_payload: Dictionary = events[0].get("payload", {}) as Dictionary
 		var learn_payload: Dictionary = events[1].get("payload", {}) as Dictionary
 		_expect(not level_payload.has("skill_id") and int(level_payload.get("unspent_skill_points_after", -1)) == 1, "Harness level analytics should expose a banked point without implying a skill")
-		_expect(str(learn_payload.get("skill_id", "")) == "quick_wits" and int(learn_payload.get("unspent_skill_points_after", -1)) == 0, "Harness learn analytics should expose the later point spend")
+		_expect(str(learn_payload.get("skill_id", "")) == "reavers_edge" and int(learn_payload.get("unspent_skill_points_after", -1)) == 0, "Harness learn analytics should expose the later point spend")
 	harness.free()
 
 func _expect(condition: bool, message: String) -> void:

@@ -247,7 +247,7 @@ static func _pending_wall(engine: RefCounted, expect: Callable) -> void:
 	state = engine._resolve_enemy_action(state,0,enemy["intent"]["actions"][0])
 	enemy = state["enemies"][0]
 	enemy["intent"] = engine._intent_by_id(Data.enemy_def("briar_weaver")["intents"],"lash_of_thorns")
-	expect.call(same(Areas.announced_tiles(enemy), marks), "Thornwall keeps red while its delayed ground waits through a different intent")
+	expect.call(Areas.announced_tiles(enemy, null, state).is_empty(), "Fresh pending Thornwall has no red before its rise is due")
 	preload("res://tests/suites/battlefield_rules_suite.gd").mature_fuel(state)
 	state["player"]["pos"] = Vector2i(1,1)
 	enemy["pos"] = Vector2i(6,6)
@@ -273,7 +273,7 @@ static func _pending_wall_save(engine: RefCounted, state: Dictionary, marks: Arr
 		var resumed: Dictionary = loaded["combat_state"]
 		var weaver: Dictionary = resumed["enemies"][0]
 		var badges: Array[Vector2i] = preload("res://scripts/boss_area_marks.gd").tiles(resumed, weaver)
-		expect.call(not marks.is_empty() and badges == marks and Areas.announced_tiles(weaver) == marks, label + " warns on the original marked tiles after both actors moved")
+		expect.call(not marks.is_empty() and badges == marks and Areas.announced_tiles(weaver, null, resumed) == marks, label + " warns on the original marked tiles after both actors moved")
 		resumed = engine.BrambleRules.begin_turn(engine, resumed, 0)
 		expect.call(resumed == engine.BrambleRules.begin_turn(engine, trial, 0), label + " resumes identically to uninterrupted combat")
 		var raised: Array[Vector2i]
@@ -383,7 +383,8 @@ static func _marked_identity(engine: RefCounted, expect: Callable) -> void:
 				if Areas.fixed(action): expect.call(preload("res://scripts/grimoire_library.gd").entry_ids_for_actions([action]).has("keyword:marked"), id+"/"+move+" discovers the same existing Marked glossary entry")
 			var enemy: Dictionary = state["enemies"][0]
 			var badges: Array[Vector2i] = marks.tiles(state, enemy)
-			expect.call(badges.is_empty() == (Areas.RELATIVE.get(id, []) as Array).has(move) or Areas.pending_tiles(enemy["intent"]).is_empty(), id+"/"+move+" only fixed areas carry tile badges")
+			var hides_badges: bool = (Areas.RELATIVE.get(id, []) as Array).has(move) or (id == "briar_weaver" and move == "thornwall")
+			expect.call(badges.is_empty() == hides_badges or Areas.pending_tiles(enemy["intent"]).is_empty(), id+"/"+move+" only fixed areas due to land carry tile badges")
 			state["meteor_marks"] = [{"tiles": badges.duplicate()}]
 			expect.call(marks.tiles(state, enemy).is_empty(), "Existing meteor badges are never doubled")
 	var sky: Dictionary = fixture("zekarion")

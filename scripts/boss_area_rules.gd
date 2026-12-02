@@ -1,6 +1,7 @@
 extends RefCounted
 ## area-01: held stamps travel with their source; sky/ground marks stay put.
 ## Both retain the announced shape; ordinary follow-ups keep live targeting.
+const ShockRules = preload("res://scripts/shock_rules.gd")
 const Typed = preload("res://scripts/typed_arrays.gd")
 const Surfaces = preload("res://scripts/board_surface_rules.gd")
 const BurstRules = preload("res://scripts/burst_rules.gd")
@@ -194,11 +195,14 @@ static func pending_tiles(intent: Dictionary) -> Array[Vector2i]:
 			if not result.has(tile): result.append(tile)
 	return result
 
-static func pending_wall_tiles(enemy: Dictionary) -> Array[Vector2i]:
+static func is_wall_declaration(action: Dictionary) -> bool:
+	return str(action.get("type", "")) == "upheaval_mark"
+
+static func pending_wall_tiles(state: Dictionary, enemy: Dictionary) -> Array[Vector2i]:
 	# Older Upheaval payloads already hold fixed marks. The optional flag
 	# selects a rise resolver, so deriving the warning must not change it.
 	var result: Array[Vector2i]
-	if str(enemy.get("type", "")) == "briar_weaver":
+	if str(enemy.get("type", "")) == "briar_weaver" and ShockRules.pending_wall_due(state, enemy):
 		result.assign(enemy.get("upheaval_pending", {}).get("marks", []))
 	return result
 
@@ -210,10 +214,11 @@ static func announced_tiles(enemy: Dictionary, engine: RefCounted = null, state:
 		var plan: Dictionary = engine.enemy_intent_plan(state, engine._enemy_index_for_id(state, int(enemy["id"])), intent)
 		anchor = plan.get("destination", anchor)
 	for action: Dictionary in intent.get("actions", []):
+		if is_wall_declaration(action): continue
 		for tile: Vector2i in at_anchor(action, anchor):
 			if not state.is_empty() and not preload("res://scripts/path_utils.gd").is_in_bounds(state["grid"], tile): continue
 			if not result.has(tile): result.append(tile)
-	for tile: Vector2i in pending_wall_tiles(enemy):
+	for tile: Vector2i in pending_wall_tiles(state, enemy):
 		if not result.has(tile): result.append(tile)
 	return result
 

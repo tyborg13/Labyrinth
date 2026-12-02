@@ -4,9 +4,7 @@ extends RefCounted
 
 static func tiles(scene: Node) -> Array[Vector2i]:
 	var legal: Variant = null
-	if scene._surface_aim.active():
-		legal = scene._surface_skill_tiles
-	elif scene._player_movement_selected:
+	if scene._player_movement_selected:
 		legal = scene._player_movement_target_tiles
 	elif scene._selected_card_index >= 0:
 		var offered: Array[Vector2i]

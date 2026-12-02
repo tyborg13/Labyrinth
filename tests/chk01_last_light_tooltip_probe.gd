@@ -2,6 +2,7 @@ extends "res://tests/pre_battle_fixture.gd"
 
 const LastLight = preload("res://tools/last_light_inspection.gd")
 const Combat = preload("res://scripts/combat_engine.gd")
+const RowText = preload("res://tests/helpers/pre_battle_row_text.gd")
 const OUTPUT: String = "user://probes/chk-01/last_light_boosted_tooltip.png"
 const LAST_LIGHT_BONUS: int = 4
 const START_POINTER := Vector2(80, 80)
@@ -56,9 +57,9 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 func _assert_tooltip(node: Node, expected: int) -> void:
-	var rows: Array[Node] = node.find_children("PreBattleMoveEffect", "Label", true, false)
+	var rows: Array[Node] = node.find_children("PreBattleMoveEffect", "", true, false)
 	var wanted: String = "Melee %d" % expected
-	var shown: String = "" if rows.is_empty() else (rows[0] as Label).text
+	var shown: String = "" if rows.is_empty() else RowText.visible_text(rows[0])
 	_expect(shown.contains(wanted), "Grasp must show %s. Got %s" % [wanted, shown])
 	if shown.contains(wanted): print("CHK01 GRASP TOOLTIP: " + shown)
 

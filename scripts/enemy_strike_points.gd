@@ -143,7 +143,22 @@ static func action_pose(enemy_type: String, effect: Dictionary, actor: Dictionar
 		"vaeloryx": clip = "dive"
 	return {"clip":clip, "phase":model.attack_pose_phase(progress, contact)}
 
-static func samples(renderer: Node, actor: Dictionary, effect: Dictionary, delta: Vector2i, settings_value: Dictionary, contact: float) -> Array[Dictionary]:
+static func has_claw_point(renderer: Node, settings_value: Dictionary, delta: Vector2i) -> bool:
+	var view: String = renderer.direction_for_delta(delta)["facing"]
+	if not renderer.rigs.has(view): return false
+	var layout: Dictionary = renderer.rigs[view].layout
+	var entry: Dictionary = _view_settings(settings_value, view)
+	var joints: Dictionary = layout.get("joints", {})
+	if not joints.has(entry["bone"]) or not joints.has(entry["inner_bone"]): return false
+	if not entry.has("landmark"): return true
+	var keys: PackedStringArray = str(entry["landmark"]).split(".")
+	var value: Variant = layout if layout.has(keys[0]) else layout.get("landmarks", {})
+	for key: String in keys:
+		if not value is Dictionary or not value.has(key): return false
+		value = value[key]
+	return value is Array and value.size() >= 2
+
+static func samples(renderer: Node, actor: Dictionary, effect: Dictionary, delta: Vector2i, settings_value: Dictionary, contact: float, only_at: float = -1.0) -> Array[Dictionary]:
 	if renderer.has_method("strike_samples"):
 		return renderer.strike_samples(actor, effect, delta, settings_value, contact)
 	var result: Array[Dictionary]
@@ -165,6 +180,11 @@ static func samples(renderer: Node, actor: Dictionary, effect: Dictionary, delta
 	if not times.has(contact) and contact >= window.x and contact <= window.y:
 		times.append(contact)
 		times.sort()
+	if only_at >= 0.0 and times.size() > 1:
+		# Keep the exact two samples Trail.sample_at would use. Replaying one
+		# contact pose does not need the rest of the authored path.
+		var after: int = clampi(times.bsearch(only_at), 1, times.size() - 1)
+		times = times.slice(after - 1, after + 1)
 	for progress: float in times:
 		var action: Dictionary = action_pose(enemy_type, effect, actor, progress, contact)
 		var pose: Dictionary = motion.sample_pose(action["clip"], action["phase"], layout, view)

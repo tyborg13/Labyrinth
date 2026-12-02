@@ -61,6 +61,8 @@ A future action type that must ship before its art may borrow an icon
 only through `PENDING_ICON_PLACEHOLDER_ALIASES` in the test, with a row here
 naming the needed key and the borrowed one.
 
+The 19 skill tree identities are purpose-built, with masters in `assets/_masters/skl-06/`.
+
 ## Acceptance proof
 
 - Run `python3 tests/test_icon_identity_policy.py` to reject missing files, shared paths, copied bytes, generic skill-icon keys, incomplete action/grimoire inventories, consumer-local fallbacks, and undocumented aliases.

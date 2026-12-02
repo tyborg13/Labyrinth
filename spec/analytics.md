@@ -103,7 +103,8 @@ their context when available:
 - `progression_level`
 - `progression_stats`, retained as an empty deprecated compatibility field for
   existing JSONL readers
-- `progression_skills`, as the ordered learned skill ids
+- `progression_skills`, as the list of learned skill IDs. Receipts and score context emitted directly from older checkpoints use the saved `skill_ids` or `skills` list.
+- `progression_skill_ranks`, as the map of learned skill IDs to nonzero ranks
 - `relics`, as the ordered run relic ids active for the event
 - `moltshards`
 
@@ -215,6 +216,18 @@ full-escape awards as specified in [run_end.md](run_end.md).
 - `progression_moltshard_gained`
 - `progression_moltshard_exchange`
 - `skill_triggered`
+  - Ranked combat twists and masteries queue receipts in memory. The next
+    existing gameplay checkpoint makes them replayable, including a card
+    checkpoint. Receipts
+    use `activation: "triggered"` and include `skill_id`, `turn`,
+    `trigger_scope: "combat"` and `trigger_revision`. Preview simulation never
+    submits a receipt.
+  - The idempotency key includes combat ID, trigger revision and skill ID. A
+    committed trigger survives Continue and is logged once. Existing legacy
+    receipts keep their original classification.
+  - Direct skill hits carry `source_kind: "skill"`, `actor_kind: "player"`,
+    `skill_id` and `player_card: false`. Stormwall Collisions retain the
+    ordinary Collision event with skill provenance on its source.
 - `equipment_equipped`
 - `equip_prompt`
 - `equipment_grafted`
@@ -664,8 +677,11 @@ activations also use `enemy_action_resolved`, with additive `no_action_reason`:
 or `immobilized`. The field is empty for ordinary resolved actions. A reason
 records the resolver's failed attempt or activation restriction, with empty loss
 arrays; it never fabricates a hit. Immobilized is recorded only when a planned
-move was prevented, including turns that still attack. Shocked can accompany a
-resolved move; the move event retains its ordinary empty reason. Start-of-turn
+move was prevented, including turns that still attack. A `shocked` reason records
+an attack record skipped from the resolved intent, or a pending turn-start
+landing skipped when due. The event carries the resolved intent ID. A deferred
+Thornwall landing also carries `action_type: "upheaval_mark"`. Resolved support
+actions retain their empty reason. Start-of-turn
 status ticks remain available in `enemy_status_tick`. Presentation callouts do
 not add events or rewrite history.
 Arc Thrall's Arc Bolt emits ordinary movement and ranged
@@ -990,14 +1006,14 @@ choices, highlighting them, or playing a result does not emit a second level-up
 or alter run events. Linger and Embrace retain their existing persistence and
 analytics contracts; `campfire_linger` and the room type remain stable.
 
-`progression_skill_learned` fires after one legal skill is saved from the
-persistent tree. Its payload records `skill_id`, the complete post-learn
+`progression_skill_learned` fires after one legal rank is saved from the
+persistent tree. Its payload records `skill_id`, the new `rank`, the complete post-learn
 `skill_ids`, `unspent_skill_points_before`,
 `unspent_skill_points_after`, and `room`.
 
 `progression_skill_reset` fires only after the whole-tree confirmation is
 accepted and saved. Its payload records `skill_ids_before`, the empty
-`skill_ids_after`, `skill_points_refunded`,
+`skill_ids_after`, `skill_points_refunded` (the sum of the cleared ranks),
 `unspent_skill_points_after`, `moltshards_before`,
 `moltshards_after`, and `room`. Opening or canceling the confirmation emits
 no reset event and spends no resource.
@@ -1010,17 +1026,28 @@ contains `amount`, `source`, `moltshards_before`, and
 award event, and repeated resolution of the same award must not emit another
 event. The award and a profile-owned analytics outbox entry are persisted
 together before JSONL append. Its stable idempotency key is
-`progression_moltshard_gained|<run-result-id>:first_boss_moltshard`. The outbox
+`progression_moltshard_gained|<run-id>:first_boss_moltshard`. Runs that record
+the new award scheme at creation use their saved unique analytics run ID.
+Checkpoints without the scheme record keep their `run:N:seed:S` award keys
+even when they have a saved random analytics ID. The outbox
 entry is acknowledged only after append succeeds; loading a profile or saved
 run retries pending entries, and append-before-ack replay is a no-op rather than
 a duplicate. Analytics acknowledgement must never copy held run Embers into the
-banked profile.
+banked profile. A live run supplies its award ledger and gain entries to the
+profile writer in memory. A gain enters the profile outbox alongside its award
+ID and credit. Replay requires a durable profile ID and a committed gain
+entry. After append, the durable JSONL row can confirm replay when the outbox
+entry has already been acknowledged.
 
 `progression_moltshard_exchange` records a committed opening trade. It includes
 `source: emaciated_man`, `transaction_id`, `moltshards_before`,
 `moltshards_after`, `embers_gained`, and `held_embers_after`. One Shard grants 250
 held Embers. Wallet transactions save their receipt and analytics outbox in the
-profile first; the run then applies the latest receipt once. A crash between
+profile first; the run then applies the latest receipt once. A wallet commit
+applies the live run's pending first-dragon award before deriving the wallet
+transaction. Outbox events whose context already identifies natural
+combat units (`combat_unit_scale: 1`) keep those units on older profile schemas.
+A crash between
 those saves recovers the exact credit/debit, without replacing subsequent run
 earnings. Level-up and exchange context describe the resulting run, including
 post-transaction progression, Shards, and Defiance, without stale combat state.
@@ -1028,8 +1055,8 @@ Acknowledgment clears the active and embedded-run outboxes together, and a
 second run checkpoint saves that result before UI refresh. A failed profile
 acknowledgment retains the entry; replay deduplicates its transaction key.
 
-`skill_triggered` records each automatic, manual, contextual, or passive skill
-activation. Its payload contains `skill_id`, `activation`, `trigger_revision`,
+`skill_triggered` retains historical activation receipts. The skl-01 dials
+apply continuously and emit no trigger events. Its payload contains `skill_id`, `activation`, `trigger_revision`,
 `trigger_scope`, `turn`, and `message`. `trigger_scope` distinguishes combat
 and run event streams. Revisions are monotonic within their stream.
 
@@ -1039,7 +1066,7 @@ cursor advances only after append succeeds and is then committed separately.
 Each run trigger uses the stable key
 `skill_triggered|run|<run_id>|<revision>|<skill_id>`.
 
-Combat triggers are copied into the shared `progression_analytics_outbox`
+Legacy combat activations are copied into the shared `progression_analytics_outbox`
 carried by profile and run progression. The combat snapshot advances
 `combat_skill_event_revision_staged` in the same checkpoint as those outbox
 entries; this cursor means staged, not appended or acknowledged. That gameplay
@@ -1050,7 +1077,22 @@ persisted separately. Loading a profile or saved run retries pending entries; a
 crash after append but before acknowledgement replays the stable key as an
 idempotent no-op rather than producing a duplicate.
 
-Ordinary combat HUD refreshes schedule this three-stage protocol after a rendered
+Existing gameplay checkpoints, including card and movement, stage ranked
+combat records in the run-only `ranked_combat_skill_receipts` array and advance
+`ranked_skill_event_revision_staged` in the combat analytics snapshot.
+Turn-end, combat-end, Save & Quit, and Continue deliver durable receipts using
+the same stable combat key. New Run delivers any pending receipts in the old
+checkpoint before installing the new run. If backup promotion discards a live
+file, it first carries any ranked records the backup and ledger do not own
+into the profile. A failed carry leaves the live file in place. Title recovery
+replays ranked receipts from a
+stale checkpoint along with its combat wins. When terminal settlement writes
+the profile first, that existing profile write also carries pending ranked
+receipts for recovery if the terminal run-file write is interrupted.
+The ranked path adds zero profile or checkpoint writes of its own. An
+eligible checkpoint prunes ranked records already in the log.
+
+Ordinary combat HUD refreshes schedule the legacy three-stage protocol after a rendered
 frame instead of stacking its writes inside card completion. The stages share a
 single coalescing main-thread queue with player-turn warming. New actions pause
 and restart it against current authoritative state; explicit checkpoints flush

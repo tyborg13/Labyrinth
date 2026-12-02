@@ -51,13 +51,17 @@ static func pip_centers(health_frame: Rect2, threshold: int = Rules.MAX_CHARGE) 
 	return result
 
 static func rows(intent: Dictionary, state: Dictionary = {}, unit: Dictionary = {}) -> Array:
-	if not Rules.handles_intent(intent): return []
-	var action: Dictionary = intent["actions"][0]
+	var actions: Array = intent.get("actions", [])
+	if actions.is_empty(): return []
+	var action: Dictionary = actions[0]
 	var token: Dictionary
-	if str(action["type"]) == "gain_charge":
-		token = Icons.icon_text_token("charge", "Charge +%d" % int(action["amount"]), _charge_rule())
-	else:
-		token = Icons.icon_text_token("chain", "Arc %d, Range %d, %d extra hits" % [int(action["damage"]), int(action["first_range"]), int(action["jumps"])], "This enemy hits the nearest target within %d tiles for %d damage, then hits up to %d more, each adjacent to the prior target and taking %d less damage." % [int(action["first_range"]), int(action["damage"]), int(action["jumps"]), int(action["falloff"])])
+	match str(action["type"]):
+		"gain_charge":
+			token = Icons.icon_text_token("charge", "Charge +%d" % int(action["amount"]), _charge_rule())
+		"chain_discharge":
+			token = Icons.icon_text_token("chain", "Arc %d, Range %d, %d extra hits" % [int(action["damage"]), int(action["first_range"]), int(action["jumps"])], "This enemy hits the nearest target within %d tiles for %d damage, then hits up to %d more, each adjacent to the prior target and taking %d less damage." % [int(action["first_range"]), int(action["damage"]), int(action["jumps"]), int(action["falloff"])])
+		_:
+			return []
 	token["glossary_key"] = "charge"
 	return [[token]]
 

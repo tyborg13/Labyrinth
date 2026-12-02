@@ -9,7 +9,6 @@ const Fixture = preload("res://tools/snare_inspection.gd")
 const Paths = preload("res://scripts/path_utils.gd")
 const Data = preload("res://scripts/game_data.gd")
 const Run = preload("res://scripts/run_engine.gd")
-const Skills = preload("res://tests/suites/skill_run_suite.gd")
 const TEST_HP: int = 100
 const SEALED_TILE := Vector2i(7, 4)
 const PLAYER_BESIDE_SEAL := Vector2i(7, 3)
@@ -46,7 +45,6 @@ static func run(expect: Callable) -> void:
 	run_ai(expect)
 	run_vault(expect)
 	run_forced(expect)
-	_true_bearing(expect)
 	_path_boundary(expect)
 
 static func _battle(engine: RefCounted) -> Dictionary:
@@ -144,50 +142,6 @@ static func run_forced(expect: Callable) -> void:
 	expect.call(pushed["enemies"][0]["pos"] == PLAYER_BESIDE_SEAL, "Force blocker stops the Gaoler before sealed (7,4)")
 	expect.call(pushed["enemies"][0]["hp"] < state["enemies"][0]["hp"], "Push against the seal deals wall collision damage")
 	print("Snare forced movement: sealed threshold stops Push and deals wall collision damage")
-
-static func _true_bearing(expect: Callable) -> void:
-	var engine := Run.new()
-	var combat := Combat.new()
-	var profile: Dictionary = Skills._new_run(engine, ["true_bearing"])["progression"]
-	for study: Dictionary in TRUE_BEARING_CASES:
-		var state: Dictionary = engine.create_new_run(study["seed"], profile)
-		# These reproductions were found on revision 6 maps; saved runs keep their revision.
-		state["section_map_layout_revision"] = 6
-		Graph.initialize(state)
-		var room: Dictionary = engine.room_metadata(state, study["room"])
-		expect.call(room.get("special_type") == "umbral_snare" and room["special_variant"] == study["biome"], "True Bearing reproduction uses the exact production Snare")
-		var found: bool = false
-		for parent: Dictionary in state["rooms"].values():
-			for link: Dictionary in parent["connections"]:
-				if link["coord"] == study["room"]:
-					parent["cleared"] = true
-					# The fixture skips the parent combat and its opening gear award.
-					state[Run.FIRST_COMBAT_WON_KEY] = true
-					state["current_room"] = parent["coord"]
-					found = true
-					break
-			if found: break
-		state["mode"] = "room"
-		var pre: Dictionary = engine.move_to_pre_battle(state, study["room"])
-		expect.call(pre["mode"] == "pre_battle" and engine.pre_battle_start_tiles(pre).has(SELECTED_START), "Production True Bearing offers (1,3)")
-		var selected: Dictionary = engine.set_pre_battle_start(pre, SELECTED_START)
-		var prepared: Dictionary = engine.prepare_pre_battle_combat(selected)
-		var begun: Dictionary = engine.begin_pre_battle_combat(selected)
-		var battle: Dictionary = begun["combat_state"]
-		expect.call(battle["player"]["pos"] == SELECTED_START, "True Bearing retains the selected final player position")
-		expect.call(battle["snare_entry"] == AUTHORED_ENTRY, "True Bearing preserves the authored hunter entrance (1,4)")
-		if study["biome"] == "lightning":
-			var start: Dictionary = combat.finish_player_activation(battle)
-			expect.call(start["enemies"].back()["pos"] == AUTHORED_ENTRY, "Seed 83 lightning (2,0): hunter enters on (1,4)")
-		else:
-			var hunters: int = 0
-			for enemy: Dictionary in battle["enemies"]:
-				if not enemy.get("snare_hunter", false): continue
-				hunters += 1
-				expect.call(Paths.manhattan(SELECTED_START, enemy["pos"]) >= 2, "Seed 0 ice (3,-2): every starting hunter is two tiles from final player position")
-				expect.call(prepared["combat_state"]["enemies"] == battle["enemies"], "Final-start hunter placement is deterministic between preview and entry")
-			expect.call(hunters == 3, "True Bearing retains all three ice starting hunters")
-	print("Snare True Bearing: seed 83 lightning entrance and seed 0 ice distance checked")
 
 static func _path_boundary(expect: Callable) -> void:
 	var layout: Dictionary = Rooms.new().generate_room(Fixture.FIXTURE_SEED, Fixture.room_spec("fire", 2), Vector2i.RIGHT)

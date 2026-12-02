@@ -9,6 +9,7 @@ const InlineIconText = preload("res://scripts/inline_icon_text.gd")
 const Inspection = preload("res://scripts/pre_battle_inspection_view.gd")
 const KnownMoveText = preload("res://scripts/known_move_text.gd")
 const Typography = preload("res://scripts/ui_typography.gd")
+const UiPalette = preload("res://scripts/ui_palette.gd")
 
 const SECTION_GAP: int = 16
 const ROW_MIN_HEIGHT: float = 52.0
@@ -160,5 +161,5 @@ static func _summary(book: Control, markup: String) -> RichTextLabel:
 	Typography.apply_rich_text_role(label, Typography.ROLE_BODY)
 	Typography.set_rich_text_size(label, Typography.SIZE_SMALL)
 	label.add_theme_color_override("default_color", Color.hex(book.ROW_TEXT))
-	InlineIconText.append_to(label, markup, float(label.get_theme_font_size("normal_font_size")), false)
+	InlineIconText.append_to(label, markup, float(label.get_theme_font_size("normal_font_size")), false, UiPalette.EMBER_DEEP)
 	return label

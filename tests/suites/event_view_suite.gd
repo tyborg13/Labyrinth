@@ -192,7 +192,7 @@ static func _run_scoped(_globals: TestClock.GlobalScope, expect: Callable) -> vo
 	badges.sync(grid, {"omens": [{"id": "stone_vow", "fights_left": 2}, {"id": "hunted", "fights_left": 1}]}, true)
 	expect.call(badges.badges.size() == 2 and grid.get_child_count() == 2, "Blessing and bane each have a badge")
 	var badge: Control = badges.badges["hunted"]
-	expect.call(badge.tooltip_text.contains("1 fights left") and badge.tooltip_text.contains("Bane"), "Tooltip supplies kind and remaining fights")
+	expect.call(badge.tooltip_text.contains("1 combat left") and badge.tooltip_text.contains("Bane"), "Tooltip supplies kind and remaining fights")
 	expect.call(badge.custom_minimum_size == Vector2(38, 38), "Seal is 38 px at native scale")
 	var relic := Control.new()
 	grid.add_child(relic)
@@ -316,7 +316,7 @@ static func _event_reward_analytics(scene: Node, tree: SceneTree, expect: Callab
 		scene.call("_load_run_state", reward)
 		scene.set("_animation_lock", false)
 		if claim: scene.call("_on_reward_card_pressed", reward["pending_reward"]["cards"][0])
-		else: scene.call("_commit_reward_heal", "")
+		else: scene.call("_commit_reward_heal")
 		await tree.process_frame
 		if claim:
 			# pol-44: with no card on screen the ray had no start, and an empty rect's centre is the screen's corner.

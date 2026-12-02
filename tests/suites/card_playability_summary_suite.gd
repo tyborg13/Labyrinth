@@ -27,7 +27,7 @@ static func _test_authored_card_matrix(expect: Callable) -> void:
 	card_ids.sort()
 	var observed_playable: bool = false
 	var observed_unavailable: bool = false
-	for fixture_name: String in ["open", "blocked", "dense", "heart", "frozen", "shocked", "immobilized", "surface_ready", "surface_spent"]:
+	for fixture_name: String in ["open", "blocked", "dense", "heart", "frozen", "shocked", "immobilized", "surface_ready"]:
 		var base: Dictionary = _fixture(combat, fixture_name)
 		for card_id_var: Variant in card_ids:
 			var card_id: String = str(card_id_var)
@@ -156,15 +156,12 @@ static func _test_root_summary_edges(expect: Callable) -> void:
 	var complete_targets: Array = followup_reference.get("target_tiles", []) as Array
 	var raw_moves: Array = combat.valid_targets_for_player_action(followup, mandatory[0])
 	expect.call(not complete_targets.is_empty() and complete_targets.size() < raw_moves.size() and not complete_targets.has(raw_moves[0]), "Mandatory continuation fixture must reject its first legal move and accept a later move")
-	for spent: bool in [false, true]:
-		var dangerous: Dictionary = followup.duplicate(true)
-		dangerous["skill_ids"] = ["sure_footed"]
-		dangerous["skill_flags"] = {"used:sure_footed": spent}
-		dangerous["player"]["hp"] = 3
-		dangerous["traps"] = [{"id": "required_route", "pos": Vector2i(3, 4), "element": "fire", "damage": 20}]
-		_assert_root_matches_full_walk(scene, dangerous, mandatory, expect, "Required trap route charge spent=%s" % str(spent))
-		Surface.place(dangerous, Vector2i(3, 4), "fire")
-		_assert_root_matches_full_walk(scene, dangerous, mandatory, expect, "Required movement across Fire with Sure Footed spent=%s" % str(spent))
+	var dangerous: Dictionary = followup.duplicate(true)
+	dangerous["player"]["hp"] = 3
+	dangerous["traps"] = [{"id": "required_route", "pos": Vector2i(3, 4), "element": "fire", "damage": 20}]
+	_assert_root_matches_full_walk(scene, dangerous, mandatory, expect, "Required movement across a trap")
+	Surface.place(dangerous, Vector2i(3, 4), "fire")
+	_assert_root_matches_full_walk(scene, dangerous, mandatory, expect, "Required movement across Fire")
 
 	var surfaces: Dictionary = _fixture(combat, "surface_ready")
 	var surface_cases: Array = [
@@ -413,8 +410,6 @@ static func _fixture(combat: CombatEngine, name: String) -> Dictionary:
 		state["terrain"] = [{"id": "summary_box", "kind": "wooden_box", "pos": Vector2i(4, 3), "hp": 60, "max_hp": 60}]
 	if name in ["surface_ready", "surface_spent"]:
 		state["relics"] = ["coalheart_crucible", "thunder_relay", "thornmail_brooch", "worldroot_idol"]
-		state["skill_ids"] = ["sure_footed"]
-		state["skill_flags"] = {"used:sure_footed": name == "surface_spent"}
 		state["player"]["stoneskin"] = 4
 		state["traps"] = [{"id": "summary_trap", "pos": Vector2i(2, 3), "element": "fire", "damage": 30}]
 		var large: Dictionary = _enemy(3, Vector2i(5, 5))

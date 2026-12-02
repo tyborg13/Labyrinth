@@ -1,0 +1,12 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 1,
+  "required_images": [
+    {
+      "pattern": "*-contact.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [{"rect": [480, 180, 960, 610], "min_luma_range": 40, "min_luma_stdev": 3}]
+    }
+  ]
+}

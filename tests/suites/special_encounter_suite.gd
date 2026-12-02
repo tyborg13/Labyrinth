@@ -265,13 +265,7 @@ static func _test_deferred_special_rewards(expect: Callable) -> void:
 	var combat: Dictionary = state["combat_state"].duplicate(true)
 	combat["objective"] = {"type": "kill_all"}
 	for enemy: Dictionary in combat["enemies"]: enemy["hp"] = 0
-	var with_skill: Dictionary = preload("res://tests/suites/skill_run_suite.gd")._new_run(engine, ["deferred_choice"])
-	state["progression"] = with_skill["progression"]
-	state["mode"] = "reward"
-	state["pending_reward"] = {"cards": [DEFERRED_TEST_CARD], "heal_amount": 0}
-	state = engine.skip_reward_for_heal(state, DEFERRED_TEST_CARD)
-	expect.call(state[RunEngineScript.SKILL_STATE_KEY]["pending_card"] == DEFERRED_TEST_CARD, "Skipping a reward saves the card before the next special-room reward")
-	state["mode"] = "combat"
+	state[RunEngineScript.SKILL_STATE_KEY]["pending_card"] = DEFERRED_TEST_CARD
 	room = Graph.room(state, state["current_room"])
 	var result: Dictionary = engine.finish_combat(state, combat)
 	var cards: Array = result["pending_reward"]["cards"]

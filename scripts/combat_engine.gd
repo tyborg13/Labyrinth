@@ -9,6 +9,8 @@ const DepthRules = preload("res://scripts/depth_rules.gd")
 const BrambleRules = preload("res://scripts/enemy_mechanics/bramble.gd")
 const MarkedRules = preload("res://scripts/enemy_mechanics/marked_strike.gd")
 const WindRules = preload("res://scripts/enemy_mechanics/wind.gd")
+const EnemyNoAction = preload("res://scripts/enemy_no_action_reason.gd")
+const ShockRules = preload("res://scripts/shock_rules.gd")
 const EnemyActivationRules = preload("res://scripts/enemy_activation_rules.gd")
 const BoardAttackRules = preload("res://scripts/board_attack_rules.gd")
 const BattlefieldRules = preload("res://scripts/battlefield_rules/dispatcher.gd")
@@ -30,6 +32,7 @@ const SurfaceVarietyRules = preload("res://scripts/surface_variety_relic_rules.g
 const SurfaceRelicRules = preload("res://scripts/surface_relic_rules.gd")
 const BurrowRules = preload("res://scripts/enemy_mechanics/burrow.gd")
 const DeathBurstRules = preload("res://scripts/enemy_mechanics/death_burst.gd")
+const CombatSkillRules = preload("res://scripts/combat_skill_rules.gd")
 const BurstRules = preload("res://scripts/burst_rules.gd")
 const KindleRules = preload("res://scripts/enemy_mechanics/kindle.gd")
 
@@ -425,13 +428,7 @@ func is_enemy_targetable_by_player(state: Dictionary, enemy: Dictionary, action:
 
 func _player_has_vision(state: Dictionary) -> bool:
 	var umbra: Dictionary = state.get("umbra", {}) as Dictionary
-	if int(umbra.get("vision_activations", 0)) != 0:
-		return true
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("light_grants_vision")
-	if skill_id.is_empty() or not has_skill(state, skill_id):
-		return false
-	var player_pos: Vector2i = (_normalized_player(state.get("player", {}))).get("pos", INVALID_TILE)
-	return _light_source_covers_tile(state, player_pos)
+	return int(umbra.get("vision_activations", 0)) != 0
 
 func player_has_vision(state: Dictionary) -> bool:
 	return _player_has_vision(state)
@@ -439,7 +436,8 @@ func player_has_vision(state: Dictionary) -> bool:
 func _living_player_light_radius(state: Dictionary) -> int:
 	if int((state.get("player", {}) as Dictionary).get("hp", 0)) <= 0:
 		return 0
-	return RiteRules.player_light_radius(_relic_effects(state))
+	var base: int = RiteRules.player_light_radius(_relic_effects(state))
+	return player_light_radius(state, base)
 
 func _effective_light_sources(state: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = _dictionary_values([])
@@ -453,19 +451,6 @@ func _effective_light_sources(state: Dictionary) -> Array[Dictionary]:
 	var player_tile: Vector2i = (state.get("player", {}) as Dictionary).get("pos", INVALID_TILE)
 	if player_aura > 0 and player_tile != INVALID_TILE:
 		result.append({"id": "player_aura", "pos": player_tile, "radius": player_aura, "remaining_activations": -1, "tethered": true})
-	var contributors: Array[Dictionary] = _illusion_light_contributors(state)
-	var aura_radius: int = _illusion_light_radius_from_contributors(contributors)
-	if aura_radius <= 0:
-		return result
-	for illusion: Dictionary in _live_illusions(state):
-		result.append({
-			"id": "illusion:%d" % int(illusion.get("id", -1)),
-			"pos": illusion.get("pos", INVALID_TILE),
-			"radius": aura_radius,
-			"remaining_activations": -1,
-			"tethered": true,
-			"radius_contributors": contributors.duplicate(true)
-		})
 	return result
 
 func effective_light_source_count(state: Dictionary) -> int:
@@ -484,31 +469,6 @@ func tethered_light_source_count(state: Dictionary) -> int:
 func light_source_umbra_suppression(state: Dictionary) -> int:
 	return _light_source_umbra_suppression(state)
 
-func _illusion_light_radius(state: Dictionary) -> int:
-	# Rules need only the radius, not formatted display names and contributor
-	# dictionaries for every visibility/target/path test.
-	var radius: int = 0
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("illusion_light")
-	if not skill_id.is_empty() and has_skill(state, skill_id):
-		radius += maxi(0, int(SkillTreeLibrary.effect(skill_id).get("radius", 1)))
-	return radius
-
-func _illusion_light_contributors(state: Dictionary) -> Array[Dictionary]:
-	var contributors: Array[Dictionary] = _dictionary_values([])
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("illusion_light")
-	if not skill_id.is_empty() and has_skill(state, skill_id):
-		contributors.append({
-			"id": skill_id,
-			"name": SkillTreeLibrary.display_name(skill_id),
-			"radius": int(SkillTreeLibrary.effect(skill_id).get("radius", 1))
-		})
-	return contributors
-
-func _illusion_light_radius_from_contributors(contributors: Array[Dictionary]) -> int:
-	var radius: int = 0
-	for contributor: Dictionary in contributors:
-		radius += maxi(0, int(contributor.get("radius", 0)))
-	return radius
 
 func _light_source_umbra_suppression(state: Dictionary) -> int:
 	var source_count: int = -1
@@ -550,183 +510,6 @@ func umbra_shadow_tiles(state: Dictionary) -> Array[Vector2i]:
 func run_stats(state: Dictionary) -> Dictionary:
 	return normalized_run_stats(state.get("run_stats", {}))
 
-func skill_ids(state: Dictionary) -> Array[String]:
-	return SkillTreeLibrary.normalized_ids(state.get("skill_ids", []))
-
-func has_skill(state: Dictionary, skill_id: String) -> bool:
-	# Membership needs neither deduplication nor a newly allocated normalized
-	# list. Preserve normalization's string conversion and known-ID restriction.
-	if skill_id.is_empty() or not SkillTreeLibrary.has_definition(skill_id):
-		return false
-	var values: Variant = state.get("skill_ids", [])
-	if typeof(values) != TYPE_ARRAY:
-		return false
-	for value: Variant in values:
-		if str(value) == skill_id:
-			return true
-	return false
-
-func skill_was_used(state: Dictionary, skill_id: String) -> bool:
-	return bool((state.get("skill_flags", {}) as Dictionary).get("used:%s" % skill_id, false))
-
-func _skill_charge_available(state: Dictionary, skill_id: String) -> bool:
-	return has_skill(state, skill_id) and not skill_was_used(state, skill_id)
-
-func skill_is_ready(state: Dictionary, skill_id: String) -> bool:
-	if not has_skill(state, skill_id) or skill_was_used(state, skill_id) or combat_outcome(state) != "":
-		return false
-	match SkillTreeLibrary.effect_type(skill_id):
-		"discard_draw":
-			return is_player_turn(state) and not (((state.get("deck", {}) as Dictionary).get("hand", []) as Array).is_empty())
-		"discard_recall":
-			if not is_player_turn(state) or (((state.get("deck", {}) as Dictionary).get("hand", []) as Array).size() >= MAX_HAND_SIZE):
-				return false
-			return _latest_non_item_discard_index(state) >= 0
-		"preserve_burn":
-			return (
-				is_player_turn(state)
-				and not bool((state.get("skill_flags", {}) as Dictionary).get("burn_preserve_armed", false))
-				and _hand_has_non_item_burn(state)
-			)
-		"preserve_item":
-			return (
-				is_player_turn(state)
-				and not bool((state.get("skill_flags", {}) as Dictionary).get("item_preserve_armed", false))
-				and _hand_has_item(state)
-			)
-		"convert_block":
-			var player: Dictionary = state.get("player", {}) as Dictionary
-			return (
-				is_player_turn(state)
-				and int(player.get("block", 0)) > 0
-				and not bool((state.get("skill_flags", {}) as Dictionary).get("guard_carry_armed", false))
-			)
-		"arm_movement_blink":
-			if not is_player_turn(state) or player_movement_remaining(state) <= 0:
-				return false
-			if bool((state.get("skill_flags", {}) as Dictionary).get("movement_blink_armed", false)):
-				return false
-			var blink_action: Dictionary = _ghost_stride_movement_action(skill_id)
-			return player_action_can_resolve(state, blink_action) and not valid_targets_for_player_action(state, blink_action).is_empty()
-	return true
-
-func manual_skill_states(state: Dictionary) -> Array[Dictionary]:
-	var result: Array[Dictionary]
-	for skill_id: String in skill_ids(state):
-		if SkillTreeLibrary.activation_kind(skill_id) != "manual":
-			continue
-		result.append({
-			"skill_id": skill_id,
-			"name": SkillTreeLibrary.display_name(skill_id),
-			"description": SkillTreeLibrary.description(skill_id),
-			"ready": skill_is_ready(state, skill_id),
-			"used": skill_was_used(state, skill_id)
-		})
-	return result
-
-func use_quick_wits(state: Dictionary, hand_index: int) -> Dictionary:
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("discard_draw")
-	if not skill_is_ready(state, skill_id):
-		return state.duplicate(true)
-	var next_state: Dictionary = state.duplicate(true)
-	var deck: Dictionary = (next_state.get("deck", {}) as Dictionary).duplicate(true)
-	var hand: Array = deck.get("hand", [])
-	if hand_index < 0 or hand_index >= hand.size():
-		return next_state
-	var hand_was_full: bool = hand.size() >= MAX_HAND_SIZE
-	var card_id: String = str(hand[hand_index])
-	HandInstances.remove_at(deck, hand_index)
-	var discard: Array = (deck.get("discard", []) as Array).duplicate()
-	discard.append(card_id)
-	deck["discard"] = discard
-	next_state["deck"] = deck
-	# Resolve a primed Pain Remembers while the discarded card still has a stable
-	# identity and location. Otherwise a Quick Wits draw that starts a deck cycle
-	# can shuffle the promised card out of discard before the recall sees it.
-	# At the hand cap, keep prioritizing Quick Wits' replacement draw and leave the
-	# recall primed until a later discard has room, matching the normal cap policy.
-	if not hand_was_full:
-		next_state = _maybe_trigger_pain_recall(next_state, card_id)
-	next_state = _draw_cards_in_place(next_state, 1)
-	if hand_was_full:
-		next_state = _maybe_trigger_pain_recall(next_state, card_id)
-	_mark_skill_used(next_state, skill_id, "%s trades one possibility for another." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
-
-func use_encore(state: Dictionary, discard_index: int) -> Dictionary:
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("discard_recall")
-	if not skill_is_ready(state, skill_id):
-		return state.duplicate(true)
-	var next_state: Dictionary = state.duplicate(true)
-	var deck: Dictionary = (next_state.get("deck", {}) as Dictionary).duplicate(true)
-	var discard: Array = (deck.get("discard", []) as Array).duplicate()
-	var hand: Array = deck.get("hand", [])
-	if discard_index < 0 or discard_index >= discard.size() or hand.size() >= MAX_HAND_SIZE:
-		return next_state
-	var card_id: String = str(discard[discard_index])
-	if GameData.card_is_item(card_id):
-		return next_state
-	discard.remove_at(discard_index)
-	HandInstances.append(deck, card_id)
-	deck["discard"] = discard
-	next_state["deck"] = deck
-	_mark_skill_used(next_state, skill_id, "%s returns %s to hand." % [SkillTreeLibrary.display_name(skill_id), str(card_def(card_id, next_state).get("name", card_id))])
-	return next_state
-
-func _hand_has_non_item_burn(state: Dictionary) -> bool:
-	var hand: Array = ((state.get("deck", {}) as Dictionary).get("hand", []) as Array)
-	for card_id_var: Variant in hand:
-		var card_id: String = str(card_id_var)
-		var hand_card: Dictionary = card_def(card_id, state)
-		# An Exhaust Empower cost can be preserved by Rehearsed Escape too.
-		var exhausts: bool = bool(hand_card.get("burn", false)) or bool(CardKeywordRules.empower_cost(hand_card).get("exhaust", false))
-		if exhausts and not GameData.card_is_item(card_id):
-			return true
-	return false
-
-func _hand_has_item(state: Dictionary) -> bool:
-	var hand: Array = ((state.get("deck", {}) as Dictionary).get("hand", []) as Array)
-	for card_id_var: Variant in hand:
-		if GameData.card_is_item(str(card_id_var)):
-			return true
-	return false
-
-func arm_rehearsed_escape(state: Dictionary) -> Dictionary:
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("preserve_burn")
-	if not skill_is_ready(state, skill_id):
-		return state.duplicate(true)
-	var next_state: Dictionary = state.duplicate(true)
-	_set_skill_flag(next_state, "burn_preserve_armed", true)
-	_log(next_state, "%s is armed for the next non-item Exhaust card." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
-
-func arm_makeshift_tool(state: Dictionary) -> Dictionary:
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("preserve_item")
-	if not skill_is_ready(state, skill_id):
-		return state.duplicate(true)
-	var next_state: Dictionary = state.duplicate(true)
-	_set_skill_flag(next_state, "item_preserve_armed", true)
-	_log(next_state, "%s is armed for the next item played." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
-
-func arm_ghost_stride(state: Dictionary) -> Dictionary:
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("arm_movement_blink")
-	if not skill_is_ready(state, skill_id):
-		return state.duplicate(true)
-	var next_state: Dictionary = state.duplicate(true)
-	_set_skill_flag(next_state, "movement_blink_armed", true)
-	_log(next_state, "%s is armed for the next movement." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
-
-func arm_carry_the_guard(state: Dictionary) -> Dictionary:
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("convert_block")
-	if not skill_is_ready(state, skill_id):
-		return state.duplicate(true)
-	var next_state: Dictionary = state.duplicate(true)
-	_set_skill_flag(next_state, "guard_carry_armed", true)
-	_log(next_state, "%s is armed to carry Block remaining at turn end." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
-
 func prepare_player_card(state: Dictionary, hand_index: int, play_mode: String = "play") -> Dictionary:
 	var next_state: Dictionary = state.duplicate(true)
 	SurfaceRelicRules.configure(next_state)
@@ -758,86 +541,6 @@ func defiance_events(state: Dictionary) -> Array[Dictionary]:
 			result.append((event_var as Dictionary).duplicate(true))
 	return result
 
-func _skill_flags(state: Dictionary) -> Dictionary:
-	return (state.get("skill_flags", {}) as Dictionary).duplicate(true)
-
-func _set_skill_flag(state: Dictionary, flag_id: String, value: Variant) -> void:
-	var flags: Dictionary = _skill_flags(state)
-	flags[flag_id] = value
-	state["skill_flags"] = flags
-
-func _erase_skill_flag(state: Dictionary, flag_id: String) -> void:
-	var flags: Dictionary = _skill_flags(state)
-	flags.erase(flag_id)
-	state["skill_flags"] = flags
-
-func _mark_skill_used(state: Dictionary, skill_id: String, message: String) -> void:
-	_set_skill_flag(state, "used:%s" % skill_id, true)
-	_record_skill_event(state, skill_id, message)
-
-func _record_skill_event(state: Dictionary, skill_id: String, message: String) -> void:
-	var events: Array = (state.get("skill_events", []) as Array).duplicate(true)
-	var revision: int = int(state.get("skill_event_revision", 0)) + 1
-	events.append({
-		"revision": revision,
-		"skill_id": skill_id,
-		"name": SkillTreeLibrary.display_name(skill_id),
-		"message": message,
-		"turn": int(state.get("turn", 1))
-	})
-	while events.size() > 16:
-		events.pop_front()
-	state["skill_events"] = events
-	state["skill_event_revision"] = revision
-	if not message.is_empty():
-		_log(state, message)
-
-func _latest_non_item_discard_index(state: Dictionary) -> int:
-	var discard: Array = ((state.get("deck", {}) as Dictionary).get("discard", []) as Array)
-	for index: int in range(discard.size() - 1, -1, -1):
-		if not GameData.card_is_item(str(discard[index])):
-			return index
-	return -1
-
-func _recall_latest_non_item_discard(state: Dictionary, draw_top_when_full: bool = false) -> Dictionary:
-	var next_state: Dictionary = state
-	var deck: Dictionary = (next_state.get("deck", {}) as Dictionary).duplicate(true)
-	var discard: Array = (deck.get("discard", []) as Array).duplicate()
-	var index: int = _latest_non_item_discard_index(next_state)
-	if index < 0 or index >= discard.size():
-		return next_state
-	var card_id: String = str(discard[index])
-	discard.remove_at(index)
-	deck["discard"] = discard
-	var hand: Array = deck.get("hand", [])
-	if hand.size() < MAX_HAND_SIZE:
-		HandInstances.append(deck, card_id)
-	elif draw_top_when_full:
-		var draw: Array = (deck.get("draw", []) as Array).duplicate()
-		draw.append(card_id)
-		deck["draw"] = draw
-	else:
-		discard.append(card_id)
-		deck["discard"] = discard
-	next_state["deck"] = deck
-	return next_state
-
-func _maybe_trigger_pain_recall(state: Dictionary, discarded_card_id: String) -> Dictionary:
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("pain_recall")
-	var flags: Dictionary = state.get("skill_flags", {}) as Dictionary
-	if not has_skill(state, skill_id) or skill_was_used(state, skill_id) or not bool(flags.get("pain_recall_primed", false)):
-		return state
-	if GameData.card_is_item(discarded_card_id):
-		return state
-	if (((state.get("deck", {}) as Dictionary).get("hand", []) as Array).size() >= MAX_HAND_SIZE):
-		return state
-	if _latest_non_item_discard_index(state) < 0:
-		return state
-	var next_state: Dictionary = _recall_latest_non_item_discard(state)
-	_set_skill_flag(next_state, "pain_recall_primed", false)
-	_mark_skill_used(next_state, skill_id, "%s returns the discarded card." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
-
 func create_combat(run_seed: int, room_layout: Dictionary, player_snapshot: Dictionary) -> Dictionary:
 	var cursor: Dictionary = begin_combat_creation(run_seed, room_layout, player_snapshot)
 	while not advance_combat_creation(cursor): pass
@@ -861,7 +564,7 @@ func begin_combat_creation(run_seed: int, room_layout: Dictionary, player_snapsh
 	})
 	var relic_ids: Array = player_snapshot.get("relics", []).duplicate()
 	player["block"] = int(player.get("block", 0)) + GameData.stat_bonus_from_relics(relic_ids, "start_combat_block")
-	player["stoneskin"] = int(player.get("stoneskin", 0)) + GameData.stat_bonus_from_relics(relic_ids, "start_combat_stoneskin")
+	player["stoneskin"] = int(player.get("stoneskin", 0)) + player_stoneskin_gain(player_snapshot, GameData.stat_bonus_from_relics(relic_ids, "start_combat_stoneskin"))
 	var enemies: Array[Dictionary]
 	for enemy_var: Variant in room_layout.get("enemies", []):
 		if typeof(enemy_var) != TYPE_DICTIONARY:
@@ -898,8 +601,7 @@ func begin_combat_creation(run_seed: int, room_layout: Dictionary, player_snapsh
 		"relics": relic_ids,
 		"equipped_equipment": (player_snapshot.get("equipped_equipment", {}) as Dictionary).duplicate(true),
 		"equipment_grafts": (player_snapshot.get("equipment_grafts", {}) as Dictionary).duplicate(true),
-		"skill_ids": SkillTreeLibrary.normalized_ids(player_snapshot.get("skill_ids", [])),
-		"skill_flags": {},
+		"skill_ranks": (player_snapshot.get("skill_ranks", {}) as Dictionary).duplicate(),
 		"skill_events": [],
 		"defiance_capacity": maxi(0, int(player_snapshot.get("defiance_capacity", 0))),
 		"defiance_remaining": clampi(
@@ -909,9 +611,6 @@ func begin_combat_creation(run_seed: int, room_layout: Dictionary, player_snapsh
 		),
 		"defiance_events": [],
 		"defiance_event_revision": 0,
-		"banked_plays": 0,
-		"banked_play_active": 0,
-		"banked_play_spent_this_activation": 0,
 		"level": int(player_snapshot.get("level", 1)),
 		"hand_size": int(player_snapshot.get("hand_size", 5)) + GameData.stat_bonus_from_relics(relic_ids, "hand_size_bonus"),
 		"cards_per_turn": int(player_snapshot.get("cards_per_turn", BASE_CARDS_PER_TURN)) + GameData.stat_bonus_from_relics(relic_ids, "cards_per_turn_bonus"),
@@ -1009,6 +708,11 @@ func advance_combat_creation(cursor: Dictionary, sliced: bool = false) -> bool:
 	if not cursor.has("initiative_ready"):
 		state["rng_state"] = rng.state
 		state = _initialize_initiative_queue(state)
+		if CombatSkillRules.has_turn_start(state):
+			var opening_steps: Array[Dictionary]
+			state = CombatSkillRules.turn_start(self, state, opening_steps if cursor.get("capture_skill_opening", false) else null)
+			if not opening_steps.is_empty():
+				cursor["opening_skill_steps"] = opening_steps
 		ManeuverRules.record_activation_start(state)
 		cursor["state"] = state
 		cursor["initiative_ready"] = true
@@ -1052,7 +756,7 @@ func _apply_start_combat_relic_effects(state: Dictionary, player_snapshot: Dicti
 				var bonus: int = count * GameData.fixed_point_amount(int(effect.get("value", 0)))
 				if effect.has("max_value"):
 					bonus = mini(bonus, GameData.fixed_point_amount(int(effect.get("max_value", bonus))))
-				player["stoneskin"] = int(player.get("stoneskin", 0)) + bonus
+				player["stoneskin"] = int(player.get("stoneskin", 0)) + player_stoneskin_gain(state, bonus)
 	next_state["player"] = player
 	return next_state
 
@@ -1064,6 +768,7 @@ func card_play_actions(card_id: String, state: Dictionary = {}) -> Array:
 	var printed_actions: Array = CardKeywordRules.actions_for_play(card, card_id, state)
 	var can_stay: bool = CardStayRules.card_offers_stay(printed_actions)
 	var plays_spent: int = card_plays_spent(card_id, state)
+	var blocked_by_shock: bool = player_card_blocked_by_shock(state, printed_actions)
 	if RiteRules.is_rite_card(card):
 		# A Rite resolves as one targetless step; finish_player_card starts it.
 		printed_actions.append({"type": "rite", "_card_element": GameData.card_element_from_def(card)})
@@ -1072,6 +777,7 @@ func card_play_actions(card_id: String, state: Dictionary = {}) -> Array:
 	for action_var: Variant in printed_actions:
 		if typeof(action_var) == TYPE_DICTIONARY:
 			(action_var as Dictionary)["_card_id"] = card_id
+			if blocked_by_shock: (action_var as Dictionary)["_shock_card_blocked"] = true
 			if str((action_var as Dictionary).get("type", "")) in ["move", "blink"]:
 				(action_var as Dictionary)["_can_stay"] = can_stay
 			if bool((action_var as Dictionary).get("_empower_repeat_first", false)) and not player_action_needs_target(action_var as Dictionary):
@@ -1150,6 +856,12 @@ func player_action_needs_orientation(action: Dictionary) -> bool:
 		return SurfaceCardRules.needs_orientation(self, action)
 	return _action_has_forced_movement(action)
 
+func player_card_blocked_by_shock(state: Dictionary, actions: Array) -> bool:
+	if not bool(state.get("player_turn_restrictions", {}).get("shocked", false)): return false
+	for action: Variant in actions:
+		if action is Dictionary and ShockRules.is_attack(_resolved_surface_action(state, action), state): return true
+	return false
+
 func player_action_can_resolve(state: Dictionary, action: Dictionary) -> bool:
 	# A lethal payment or reaction ends the card, including targetless suffixes.
 	# Preview, card resolution and playback all use this shared legality gate.
@@ -1161,9 +873,8 @@ func player_action_can_resolve(state: Dictionary, action: Dictionary) -> bool:
 	var restrictions: Dictionary = state.get("player_turn_restrictions", {})
 	if bool(restrictions.get("frozen", false)):
 		return false
-	if bool(restrictions.get("shocked", false)):
-		if action_type not in ["move", "blink"] and not ManeuverRules.resolves_while_shocked(action):
-			return false
+	if bool(restrictions.get("shocked", false)) and (bool(action.get("_shock_card_blocked", false)) or ShockRules.is_attack(action, state)):
+		return false
 	if bool(restrictions.get("immobilized", false)) and action_type in ["move", "blink", "swap", "illusion_swap"]:
 		return false
 	if ManeuverRules.movement_blocked(state, action):
@@ -1241,6 +952,11 @@ func valid_targets_for_player_action(state: Dictionary, action: Dictionary, acce
 			targets = ManeuverRules.force_area_targets(self, state, resolved_action)
 		"swap":
 			targets = ManeuverRules.swap_targets(self, state, resolved_action)
+			if bool(state.get("player_turn_restrictions", {}).get("shocked", false)):
+				var aimed_swap: Dictionary = action.duplicate()
+				for index: int in range(targets.size() - 1, -1, -1):
+					aimed_swap["_shock_target_is_enemy"] = _enemy_index_at_tile(state, targets[index]) >= 0
+					if ShockRules.is_attack(aimed_swap, state): targets.remove_at(index)
 		"stagger":
 			targets = ManeuverRules.stagger_targets(self, state, resolved_action)
 		"illusion" when IllusionCardRules.places_adjacent_to_enemy(action):
@@ -1597,6 +1313,11 @@ func _apply_player_action(state: Dictionary, action: Dictionary, target_tile: Ve
 	action = action_with_automatic_origin(next_state, action, target_tile)
 	action = _action_with_facing_aim(next_state, action, target_tile)
 	var performance_phase_started: int = _record_runtime_performance_phase("player_action_duplicate", performance_total_started)
+	if bool(next_state.get("player_turn_restrictions", {}).get("shocked", false)):
+		if str(action.get("type", "")) == "swap":
+			var aimed_swap: Dictionary = action.duplicate()
+			aimed_swap["_shock_target_is_enemy"] = _enemy_index_at_tile(next_state, target_tile) >= 0
+			if ShockRules.is_attack(aimed_swap, next_state): return next_state
 	if not player_action_can_resolve(next_state, action):
 		_record_runtime_performance_phase("player_action_total", performance_total_started)
 		return next_state
@@ -1661,7 +1382,6 @@ func _apply_player_action(state: Dictionary, action: Dictionary, target_tile: Ve
 		"blink":
 			if target_is_valid:
 				var blink_origin: Vector2i = player_pos
-				var loot_before: int = _unclaimed_loot_count(next_state)
 				next_state = IllusionRelicRules.trade_before_arrival(self, next_state, target_tile, blink_origin)
 				player = next_state.get("player", {})
 				player["pos"] = target_tile
@@ -1673,19 +1393,9 @@ func _apply_player_action(state: Dictionary, action: Dictionary, target_tile: Ve
 				next_state = _trigger_blink_relics(next_state, PathUtils.manhattan(blink_origin, target_tile))
 				next_state = _dispel_illusion_at_player(next_state)
 				next_state = ManeuverRules.after_player_blink(self, next_state, resolved_action, blink_origin)
-				var afterimage_id: String = SkillTreeLibrary.skill_id_for_effect("blink_illusion")
-				if skill_is_ready(next_state, afterimage_id):
-					var afterimage_effect: Dictionary = SkillTreeLibrary.effect(afterimage_id)
-					var illusion_health: int = GameData.fixed_point_amount(maxi(1, int(afterimage_effect.get("health_visible", 2))))
-					next_state = _create_illusion(next_state, blink_origin, illusion_health)
-					_mark_skill_used(next_state, afterimage_id, "%s leaves an illusion behind." % SkillTreeLibrary.display_name(afterimage_id))
 				var blink_path: Array[Vector2i] = _vector2i_values([blink_origin, target_tile])
 				next_state = _trigger_player_movement_radiance(next_state, resolved_action, blink_path, true)
-				var contextual_skill_id: String = str(action.get("_skill_id", ""))
-				if not contextual_skill_id.is_empty() and has_skill(next_state, contextual_skill_id) and not skill_was_used(next_state, contextual_skill_id):
-					_mark_skill_used(next_state, contextual_skill_id, "%s turns movement into a Blink." % SkillTreeLibrary.display_name(contextual_skill_id))
-				if not bool(resolved_action.get("_movement_pool", false)):
-					next_state = _maybe_refund_loot_play(next_state, loot_before)
+				next_state = CombatSkillRules.blink(self, next_state, blink_origin)
 		"melee":
 			if target_is_valid:
 				next_state = _resolve_board_attack(next_state, action, target_tile, "player", -1, presentation_trace)
@@ -1713,10 +1423,10 @@ func _apply_player_action(state: Dictionary, action: Dictionary, target_tile: Ve
 			_log(next_state, "Gained %d Block." % block)
 		"stoneskin":
 			var stoneskin_before: int = int(player.get("stoneskin", 0))
-			player["stoneskin"] = int(player.get("stoneskin", 0)) + int(resolved_action.get("amount", 0))
+			player["stoneskin"] = int(player.get("stoneskin", 0)) + player_stoneskin_gain(next_state, int(resolved_action.get("amount", 0)))
 			next_state["player"] = player
 			next_state = _trigger_stoneskin_relics(next_state, int(player.get("stoneskin", 0)) - stoneskin_before)
-			_log(next_state, "Gained %d Stoneskin." % int(resolved_action.get("amount", 0)))
+			_log(next_state, "Gained %d Stoneskin." % (int(player.get("stoneskin", 0)) - stoneskin_before))
 		"heal":
 			var heal_amount: int = int(resolved_action.get("amount", 0))
 			next_state = _heal_player(next_state, heal_amount)
@@ -1845,7 +1555,6 @@ func _apply_player_move_along_path(
 	presentation_trace: Dictionary
 ) -> Dictionary:
 	var performance_total_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
-	var loot_before: int = _unclaimed_loot_count(next_state)
 	resolved_action = ManeuverRules.move_action_with_trail_light(resolved_action)
 	var performance_phase_started: int = _record_runtime_performance_phase("move_path_loot_before", performance_total_started)
 	# A Glassway trade enters only its landing tile, so an unseen body on the
@@ -1877,9 +1586,6 @@ func _apply_player_move_along_path(
 	performance_phase_started = _record_runtime_performance_phase("move_path_long_relics", performance_phase_started)
 	next_state = _trigger_player_movement_radiance(next_state, resolved_action, resolved_path, traded)
 	performance_phase_started = _record_runtime_performance_phase("move_path_radiance", performance_phase_started)
-	if not bool(resolved_action.get("_movement_pool", false)):
-		next_state = _maybe_refund_loot_play(next_state, loot_before)
-	performance_phase_started = _record_runtime_performance_phase("move_path_loot_refund", performance_phase_started)
 	var painting_path: Array[Vector2i] = TypedArrays.vector2i(resolved_path if bool(resolved_action.get("surface_path", false)) else _vector2i_values([resolved_endpoint]))
 	next_state = _place_action_surface(next_state, resolved_action, resolved_endpoint, painting_path)
 	next_state = ManeuverRules.after_player_move(self, next_state, resolved_action, resolved_path, travelled)
@@ -1930,35 +1636,11 @@ func _trigger_player_movement_radiance(state: Dictionary, action: Dictionary, pa
 			})
 			if not light_positions.has(position):
 				light_positions.append(position)
-	var sunpath_id: String = SkillTreeLibrary.skill_id_for_effect("long_move_light_path")
-	if not sunpath_id.is_empty() and has_skill(next_state, sunpath_id):
-		var sunpath_effect: Dictionary = SkillTreeLibrary.effect(sunpath_id)
-		var sunpath_key: String = "skill_turn:%s" % sunpath_id
-		if distance >= int(sunpath_effect.get("minimum_distance", 3)) and not _turn_flag(next_state, sunpath_key):
-			_set_turn_flag(next_state, sunpath_key, true)
-			var sunpath_positions: Array[Vector2i] = _movement_light_positions(path, blinked)
-			if str(action.get("type", "")) == "blink":
-				sunpath_positions = _sunpath_blink_positions(next_state["grid"], path[0], path.back())
-			for position: Vector2i in sunpath_positions:
-				next_state = _create_umbra_light_source(next_state, position, {
-					"radius": int(sunpath_effect.get("radius", 1)),
-					"silent": true
-				})
-				if not light_positions.has(position):
-					light_positions.append(position)
-			_record_skill_event(next_state, sunpath_id, "%s leaves a path of Light." % SkillTreeLibrary.display_name(sunpath_id))
 	if blinked:
 		next_state = _trigger_blink_origin_illusion(next_state, path[0])
 	if not light_positions.is_empty():
 		_log(next_state, "Movement leaves a path of Light.")
 	return _trigger_movement_end_rewards(next_state, action)
-
-func _sunpath_blink_positions(grid: Array, origin: Vector2i, destination: Vector2i) -> Array[Vector2i]:
-	var positions: Array[Vector2i]
-	for tile: Vector2i in PathUtils._supercover_line(origin, destination):
-		if PathUtils.is_passable(grid, tile):
-			positions.append(tile)
-	return positions
 
 func _movement_light_positions(path: Array[Vector2i], blinked: bool) -> Array[Vector2i]:
 	if blinked:
@@ -2029,6 +1711,8 @@ func finish_player_card(state: Dictionary, hand_index: int, plays_spent: int = 1
 	if hand_index < 0 or hand_index >= hand.size():
 		return next_state
 	var card_id: String = str(hand[hand_index])
+	if bool(state.get("player_turn_restrictions", {}).get("shocked", false)) and player_card_blocked_by_shock(state, card_play_actions(card_id, state)):
+		return state
 	var hand_uids: Array = HandInstances.uids(before_echo_deck).duplicate()
 	# Echo after the card actions, before payment and card-play rewards. This
 	# matches the action-only state used by hover and sequential animation.
@@ -2047,36 +1731,16 @@ func finish_player_card(state: Dictionary, hand_index: int, plays_spent: int = 1
 	next_state.erase(CardKeywordRules.PLAY_MODIFIERS_KEY)
 	var destination: String = "discard"
 	if bool(card.get("consume_on_play", false)):
-		var makeshift_id: String = SkillTreeLibrary.skill_id_for_effect("preserve_item")
-		var makeshift_armed: bool = bool((next_state.get("skill_flags", {}) as Dictionary).get("item_preserve_armed", false))
-		if has_skill(next_state, makeshift_id) and makeshift_armed:
-			var makeshift_discard: Array = deck.get("discard", []).duplicate()
-			makeshift_discard.append(card_id)
-			deck["discard"] = makeshift_discard
-			destination = "discard"
-			_erase_skill_flag(next_state, "item_preserve_armed")
-			_mark_skill_used(next_state, makeshift_id, "%s preserves the played item." % SkillTreeLibrary.display_name(makeshift_id))
-		else:
-			var consumed: Array = deck.get("consumed", []).duplicate()
-			consumed.append(card_id)
-			deck["consumed"] = consumed
-			destination = "consume"
-			BattlefieldItemRules.consume(next_state, card_id)
+		var consumed: Array = deck.get("consumed", []).duplicate()
+		consumed.append(card_id)
+		deck["consumed"] = consumed
+		destination = "consume"
+		BattlefieldItemRules.consume(next_state, card_id)
 	elif bool(card.get("burn", false)) or bool(empower_payment.get("exhaust", false)):
-		var escape_id: String = SkillTreeLibrary.skill_id_for_effect("preserve_burn")
-		var escape_armed: bool = bool((next_state.get("skill_flags", {}) as Dictionary).get("burn_preserve_armed", false))
-		if not GameData.card_is_item(card_id) and has_skill(next_state, escape_id) and escape_armed:
-			var saved_discard: Array = deck.get("discard", []).duplicate()
-			saved_discard.append(card_id)
-			deck["discard"] = saved_discard
-			destination = "discard"
-			_erase_skill_flag(next_state, "burn_preserve_armed")
-			_mark_skill_used(next_state, escape_id, "%s keeps %s in the deck." % [SkillTreeLibrary.display_name(escape_id), str(card.get("name", card_id))])
-		else:
-			var burned: Array = deck.get("burned", []).duplicate()
-			burned.append(card_id)
-			deck["burned"] = burned
-			destination = "burn"
+		var burned: Array = deck.get("burned", []).duplicate()
+		burned.append(card_id)
+		deck["burned"] = burned
+		destination = "burn"
 	else:
 		var discard: Array = deck.get("discard", []).duplicate()
 		discard.append(card_id)
@@ -2084,16 +1748,10 @@ func finish_player_card(state: Dictionary, hand_index: int, plays_spent: int = 1
 		destination = "discard"
 	next_state["deck"] = deck
 	next_state["last_card_destination"] = destination
-	if destination == "discard":
-		next_state = _maybe_trigger_pain_recall(next_state, card_id)
 	var safe_plays_spent: int = 0 if DefenseRelicRules.free_rite(card, _relic_effects(next_state)) or ItemRelicRules.free_item(card, _relic_effects(next_state)) else maxi(1, plays_spent)
 	var cards_played_before: int = TempoRules.cards_finished(next_state)
-	var payment_snapshot: Dictionary = next_state.get("pending_card_payment", {}) as Dictionary
-	var used_banked_play: bool = _card_payment_uses_banked_play(payment_snapshot, next_state, safe_plays_spent)
+	var payment_snapshot: Dictionary = next_state.get("pending_card_payment", {})
 	next_state.erase("pending_card_payment")
-	next_state["last_card_used_banked_play"] = used_banked_play
-	if used_banked_play:
-		next_state["banked_play_spent_this_activation"] = 1
 	var health_cost: int = int(card.get("health_cost", 0)) * maxi(1, safe_plays_spent)
 	if health_cost > 0:
 		next_state = DefenseRelicRules.pay_health_cost(self, next_state, health_cost, str(card.get("name", card_id)))
@@ -2104,10 +1762,6 @@ func finish_player_card(state: Dictionary, hand_index: int, plays_spent: int = 1
 	next_state["turn_flags"]["cards_finished"] = int((next_state.get("turn_flags", {}) as Dictionary).get("cards_finished", 0)) + 1
 	next_state["cards_played_this_turn"] = int(next_state.get("cards_played_this_turn", 0)) + safe_plays_spent
 	var time_cost: int = card_time_cost_from_def(card) + int(empower_payment.get("time", 0))
-	var borrowed_time_id: String = SkillTreeLibrary.skill_id_for_effect("banked_play_no_time")
-	if used_banked_play and _skill_charge_available(next_state, borrowed_time_id):
-		time_cost = 0
-		_mark_skill_used(next_state, borrowed_time_id, "%s removes this card's Time." % SkillTreeLibrary.display_name(borrowed_time_id))
 	next_state["player_turn_time_spent"] = int(next_state.get("player_turn_time_spent", 0)) + time_cost
 	DragonTrophyRules.finish_card_time(next_state,card,card_id,_relic_effects(next_state),time_cost,play_context)
 	if destination == "burn" and not GameData.card_is_item(card_id):
@@ -2118,7 +1772,6 @@ func finish_player_card(state: Dictionary, hand_index: int, plays_spent: int = 1
 		card_id,
 		play_context,
 		destination,
-		used_banked_play,
 		cards_played_before
 	)
 	_record_run_max(next_state, "max_kills_one_card", int((next_state.get("run_stats", {}) as Dictionary).get("card_resolution_kills", 0)))
@@ -2139,37 +1792,12 @@ func _action_card_name(action: Dictionary) -> String:
 	var card_id: String = str(action.get("_card_id", ""))
 	return str(GameData.card_def(card_id).get("name", card_id)) if not card_id.is_empty() else ""
 
-func _card_play_capacity_without_banked(state: Dictionary) -> int:
-	return (
-		int(state.get("cards_per_turn", BASE_CARDS_PER_TURN))
-		+ int(state.get("death_bonus_card_plays_this_turn", 0))
-		+ int(state.get("card_play_bonus_this_turn", 0))
-	)
-
 func _snapshot_pending_card_payment(state: Dictionary) -> void:
 	if state.has("pending_card_payment"):
 		return
-	var budget: Dictionary = card_play_budget(state)
 	state["pending_card_payment"] = {
-		"ordinary_remaining": int(budget.get("ordinary_remaining", 0)),
-		"banked_remaining": int(budget.get("banked_remaining", 0)),
 		TempoRules.PAYMENT_QUICKEN_KEY: TempoRules.quicken_pending(state)
 	}
-
-func _card_payment_uses_banked_play(snapshot: Dictionary, state: Dictionary, plays_spent: int) -> bool:
-	if snapshot.is_empty():
-		return _card_spend_uses_banked_play(state, plays_spent)
-	return (
-		int(snapshot.get("banked_remaining", 0)) > 0
-		and maxi(0, plays_spent) > int(snapshot.get("ordinary_remaining", 0))
-	)
-
-func _card_spend_uses_banked_play(state: Dictionary, plays_spent: int) -> bool:
-	var budget: Dictionary = card_play_budget(state)
-	return (
-		int(budget.get("banked_remaining", 0)) > 0
-		and maxi(0, plays_spent) > int(budget.get("ordinary_remaining", 0))
-	)
 
 func is_player_turn(state: Dictionary) -> bool:
 	var current_actor: Dictionary = state.get("current_actor", {})
@@ -2184,9 +1812,7 @@ func card_time_cost(card_id: String, state: Dictionary = {}) -> int:
 func card_time_cost_from_def(card: Dictionary) -> int:
 	return GameData.card_time_cost_from_def(card)
 
-func preview_card_time_cost(state: Dictionary, card: Dictionary, plays_spent: int, empowered: bool) -> int:
-	if _card_spend_uses_banked_play(state, plays_spent) and _skill_charge_available(state, SkillTreeLibrary.skill_id_for_effect("banked_play_no_time")):
-		return 0
+func preview_card_time_cost(_state: Dictionary, card: Dictionary, _plays_spent: int, empowered: bool) -> int:
 	return card_time_cost_from_def(card) + (int(CardKeywordRules.empower_cost(card).get("time", 0)) if empowered else 0)
 
 func current_turn_order(state: Dictionary, limit: int = TURN_ORDER_PREVIEW_LIMIT, projection_context: Dictionary = {}) -> Array[Dictionary]:
@@ -2315,25 +1941,7 @@ func prepare_player_activation_end(state: Dictionary) -> Dictionary:
 	if combat_outcome(next_state) != "" or not is_player_turn(next_state):
 		return next_state
 	var unused_plays: int = cards_remaining_this_turn(next_state)
-	var measured_id: String = SkillTreeLibrary.skill_id_for_effect("bank_unused_play")
-	if has_skill(next_state, measured_id) and cards_remaining_this_turn(next_state) > 0:
-		next_state["banked_plays"] = 1
-		_record_skill_event(next_state, measured_id, "%s banks one play." % SkillTreeLibrary.display_name(measured_id))
-	else:
-		next_state["banked_plays"] = 0
 	next_state["player_turn_ending"] = true
-	var guard_id: String = SkillTreeLibrary.skill_id_for_effect("convert_block")
-	var guard_armed: bool = bool((next_state.get("skill_flags", {}) as Dictionary).get("guard_carry_armed", false))
-	if guard_armed:
-		var guard_player: Dictionary = _normalized_player(next_state.get("player", {}))
-		var remaining_block: int = int(guard_player.get("block", 0))
-		if remaining_block > 0 and _skill_charge_available(next_state, guard_id):
-			guard_player["block"] = 0
-			guard_player["stoneskin"] = int(guard_player.get("stoneskin", 0)) + remaining_block
-			next_state["player"] = guard_player
-			next_state = _trigger_stoneskin_relics(next_state, remaining_block)
-			_mark_skill_used(next_state, guard_id, "%s carries remaining Block forward as Stoneskin." % SkillTreeLibrary.display_name(guard_id))
-		_erase_skill_flag(next_state, "guard_carry_armed")
 	next_state = _trigger_activation_end_relics(next_state)
 	TempoRules.expire_activation(next_state)
 	ManeuverRules.expire_flags(next_state, "activation")
@@ -2879,7 +2487,9 @@ func _plan_enemy_turn(turn: EnemyTurn) -> void:
 	var turn_setup: Dictionary = turn.setup
 	var intent: Dictionary = WarbandRules.current_intent(next_state, enemy, _surface_pay_enemy_fuel(next_state, enemy, enemy.get("intent", {})))
 	turn.intent = intent
-	turn.intent_resolved = not intent.is_empty() and (intent.get("actions", []) as Array).is_empty() and EnemyActivationRules.empty_intent_allowed(turn_setup)
+	if bool(turn_setup.get("shocked", false)):
+		EnemyNoAction.note_shock(turn.steps, next_state, intent, _enemy_key(enemy), int(enemy["id"]))
+	turn.intent_resolved = not intent.is_empty() and (intent.get("actions", []) as Array).is_empty() and EnemyActivationRules.empty_intent_allowed(self, next_state, turn_setup)
 	if not intent.is_empty():
 		var performance_phase_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 		turn.steps.append(_enemy_intent_step_for_player(next_state, enemy, intent))
@@ -2893,7 +2503,7 @@ func _advance_enemy_turn_action(turn: EnemyTurn) -> void:
 		var action: Variant = turn.actions[turn.action_index]
 		if action is Dictionary:
 			if combat_outcome(turn.state) != "": break
-			if EnemyActivationRules.action_allowed(self, action, turn.setup):
+			if EnemyActivationRules.action_allowed(self, turn.state, action, turn.setup):
 				_resolve_enemy_turn_action(turn, action)
 				return
 		turn.action_index += 1
@@ -2964,18 +2574,46 @@ func _present_enemy_turn_action(turn: EnemyTurn) -> void:
 	performance_phase_started = _record_runtime_performance_phase("enemy_turn_action_umbra_mark", performance_phase_started)
 	for arrival_step: Dictionary in preload("res://scripts/enemy_mechanics/reaction_loss_ownership.gd").before_attack_steps(self, action_context):
 		steps.append(_umbra_marked_enemy_status_step(before_state, next_state, arrival_step, int(arrival_step.get("cascade", {}).get("id", enemy_id))))
+	var reactions: Array[Dictionary] = preload("res://scripts/enemy_mechanics/reaction_loss_ownership.gd").presentation_steps(self, before_state, next_state, action_context)
 	if not step.is_empty():
+		if reactions.is_empty():
+			CombatSkillRules.attach_receipts(before_state, next_state, step)
 		steps.append(step)
-	for reaction_step: Dictionary in preload("res://scripts/enemy_mechanics/reaction_loss_ownership.gd").presentation_steps(self, before_state, next_state, action_context):
+	if not reactions.is_empty():
+		CombatSkillRules.attach_receipts(before_state, next_state, reactions.back())
+	for reaction_step: Dictionary in reactions:
 		steps.append(_umbra_marked_enemy_status_step(before_state, next_state, reaction_step, int(reaction_step["cascade"]["id"]) if reaction_step.has("cascade") else enemy_id))
 	_record_runtime_performance_phase("enemy_turn_action_append", performance_phase_started)
 	_record_runtime_performance_phase("enemy_turn_action_presentation_total", presentation_started)
+
+func _defer_held_enemy_attacks(state: Dictionary, enemy_index: int, intent: Dictionary, restrictions: Dictionary) -> bool:
+	var skip_all: bool = bool(restrictions.get("skip_all", false))
+	if not skip_all and not bool(restrictions.get("shocked", false)): return false
+	var held: Array
+	for action: Dictionary in intent.get("actions", []):
+		if BossAreaRules.held(action) and ShockRules.is_attack(action, state):
+			held.append(action)
+	if held.is_empty(): return false
+	var next_intent: Dictionary = intent
+	if not skip_all:
+		next_intent = intent.duplicate(true)
+		next_intent["actions"] = held
+		if next_intent.has("committed_plan"):
+			next_intent["committed_plan"]["movement_action_index"] = -1
+			next_intent["committed_plan"]["attack_action_index"] = 0
+			var origin: Vector2i = state["enemies"][enemy_index]["pos"]
+			next_intent["committed_plan"]["path"] = _vector2i_values([origin])
+			next_intent["committed_plan"]["destination"] = origin
+	state["enemies"][enemy_index]["intent"] = next_intent
+	return true
 
 func _complete_enemy_turn(turn: EnemyTurn) -> void:
 	var started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	if turn.include_commit_steps: turn.before_complete = turn.state.duplicate(true)
 	var skipped: bool = bool(turn.setup.get("skip_all", false))
 	var intent_id: String = str(turn.intent.get("id", "")) if turn.intent_resolved else ""
+	if bool(turn.setup.get("shocked", false)) and ShockRules.intent_beat_is_attack(turn.state, int(turn.enemy["id"]), intent_id):
+		intent_id = ""
 	turn.state = BattlefieldRules.complete_source_turn(self, turn.state, turn.steps, int(turn.enemy["id"]), intent_id, turn.accepted)
 	if skipped and not bool(turn.setup.get("petrified", false)): turn.time_cost = 0
 	turn.phase = EnemyTurn.Phase.FINISH
@@ -2984,7 +2622,8 @@ func _complete_enemy_turn(turn: EnemyTurn) -> void:
 		if turn.enemy_index >= 0 and turn.enemy_index < enemies.size():
 			var enemy: Dictionary = _normalized_enemy(enemies[turn.enemy_index] as Dictionary)
 			var alive: bool = int(enemy.get("hp", 0)) > 0
-			if turn.choose_next_intent and alive:
+			var held: bool = alive and _defer_held_enemy_attacks(turn.state, turn.enemy_index, turn.intent, turn.setup)
+			if turn.choose_next_intent and alive and not held:
 				turn.phase = EnemyTurn.Phase.ROLL
 				if turn.sliced:
 					var definition: Dictionary = GameData.enemies().get(str(enemy.get("type", "")), {})
@@ -3018,8 +2657,8 @@ func _preview_facing_mode() -> Variant:
 func hero_facing_direction(state: Dictionary) -> Vector2i:
 	return HeroFacingState.tile_direction(HeroFacingState.current(state))
 
-func _compact_enemy_action_step(before: Dictionary, after: Dictionary, _index: int, _action: Dictionary, _context: Dictionary) -> Dictionary:
-	return {"kind": "known_loss", "target_losses": _actor_target_losses(before, after)}
+func _compact_enemy_action_step(before: Dictionary, after: Dictionary, _index: int, action: Dictionary, _context: Dictionary) -> Dictionary:
+	return {"kind": "known_loss", "action_type": str(action.get("type", "")), "target_losses": _actor_target_losses(before, after)}
 
 # A bounded owned snapshot cache, shared by rest badges, expanded intents and
 # hover focus. Hashes select a bucket; full equality protects in-place changes
@@ -3074,7 +2713,7 @@ func _cached_enemy_threat_tiles(state: Dictionary, enemy_index: int, past_sight:
 
 # The plan part of a threat query, shared by the full query and the attack-only
 # one: {"result": <complete answer>} when there is no plan to make (dead, unseen,
-# no intent, Burrow), else the foe, its effective intent, statuses and plan.
+# activation skipped, no intent, Burrow), else the foe, effective intent and plan.
 func _enemy_threat_plan(state: Dictionary, enemy_index: int, past_sight: bool) -> Dictionary:
 	var enemies: Array = state.get("enemies", [])
 	if enemy_index < 0 or enemy_index >= enemies.size():
@@ -3084,21 +2723,30 @@ func _enemy_threat_plan(state: Dictionary, enemy_index: int, past_sight: bool) -
 		return {"result": {"move": [], "attack": [], "projected_path": [], "projected_attack": []}}
 	if not past_sight and not is_enemy_visible_to_player(state, enemy):
 		return {"result": {"move": [], "attack": [], "projected_path": [], "projected_attack": []}}
+	# A full activation skip has no reach to paint. The coverage query can
+	# otherwise expand the authored actions even when the target plan is empty.
+	if not ShockRules.landing_allowed(enemy, {}, state):
+		return {"result": {"move": [], "attack": [], "projected_path": [enemy["pos"]], "projected_attack": [], "projected_destination": enemy["pos"]}}
 	var intent: Dictionary = WarbandRules.current_intent(state, enemy, BrambleRules.effective_intent(self, state, enemy, enemy.get("intent", {})))
-	if not (intent.get("actions", []) as Array).is_empty() and BurrowRules.handles(intent["actions"][0]): return {"result": BurrowRules.threat(self, state, enemy_index, intent)}
 	if intent.is_empty():
 		return {"result": {"move": [], "attack": [], "projected_path": [], "projected_attack": []}}
-	var frozen: bool = int(enemy.get("freeze", 0)) > 0 or ManeuverRules.is_petrified(enemy)
 	var shocked: bool = int(enemy.get("shock", 0)) > 0
+	if not (intent.get("actions", []) as Array).is_empty() and BurrowRules.handles(intent["actions"][0]):
+		if not ShockRules.has_activation_status(enemy) or ShockRules.landing_allowed(enemy, intent["actions"][0], state): return {"result": BurrowRules.threat(self, state, enemy_index, intent)}
+		return {"result": {"move": [], "attack": [], "projected_path": [enemy["pos"]], "projected_attack": [], "projected_destination": enemy["pos"]}}
 	var immobilized: bool = bool(enemy.get("immobilize", false))
-	return {"enemy": enemy, "intent": intent, "frozen": frozen, "shocked": shocked,
-		"plan": enemy_intent_plan(state, enemy_index, intent, frozen or immobilized, frozen or shocked)}
+	var plan: Dictionary = enemy_intent_plan(state, enemy_index, intent, immobilized, shocked)
+	if BossAreaRules.is_wall_declaration(plan.get("attack_action", {})):
+		# Declaring Thornwall stores marks. Only the pending rise can land this activation.
+		plan["projected_attack"] = BossAreaRules.pending_wall_tiles(state, enemy)
+	return {"enemy": enemy, "intent": intent, "shocked": shocked,
+		"plan": plan}
 
 # Attack contact from the current plan, without Details reach, paths or summons.
 func enemy_planned_attack_tiles(state: Dictionary, enemy_index: int, past_sight: bool) -> Array[Vector2i]:
 	var planned: Dictionary = _enemy_threat_plan(state, enemy_index, past_sight)
 	if planned.has("result"): return _vector2i_values((planned["result"] as Dictionary).get("projected_attack", []))
-	var after_pattern: Variant = _projected_attack_after_pattern(state, enemy_index, planned["intent"], planned["plan"], bool(planned["frozen"]) or bool(planned["shocked"]))
+	var after_pattern: Variant = _projected_attack_after_pattern(state, enemy_index, planned["intent"], planned["plan"], bool(planned["shocked"]))
 	return _vector2i_values(after_pattern if after_pattern != null else (planned["plan"] as Dictionary).get("projected_attack", []))
 
 func _compute_enemy_threat_tiles(state: Dictionary, enemy_index: int, past_sight: bool = false) -> Dictionary:
@@ -3107,11 +2755,11 @@ func _compute_enemy_threat_tiles(state: Dictionary, enemy_index: int, past_sight
 	var enemy: Dictionary = planned["enemy"]
 	var intent: Dictionary = planned["intent"]
 	var enemy_definition: Dictionary = GameData.enemy_def(str(enemy.get("type", "")))
-	var frozen: bool = planned["frozen"]
 	var shocked: bool = planned["shocked"]
 	var plan: Dictionary = planned["plan"]
 	var occupied: Dictionary = _enemy_threat_path_blockers(state, enemy, true, true)
-	var coverage: Dictionary = _threat_coverage(state, enemy, intent, plan, occupied)
+	var coverage_intent: Dictionary = ShockRules.support_intent(intent, state) if shocked else intent
+	var coverage: Dictionary = _threat_coverage(state, enemy, coverage_intent, plan, occupied)
 	var move_lookup: Dictionary = coverage["move"]
 	var attack_lookup: Dictionary = coverage["attack"]
 	if CapacitorRules.handles_intent(intent) or str(enemy.get("type", "")) == "glacial_mirror" or StalkerRules.handles_intent(intent) or (intent.has("committed_plan") and GuardianCombatRules.has_held_actions(intent)):
@@ -3121,12 +2769,12 @@ func _compute_enemy_threat_tiles(state: Dictionary, enemy_index: int, past_sight
 			if tile != enemy["pos"]: move_lookup[tile] = true
 		for tile: Vector2i in plan.get("projected_attack",[]): attack_lookup[tile] = true
 	var projected: Array[Vector2i] = _vector2i_values(plan.get("projected_attack", []))
-	var after_pattern: Variant = _projected_attack_after_pattern(state, enemy_index, intent, plan, frozen or shocked)
+	var after_pattern: Variant = _projected_attack_after_pattern(state, enemy_index, intent, plan, shocked)
 	if after_pattern != null:
 		projected = _vector2i_values(after_pattern)
 		for tile: Vector2i in projected: attack_lookup[tile] = true
 	var summons: Array[Vector2i] = _vector2i_values(plan.get("projected_summon", []))
-	if not frozen and not shocked and not intent.has("committed_plan"):
+	if shocked or not intent.has("committed_plan"):
 		var summon_state: Dictionary = {}
 		for action: Dictionary in intent.get("actions", []):
 			if str(action.get("type", "")) != "summon_minions": continue
@@ -3134,7 +2782,13 @@ func _compute_enemy_threat_tiles(state: Dictionary, enemy_index: int, past_sight
 				summon_state = state.duplicate(true)
 				summon_state["enemies"][enemy_index]["pos"] = plan.get("destination", enemy["pos"])
 			var summoner: Dictionary = summon_state["enemies"][enemy_index]
-			for tile: Vector2i in _summon_tiles_for_enemy(summon_state,summoner,_available_summon_count(summon_state,action)):
+			var summon_tiles: Array[Vector2i]
+			if GuardianCombatRules.handles(action) and not action.has("summon_cap"):
+				summoner["intent"] = coverage_intent
+				summon_tiles = GuardianCombatRules.available_summon_tiles(self, summon_state, summoner, action)
+			else:
+				summon_tiles = _summon_tiles_for_enemy(summon_state, summoner, _available_summon_count(summon_state, action))
+			for tile: Vector2i in summon_tiles:
 				if not summons.has(tile): summons.append(tile)
 	var threat: Dictionary = {
 		"chain_hits": plan.get("chain_hits", []),
@@ -3153,6 +2807,8 @@ func _compute_enemy_threat_tiles(state: Dictionary, enemy_index: int, past_sight
 		"side_push_previews": plan.get("side_push_previews", []), "side_push_collisions": plan.get("side_push_collisions", [])
 	}
 	var attack: Dictionary = threat["projected_attack_action"]
+	if BossAreaRules.is_wall_declaration(attack):
+		threat["marking_available"] = bool(plan.get("attack_available", false))
 	if not projected.is_empty() and ReflectRules.refraction(enemy, attack):
 		var returned: int = ReflectRules.forecast_return_damage(self, state, enemy_index, attack, projected)
 		if returned > 0: threat["reflect_return_damage"] = returned
@@ -3310,14 +2966,16 @@ func _resolve_enemy_phase_with_steps(state: Dictionary) -> Dictionary:
 			var skip_enemies: Array = next_state.get("enemies", [])
 			if enemy_index >= 0 and enemy_index < skip_enemies.size():
 				var skip_enemy: Dictionary = _normalized_enemy(skip_enemies[enemy_index] as Dictionary)
-				if int(skip_enemy.get("hp", 0)) > 0:
+				if int(skip_enemy.get("hp", 0)) > 0 and not _defer_held_enemy_attacks(next_state, enemy_index, skip_enemy.get("intent", {}), turn_setup):
 					_assign_enemy_intent(next_state, enemy_index, rng)
 			continue
 		var shocked: bool = bool(turn_setup.get("shocked", false))
 		var immobilized: bool = bool(turn_setup.get("immobilized", false))
 		enemy = _normalized_enemy((next_state.get("enemies", []) as Array)[enemy_index] as Dictionary)
-		var intent: Dictionary = enemy.get("intent", {})
-		var intent_resolved: bool = not intent.is_empty() and (intent.get("actions", []) as Array).is_empty() and EnemyActivationRules.empty_intent_allowed(turn_setup)
+		var intent: Dictionary = WarbandRules.current_intent(next_state, enemy, _surface_pay_enemy_fuel(next_state, enemy, enemy.get("intent", {})))
+		if shocked:
+			EnemyNoAction.note_shock(steps, next_state, intent, _enemy_key(enemy), int(enemy["id"]))
+		var intent_resolved: bool = not intent.is_empty() and (intent.get("actions", []) as Array).is_empty() and EnemyActivationRules.empty_intent_allowed(self, next_state, turn_setup)
 		if not intent.is_empty():
 			steps.append(_enemy_intent_step_for_player(next_state, enemy, intent))
 			var actions: Array = intent.get("actions", [])
@@ -3329,7 +2987,7 @@ func _resolve_enemy_phase_with_steps(state: Dictionary) -> Dictionary:
 				var action: Dictionary = action_var
 				if combat_outcome(next_state) != "":
 					break
-				if not EnemyActivationRules.action_allowed(self, action, turn_setup):
+				if not EnemyActivationRules.action_allowed(self, next_state, action, turn_setup):
 					continue
 				intent_resolved = intent_resolved or enemy_action_can_resolve(next_state, action)
 				var before_state: Dictionary = next_state.duplicate(true)
@@ -3351,12 +3009,14 @@ func _resolve_enemy_phase_with_steps(state: Dictionary) -> Dictionary:
 					steps.append(step)
 				for reaction_step: Dictionary in preload("res://scripts/enemy_mechanics/reaction_loss_ownership.gd").presentation_steps(self, before_state, next_state, action_context):
 					steps.append(_umbra_marked_enemy_status_step(before_state, next_state, reaction_step, int(reaction_step["cascade"]["id"]) if reaction_step.has("cascade") else enemy_id))
-		next_state = BattlefieldRules.complete_source_turn(self, next_state, steps, int(enemy["id"]), str(intent.get("id", "")) if intent_resolved else "")
+		var intent_id: String = str(intent.get("id", "")) if intent_resolved else ""
+		if shocked and ShockRules.intent_beat_is_attack(next_state, int(enemy["id"]), intent_id): intent_id = ""
+		next_state = BattlefieldRules.complete_source_turn(self, next_state, steps, int(enemy["id"]), intent_id)
 		if combat_outcome(next_state) == "":
 			var post_turn_enemies: Array = next_state.get("enemies", [])
 			if enemy_index >= 0 and enemy_index < post_turn_enemies.size():
 				var post_turn_enemy: Dictionary = _normalized_enemy(post_turn_enemies[enemy_index] as Dictionary)
-				if int(post_turn_enemy.get("hp", 0)) > 0:
+				if int(post_turn_enemy.get("hp", 0)) > 0 and not _defer_held_enemy_attacks(next_state, enemy_index, intent, turn_setup):
 					_assign_enemy_intent(next_state, enemy_index, rng)
 	next_state["rng_state"] = rng.state
 	return {
@@ -3377,9 +3037,6 @@ func _prepare_next_player_turn_in_place(next_state: Dictionary, presentation_ste
 	SnareRules.end_round(next_state)
 	HoarderRules.end_round(next_state)
 	next_state["player_turn_ending"] = false
-	next_state["banked_play_active"] = clampi(int(next_state.get("banked_plays", 0)), 0, 1)
-	next_state["banked_plays"] = 0
-	next_state["banked_play_spent_this_activation"] = 0
 	next_state = _tick_umbra_player_activation(next_state)
 	var player: Dictionary = _normalized_player(next_state.get("player", {}))
 	player["block"] = CommonRelicRules.retained_block(_relic_effects(next_state), int(player.get("block", 0)))
@@ -3409,7 +3066,10 @@ func _prepare_next_player_turn_in_place(next_state: Dictionary, presentation_ste
 	next_state = _resolve_player_start_of_turn(next_state)
 	if combat_outcome(next_state) != "":
 		return next_state
-	next_state = SurfaceCardRules.resolve_meteor_marks(self, next_state, presentation_steps)
+	next_state = _resolve_player_turn_start_skills(next_state, presentation_steps)
+	if combat_outcome(next_state) != "":
+		return next_state
+	next_state = _resolve_player_turn_start_marks(next_state, presentation_steps)
 	if combat_outcome(next_state) != "":
 		return next_state
 	# Recorded after Meteorfall so "started your activation on" sees the board
@@ -3423,6 +3083,11 @@ func _prepare_next_player_turn_in_place(next_state: Dictionary, presentation_ste
 	if bool(restrictions.get("frozen", false)):
 		_forfeit_remaining_card_plays(next_state)
 	return next_state
+
+func _resolve_player_turn_start_skills(state: Dictionary, steps: Variant = null) -> Dictionary:
+	if CombatSkillRules.has_turn_start(state):
+		return CombatSkillRules.turn_start(self, state, steps)
+	return state
 
 func player_movement_capacity(state: Dictionary) -> int:
 	return maxi(
@@ -3455,25 +3120,11 @@ func player_movement_action(state: Dictionary) -> Dictionary:
 		return {}
 	if remaining <= 0 and not ManeuverRules.player_skating(state):
 		return {}
-	var ghost_stride_id: String = SkillTreeLibrary.skill_id_for_effect("arm_movement_blink")
-	var ghost_stride_armed: bool = bool((state.get("skill_flags", {}) as Dictionary).get("movement_blink_armed", false))
-	if remaining > 0 and not ghost_stride_id.is_empty() and ghost_stride_armed and has_skill(state, ghost_stride_id) and not skill_was_used(state, ghost_stride_id):
-		return _ghost_stride_movement_action(ghost_stride_id)
 	return {
 		"type": "move",
 		"range": remaining,
 		"_movement_pool": true,
 		"_card_action_types": ["move"]
-	}
-
-func _ghost_stride_movement_action(skill_id: String) -> Dictionary:
-	var effect: Dictionary = SkillTreeLibrary.effect(skill_id)
-	return {
-		"type": "blink",
-		"range": maxi(1, int(effect.get("range", 2))),
-		"_movement_pool": true,
-		"_skill_id": skill_id,
-		"_card_action_types": ["blink"]
 	}
 
 func player_movement_targets(state: Dictionary) -> Array[Vector2i]:
@@ -3527,8 +3178,6 @@ func apply_player_movement(state: Dictionary, target_tile: Vector2i) -> Dictiona
 	if not bump.is_empty():
 		next_state["last_player_movement"]["blocked_tile"] = bump["blocked_tile"]
 		next_state["last_player_movement"]["steps_reached"] = bump["steps_reached"]
-	if spent > 0 and bool((next_state.get("skill_flags", {}) as Dictionary).get("movement_blink_armed", false)):
-		_erase_skill_flag(next_state, "movement_blink_armed")
 	# Pure report only; resolution, payment, RNG and consequences stay unchanged.
 	next_state["last_player_movement"]["undo_report"] = MovementUndoRules.walk_report(self, state, next_state, _movement_path_through_endpoint(undo_walk_path, destination))
 	return next_state
@@ -3574,26 +3223,14 @@ func _has_free_rite_in_hand(state: Dictionary) -> bool:
 	return false
 
 func card_play_budget(state: Dictionary) -> Dictionary:
-	var total_remaining: int = cards_remaining_this_turn(state)
-	var banked_capacity: int = clampi(int(state.get("banked_play_active", 0)), 0, 1)
-	var banked_spent: int = clampi(int(state.get("banked_play_spent_this_activation", 0)), 0, banked_capacity)
-	var ordinary_spent: int = maxi(0, int(state.get("cards_played_this_turn", 0)) - banked_spent)
-	var ordinary_remaining: int = maxi(0, _card_play_capacity_without_banked(state) - ordinary_spent)
-	var banked_remaining: int = maxi(0, banked_capacity - banked_spent)
-	ordinary_remaining = mini(ordinary_remaining, total_remaining)
-	banked_remaining = mini(banked_remaining, maxi(0, total_remaining - ordinary_remaining))
-	return {
-		"ordinary_remaining": ordinary_remaining,
-		"banked_remaining": banked_remaining,
-		"total_remaining": total_remaining
-	}
+	var remaining: int = cards_remaining_this_turn(state)
+	return {"ordinary_remaining": remaining, "total_remaining": remaining}
 
 func _card_play_capacity(state: Dictionary) -> int:
 	return (
 		int(state.get("cards_per_turn", BASE_CARDS_PER_TURN))
 		+ int(state.get("death_bonus_card_plays_this_turn", 0))
 		+ int(state.get("card_play_bonus_this_turn", 0))
-		+ int(state.get("banked_play_active", 0))
 	)
 
 func attack_bonus_for_current_turn(state: Dictionary) -> int:
@@ -3696,6 +3333,7 @@ func force_collision_summary(events: Array) -> Dictionary:
 
 func _player_force_context(state: Dictionary, action: Dictionary, target_tile: Vector2i) -> Dictionary:
 	var resolved_action: Dictionary = _resolved_surface_action(state, action)
+	if bool(state.get("player_turn_restrictions", {}).get("shocked", false)) and ShockRules.is_attack(resolved_action, state): return {}
 	if str(resolved_action.get("type", "")) not in ["melee", "ranged", "push", "pull"] or not _action_has_forced_movement(resolved_action):
 		return {}
 	var illusion: Dictionary = IllusionCardRules.illusion_at(self, state, target_tile)
@@ -3730,15 +3368,36 @@ func card_empower_time_surcharge(card_id: String, state: Dictionary) -> int:
 func stagger_delays_between(before_state: Dictionary, after_state: Dictionary) -> Dictionary:
 	return CardKeywordRules.stagger_delays_between(before_state, after_state)
 
-func final_damage_for_player_action(state: Dictionary, action: Dictionary) -> int:
-	var resolved_action: Dictionary = _resolved_surface_action(state, action)
-	return _final_damage_for_resolved_player_action(state, resolved_action, _relic_effects(state))
+func skill_effect_value(state: Dictionary, effect_type: String) -> int:
+	return SkillTreeLibrary.effect_value(state.get("skill_ranks", {}), effect_type)
 
-func _final_damage_for_resolved_player_action(state: Dictionary, resolved_action: Dictionary, relic_effects: Array[Dictionary]) -> int:
+func _melee_skill_bonus(state: Dictionary, action: Dictionary) -> int:
+	if str(action.get("type", "")) != "melee" or state.has(CombatSkillRules.ECHO_ORIGIN):
+		return 0
+	return GameData.fixed_point_amount(skill_effect_value(state, "melee_damage_bonus"))
+
+func player_chain_reach(state: Dictionary, base: int) -> int:
+	return base + skill_effect_value(state, "chain_reach_bonus") if base > 0 else base
+
+func player_light_radius(state: Dictionary, base: int) -> int:
+	return base + skill_effect_value(state, "light_radius_bonus") if base > 0 else base
+
+func player_stoneskin_gain(state: Dictionary, base: int) -> int:
+	return base + GameData.fixed_point_amount(skill_effect_value(state, "stoneskin_gain_bonus")) if base > 0 else base
+
+func fire_contact_damage(state: Dictionary, actor_kind: String, start: bool, source: Dictionary) -> int:
+	return RiteRules.fire_contact_damage(state, _relic_effects(state), actor_kind, start, source, GameData.FIXED_POINT_SCALE, ManeuverRules.player_fire_immune(state))
+
+func final_damage_for_player_action(state: Dictionary, action: Dictionary, enemy_target: bool = true) -> int:
+	var resolved_action: Dictionary = _resolved_surface_action(state, action)
+	return _final_damage_for_resolved_player_action(state, resolved_action, _relic_effects(state), enemy_target)
+
+func _final_damage_for_resolved_player_action(state: Dictionary, resolved_action: Dictionary, relic_effects: Array[Dictionary], enemy_target: bool) -> int:
 	if bool(resolved_action.get("status_only", false)):
 		return 0
 	if bool(resolved_action.get("_illusion_echo", false)):
 		return int(resolved_action.get("damage", 0))
+	var melee_bonus: int = _melee_skill_bonus(state, resolved_action) if enemy_target else 0
 	var action_type: String = str(resolved_action.get("type", ""))
 	if action_type not in ATTACK_ACTION_TYPES:
 		return int(resolved_action.get("damage", 0))
@@ -3746,6 +3405,7 @@ func _final_damage_for_resolved_player_action(state: Dictionary, resolved_action
 	return maxi(
 		0,
 		base_damage
+		+ melee_bonus
 		+ CardKeywordRules.scale_bonus_damage(state, resolved_action)
 		+ _attack_bonus_for_current_turn_from_effects(state, relic_effects)
 		+ _conditional_attack_bonus_for_action_from_effects(state, resolved_action, relic_effects)
@@ -3756,6 +3416,9 @@ func damage_modifiers_for_player_action(state: Dictionary, action: Dictionary) -
 	var action_type: String = str(action.get("type", ""))
 	if action_type not in ATTACK_ACTION_TYPES:
 		return modifiers
+	var skill_bonus: int = _melee_skill_bonus(state, action)
+	if skill_bonus > 0 and not bool(action.get("status_only", false)):
+		modifiers.append({"source": SkillTreeLibrary.display_name("reavers_edge"), "kind": "skill", "amount": skill_bonus})
 	var attack_bonus: int = _attack_bonus_for_current_turn(state)
 	if attack_bonus != 0:
 		modifiers.append({
@@ -3793,6 +3456,8 @@ func illusion_placement_tiles_for_player_action(state: Dictionary, action: Dicti
 # cross; none when an any-tile Shattered Reflection has no illusion there).
 func blast_tiles_for_player_action(state: Dictionary, action: Dictionary, target_tile: Vector2i) -> Array[Vector2i]:
 	var none: Array[Vector2i]
+	if bool(state.get("player_turn_restrictions", {}).get("shocked", false)) and ShockRules.is_attack(action, state):
+		return none
 	match str(action.get("type", "")):
 		"destroy_illusion":
 			if IllusionCardRules.illusion_at(self, state, target_tile).is_empty():
@@ -3901,13 +3566,19 @@ func _resolve_enemy_intent(state: Dictionary, enemy_index: int, intent: Dictiona
 		_log(next_state, "Something stirs in the Umbra.")
 	intent = _surface_pay_enemy_fuel(next_state, enemy, intent)
 	var actions: Array = intent.get("actions", [])
-	var activation_plan: Dictionary = enemy_intent_plan(next_state, enemy_index, intent)
+	var restrictions: Dictionary = {
+		"skip_all": not ShockRules.landing_allowed(enemy, {}, next_state),
+		"shocked": int(enemy.get("shock", 0)) > 0,
+		"immobilized": bool(enemy.get("immobilize", false)),
+	}
+	var activation_plan: Dictionary = enemy_intent_plan(next_state, enemy_index, intent, restrictions["immobilized"], restrictions["shocked"])
 	for action_index: int in range(actions.size()):
 		if typeof(actions[action_index]) != TYPE_DICTIONARY:
 			continue
 		var action: Dictionary = actions[action_index]
 		if combat_outcome(next_state) != "":
 			break
+		if not EnemyActivationRules.action_allowed(self, next_state, action, restrictions): continue
 		var before_action: Dictionary = next_state.duplicate(true)
 		var enemy_id: int = int(enemy.get("id", -1))
 		var enemy_hidden_before: bool = _enemy_is_hidden_by_id(before_action, enemy_id)
@@ -5194,6 +4865,8 @@ func _damage_enemy(state: Dictionary, enemy_index: int, damage: int, absorb_with
 	var enemy: Dictionary = _normalized_enemy(enemies[enemy_index] as Dictionary)
 	var hp_before: int = int(enemy.get("hp", 0))
 	var was_alive: bool = hp_before > 0
+	var hit_context: Dictionary = next_state.get("damage_context", {}) as Dictionary
+	var frost_hit: bool = was_alive and CombatSkillRules.on_ice_hit(state, enemy, damage)
 	var total_damage: int = damage
 	if apply_relic_bonus:
 		total_damage += ForcedRelicRules.damage_bonus(self, next_state, enemy, damage)
@@ -5203,7 +4876,6 @@ func _damage_enemy(state: Dictionary, enemy_index: int, damage: int, absorb_with
 		BoardSurfaceRules.record_event(next_state, {"kind": "crystal_mantle_broken", "actor_kind": "enemy", "id": int(enemy.get("id", -1)), "tile": enemy.get("pos", INVALID_TILE), "prevented_damage": total_damage, "layers_remaining": int(enemy["frost_armor"]), "source": (next_state.get("damage_context", {}) as Dictionary).duplicate(true)})
 		_log(next_state, "%s's Crystal Mantle shatters a blow." % _enemy_display_name(enemy))
 		return next_state
-	var hit_context: Dictionary = next_state.get("damage_context", {}) as Dictionary
 	if was_alive and str(hit_context.get("actor_kind", "")) == "player" and str(hit_context.get("source_kind", "")) == "direct_attack":
 		_record_run_max(next_state, "max_single_hit", total_damage)
 	var remaining: int = total_damage
@@ -5229,7 +4901,7 @@ func _damage_enemy(state: Dictionary, enemy_index: int, damage: int, absorb_with
 		_record_run_stat(next_state, RUN_STAT_ENEMIES_KILLED, 1)
 		if not bool(enemy.get("summoned", false)):
 			_record_run_stat(next_state, "enemies_slain", 1)
-		if bool((next_state.get("run_stats", {}) as Dictionary).get("card_resolution_active", false)):
+		if bool((next_state.get("run_stats", {}) as Dictionary).get("card_resolution_active", false)) and str(hit_context.get("source_kind", "")) != "skill":
 			_record_run_stat(next_state, "card_resolution_kills", 1)
 			_record_run_max(next_state, "max_kills_one_card", int((next_state["run_stats"] as Dictionary).get("card_resolution_kills", 0)))
 		var reward_embers: int = 0 if bool(enemy.get("guardian_helper", false)) or (WarbandRules.active(next_state) and not bool(enemy.get("is_leader", false))) else int(GameData.enemy_property(str(enemy.get("type", "")), "reward_embers", 0))
@@ -5246,11 +4918,20 @@ func _damage_enemy(state: Dictionary, enemy_index: int, damage: int, absorb_with
 		next_state["death_bonus_card_plays_this_turn"] = int(next_state.get("death_bonus_card_plays_this_turn", 0)) + bonus_card_plays
 		_record_death_reward(next_state, enemy, reward_embers, bonus_card_plays)
 		var pending: Array = next_state.get("_surface_pending_deaths", [])
-		pending.append({"enemy": enemy.duplicate(true), "context": context.duplicate(true), "on_fire": BoardSurfaceRules.unit_on(next_state, enemy, "fire")})
+		var death: Dictionary = {"enemy": enemy.duplicate(true), "context": context.duplicate(true), "on_fire": BoardSurfaceRules.unit_on(next_state, enemy, "fire")}
+		if next_state.has(CombatSkillRules.ECHO_ORIGIN):
+			death[CombatSkillRules.ECHO_ORIGIN] = next_state[CombatSkillRules.ECHO_ORIGIN]
+		if CombatSkillRules.death_in_light(self, next_state, enemy):
+			death["in_light"] = true
+		pending.append(death)
 		next_state["_surface_pending_deaths"] = pending
+		if frost_hit:
+			CombatSkillRules.after_ice_hit(next_state, enemy)
 		if not bool(next_state.get("_surface_damage_batch", false)):
 			next_state = _flush_surface_deaths(next_state)
 		_log(next_state, "%s falls." % EnemyIdentity.display_name(enemy))
+	elif frost_hit:
+		CombatSkillRules.after_ice_hit(next_state, enemy)
 	return next_state
 
 func _clear_remaining_enemies_for_leader_objective(state: Dictionary, leader_id: int) -> Dictionary:
@@ -5265,12 +4946,16 @@ func _clear_remaining_enemies_for_leader_objective(state: Dictionary, leader_id:
 	var next_state: Dictionary = state
 	var enemies: Array = next_state.get("enemies", [])
 	var cleared_count: int = 0
+	var track_skill_deaths: bool = CombatSkillRules.learned(state, "firestorm") or CombatSkillRules.learned(state, "dawn")
+	var skill_deaths: Array[Dictionary]
 	for index: int in range(enemies.size()):
 		if typeof(enemies[index]) != TYPE_DICTIONARY:
 			continue
 		var enemy: Dictionary = _normalized_enemy(enemies[index] as Dictionary)
 		if int(enemy.get("id", -1)) == leader_id or int(enemy.get("hp", 0)) <= 0:
 			continue
+		if track_skill_deaths:
+			skill_deaths.append({"enemy": enemy, "on_fire": BoardSurfaceRules.unit_on(state, enemy, "fire"), "in_light": CombatSkillRules.death_in_light(self, state, enemy)})
 		enemy["hp"] = 0
 		enemy["objective_cleared"] = true
 		enemies[index] = enemy
@@ -5280,6 +4965,8 @@ func _clear_remaining_enemies_for_leader_objective(state: Dictionary, leader_id:
 	objective["completed_by_leader"] = true
 	objective["followers_cleared"] = cleared_count
 	next_state["objective"] = objective
+	for death: Dictionary in skill_deaths:
+		next_state = CombatSkillRules.enemy_death(self, next_state, death)
 	for enemy: Dictionary in enemies:
 		if bool(enemy.get("objective_cleared", false)): next_state = DeathBurstRules.on_death(self, next_state, enemy)
 	if cleared_count > 0:
@@ -5371,7 +5058,6 @@ func _damage_player(
 		remaining -= applied_to_stoneskin
 		player["stoneskin"] = stoneskin_amount
 	player["hp"] = maxi(0, int(player.get("hp", 0)) - remaining)
-	var health_was_lost: bool = int(player.get("hp", 0)) < hp_before
 	next_state["player"] = player
 	_record_run_stat(next_state, RUN_STAT_DAMAGE_RECEIVED, maxi(0, hp_before - int(player.get("hp", 0))))
 	DefenseRelicRules.after_health_loss(self, next_state, maxi(0, hp_before - int(player.get("hp", 0))))
@@ -5383,10 +5069,6 @@ func _damage_player(
 		var context: Dictionary = next_state.get("damage_context", {}) as Dictionary
 		next_state["run_stats"]["killer"] = _score_killer(context, cause, incoming_damage)
 		BoardSurfaceRules.record_event(next_state, {"kind": "actor_death", "actor_kind": "player", "id": -1, "actor_key": "player", "source_kind": str(context.get("source_kind", cause)), "unit": player.duplicate(true), "player_card": bool(context.get("player_card", false)), "source": context.duplicate(true)})
-	var pain_id: String = SkillTreeLibrary.skill_id_for_effect("pain_recall")
-	var pain_flags: Dictionary = next_state.get("skill_flags", {}) as Dictionary
-	if health_was_lost and has_skill(next_state, pain_id) and not skill_was_used(next_state, pain_id) and not bool(pain_flags.get("pain_recall_primed", false)):
-		_set_skill_flag(next_state, "pain_recall_primed", true)
 	return next_state
 
 func _record_score_wallet_max(state: Dictionary) -> void:
@@ -5453,25 +5135,7 @@ func _damage_illusion(state: Dictionary, illusion_id: int, damage: int) -> Dicti
 			BoardSurfaceRules.record_event(next_state, {"kind": "actor_death", "actor_kind": "illusion", "id": illusion_id, "actor_key": _illusion_key(illusion), "source_kind": str(context.get("source_kind", "direct_attack")), "unit": illusion.duplicate(true), "player_card": bool(context.get("player_card", false)), "source": context.duplicate(true)})
 			next_state = IllusionRelicRules.after_destroy(self, next_state, illusion, context)
 			_log(next_state, "Illusion fades.")
-			next_state = _trigger_illusion_afterglow(next_state, illusion.get("pos", INVALID_TILE))
 			next_state = _resolve_umbra_transition_relics(next_state, stage_before)
-			var skill_id: String = SkillTreeLibrary.skill_id_for_effect("illusion_recall")
-			var turn_key: String = "turn:%s" % skill_id
-			var flags: Dictionary = next_state.get("skill_flags", {}) as Dictionary
-			if has_skill(next_state, skill_id) and int(flags.get(turn_key, -1)) != int(next_state.get("turn", 1)) and _latest_non_item_discard_index(next_state) >= 0:
-				var deck_before: Dictionary = next_state.get("deck", {}) as Dictionary
-				var recalled_index: int = _latest_non_item_discard_index(next_state)
-				var recalled_card_id: String = str((deck_before.get("discard", []) as Array)[recalled_index])
-				var hand_was_full: bool = (deck_before.get("hand", []) as Array).size() >= MAX_HAND_SIZE
-				next_state = _recall_latest_non_item_discard(next_state, true)
-				_set_skill_flag(next_state, turn_key, int(next_state.get("turn", 1)))
-				var recalled_name: String = str(card_def(recalled_card_id, next_state).get("name", recalled_card_id))
-				var message: String = (
-					"%s places %s atop the draw pile." % [SkillTreeLibrary.display_name(skill_id), recalled_name]
-					if hand_was_full
-					else "%s returns %s to hand." % [SkillTreeLibrary.display_name(skill_id), recalled_name]
-				)
-				_record_skill_event(next_state, skill_id, message)
 			return next_state
 	return next_state
 
@@ -5493,6 +5157,7 @@ func _damage_terrain(state: Dictionary, terrain_index: int, damage: int) -> Dict
 		if str(terrain.get("surface_on_destroy", "")) == "rubble":
 			BoardSurfaceRules.place(next_state, terrain.get("pos", INVALID_TILE), "rubble", {"actor_kind": "terrain"})
 		next_state = TerrainCardRules.after_terrain_destroyed(self, next_state, terrain)
+		next_state = CombatSkillRules.outcrop_destroyed(self, next_state, terrain)
 	return next_state
 
 func _damage_terrain_indices(state: Dictionary, terrain_indices: Array[int], damage: int) -> Dictionary:
@@ -5503,7 +5168,7 @@ func _damage_terrain_indices(state: Dictionary, terrain_indices: Array[int], dam
 		next_state = _damage_terrain(next_state, terrain_index, damage)
 	return next_state
 
-func _create_illusion(state: Dictionary, pos: Vector2i, health: int, traits: Dictionary = {}) -> Dictionary:
+func _create_illusion(state: Dictionary, pos: Vector2i, health: int, traits: Dictionary = {}, skip_entry_contact: bool = false) -> Dictionary:
 	if not _tile_is_passable(state, pos): return state
 	var next_state: Dictionary = state
 	for existing_illusion: Dictionary in _live_illusions(next_state):
@@ -5528,23 +5193,9 @@ func _create_illusion(state: Dictionary, pos: Vector2i, health: int, traits: Dic
 		if str(effect.get("type", "")) == "illusion_light_aura":
 			next_state = _create_umbra_light_source(next_state, pos, {"radius": int(effect.get("radius", 1)), "silent": true})
 			stage_before = effective_umbra_stage(next_state)
-	next_state = surface_actor_arrival(next_state, "illusion", illusion_id, INVALID_TILE)
+	if not skip_entry_contact:
+		next_state = surface_actor_arrival(next_state, "illusion", illusion_id, INVALID_TILE)
 	return _resolve_umbra_transition_relics(next_state, stage_before)
-
-func _trigger_illusion_afterglow(state: Dictionary, pos: Vector2i) -> Dictionary:
-	var next_state: Dictionary = state
-	if pos == INVALID_TILE:
-		return next_state
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("illusion_afterglow")
-	if skill_id.is_empty() or not has_skill(next_state, skill_id):
-		return next_state
-	var effect: Dictionary = SkillTreeLibrary.effect(skill_id)
-	next_state = _create_umbra_light_source(next_state, pos, {
-		"radius": int(effect.get("radius", 1)),
-		"silent": true
-	})
-	_record_skill_event(next_state, skill_id, "%s leaves Light where an illusion faded." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
 
 func _visible_enemy_id_lookup(state: Dictionary) -> Dictionary:
 	var lookup: Dictionary = {}
@@ -5620,6 +5271,8 @@ func _create_umbra_light_source(state: Dictionary, pos: Vector2i, action: Dictio
 	var umbra: Dictionary = (next_state.get("umbra", {}) as Dictionary).duplicate(true)
 	var sources: Array = (umbra.get("light_sources", []) as Array).duplicate(true)
 	var radius: int = maxi(1, int(action.get("radius", action.get("amount", 1))))
+	if str(action.get("light_owner", "player")) == "player":
+		radius = player_light_radius(state, radius)
 	var refreshed: bool = false
 	for index: int in range(sources.size()):
 		if typeof(sources[index]) != TYPE_DICTIONARY:
@@ -5647,9 +5300,7 @@ func _create_umbra_light_source(state: Dictionary, pos: Vector2i, action: Dictio
 	if tracks_reveal_delta:
 		if effective_umbra_stage(next_state) != stage_before or (not had_vision_before and _player_has_vision(next_state)):
 			# Crossing a Light-source suppression threshold expands the player's
-			# personal radius globally. Open Sky can also turn a Light source under
-			# the player into global enemy Vision without changing the stage.
-			# Both cases require the general after-state comparison.
+			# personal radius globally and requires the general after-state comparison.
 			_record_umbra_reveal_delta(next_state, before_visible, before_tiles)
 		else:
 			# With the same effective stage, this source is the only new visibility
@@ -5662,7 +5313,7 @@ func _create_umbra_light_source(state: Dictionary, pos: Vector2i, action: Dictio
 func _apply_umbra_vision(state: Dictionary, action: Dictionary) -> Dictionary:
 	var before_visible: Dictionary = _visible_enemy_id_lookup(state)
 	var umbra: Dictionary = (state.get("umbra", {}) as Dictionary).duplicate(true)
-	var duration: int = vision_duration_for_player(state, int(action.get("duration", 1)))
+	var duration: int = int(action.get("duration", 1))
 	var active: int = int(umbra.get("vision_activations", 0))
 	umbra["vision_activations"] = -1 if active < 0 or duration < 0 else maxi(active, duration)
 	state["umbra"] = umbra
@@ -5686,14 +5337,6 @@ func _tick_umbra_player_activation(state: Dictionary) -> Dictionary:
 			umbra["boss_eclipse_stage"] = ""
 	state["umbra"] = umbra
 	return _resolve_umbra_transition_relics(state, stage_before)
-
-func vision_duration_for_player(state: Dictionary, duration: int) -> int:
-	if duration < 0:
-		return duration
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("extend_vision_duration")
-	if skill_id.is_empty() or not has_skill(state, skill_id):
-		return duration
-	return duration + maxi(0, int(SkillTreeLibrary.effect(skill_id).get("amount", 1)))
 
 func _resolve_umbra_transition_relics(state: Dictionary, stage_before: String) -> Dictionary:
 	var next_state: Dictionary = state
@@ -5754,7 +5397,7 @@ func _normalized_enemy(enemy_value: Variant) -> Dictionary:
 			enemy["footprint"] = Vector2i(int((footprint_value as Array)[0]), int((footprint_value as Array)[1]))
 	var footprint: Vector2i = enemy.get("footprint", Vector2i.ONE)
 	enemy["footprint"] = Vector2i(maxi(1, footprint.x), maxi(1, footprint.y))
-	for status_id: String in _enemy_status_immunities(enemy):
+	for status_id: String in GameData.enemy_status_immunities(str(enemy.get("type", ""))):
 		match status_id:
 			"immobilize":
 				enemy[status_id] = false
@@ -6287,7 +5930,7 @@ func _turn_order_projection_context_can_be_shared(before_state: Dictionary, afte
 		and before_state.get("umbra", {}) == after_state.get("umbra", {})
 		and before_state.get("illusions", []) == after_state.get("illusions", [])
 		and before_state.get("guardian_braziers", []) == after_state.get("guardian_braziers", [])
-		and before_state.get("skill_ids", []) == after_state.get("skill_ids", [])
+		and before_state.get("skill_ranks", {}) == after_state.get("skill_ranks", {})
 		and before_state.get("relics", []) == after_state.get("relics", [])
 		and int(before_state.get("player_turn_time_spent", 0)) == int(after_state.get("player_turn_time_spent", 0))
 	)
@@ -6371,24 +6014,8 @@ func _enemy_action_time_cost(action: Dictionary) -> int:
 		_:
 			return DEFAULT_ENEMY_INTENT_TIME_COST
 
-func _enemy_status_immunities(enemy: Dictionary) -> Array[String]:
-	var immunities: Array[String]
-	# Immunity IDs are unscaled catalog data. Fetching a complete enemy_def here
-	# copied every intent/action on each normalization during forecast planning.
-	# Build a private typed result below, retaining live catalog-edit semantics.
-	var raw_definition: Variant = GameData.enemies().get(str(enemy.get("type", "")), {})
-	var definition: Dictionary = raw_definition if raw_definition is Dictionary else {}
-	var raw_immunities: Variant = definition.get("status_immunities", [])
-	if typeof(raw_immunities) != TYPE_ARRAY:
-		return immunities
-	for immunity_var: Variant in raw_immunities:
-		var status_id: String = str(immunity_var)
-		if not status_id.is_empty() and not immunities.has(status_id):
-			immunities.append(status_id)
-	return immunities
-
 func _enemy_is_immune_to_status(enemy: Dictionary, status_id: String) -> bool:
-	return _enemy_status_immunities(enemy).has(status_id)
+	return GameData.enemy_status_immunities(str(enemy.get("type", ""))).has(status_id)
 
 func _action_has_keyword_effect(action: Dictionary) -> bool:
 	return (
@@ -6579,46 +6206,6 @@ func _action_with_target_state_relic_modifiers(state: Dictionary, action: Dictio
 				int(effect.get("amount", effect.get("value", 0)))
 			)
 	return resolved_action
-
-func _action_with_light_target_skill_modifier(state: Dictionary, action: Dictionary, enemy_index: int, hit: Dictionary = {}) -> Dictionary:
-	var resolved_action: Dictionary = action.duplicate(true)
-	# Chain jumps share the native "actor" trace kind, with a positive head-relative hop.
-	if str(hit.get("kind_trace", "actor")) != "actor" or int(hit.get("enemy_hop", 0)) > 0:
-		return resolved_action
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("light_target_expose")
-	if skill_id.is_empty() or not has_skill(state, skill_id):
-		return resolved_action
-	var flag_key: String = "skill_turn:%s" % skill_id
-	if _turn_flag(state, flag_key):
-		return resolved_action
-	var effect: Dictionary = SkillTreeLibrary.effect(skill_id)
-	var action_types: Array = effect.get("action_types", ["melee", "ranged", "push", "pull"]) as Array
-	if not action_types.has(str(action.get("type", ""))):
-		return resolved_action
-	var enemies: Array = state.get("enemies", [])
-	if enemy_index < 0 or enemy_index >= enemies.size():
-		return resolved_action
-	var enemy: Dictionary = _normalized_enemy(enemies[enemy_index] as Dictionary)
-	var target_lit: bool = false
-	for tile: Vector2i in _enemy_footprint_tiles(enemy):
-		if _light_source_covers_tile(state, tile):
-			target_lit = true
-			break
-	if not target_lit:
-		return resolved_action
-	resolved_action["expose"] = int(resolved_action.get("expose", 0)) + maxi(1, int(effect.get("amount", 1)))
-	resolved_action["_light_target_skill_id"] = skill_id
-	return resolved_action
-
-func _mark_light_target_skill_trigger(state: Dictionary, action: Dictionary) -> void:
-	var skill_id: String = str(action.get("_light_target_skill_id", ""))
-	if skill_id.is_empty():
-		return
-	var flag_key: String = "skill_turn:%s" % skill_id
-	if _turn_flag(state, flag_key):
-		return
-	_set_turn_flag(state, flag_key, true)
-	_record_skill_event(state, skill_id, "%s exposes an enemy in Light." % SkillTreeLibrary.display_name(skill_id))
 
 func _trigger_resolved_action_light(
 	state: Dictionary,
@@ -7177,11 +6764,6 @@ func _light_source_covers_tile(state: Dictionary, tile: Vector2i) -> bool:
 	var player_aura: int = _living_player_light_radius(state)
 	if player_aura > 0 and PathUtils.manhattan((state.get("player", {}) as Dictionary).get("pos", INVALID_TILE), tile) <= player_aura:
 		return true
-	var aura_radius: int = _illusion_light_radius(state)
-	if aura_radius > 0:
-		for illusion: Dictionary in _live_illusions(state):
-			if PathUtils.manhattan(illusion.get("pos", INVALID_TILE), tile) <= aura_radius:
-				return true
 	return false
 
 func _actor_has_radiance_protection(state: Dictionary, target: Dictionary) -> bool:
@@ -7836,15 +7418,6 @@ func _trigger_traps_on_tiles(state: Dictionary, trap_tiles: Array[Vector2i]) -> 
 		next_state = _trigger_player_trap_at_index(next_state, trap_index)
 	return next_state
 
-func _consume_trap_protection(state: Dictionary, actor: Dictionary) -> bool:
-	if str(actor["kind"]) != "player":
-		return false
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("disarm_trap")
-	if not _skill_charge_available(state, skill_id):
-		return false
-	_mark_skill_used(state, skill_id, "%s disarms the trap." % SkillTreeLibrary.display_name(skill_id))
-	return true
-
 func _trigger_trap_at_index(state: Dictionary, trap_index: int) -> Dictionary:
 	var performance_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	var traps: Array = state.get("traps", [])
@@ -7869,11 +7442,15 @@ func _trigger_trap_at_index(state: Dictionary, trap_index: int) -> Dictionary:
 	for actor: Dictionary in actors:
 		if not BoardSurfaceRules.footprint_tiles(actor["unit"] as Dictionary).has(center):
 			continue
-		if not _consume_trap_protection(state, actor):
-			state = _surface_damage_actor(state, str(actor["kind"]), int(actor["id"]), damage, false)
+		state = _surface_damage_actor(state, str(actor["kind"]), int(actor["id"]), damage, false)
 	var wake: Array[Vector2i] = trap_wake_tiles(state, trap)
 	var center_surface: String = ""
 	if element == "air":
+		# The hero keeps attribution for the wake. Trap causality keeps it out of hero force effects.
+		var force_context: Dictionary = state["damage_context"].duplicate()
+		force_context["actor_kind"] = "player" if str(context.get("actor_kind", "")) == "player" else "trap"
+		force_context.erase("skill_id")
+		state["damage_context"] = force_context
 		for actor: Dictionary in actors:
 			var unit: Dictionary = _surface_actor(state, str(actor["kind"]), int(actor["id"]))
 			if int(unit.get("hp", 0)) <= 0 or BoardSurfaceRules.footprint_tiles(unit).has(center):
@@ -7881,10 +7458,9 @@ func _trigger_trap_at_index(state: Dictionary, trap_index: int) -> Dictionary:
 			for tile: Vector2i in wake:
 				if not BoardSurfaceRules.footprint_tiles(unit).has(tile):
 					continue
-				if not _consume_trap_protection(state, actor):
-					# An outward Push 1 from the trap uses the normal collision law.
-					var center_tiles: Dictionary = {center: true}
-					state = _force_move_actor(state, str(actor["kind"]), int(actor["id"]), tile - center, 1, center_tiles, true)
+				# An outward Push 1 from the trap uses the normal collision law.
+				var center_tiles: Dictionary = {center: true}
+				state = _force_move_actor(state, str(actor["kind"]), int(actor["id"]), tile - center, 1, center_tiles, true)
 				break
 	else:
 		for tile: Vector2i in trap_ground_tiles(state, trap):
@@ -7991,6 +7567,7 @@ func _enemy_status_damage_step(
 	step["player_after"] = (after_state.get("player", {}) as Dictionary).duplicate(true)
 	step["surfaces_after"] = (after_state.get("surfaces", {}) as Dictionary).duplicate(true)
 	step["surface_events"] = _surface_events_since(before_state, after_state)
+	CombatSkillRules.attach_receipts(before_state, after_state, step)
 	preload("res://scripts/enemy_mechanics/reaction_loss_ownership.gd").capture_legacy_bursts(step, before_state, after_state)
 	return step
 
@@ -8005,8 +7582,14 @@ func _resolver_journal(event: String, state: Dictionary, owner: Dictionary = {})
 		var observer: Callable = get_meta("resolver_journal_observer")
 		observer.call(event, state, owner)
 
+func _resolve_player_turn_start_marks(state: Dictionary, presentation_steps: Variant = null) -> Dictionary:
+	var restrictions: Dictionary = state.get("player_turn_restrictions", {})
+	if bool(restrictions.get("shocked", false)) or bool(restrictions.get("frozen", false)): return state
+	return SurfaceCardRules.resolve_meteor_marks(self, state, presentation_steps)
+
 func _prepare_enemy_turn_start(state: Dictionary, enemy_index: int) -> Dictionary:
-	(state["enemies"][enemy_index] as Dictionary).erase(RetaliateRules.STATE_KEY)
+	var enemy: Dictionary = state["enemies"][enemy_index]
+	enemy.erase(RetaliateRules.STATE_KEY)
 	return BrambleRules.begin_turn(self, state, enemy_index)
 
 func preview_enemy_turn_start_light_expose(state: Dictionary, enemy_index: int) -> int:
@@ -8019,6 +7602,8 @@ func preview_enemy_turn_start_light_expose(state: Dictionary, enemy_index: int) 
 	return enemy_turn_start_light_expose(state, _enemy_with_resolved_footprint(enemy))
 
 func _resolve_enemy_start_of_turn(state: Dictionary, enemy_index: int) -> Dictionary:
+	var owner: Dictionary = state["enemies"][enemy_index]
+	var pending_due: bool = ShockRules.pending_wall_fuel_ready(state, owner)
 	state = _prepare_enemy_turn_start(state, enemy_index)
 	var enemy: Dictionary = _normalized_enemy((state.get("enemies", []) as Array)[enemy_index])
 	var light_expose: int = enemy_turn_start_light_expose(state, enemy)
@@ -8062,17 +7647,19 @@ func _resolve_enemy_start_of_turn(state: Dictionary, enemy_index: int) -> Dictio
 	if held or shocked or immobilized: _resolver_journal("instant", state, {"kind": "skip", "id": enemy["id"]})
 	var steps: Array[Dictionary]
 	if BoardSurfaceRules.unit_on(before, (before.get("enemies", []) as Array)[enemy_index], "fire"):
-		var fire_step: Dictionary = _enemy_status_damage_step({"kind": "status_damage", "actor_key": _enemy_key(enemy), "actor_name": _enemy_display_name(enemy), "tile": enemy.get("pos", INVALID_TILE), "label": "Fire", "text": "Fire", "amount": RiteRules.surface_tile_damage(_relic_effects(state), "fire", "enemy", GameData.fixed_point_amount(BoardSurfaceRules.FIRE_START_DAMAGE), {}, GameData.FIXED_POINT_SCALE)}, before, state)
+		var fire_step: Dictionary = _enemy_status_damage_step({"kind": "status_damage", "actor_key": _enemy_key(enemy), "actor_name": _enemy_display_name(enemy), "tile": enemy.get("pos", INVALID_TILE), "label": "Fire", "text": "Fire", "amount": fire_contact_damage(state, "enemy", true, {})}, before, state)
 		if charge_trace.is_empty(): steps.append(fire_step)
 		else:
 			fire_step["action_type"] = "activation_fire"
 			steps.append_array(preload("res://scripts/enemy_mechanics/reaction_loss_ownership.gd").charge_steps(self, before, state, charge_entries, fire_step))
 	if held or shocked or immobilized:
 		var label: String = "Petrified" if petrified else "Frozen" if frozen else ("Shocked" if shocked else "Immobilized")
-		var reasons: Array[String] = preload("res://scripts/enemy_no_action_reason.gd").status_reasons(self, state, enemy_index, frozen, petrified, shocked, immobilized)
+		var reasons: Array[String] = EnemyNoAction.status_reasons(self, state, enemy_index, frozen, petrified, shocked, immobilized)
+		if shocked and pending_due: reasons.append("shocked")
 		var reason: String = label.to_lower()
 		steps.append({"kind": "status", "actor_key": _enemy_key(enemy), "actor_name": _enemy_display_name(enemy), "tile": enemy.get("pos", INVALID_TILE), "label": label, "text": label,
 			"no_action_reason": reason if reasons.has(reason) else "", "no_action_at_turn_start": reason != "shocked"})
+		if shocked and pending_due: steps.back()["action_type"] = "upheaval_mark"
 		# Fire owns its earlier boundary; the skip owns consumed status counters.
 		if preload("res://scripts/enemy_mechanics/reaction_loss_ownership.gd").traced_intent(enemy.get("intent", {})):
 			steps.back()["enemy_after"] = enemy.duplicate(true)
@@ -8282,13 +7869,14 @@ func _player_status_step_text(before_player: Dictionary, after_player: Dictionar
 		return ""
 	return ", ".join(tags)
 
-func _draw_cards_in_place(state: Dictionary, count: int) -> Dictionary:
+func _draw_cards_in_place(state: Dictionary, count: int, on_victory: bool = false) -> Dictionary:
 	var next_state: Dictionary = state
 	var deck: Dictionary = next_state.get("deck", {}).duplicate(true)
 	for _draw_index: int in range(count):
 		if (deck.get("hand", []) as Array).size() >= MAX_HAND_SIZE:
 			break
-		if combat_outcome(next_state) != "":
+		var outcome: String = combat_outcome(next_state)
+		if outcome == "defeat" or (outcome == "victory" and not on_victory):
 			break
 		if (deck.get("draw", []) as Array).is_empty():
 			var discard: Array = deck.get("discard", []).duplicate()
@@ -8299,16 +7887,7 @@ func _draw_cards_in_place(state: Dictionary, count: int) -> Dictionary:
 			var fatigue_hp_before: int = int((_normalized_player(next_state.get("player", {}))).get("hp", 0))
 			next_state["deck"] = deck
 			next_state = _lose_player_health(next_state, fatigue_damage, true, false, "fatigue", true)
-			var reserve_id: String = SkillTreeLibrary.skill_id_for_effect("survive_fatigue")
 			var fatigue_player: Dictionary = _normalized_player(next_state.get("player", {}))
-			if int(fatigue_player.get("hp", 0)) <= 0 and has_skill(next_state, reserve_id) and not skill_was_used(next_state, reserve_id):
-				var reserve_effect: Dictionary = SkillTreeLibrary.effect(reserve_id)
-				var reserve_health: int = GameData.fixed_point_amount(maxi(1, int(reserve_effect.get("minimum_health_visible", 1))))
-				fatigue_player["hp"] = reserve_health
-				next_state["player"] = fatigue_player
-				next_state["run_stats"]["killer"] = {}
-				_mark_skill_used(next_state, reserve_id, "%s survives Fatigue at %d Health." % [SkillTreeLibrary.display_name(reserve_id), reserve_health])
-			fatigue_player = _normalized_player(next_state.get("player", {}))
 			if int(fatigue_player.get("hp", 0)) <= 0:
 				next_state = _trigger_defiance(next_state, "fatigue", fatigue_hp_before)
 			deck = next_state.get("deck", {}).duplicate(true)
@@ -8318,7 +7897,8 @@ func _draw_cards_in_place(state: Dictionary, count: int) -> Dictionary:
 			deck["discard"] = []
 			next_state["rng_state"] = rng.state
 			_log(next_state, "Fatigue costs %d Health." % fatigue_damage)
-			if combat_outcome(next_state) != "":
+			outcome = combat_outcome(next_state)
+			if outcome == "defeat" or (outcome == "victory" and not on_victory):
 				break
 		var draw_pile: Array = deck.get("draw", []).duplicate()
 		if draw_pile.is_empty():
@@ -8359,24 +7939,6 @@ func _collect_loot_at_player(state: Dictionary) -> void:
 					state["collected_equipment"] = collected
 					var item_name: String = str(GameData.equipment_def(equipment_id).get("name", equipment_id))
 					_log(state, "Found %s." % item_name)
-
-func _unclaimed_loot_count(state: Dictionary) -> int:
-	var count: int = 0
-	for loot_var: Variant in state.get("loot", []):
-		if typeof(loot_var) == TYPE_DICTIONARY and not bool((loot_var as Dictionary).get("claimed", false)):
-			count += 1
-	return count
-
-func _maybe_refund_loot_play(state: Dictionary, unclaimed_before: int) -> Dictionary:
-	var next_state: Dictionary = state
-	if _unclaimed_loot_count(next_state) >= unclaimed_before:
-		return next_state
-	var skill_id: String = SkillTreeLibrary.skill_id_for_effect("loot_refund")
-	if not skill_is_ready(next_state, skill_id):
-		return next_state
-	next_state["card_play_bonus_this_turn"] = int(next_state.get("card_play_bonus_this_turn", 0)) + 1
-	_mark_skill_used(next_state, skill_id, "%s refunds the play spent reaching loot." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
 
 func _occupied_enemy_tiles(state: Dictionary, exclude_id: int = -1) -> Dictionary:
 	var occupied: Dictionary = {}
@@ -9769,8 +9331,12 @@ func _enemy_intent_plan_base(state: Dictionary, enemy_index: int, intent_overrid
 	if not reflect_plan.is_empty(): return reflect_plan
 	var wind_plan: Dictionary = WindRules.plan(self, state, enemy_index, intent, attack_disabled)
 	if not wind_plan.is_empty(): return wind_plan
-	if StalkerRules.handles_intent(intent): return StalkerRules.plan(self, state, enemy_index, intent, movement_disabled, attack_disabled)
-	if SnuffRules.handles_intent(intent): return SnuffRules.plan(self, state, enemy_index, intent, movement_disabled, attack_disabled)
+	if StalkerRules.handles_intent(intent):
+		var action: Dictionary = intent["actions"][0]
+		return StalkerRules.plan(self, state, enemy_index, intent, movement_disabled or (attack_disabled and ShockRules.is_attack(action, state)), attack_disabled)
+	if SnuffRules.handles_intent(intent):
+		var held: bool = int(enemy.get("freeze", 0)) > 0 or ManeuverRules.is_petrified(enemy)
+		return SnuffRules.plan(self, state, enemy_index, intent, movement_disabled, attack_disabled and held)
 	if GuardianCombatRules.has_authored_actions(intent) and not intent.has("committed_plan") and not bool(intent.get("_planning_shape", false)):
 		intent = GuardianCombatRules.commit(self, state, enemy_index, intent)
 	if intent.has("committed_plan") and GuardianCombatRules.has_held_actions(intent):
@@ -10319,7 +9885,7 @@ func _enemy_attack_route_prediction(state: Dictionary, enemy: Dictionary, record
 	var arrived: Dictionary = _surface_actor(forecast, "enemy", int(enemy.get("id", -1)))
 	var health_lost: int = maxi(0, int(enemy.get("hp", 0)) - int(arrived.get("hp", 0)))
 	var defense_spent: int = maxi(0, int(enemy.get("block", 0)) + int(enemy.get("stoneskin", 0)) - int(arrived.get("block", 0)) - int(arrived.get("stoneskin", 0)))
-	var expose_cost: int = BoardSurfaceRules.ICE_EXPOSE if int(arrived.get("expose", 0)) > int(enemy.get("expose", 0)) else 0
+	var expose_cost: int = IceRules.expose_amount(state, "enemy") if int(arrived.get("expose", 0)) > int(enemy.get("expose", 0)) else 0
 	return {"destination": arrived.get("pos", destination), "survives": int(arrived.get("hp", 0)) > 0, "hazard_cost": health_lost * 3 + defense_spent + expose_cost, "health_lost": health_lost, "defense_spent": defense_spent}
 
 func _enemy_direct_attack_candidate_precedes(candidate: Dictionary, incumbent: Dictionary, movement_type: String) -> bool:
@@ -11058,22 +10624,23 @@ func _move_range_for_action(state: Dictionary, action: Dictionary) -> int:
 		return move_range
 	return move_range + _move_bonus_for_current_turn(state)
 
-func _damage_for_enemy_target(state: Dictionary, action: Dictionary, enemy_index: int, player_bonuses: bool = true) -> int:
+func _damage_for_enemy_target(state: Dictionary, action: Dictionary, enemy_index: int, player_bonuses: bool = true, include_enemy_skill_bonus: bool = true) -> int:
 	var resolved_action: Dictionary = _resolved_surface_action(state, action) if player_bonuses else action
 	var relic_effects: Array[Dictionary]
 	if player_bonuses: relic_effects = _relic_effects(state)
-	return _damage_for_enemy_target_with_context(state, resolved_action, enemy_index, relic_effects, player_bonuses)
+	return _damage_for_enemy_target_with_context(state, resolved_action, enemy_index, relic_effects, player_bonuses, include_enemy_skill_bonus)
 
 func _damage_for_enemy_target_with_context(
 	state: Dictionary,
 	resolved_action: Dictionary,
 	enemy_index: int,
 	relic_effects: Array[Dictionary],
-	player_bonuses: bool = true
+	player_bonuses: bool = true,
+	include_enemy_skill_bonus: bool = true
 ) -> int:
 	if bool(resolved_action.get("status_only", false)):
 		return 0
-	var damage: int = _final_damage_for_resolved_player_action(state, resolved_action, relic_effects) if player_bonuses else int(resolved_action.get("damage", 0))
+	var damage: int = _final_damage_for_resolved_player_action(state, resolved_action, relic_effects, include_enemy_skill_bonus) if player_bonuses else int(resolved_action.get("damage", 0))
 	var enemies: Array = state.get("enemies", [])
 	if enemy_index < 0 or enemy_index >= enemies.size():
 		return damage
@@ -11198,7 +10765,6 @@ func _trigger_card_play_relics(
 	card_id: String,
 	play_context: Dictionary,
 	destination: String,
-	used_banked_play: bool,
 	cards_played_before: int
 ) -> Dictionary:
 	var next_state: Dictionary = state
@@ -11223,7 +10789,6 @@ func _trigger_card_play_relics(
 					effect,
 					play_context,
 					destination,
-					used_banked_play,
 					cards_played_before,
 					previous_element,
 					previous_action_types
@@ -11240,7 +10805,6 @@ func _trigger_card_play_relics(
 			effect,
 			play_context,
 			destination,
-			used_banked_play,
 			cards_played_before,
 			previous_element,
 			previous_action_types
@@ -11319,7 +10883,6 @@ func _card_matches_relic_play_condition(
 	effect: Dictionary,
 	play_context: Dictionary,
 	destination: String,
-	used_banked_play: bool,
 	cards_played_before: int,
 	previous_element: String,
 	previous_action_types: Array[String]
@@ -11375,8 +10938,6 @@ func _card_matches_relic_play_condition(
 	if effect.has("burn_card") and bool(card.get("burn", false)) != bool(effect.get("burn_card", false)):
 		return false
 	if effect.has("destination") and destination != str(effect.get("destination", "")):
-		return false
-	if effect.has("used_banked_play") and used_banked_play != bool(effect.get("used_banked_play", false)):
 		return false
 	if effect.has("min_cards_played_before") and cards_played_before < int(effect.get("min_cards_played_before", 0)):
 		return false
@@ -11461,7 +11022,7 @@ func _trigger_activation_end_relics(state: Dictionary) -> Dictionary:
 		if remaining_block <= 0:
 			continue
 		var converted: int = mini(remaining_block, GameData.fixed_point_amount(int(effect.get("max_block", remaining_block))))
-		var stoneskin_gain: int = converted * maxi(1, int(effect.get("multiplier", 1)))
+		var stoneskin_gain: int = player_stoneskin_gain(next_state, converted * maxi(1, int(effect.get("multiplier", 1))))
 		player["block"] = remaining_block - converted
 		player["stoneskin"] = int(player.get("stoneskin", 0)) + stoneskin_gain
 		next_state["player"] = player
@@ -11744,7 +11305,7 @@ func _apply_relic_rewards(state: Dictionary, raw_rewards: Variant, effect: Dicti
 			"stoneskin":
 				var stoneskin_player: Dictionary = _normalized_player(next_state.get("player", {}))
 				var stoneskin_before: int = int(stoneskin_player.get("stoneskin", 0))
-				stoneskin_player["stoneskin"] = int(stoneskin_player.get("stoneskin", 0)) + maxi(0, amount)
+				stoneskin_player["stoneskin"] = int(stoneskin_player.get("stoneskin", 0)) + player_stoneskin_gain(next_state, maxi(0, amount))
 				next_state["player"] = stoneskin_player
 				next_state = _trigger_stoneskin_relics(next_state, int(stoneskin_player.get("stoneskin", 0)) - stoneskin_before)
 			"block_to_mantle":
@@ -11760,9 +11321,10 @@ func _apply_relic_rewards(state: Dictionary, raw_rewards: Variant, effect: Dicti
 				var converted: int = mini(maxi(0, amount), int(converting_player.get("block", 0)))
 				if converted > 0:
 					converting_player["block"] = int(converting_player.get("block", 0)) - converted
-					converting_player["stoneskin"] = int(converting_player.get("stoneskin", 0)) + converted
+					var gained: int = player_stoneskin_gain(next_state, converted)
+					converting_player["stoneskin"] = int(converting_player.get("stoneskin", 0)) + gained
 					next_state["player"] = converting_player
-					next_state = _trigger_stoneskin_relics(next_state, converted)
+					next_state = _trigger_stoneskin_relics(next_state, gained)
 			"heal":
 				next_state = _heal_player(next_state, amount)
 			"vision":
@@ -11781,6 +11343,7 @@ func _apply_relic_rewards(state: Dictionary, raw_rewards: Variant, effect: Dicti
 				if reward.has("max_value"):
 					stoneskin_amount = mini(stoneskin_amount, GameData.fixed_point_amount(int(reward.get("max_value", stoneskin_amount))))
 				if stoneskin_amount > 0:
+					stoneskin_amount = player_stoneskin_gain(next_state, stoneskin_amount)
 					var scaling_player: Dictionary = _normalized_player(next_state.get("player", {}))
 					scaling_player["stoneskin"] = int(scaling_player.get("stoneskin", 0)) + stoneskin_amount
 					next_state["player"] = scaling_player
@@ -11872,10 +11435,11 @@ func _heal_player(state: Dictionary, amount: int) -> Dictionary:
 			continue
 		var converted_player: Dictionary = _normalized_player(next_state.get("player", {}))
 		var stoneskin_before: int = int(converted_player.get("stoneskin", 0))
-		converted_player["stoneskin"] = stoneskin_before + converted
+		var gained: int = player_stoneskin_gain(next_state, converted)
+		converted_player["stoneskin"] = stoneskin_before + gained
 		next_state["player"] = converted_player
 		_set_turn_flag(next_state, key, converted_before + converted)
-		next_state = _trigger_stoneskin_relics(next_state, converted)
+		next_state = _trigger_stoneskin_relics(next_state, gained)
 		var first_conversion_rewards: Variant = effect.get("first_conversion_rewards", [])
 		if typeof(first_conversion_rewards) == TYPE_ARRAY and not (first_conversion_rewards as Array).is_empty():
 			var first_key: String = _turn_relic_flag_key(effect, "overheal_first_conversion")
@@ -12141,6 +11705,7 @@ func _surface_contact(state: Dictionary, actor_kind: String, actor_id: int, prev
 		old_tiles = BoardSurfaceRules.footprint_tiles(unit, previous)
 	var entered_fire: bool = false
 	var fire_source: Dictionary = {}
+	var fire_amount: int = 0
 	var entered_ice: bool = false
 	for tile: Vector2i in footprint:
 		if not start and old_tiles.has(tile):
@@ -12149,18 +11714,13 @@ func _surface_contact(state: Dictionary, actor_kind: String, actor_id: int, prev
 			continue
 		if BoardSurfaceRules.element_at(state, tile) == "fire" and (start or elemental_snapshot.is_empty() or str(elemental_snapshot.get(tile, "")) == "fire"):
 			var tile_source: Dictionary = BoardSurfaceRules.surface_at(state, tile).get("elemental_source", {}) as Dictionary
-			var base_contact: int = GameData.fixed_point_amount(BoardSurfaceRules.FIRE_START_DAMAGE if start else BoardSurfaceRules.FIRE_ENTRY_DAMAGE)
-			if not entered_fire or RiteRules.surface_tile_damage(_relic_effects(state), "fire", actor_kind, base_contact, tile_source, GameData.FIXED_POINT_SCALE) > RiteRules.surface_tile_damage(_relic_effects(state), "fire", actor_kind, base_contact, fire_source, GameData.FIXED_POINT_SCALE):
+			var tile_damage: int = fire_contact_damage(state, actor_kind, start, tile_source)
+			if not entered_fire or tile_damage > fire_amount:
 				fire_source = tile_source.duplicate(true)
+				fire_amount = tile_damage
 			entered_fire = true
 		if BoardSurfaceRules.element_at(state, tile) == "ice" and (start or elemental_snapshot.is_empty() or str(elemental_snapshot.get(tile, "")) == "ice"):
 			entered_ice = true
-	var fire_amount: int = 0
-	if entered_fire:
-		# Rites and relics adjust Fire contact or make the player immune.
-		fire_amount = RiteRules.surface_tile_damage(_relic_effects(state), "fire", actor_kind, GameData.fixed_point_amount(BoardSurfaceRules.FIRE_START_DAMAGE if start else BoardSurfaceRules.FIRE_ENTRY_DAMAGE), fire_source, GameData.FIXED_POINT_SCALE)
-		if actor_kind == "player" and ManeuverRules.player_fire_immune(state):
-			fire_amount = 0
 	if entered_fire and fire_amount > 0 and not ignore_entry_damage:
 		var amount: int = fire_amount
 		var before_hp: int = int(unit.get("hp", 0))
@@ -12180,7 +11740,7 @@ func _surface_contact(state: Dictionary, actor_kind: String, actor_id: int, prev
 		BoardSurfaceRules.record_event(state, {"kind": "surface_damage", "surface": "fire", "actor_kind": actor_kind, "id": actor_id, "actor_key": _surface_actor_key(actor_kind, actor_id), "tile": unit.get("pos", INVALID_TILE), "amount": amount, "health_lost": maxi(0, before_hp - int(_surface_actor(state, actor_kind, actor_id).get("hp", 0))), "trigger": "start" if start else "entry", "source": fire_context})
 	unit = _surface_actor(state, actor_kind, actor_id)
 	if entered_ice and not IceRules.ignores_ice(state, actor_kind, unit):
-		IceRules.apply_expose(self, state, actor_kind, actor_id, unit, start)
+		IceRules.apply_contact(self, state, actor_kind, actor_id, unit, start)
 	return state
 
 func surface_actor_arrival(state: Dictionary, actor_kind: String, actor_id: int, old_pos: Vector2i, ignore_entry_damage: bool = false) -> Dictionary:
@@ -12320,24 +11880,6 @@ func apply_surface_reward(state: Dictionary, reward: Dictionary, context: Dictio
 		return state
 	return _apply_relic_rewards(state, [reward], context)
 
-func use_surface_skill(state: Dictionary, skill_id: String, surface: String, target: Vector2i, origin: Vector2i = INVALID_TILE) -> Dictionary:
-	var next_state: Dictionary = state.duplicate(true)
-	if BoardSurfaceRules.kind(surface) not in ["fire", "ice", "electrified", "rubble"] or not skill_is_ready(state, skill_id) or not is_player_turn(state):
-		return next_state
-	var effect: Dictionary = SkillTreeLibrary.effect(skill_id)
-	var player_tile: Vector2i = (state.get("player", {}) as Dictionary).get("pos", INVALID_TILE)
-	if BoardSurfaceRules.has_surface(state, target, surface) or not BoardSurfaceRules.can_place(state, target) or not is_tile_visible_to_player(state, target) or PathUtils.manhattan(player_tile, target) > int(effect.get("range", 4)):
-		return next_state
-	if SkillTreeLibrary.effect_type(skill_id) == "surface_relocate":
-		if not BoardSurfaceRules.has_surface(state, origin, surface) or not is_tile_visible_to_player(state, origin) or PathUtils.manhattan(origin, target) > int(effect.get("range", 4)) or PathUtils.manhattan(player_tile, origin) > int(effect.get("range", 4)) or origin == target:
-			return next_state
-		BoardSurfaceRules.remove(next_state, origin, surface, "relocate")
-	elif SkillTreeLibrary.effect_type(skill_id) != "surface":
-		return next_state
-	BoardSurfaceRules.place(next_state, target, surface, {"skill_id": skill_id, "actor_kind": "player"})
-	_mark_skill_used(next_state, skill_id, "%s changes the ground." % SkillTreeLibrary.display_name(skill_id))
-	return next_state
-
 func _surface_condition_met_or_empty(state: Dictionary, condition: Dictionary, target: Vector2i) -> bool:
 	return condition.is_empty() or _surface_condition_met(state, condition, target)
 
@@ -12379,16 +11921,26 @@ func _board_attack_plan(state: Dictionary, action: Dictionary, impact: Array[Vec
 			hits.append(hit)
 			visited[actor["key"]] = true
 	var reach: int = int(action.get("chain", 0))
+	var hero_chain: bool = actor_kind == "player" and not state.has(CombatSkillRules.ECHO_ORIGIN) and not bool(action.get("_illusion_echo", false))
+	if hero_chain:
+		reach = player_chain_reach(state, reach)
 	var lightning: bool = _action_element(action) == "lightning" and int(action.get("damage", 0)) > 0 and not bool(action.get("no_conduction", false))
 	var rule_beat: bool = bool(action.get("_battlefield_rule_fuel", false))
 	var allow_fire: bool = actor_kind == "player" and lightning and not rule_beat
+	var live_ground: bool = hero_chain and reach > 0 and CombatSkillRules.learned(state, "live_ground")
+	var relay_kinds: Array = SkillTreeLibrary.effect("live_ground")["grounds"] if live_ground else []
+	var new_relays: Dictionary = {}
 	var conductive: Array[Vector2i]
 	var lightning_ground: Dictionary = {}
 	if reach > 0 or lightning:
 		for tile: Vector2i in BoardSurfaceRules.tiles(conductor_state):
-			if not BoardSurfaceRules.is_conductive(conductor_state, tile, allow_fire, rule_beat):
+			var conducts: bool = BoardSurfaceRules.is_conductive(conductor_state, tile, allow_fire, rule_beat)
+			if conducts:
+				lightning_ground[tile] = true
+			elif live_ground and CombatSkillRules.relay_ground(conductor_state, tile, relay_kinds):
+				new_relays[tile] = true
+			else:
 				continue
-			lightning_ground[tile] = true
 			# An optional Chain relay requires visible ground. Once the strike
 			# touches a network, its electricity follows the whole component.
 			if actor_kind != "player" or is_tile_visible_to_player(state, tile, visible_lookup):
@@ -12426,9 +11978,11 @@ func _board_attack_plan(state: Dictionary, action: Dictionary, impact: Array[Vec
 				break
 			for node: Dictionary in route:
 				if str(node["kind_trace"]) == "relay":
-					route_assisted = true
+					node["live_ground"] = new_relays.has(node["to"])
 					relays[node["to"]] = true
-					used_conductors[node["to"]] = "chain"
+					if not node["live_ground"]:
+						route_assisted = true
+						used_conductors[node["to"]] = "chain"
 					if _action_element(action) == "lightning":
 						for member: Vector2i in BoardSurfaceRules.connected_component(conductor_state, node["to"], lightning_ground, allow_fire):
 							served_components[member] = true
@@ -12567,12 +12121,16 @@ func _resolve_board_detonate(state: Dictionary, action: Dictionary, target: Vect
 		return state
 	var blast: Dictionary = BurstRules.coverage(state, sources)
 	var player_action: bool = not action.has("_enemy_id")
+	var keep_fire: bool = player_action and not state.has(CombatSkillRules.ECHO_ORIGIN) and CombatSkillRules.learned(state, "slow_burn") and fuel == str(SkillTreeLibrary.effect("slow_burn")["ground"]) and not consumed.is_empty()
 	var actor_kind: String = "player" if player_action else "enemy"
 	var copper: bool = IllusionRelicRules.copper_active(self, state, action, actor_kind)
 	if player_action and str(action.get("type", "")) == "detonate" and int(action.get("damage", 0)) > 0:
 		IllusionRelicRules.note_attack(self, state, action)
 	_resolver_journal("begin", state, {"kind": "action"})
 	preload("res://scripts/reaction_presentation_trace.gd").action_started(trace, state)
+	if keep_fire:
+		CombatSkillRules.trigger(state, "slow_burn")
+		consumed.clear()
 	var blast_tiles: Array[Vector2i] = _sorted_tiles_from_lookup(blast)
 	var spare_player: bool = bool(action.get("spare_player", false))
 	var victims: Array[Dictionary] = BurstRules.victims(self, state, blast_tiles, spare_player)
@@ -12613,7 +12171,6 @@ func _resolve_board_detonate(state: Dictionary, action: Dictionary, target: Vect
 		if player_action and kind == "enemy":
 			var index: int = _enemy_index_for_id(state, id)
 			hit_action = _action_with_target_state_relic_modifiers(state, hit_action, index)
-			hit_action = _action_with_light_target_skill_modifier(state, hit_action, index)
 			amount = _damage_for_enemy_target(state, hit_action, index)
 			RetaliateRules.collect_player_hit(self, state, retaliators, id, hit_action, origin, amount)
 			state = _damage_enemy(state, index, amount, true, _action_pierces_defense(hit_action))
@@ -12623,7 +12180,6 @@ func _resolve_board_detonate(state: Dictionary, action: Dictionary, target: Vect
 				state = _consume_enemy_expose(state, index)
 			state = _apply_action_keywords_to_enemy(state, index, hit_action, (state.get("player", {}) as Dictionary).get("pos", INVALID_TILE))
 			_apply_stagger_to_enemy(state, id, int(hit_action.get("stagger", 0)))
-			_mark_light_target_skill_trigger(state, hit_action)
 			affected.append(index)
 		else:
 			var health_stat: int = int(state.get("run_stats", {}).get(RUN_STAT_DAMAGE_RECEIVED, 0))
@@ -12718,7 +12274,10 @@ func _flush_surface_deaths(state: Dictionary, trace: Dictionary = {}) -> Diction
 		_resolver_journal("begin", state, {"kind": "surface_death", "id": enemy["id"]})
 		var owner: Dictionary = preload("res://scripts/reaction_presentation_trace.gd").cascade_begin(self, state, {"action_type": "surface_death", "id": enemy["id"], "tile": enemy["pos"]})
 		var prior_context: Dictionary = (state.get("damage_context", {}) as Dictionary).duplicate(true)
+		var prior_echo: int = int(state.get(CombatSkillRules.ECHO_ORIGIN, CombatSkillRules.NO_ECHO))
 		state["damage_context"] = death.get("context", prior_context)
+		CombatSkillRules.set_echo_origin(state, int(death.get(CombatSkillRules.ECHO_ORIGIN, CombatSkillRules.NO_ECHO)))
+		state = CombatSkillRules.enemy_death(self, state, death)
 		state = SurfaceVarietyRules.death(self, state, enemy, _relic_effects(state), bool(death.get("on_fire", false)))
 		state = _trigger_enemy_death_relics(state, enemy)
 		state["damage_context"] = prior_context
@@ -12727,6 +12286,7 @@ func _flush_surface_deaths(state: Dictionary, trace: Dictionary = {}) -> Diction
 		elif not WarbandRules.suppress_death_effects(state, enemy) and not HoarderRules.suppress_death_effects(state, enemy):
 			state = _trigger_enemy_death_spawn(state, enemy)
 		if not WarbandRules.suppress_death_effects(state, enemy) and not HoarderRules.suppress_death_effects(state, enemy): state = DeathBurstRules.on_death(self, state, enemy)
+		CombatSkillRules.set_echo_origin(state, prior_echo)
 		_resolver_journal("end", state)
 		preload("res://scripts/reaction_presentation_trace.gd").cascade_end(self, state, owner)
 	state.erase("_surface_pending_deaths")
@@ -13027,7 +12587,6 @@ func _surface_chain_displacement(state: Dictionary, actor: Dictionary, action: D
 			if bonus.has(field):
 				hit_action[field] = int(hit_action.get(field, 0)) + int(bonus[field])
 	hit_action = _action_with_target_state_relic_modifiers(state, hit_action, index)
-	hit_action = _action_with_light_target_skill_modifier(state, hit_action, index, actor)
 	hit_action = CardKeywordRules.action_with_state_bonus(self, state, hit_action, index)
 	state = _damage_enemy(state, index, _damage_for_enemy_target(state, hit_action, index), true, _action_pierces_defense(hit_action))
 	if GuardianRelicRules.amount(state,"force_enemy_line")>0 and _action_has_forced_movement(hit_action):

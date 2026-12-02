@@ -54,7 +54,7 @@ func _reward(reduced: bool) -> void:
 	# Hold the gate until the fade checkpoints have been sampled. Loading
 	# under contention can spend the entire fade inside the claim's refresh.
 	_scene._animation_lock = true
-	await _scene._commit_reward_heal("")
+	await _scene._commit_reward_heal()
 	var handoff: Node = _scene._equip_prompt_dim
 	handoff.set_process(false)
 	var fade_usec: int = roundi(handoff.CONTENT_FADE_SECONDS * 1000000.0)
@@ -182,7 +182,7 @@ func _expired() -> void:
 	_scene._settings["reduced_motion"] = false
 	await _install("reward")
 	_scene._animation_lock = true
-	await _scene._commit_reward_heal("")
+	await _scene._commit_reward_heal()
 	var handoff: Node = _scene._equip_prompt_dim
 	handoff.set_process(false)
 	handoff._advance(handoff._started_usec + roundi(handoff.CONTENT_FADE_SECONDS * 1000000.0))
@@ -203,7 +203,7 @@ func _expired() -> void:
 
 func _interrupted() -> void:
 	await _install("reward")
-	await _scene._commit_reward_heal("")
+	await _scene._commit_reward_heal()
 	_scene._open_menu_overlay()
 	await _session.settle()
 	if not _session.check(_scene._menu_scrim.visible and not _scene._equip_prompt_dim.active()
@@ -221,7 +221,7 @@ func _interrupted() -> void:
 
 func _no_prompt() -> void:
 	await _install("reward", false)
-	await _scene._commit_reward_heal("")
+	await _scene._commit_reward_heal()
 	if _session.check(not _scene._relic_choice_backdrop.visible and not _scene._equip_prompt_dim.active(),
 			"reward without pending gear clears immediately"):
 		print("FIM03 HANDOFF NO_PROMPT reward_close=unchanged PASS")

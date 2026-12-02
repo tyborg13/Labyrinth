@@ -35,6 +35,7 @@ static func indirect_force_triggered(before: Dictionary, after: Dictionary) -> b
 
 static func phase_uses_force(scene: Node, state: Dictionary, information: Dictionary) -> bool:
 	if state.get("battlefield_rule", {}).get("rule") == "gust" or not state.get("wind", {}).is_empty(): return true
+	if preload("res://scripts/combat_skill_rules.gd").learned(state, "stormwall"): return true
 	for trap: Dictionary in state.get("traps", []):
 		if trap.get("element") == "air": return true
 	var engine: RefCounted = scene._combat_engine
@@ -109,15 +110,6 @@ static func movement_left_after_walk(scene: Node, walked: Dictionary) -> int:
 	if str(scene._player_movement_action.get("type", "")) == "blink":
 		spent = absi(destination.x - origin.x) + absi(destination.y - origin.y)
 	return clampi(engine.player_movement_remaining(scene._combat_state) - spent, 0, engine.player_movement_capacity(walked))
-
-static func surface_skill(scene: Node, tile: Vector2i) -> Dictionary:
-	var key: String = scene._pass_preview_key(tile)
-	if scene._surface_preview_cache.get("forecast_key", "") == key:
-		return visibility_safe(scene, scene._surface_preview_cache["state"])
-	var before: Dictionary = scene._combat_state
-	var force_board: bool = scene._preview_umbra_is_limited(before) and phase_uses_force(scene, before, before)
-	var known: Dictionary = information_state(scene, before, null, false, force_board)
-	return visibility_safe(scene, scene._surface_aim.resolved(scene._combat_engine, known, tile))
 
 # Ordinary scouting keeps its disclosed inputs. Force resolves with true
 # contact geometry and arrivals, and the presentation then applies sight.

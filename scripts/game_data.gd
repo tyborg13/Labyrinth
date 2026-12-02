@@ -246,6 +246,18 @@ static var _enemy_definitions: Dictionary = {}
 static func enemy_def(enemy_type: String) -> Dictionary:
 	return _enemy_definition(enemy_type, true)
 
+static func enemy_status_immunities(enemy_type: String) -> Array[String]:
+	var immunities: Array[String]
+	# Immunity IDs are unscaled. Read the live catalog without copying intents.
+	var raw_definition: Variant = enemies().get(enemy_type, {})
+	var definition: Dictionary = raw_definition if raw_definition is Dictionary else {}
+	var raw_immunities: Variant = definition.get("status_immunities", [])
+	if not raw_immunities is Array: return immunities
+	for value: Variant in raw_immunities:
+		var status_id: String = str(value)
+		if not status_id.is_empty() and not immunities.has(status_id): immunities.append(status_id)
+	return immunities
+
 # Scalar readers need no complete definition copy. Mutable fields still own
 # their nested data, so reading a field cannot expose the memo's private entry.
 static func enemy_property(enemy_type: String, field: String, fallback: Variant = null) -> Variant:

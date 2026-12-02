@@ -314,7 +314,8 @@ func _test_enemy_playback() -> void:
 	if scene == null: return
 	scene._combat_state["skill_event_revision"] = 1
 	scene._combat_state["skill_events"] = [{"revision": 1, "skill_id": "afterimage", "turn": int(scene._combat_state.get("turn", 1))}]
-	scene._run_engine._record_run_skill_event(scene._run_state, "true_bearing")
+	scene._run_state["skill_state"]["event_revision"] = 1
+	scene._run_state["skill_state"]["events"] = [{"revision": 1, "skill_id": "true_bearing", "message": "Legacy trigger receipt."}]
 	var action_count_before := _enemy_action_count()
 	var expected_phase: Dictionary = scene._combat_engine.advance_to_next_player_turn_with_steps(
 		scene._combat_engine.finish_player_activation(scene._combat_state))

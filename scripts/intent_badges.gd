@@ -1,6 +1,7 @@
 extends RefCounted
 ## Read-only end-now presentation. No resolver or scheduling state is retained.
 
+const ShockRules = preload("res://scripts/shock_rules.gd")
 const Areas = preload("res://scripts/boss_area_rules.gd")
 const Data = preload("res://scripts/game_data.gd")
 const WarbandRules = preload("res://scripts/warband_combat_rules.gd")
@@ -187,17 +188,21 @@ static func build(engine: RefCounted, committed: Dictionary, preview: Dictionary
 			primary = LobRules.presentation_action(engine, known_preview, enemy, threat["projected_attack_action"])
 		var acting: bool = orders.has(actor_key)
 		var attacking: bool = is_attack(primary)
-		var cancelled: bool = projected.is_empty() or int(projected.get("hp", 0)) <= 0
+		var skipped: bool = ShockRules.has_activation_status(projected) and not ShockRules.landing_allowed(projected, primary, plan_state)
+		var cancelled: bool = skipped or projected.is_empty() or int(projected.get("hp", 0)) <= 0
 		if attacking:
-			cancelled = cancelled or int(projected.get("shock", 0)) > 0 or int(projected.get("freeze", 0)) > 0
-			cancelled = cancelled or (threat.get("projected_attack", []) as Array).is_empty()
+			var impacts: Array = threat.get("projected_attack", [])
+			cancelled = cancelled or not bool(threat.get("marking_available", not impacts.is_empty()))
 			# Stagger past the hero suppresses the announced attack in this preview.
 			if not cancelled and state_changed and not acting:
 				if committed_orders == null:
 					committed_orders = resolve_orders.call(committed) if resolve_orders.is_valid() else enemy_orders(engine, committed)
 				cancelled = committed_orders.has(actor_key)
 		var badge: Dictionary = descriptor(primary, intent, repeated_action)
-		var beat: Dictionary = preload("res://scripts/battlefield_rules/intent_rows.gd").instance_for(known_preview, enemy, intent)
+		if skipped:
+			for field: String in ["number", "secondary_icon", "secondary_number", "condition_icon"]:
+				badge[field] = ""
+		var beat: Dictionary = preload("res://scripts/battlefield_rules/intent_rows.gd").instance_for(known_preview, projected, intent, false, engine)
 		badge["rule_icon"] = str(beat.get("rule", ""))
 		badge.merge({"key": actor_key, "order": "·".join(orders.get(actor_key, PackedStringArray())),
 			"repeats": (orders.get(actor_key, PackedStringArray()) as PackedStringArray).size(),
@@ -209,7 +214,7 @@ static func build(engine: RefCounted, committed: Dictionary, preview: Dictionary
 		var alpha: float = ISOLATED_ALPHA if not focus_key.is_empty() and focus_key != actor_key else 1.0
 		var row: Dictionary = {"key": actor_key, "alpha": alpha, "attacker_tile": projected.get("pos", enemy["pos"]), "plan": threat}
 		Stamps.append_visible(engine, known_preview, projected, intent, row, is_same(known_preview, preview),
-			attacking and acting and not cancelled, is_area_intent(intent), threats, floor_threats)
+			attacking and acting and not cancelled and not Areas.is_wall_declaration(primary), is_area_intent(intent), threats, floor_threats)
 	var result: Dictionary = {"badges": badges, "threats": threats, "hero_tile": (preview.get("player", {}) as Dictionary).get("pos", Vector2i(-1, -1))}
 	if project_lob: result[LOB_AIM_KEY] = lob_aim
 	if floor_threats != threats: result[FLOOR_KEY] = floor_threats
@@ -563,9 +568,16 @@ static func _draw_disc(board: Control, badge: Dictionary, triangle_batch: RefCou
 	board.draw_arc(center, MEDALLION_DIAMETER * 0.5 - 1.0, 0.0, TAU, CIRCLE_SEGMENTS, Color(ring, alpha), 2.0, true)
 	board.draw_arc(center, MEDALLION_DIAMETER * 0.5 - 4.0, 0.0, TAU, CIRCLE_SEGMENTS, Color(ring.r * 0.5, ring.g * 0.5, ring.b * 0.5, alpha), 1.0, true)
 	var icon_rect := Rect2(center - Vector2.ONE * PRIMARY_ICON_SIZE * 0.5, Vector2.ONE * PRIMARY_ICON_SIZE)
-	_draw_icon(board, str(badge["icon"]), icon_rect, alpha)
+	var icon: String = str(badge["icon"])
 	if bool(badge.get("cancelled", false)):
-		board.draw_line(Vector2(icon_rect.position.x, icon_rect.end.y), Vector2(icon_rect.end.x, icon_rect.position.y), Color(Palette.TEXT_2, alpha), 2.0, true)
+		var grey: Texture2D = Icons.greyscale_texture(icon, Icons.icon_texture(icon))
+		if grey != null: board.draw_texture_rect(grey, icon_rect, false, Color(Color.WHITE, alpha))
+		var from := Vector2(icon_rect.position.x, icon_rect.end.y)
+		var to := Vector2(icon_rect.end.x, icon_rect.position.y)
+		board.draw_line(from, to, Color(Palette.TEXT_OUTLINE, alpha), 5.0, true)
+		board.draw_line(from, to, Color(Palette.TEXT_2, alpha), 3.0, true)
+	else:
+		_draw_icon(board, icon, icon_rect, alpha)
 	if not str(badge.get("rule_icon", "")).is_empty():
 		_draw_rule_rider(board, str(badge["rule_icon"]), Rect2(center + RULE_RIDER_OFFSET, Vector2.ONE * RULE_RIDER_SIZE), alpha)
 	_draw_repeat_pip(board, badge, center, alpha)

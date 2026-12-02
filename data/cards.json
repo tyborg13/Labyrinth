@@ -6752,7 +6752,7 @@
     "burn": true,
     "health_cost": 0,
     "time": 3,
-    "description": "Rite: gain 1 extra independent Movement each turn. Your Push and Pull Move targets 1 tile farther.",
+    "description": "Rite: gain 1 Movement each turn. Your Push and Pull move targets 1 tile farther.",
     "accent": "#72bea5",
     "art_path": "res://assets/art/cards/rite_of_tailwinds.png",
     "rite": {

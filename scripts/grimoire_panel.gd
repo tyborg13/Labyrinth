@@ -16,6 +16,7 @@ const GrimoireSearch = preload("res://scripts/grimoire_search.gd")
 const InlineIconText = preload("res://scripts/inline_icon_text.gd")
 const InputRouterScript = preload("res://scripts/input_router.gd")
 const ItemPreviewBuilders = preload("res://scripts/item_preview_builders.gd")
+const UiPalette = preload("res://scripts/ui_palette.gd")
 const UiSkin = preload("res://scripts/ui_skin.gd")
 const UiTooltipButton = preload("res://scripts/ui_tooltip_button.gd")
 const UiTypography = preload("res://scripts/ui_typography.gd")
@@ -218,7 +219,7 @@ func refresh_input_wording() -> void:
 	if _grimoire_detail_body == null or not _grimoire_detail_body.visible: return
 	var entry: Dictionary = GrimoireLibrary.entry_def(_grimoire_selected_entry)
 	if not entry.is_empty() and str(entry.get("card_id", "")).is_empty():
-		InlineIconText.apply_to(_grimoire_detail_body, _grimoire_body_text(entry), InlineIconText.DEFAULT_ICON_SCALE, true)
+		_apply_grimoire_detail_body(_grimoire_body_text(entry))
 
 func _focus_grimoire_after_open() -> void:
 	if visible: _grimoire_search_input.grab_focus()
@@ -1323,20 +1324,22 @@ func _refresh_grimoire_detail() -> void:
 		_grimoire_detail_body.visible = false
 		_grimoire_detail_body.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_populate_grimoire_card_detail(card_id)
-	elif not equipment_id.is_empty():
-		InlineIconText.apply_to(_grimoire_detail_body, body_text, InlineIconText.DEFAULT_ICON_SCALE, true)
+		return
+	_apply_grimoire_detail_body(body_text)
+	if not equipment_id.is_empty():
 		_grimoire_detail_body.visible = not body_text.is_empty()
 		_grimoire_detail_body.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_populate_grimoire_equipment_detail(equipment_id)
 	elif not enemy_id.is_empty():
-		InlineIconText.apply_to(_grimoire_detail_body, body_text, InlineIconText.DEFAULT_ICON_SCALE, true)
 		_grimoire_detail_body.visible = not body_text.is_empty()
 		_grimoire_detail_body.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		CreaturePage.populate(self, _grimoire_detail_content, enemy_id)
 	else:
-		InlineIconText.apply_to(_grimoire_detail_body, body_text, InlineIconText.DEFAULT_ICON_SCALE, true)
 		_grimoire_detail_body.visible = true
 		_grimoire_detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+func _apply_grimoire_detail_body(body_text: String) -> void:
+	InlineIconText.apply_to(_grimoire_detail_body, body_text, InlineIconText.DEFAULT_ICON_SCALE, true, UiPalette.EMBER_DEEP)
 
 func _set_creature_detail(enabled: bool) -> void:
 	if _grimoire_detail_scroll.visible == enabled:

@@ -89,7 +89,10 @@ func _run() -> void:
 		picker.focus_begin()
 		await _settle()
 		var dialog: Control = picker.get_node("DepthDialog")
-		_expect(dialog.get_global_rect() == Rect2(530, 150, 860, 780), "Picker matches the approved centred panel")
+		var rect: Rect2 = dialog.get_global_rect()
+		_expect(rect.get_center().is_equal_approx(Vector2(PROOF_SIZE) * 0.5) and is_equal_approx(rect.size.y, 780.0), "Picker keeps the approved centre and height")
+		var width: float = rect.size.x
+		_expect(is_equal_approx(width, 860.0) if int(fixture[0]) <= 10 else width > 860.0 and width <= 1360.0, "Picker widens only as needed within the approved bounds")
 		_expect(int(picker.get("selected_depth")) == int(fixture[0]), "Picker fixture retains its selected depth")
 		if int(fixture[0]) == int(fixture[1]):
 			_expect(picker.find_child("DepthNext", true, false).get("disabled"), "Maximum arrow is locked")
@@ -184,7 +187,8 @@ func _assert_text_fit(picker: Control, depth: int) -> void:
 		var label: Label = picker.find_child("ModifierText%d" % int(level["depth"]), true, false)
 		_expect(label.text == str(level["text"]), "Every visible modifier is verbatim approved text")
 		_expect(label.position.y + label.size.y <= list.size.y + 1, "Modifier text fits inside the cumulative list")
-		_expect(label.get_line_height() * label.get_line_count() <= label.size.y + 1, "Modifier text is not clipped")
+		var ink: Vector2 = label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size"))
+		_expect(label.get_line_count() == 1 and ink.x <= label.size.x and label.get_line_height() <= label.size.y + 1, "Modifier text fits one row at its authored font size")
 		if depth > 10:
 			_expect((label.position.x >= 375) == (int(level["depth"]) > 10), "Depths above ten use two ordered columns")
 

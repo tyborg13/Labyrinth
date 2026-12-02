@@ -46,13 +46,6 @@ func _test_time() -> void:
 	Store.save_run_state({"combat_state":state})
 	var loaded: Dictionary = Store.load_saved_run()["combat_state"]
 	expect(Rules.reserve(loaded,"winters_hour") == 3 and engine.card_def("pale_spark",loaded) == engine.card_def("pale_spark",state), "Save/reload retains reserve and exact cost preview")
-	state["skill_ids"] = ["borrowed_time"]
-	state["banked_play_active"] = 1
-	state["cards_played_this_turn"] = 2
-	state["deck"]["hand"] = ["pale_spark"]
-	time_before = int(state["player_turn_time_spent"])
-	state = engine.finish_player_card(state,0)
-	expect(int(state["player_turn_time_spent"]) == time_before and Rules.reserve(state,"winters_hour") == 3, "Borrowed Time's free card preserves reserve")
 	var event: Dictionary = {}
 	for candidate: Dictionary in state.get("surface_events",[]):
 		if str(candidate.get("kind","")) == "relic_time_reserve": event = candidate

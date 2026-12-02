@@ -362,7 +362,6 @@ static func resolve_swap(engine: RefCounted, state: Dictionary, action: Dictiona
 	var illusion: Dictionary = engine._surface_actor(state, "illusion", illusion_id)
 	var player: Dictionary = state.get("player", {}) as Dictionary
 	var origin: Vector2i = player.get("pos", INVALID)
-	var loot_before: int = engine._unclaimed_loot_count(state)
 	var transferred: int = 0
 	if bool(action.get("transfer_block", false)):
 		transferred = maxi(0, int(player.get("block", 0)))
@@ -376,7 +375,6 @@ static func resolve_swap(engine: RefCounted, state: Dictionary, action: Dictiona
 	Surfaces.record_event(state, {"kind": SWAP_EVENT, "illusion_id": illusion_id, "illusion_key": engine._illusion_key(illusion), "from": origin, "to": target, "block_transferred": transferred, "source": engine._surface_source(state, action)})
 	state = engine.surface_actor_arrival(state, "illusion", illusion_id, target)
 	state = engine.surface_actor_arrival(state, "player", -1, origin)
-	state = engine._maybe_refund_loot_play(state, loot_before)
 	engine._log(state, "Swapped places with an illusion.")
 	return state
 

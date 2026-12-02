@@ -101,11 +101,19 @@ class ShortCardTooltipsTest(unittest.TestCase):
                 entry["legacy_ids"] = VRB02["legacy_ids"][key]
             if key in {"item", "outcrop"}:
                 entry["icon"] = key
-        self.assertEqual(metadata, expected_metadata)
-        unchanged = [entry for entry in self.glossary if entry['id'] in self.copy['unchanged_ids']]
+        def non_skill_entry(entry):
+            return not entry["id"].startswith("skill_") or entry["id"] == "skill_point"
+
+        self.assertEqual([entry for entry in metadata if non_skill_entry(entry)],
+                         [entry for entry in expected_metadata if non_skill_entry(entry)])
+        self.assertEqual([entry for entry in metadata if not non_skill_entry(entry)], [
+            {"id": f"skill_{key}", "name": skill["name"], "icon": skill["icon"], "aliases": []}
+            for key, skill in json.loads((ROOT / "data/skills.json").read_text())["skills"].items()
+        ])
+        unchanged = [entry for entry in self.glossary if entry['id'] in self.copy['unchanged_ids'] and non_skill_entry(entry)]
         # pla-06: the playability supersessions also cover otherwise unchanged ids (Frostbite).
         expected_unchanged = [dict(entry, definition=self.superseding.get(entry['id'], entry['definition']))
-                              for entry in expected['unchanged'] if entry['id'] not in VRB01_RETIRED | VRB02_RETIRED]
+                              for entry in expected['unchanged'] if entry['id'] not in VRB01_RETIRED | VRB02_RETIRED and non_skill_entry(entry)]
         for entry in expected_unchanged:
             key = entry['id']
             if key in VRB02['legacy_ids']:

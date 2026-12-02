@@ -22,7 +22,7 @@ const FIXTURE_SEED: int = 73491
 const FIXTURE_BUDGET: int = 720
 const UNAFFORDABLE_SHOP_EMBERS: int = 0
 const UNAFFORDABLE_SHOP_GEAR: String = "witchglass_aegis"
-const SKILL_LEARN_FOCUS_ID: String = "ghost_stride"
+const SKILL_LEARN_FOCUS_ID: String = "kindling"
 const SETTLE_FRAMES: int = 3
 const NAVIGATION_LIMIT: int = 160
 const CURSOR_TICK_SECONDS: float = 1.0 / 60.0
@@ -378,7 +378,7 @@ func _wait_for_event_view_close(view: Control) -> void:
 func _character_state() -> Dictionary:
 	var profile: Dictionary = Store.default_data()
 	profile["level"] = 3
-	profile["skill_ids"] = ["measured_breath"]
+	profile["skill_ranks"] = {"reavers_edge": 1}
 	profile["moltshards"] = 1
 	var state: Dictionary = Run.new().create_new_run(FIXTURE_SEED, profile)
 	state["equipment_inventory"] = ["ward_kite", "iron_cleaver"]
@@ -638,8 +638,8 @@ func _ui27_capture(screen: String, state: String) -> void:
 func _skill_learn_focus_regression() -> void:
 	var failures_before: int = _failures.size()
 	var profile: Dictionary = Store.default_data()
-	profile["level"] = 3
-	profile["skill_ids"] = ["measured_breath"]
+	profile["level"] = 5
+	profile["skill_ranks"] = {"reavers_edge": 3}
 	profile["moltshards"] = 1
 	Store.save_data(profile)
 	_scene.set("_progression", profile)
@@ -648,23 +648,22 @@ func _skill_learn_focus_regression() -> void:
 	await _settle()
 	var scope: Control = _scene.get("_upgrade_scrim")
 	var tree: Control = _scene.get("_skill_tree_view")
-	var node: Control = tree.call("node_for_skill", SKILL_LEARN_FOCUS_ID)
-	var action: Button = tree.get("_detail_action")
-	if await _navigate(scope, node, "Learn focus skill node"):
+	var socket: Control = tree.find_child("Skill_" + SKILL_LEARN_FOCUS_ID, true, false) as Control
+	if await _navigate(scope, socket, "Learn socket focus"):
 		await _joy(JOY_BUTTON_A)
-		if await _navigate(scope, action, "Learn focus action"):
-			# Traversing the graph can inspect another node before reaching Learn.
-			var learned_id: String = str(tree.call("focused_skill_id"))
-			node = tree.call("node_for_skill", learned_id)
-			await _joy(JOY_BUTTON_A)
-			_expect((Store.load_data().get("skill_ids", []) as Array).has(learned_id), "Controller Learn persists the selected skill")
-			_expect(action.disabled, "Learn becomes disabled after its point is spent")
-			_expect(_focus() == node, "Learning returns focus from the disabled action to its selected skill")
-			await _capture("skill_learn_focus")
-			await _joy(JOY_BUTTON_DPAD_RIGHT)
-			var current: Control = _focus()
-			_expect(_inside(scope, current) and current.is_visible_in_tree() and not (current is BaseButton and current.disabled), "Navigation after learning stays on an enabled Character control")
-			_expect((Store.load_data().get("skill_ids", []) as Array).size() == 2, "Navigation after learning spends no second skill point")
+		var learn: Button = tree.find_child("Learn_" + SKILL_LEARN_FOCUS_ID, true, false) as Button
+		_expect(_focus() == learn, "Controller pins the socket and reaches Learn")
+		await _joy(JOY_BUTTON_A)
+		tree.call("finish_motion")
+		_expect(Store.skill_ranks(Store.load_data()).get(SKILL_LEARN_FOCUS_ID) == 1, "Controller Learn persists a rank")
+		_expect(learn.disabled, "Learn becomes disabled after its point is spent")
+		var current: Control = _focus()
+		_expect(_inside(scope, current) and current.is_visible_in_tree() and not (current is BaseButton and current.disabled), "Learning restores focus to an enabled Character control")
+		await _capture("skill_learn_focus")
+		await _joy(JOY_BUTTON_DPAD_DOWN)
+		current = _focus()
+		_expect(_inside(scope, current) and current.is_visible_in_tree() and not (current is BaseButton and current.disabled), "D-pad Down stays on an enabled Character control after Learn")
+		_expect(Store.unspent_skill_points(Store.load_data()) == 0, "Navigation after learning spends no second skill point")
 	_scene.call("_close_card_upgrade_overlay")
 	Store.save_data(Store.default_data())
 	_scene.set("_progression", Store.default_data())
@@ -675,7 +674,7 @@ func _skill_learn_focus_regression() -> void:
 func _skill_reset_scope() -> void:
 	var profile: Dictionary = Store.default_data()
 	profile["level"] = 3
-	profile["skill_ids"] = ["measured_breath"]
+	profile["skill_ranks"] = {"reavers_edge": 1}
 	profile["moltshards"] = 1
 	Store.save_data(profile)
 	_scene.set("_progression", profile)
@@ -684,14 +683,14 @@ func _skill_reset_scope() -> void:
 	await _settle()
 	_scene.call("_open_skill_reset_confirmation")
 	await _settle()
-	var confirmation: Control = _scene.get("_skill_reset_confirmation_scrim")
+	var confirmation: Control = _scene.find_child("SkillResetConfirmationPanel", true, false)
 	_expect(confirmation != null, "Skills reset fixture can open confirmation")
 	if confirmation != null:
 		_expect(_scene.call("_controller_focus_scope") == confirmation, "Skills reset owns focus above the tree")
 		await _scan("skills_reset_confirmation", confirmation)
 		await _capture("skills_reset_confirmation")
 		await _joy(JOY_BUTTON_B)
-		_expect(not is_instance_valid(_scene.get("_skill_reset_confirmation_scrim")), "Skills reset B cancels without closing Character")
+		_expect(not confirmation.is_visible_in_tree(), "Skills reset B cancels without closing Character")
 		_expect(_scene.get("_upgrade_scrim").visible, "Skills reset B restores Character")
 	_scene.call("_close_card_upgrade_overlay")
 	Store.save_data(Store.default_data())
@@ -1616,10 +1615,6 @@ func _restore_surface(label: String) -> Control:
 			_scene.call("_recover_controller_focus")
 			return _scene.get("_grimoire_scrim")
 		_scene.call("_open_character_overlay", label.trim_prefix("character_"))
-		if label == "character_skills":
-			# The retained tree remembers focus after a press. Start each replay
-			# on the fixture's already learned skill to restore the same controls.
-			_scene.get("_skill_tree_view").call("focus_skill", state["progression"]["skill_ids"][0])
 		await _settle()
 		_scene.call("_recover_controller_focus")
 		return _scene.get("_upgrade_scrim")

@@ -12,15 +12,15 @@ class WalletScene:
 	extends "res://scripts/run_scene.gd"
 	var fail_next_ack: bool = false
 	var blocked_ack_observed: bool = false
-	func _reconcile_progression_analytics_outbox() -> bool:
+	func _reconcile_progression_analytics_outbox(wallet_commit: bool = false) -> bool:
 		if not fail_next_ack:
-			return super._reconcile_progression_analytics_outbox()
+			return super._reconcile_progression_analytics_outbox(wallet_commit)
 		fail_next_ack = false
 		# The purchase's profile-first commit has already succeeded. Block only
 		# the acknowledgment write after the real JSONL append.
 		var blocked_path: String = ProjectSettings.globalize_path("user://dragon_wallet_ack_profile.json.tmp")
 		assert(DirAccess.make_dir_absolute(blocked_path) == OK)
-		var result: bool = super._reconcile_progression_analytics_outbox()
+		var result: bool = super._reconcile_progression_analytics_outbox(wallet_commit)
 		blocked_ack_observed = not result
 		assert(DirAccess.remove_absolute(blocked_path) == OK)
 		return result
@@ -89,13 +89,14 @@ func _check_wallet(kind: String, source: String, fail_ack: bool, serial: int) ->
 		scene.call("_open_level_up_overlay", source)
 	await process_frame
 	var key: String = "%s:wallet:1" % Run.run_result_id(run)
-	var expected_embers: int = 1250 if kind == "moltshard_exchange" else 820
+	var held_before: int = engine.held_embers(run)
+	var expected_embers: int = held_before + Store.MOLT_EXCHANGE_EMBERS if kind == "moltshard_exchange" else held_before - Store.next_level_cost(profile)
 	var expected_level: int = 1 if kind == "moltshard_exchange" else 2
 	var expected_shards: int = 1 if kind == "moltshard_exchange" else 2
 	var label: String = "%s/%s/fail_ack=%s" % [source, kind, str(fail_ack)]
 	expect(scene.blocked_ack_observed == fail_ack, "%s exercises the requested acknowledgment outcome" % label)
 	expect(_event_count(key) == 1, "%s appends exactly one keyed wallet event" % label)
-	_check_values(expected_embers, expected_level, expected_shards, label)
+	_check_values(int(profile["embers"]), expected_embers, expected_level, expected_shards, label)
 	# Keep the real refresh that originally copied the stale run outbox back
 	# over acknowledged active progression, then exercise a normal later save.
 	scene.call("_refresh_ui")
@@ -106,7 +107,7 @@ func _check_wallet(kind: String, source: String, fail_ack: bool, serial: int) ->
 	scene.call("_close_dialogue")
 	expect(bool(scene.call("_persist_committed_boundary", "wallet_test_after_reload")), "%s saves after reload/retry" % label)
 	_check_outboxes(0, "%s after reload" % label)
-	_check_values(expected_embers, expected_level, expected_shards, label)
+	_check_values(int(profile["embers"]), expected_embers, expected_level, expected_shards, label)
 	expect(_event_count(key) == 1, "%s replay neither repeats spending nor duplicates analytics" % label)
 	await process_frame
 
@@ -119,10 +120,11 @@ func _check_outboxes(expected: int, label: String) -> void:
 	expect(Store.progression_analytics_outbox(Store.load_data()).size() == expected, "%s profile outbox" % label)
 	expect(Store.progression_analytics_outbox(saved.get("progression", {})).size() == expected, "%s saved-run outbox" % label)
 
-func _check_values(embers: int, level: int, shards: int, label: String) -> void:
+func _check_values(bank: int, embers: int, level: int, shards: int, label: String) -> void:
 	var run: Dictionary = scene.get("_run_state")
 	var progression: Dictionary = scene.get("_progression")
 	expect(Run.new().held_embers(run) == embers and int(progression.get("level", 0)) == level and Store.moltshard_count(progression) == shards, "%s preserves the exact purchase result" % label)
+	expect(int(Store.load_data()["embers"]) == bank, "%s preserves the profile bank" % label)
 	expect(int(run.get("wallet_transaction_sequence", 0)) == 1, "%s keeps one wallet transaction" % label)
 
 func _event_count(key: String) -> int:

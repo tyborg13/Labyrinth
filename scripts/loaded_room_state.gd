@@ -32,9 +32,14 @@ static func merge_profile(next_run_state: Dictionary, _progression: Dictionary) 
 		embedded_progression[ProgressionStore.RUN_RESULT_LEDGER_KEY] = (_progression.get(ProgressionStore.RUN_RESULT_LEDGER_KEY) as Array).duplicate(true)
 	if ProgressionStore.terminal_profile_write_pending(state, _progression):
 		_retain_pending_terminal_result(state, embedded_progression)
-	for profile_key: String in [ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY, ProgressionStore.UMBRA_WARNING_SEEN_KEY]:
-		if _progression.has(profile_key):
-			embedded_progression[profile_key] = _progression.get(profile_key)
+	for profile_key: String in [ProgressionStore.EMACIATED_AWAKENING_SEEN_KEY, ProgressionStore.EMACIATED_FIRST_MEETING_SEEN_KEY, ProgressionStore.UMBRA_WARNING_SEEN_KEY]:
+		embedded_progression[profile_key] = bool(_progression.get(profile_key, false)) or bool(embedded_progression.get(profile_key, false))
+	var warning_key := ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY
+	if embedded_progression[ProgressionStore.UMBRA_WARNING_SEEN_KEY]:
+		embedded_progression[warning_key] = 0
+	elif _progression.has(warning_key):
+		embedded_progression[warning_key] = _progression[warning_key]
+	embedded_progression.erase(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY)
 	embedded_progression[ContextualCombatTutorial.PROGRESSION_KEY] = ContextualCombatTutorial.merged_state(
 		_progression,
 		embedded_progression

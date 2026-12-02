@@ -322,12 +322,6 @@ static func _test_empower_costs(expect: Callable) -> void:
 	expect.call(((exhaust_off["finished"]["deck"] as Dictionary).get("discard", []) as Array).has("kwtest_empower_exhaust"), "Without Empower the card is discarded")
 	expect.call(((exhaust_on["finished"]["deck"] as Dictionary).get("burned", []) as Array).has("kwtest_empower_exhaust") and str(exhaust_on["finished"].get("last_card_destination", "")) == "burn", "Empower (Exhaust) sends the card to the burned pile")
 	expect.call(_hp(exhaust_on["resolved"], 2) == 35, "Empower (Exhaust) grants its damage bonus")
-	var escape_id: String = SkillTreeLibrary.skill_id_for_effect("preserve_burn")
-	var escape_state: Dictionary = exhaust_state.duplicate(true)
-	escape_state["skill_ids"] = [escape_id]
-	escape_state = combat.arm_rehearsed_escape(escape_state)
-	var escaped: Dictionary = _play(combat, escape_state, 0, [FAR_TILE], "empower")
-	expect.call(((escaped["finished"]["deck"] as Dictionary).get("discard", []) as Array).has("kwtest_empower_exhaust"), "Rehearsed Escape preserves an Empower (Exhaust) card like normal Exhaust")
 	# Targetless: the Empower bonus resolves with the automatic action.
 	var block_state: Dictionary = _state(combat, ["kwtest_empower_block"])
 	var block_on: Dictionary = _play(combat, block_state, 0, [], "empower")

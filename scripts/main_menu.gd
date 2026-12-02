@@ -760,7 +760,7 @@ func _reload_progression(replay_closing_receipts: bool = false) -> void:
 	footer_label.text = "LV %d · EMBERS %d · SKILLS %d/%d" % [
 		int(_progression.get("level", 1)),
 		int(_progression.get("embers", 0)),
-		ProgressionStore.selected_skill_ids(_progression).size(),
+		preload("res://scripts/skill_tree_library.gd").points_spent(ProgressionStore.skill_ranks(_progression)),
 		ProgressionStore.skill_points_for_level(999)
 	]
 
@@ -771,7 +771,8 @@ func _refresh_saved_run_preview(replay_closing_receipts: bool = false) -> void:
 		var receipt_source: Dictionary = saved_run
 		if checkpoint["status"] == ProgressionStore.RunFile.TERMINAL:
 			receipt_source = ProgressionStore.read_resumable_checkpoint(false, true).get("state", {})
-		RunPersistence.replay_run_closing_receipts(_progression, receipt_source, checkpoint.get(ProgressionStore.HIDDEN_WIN_RECEIPTS_KEY, []))
+		RunPersistence.replay_run_closing_receipts(_progression, receipt_source, checkpoint.get(ProgressionStore.HIDDEN_WIN_RECEIPTS_KEY, []),
+			checkpoint.get(ProgressionStore.HIDDEN_RANKED_RECEIPTS_KEY, []))
 	_saved_run_preview = _build_saved_run_preview(saved_run, checkpoint.get("summary", {}))
 	_saved_seed = saved_run.get("seed")
 	_saved_run_unavailable = checkpoint["status"] == ProgressionStore.RunFile.UNAVAILABLE

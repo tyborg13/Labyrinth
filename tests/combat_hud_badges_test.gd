@@ -90,7 +90,7 @@ func _run() -> void:
 	var options := {"dragon_id": "zekarion", "dragon_depth": 20, "relics": "iron_lung,ember_lens,pilgrim_boots,mirror_shard,phoenix_ember,winters_hour,stormroad_coil"}
 	var boss_profile: Dictionary = profile.duplicate(true)
 	boss_profile["level"] = 5
-	boss_profile["skill_ids"] = ["ghost_stride", "quick_wits", "discerning_eye", "true_bearing"]
+	boss_profile["skill_ranks"] = {"reavers_edge": 3, "kindling": 1}
 	var boss: Dictionary = BossFactory.build(engine, Combat.new(), engine.create_new_run(BossFactory.seed_for_options(options), boss_profile), options)
 	boss["relics"] = ["iron_lung", "ember_lens", "pilgrim_boots", "mirror_shard", "phoenix_ember", "winters_hour", "stormroad_coil"]
 	boss["combat_state"]["relics"] = boss["relics"].duplicate()
@@ -121,7 +121,6 @@ func _run() -> void:
 	boss["defiance_remaining"] = 0
 	boss["combat_state"]["defiance_capacity"] = 2
 	boss["combat_state"]["defiance_remaining"] = 0
-	boss["combat_state"]["skill_flags"]["used:ghost_stride"] = true
 	await _load(instance, boss)
 	var defiance := instance.get("_defiance_badge") as Control
 	_expect(defiance.get_theme_stylebox("panel").get("border_color") == Color("62556e"), "Spent Defiance retains master's muted badge accent")
@@ -129,7 +128,6 @@ func _run() -> void:
 	_expect(not (instance.call("_controller_candidate_for_control", defiance) as Dictionary).is_empty(), "0/2 Defiance must remain a controller candidate")
 	await _assert_inspection(instance, defiance, router)
 	await _capture("08_spent_defiance_controller_inspection")
-	await _assert_skill_statuses(instance)
 	for card_id: String in ["rite_of_noon", "rite_of_hoarfrost"]:
 		_expect(Rites.start(boss["combat_state"], card_id, GameData.card_def(card_id)), "Proof must use real active Rite effects")
 	await _load(instance, boss)
@@ -241,24 +239,6 @@ func _assert_inspection(instance: Node, frame: Control, router: Node) -> void:
 	await _joy(JOY_BUTTON_A)
 	_expect(instance.get("_run_state") == unchanged, "Help frame input cannot activate or mutate the run")
 
-func _assert_skill_statuses(instance: Node) -> void:
-	root.get_node("InputRouter").call("set_forced_state_for_test", "pointer", "xbox")
-	instance.call("_controller_clear_board_focus")
-	instance.call("_controller_hide_analog_cursor")
-	(instance.get("_defiance_badge") as Control).release_focus()
-	await _pointer(Vector2(960, 500))
-	await _settle()
-	var sigil := instance.get("_skill_sigil") as Button
-	var spent := sigil.find_child("SkillSigilPreview_ghost_stride", true, false) as PanelContainer
-	var ready := sigil.find_child("SkillSigilPreview_quick_wits", true, false) as PanelContainer
-	_expect(spent != null and ready != null, "The live ability sigil must preview spent Ghost Stride and ready Quick Wits")
-	if spent == null or ready == null:
-		return
-	_expect(str(instance.call("_skill_hud_status", "ghost_stride")) == "SPENT" and str(instance.call("_skill_hud_status", "quick_wits")) == "READY", "Status proof must use the real combat ability states")
-	_expect(spent.get_theme_stylebox("panel").get("border_color") == Color("9b8ea8") and ready.get_theme_stylebox("panel").get("border_color") == Color("8fe4b0"), "Ability preview borders must retain master's exact SPENT and READY colors")
-	_expect(spent.mouse_filter == Control.MOUSE_FILTER_IGNORE and ready.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Preview frames must preserve the ability button's input target")
-	await _capture("09_ready_spent_skill_status_borders")
-
 func _assert_relics(instance: Node, expected_count: int = 7) -> void:
 	var grid := instance.get("_relic_icon_grid") as GridContainer
 	_expect(grid.get_child_count() == expected_count and grid.columns == 5, "Relics and active Rites retain five-column wrapping")
@@ -291,15 +271,12 @@ func _assert_relics(instance: Node, expected_count: int = 7) -> void:
 	var second: Control = grid.get_child(1) as Control
 	_expect(first.get_meta(Background.TEXTURE_META) == second.get_meta(Background.TEXTURE_META), "Badge background textures must be shared per accent and scale")
 	var defiance := instance.get("_defiance_badge") as Control
-	_expect(defiance.custom_minimum_size == Vector2(52, 52), "Defiance retains master's 52px minimum alongside the ability chip")
+	_expect(defiance.custom_minimum_size == Vector2(52, 52), "Defiance retains the 52px minimum")
 	_expect((defiance.get_meta(Background.TEXTURE_META) as Texture2D).get_size() == defiance.size, "Defiance's cached velvet background must follow its container height")
 	var divider := instance.find_child("DefianceUtilityDivider", true, false) as Control
 	_expect(divider != null and divider.custom_minimum_size == Vector2(2, 40), "The header utility divider retains master's badge-relative height")
-	var sigil := instance.get("_skill_sigil") as Button
-	_expect(sigil != null and (sigil.find_child("SkillSigilTitle", true, false) as Label).text == "ABILITIES", "Ability chip retains its content")
-	if sigil != null:
-		for preview: Node in sigil.find_children("SkillSigilPreview_*", "PanelContainer", true, false):
-			_expect(not preview is BaseButton, "Ability previews retain master's passive frames")
+
+	_expect(instance.find_child("SkillSigilTitle", true, false) == null, "Combat HUD does not show the retired Abilities control")
 
 func _assert_movement_label_case(instance: Node) -> void:
 	var combat: Dictionary = instance.get("_combat_state")

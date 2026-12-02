@@ -199,7 +199,9 @@ static func _lightning(engine: RefCounted, expect: Callable) -> void:
 	var storm: Dictionary = Rules.instance_for("storm_cantor", int(cantor["enemies"][0]["id"]))
 	storm["dials"]["chain"] = 2 # A legacy saved dial.
 	Rules.install(engine, cantor, storm)
-	var row: Array = preload("res://scripts/battlefield_rules/intent_rows.gd").tokens(cantor, cantor["enemies"][0], {"id": str(storm["cadence"]["intent"])})
+	var cantor_intent: Dictionary = engine._intent_by_id(preload("res://scripts/game_data.gd").enemy_def("storm_cantor")["intents"], str(storm["cadence"]["intent"]))
+	cantor["enemies"][0]["intent"] = cantor_intent
+	var row: Array = preload("res://scripts/battlefield_rules/intent_rows.gd").tokens(cantor, cantor["enemies"][0], cantor_intent)
 	expect.call(not row.is_empty() and not row.any(func(token: Dictionary) -> bool: return str(token.get("icon", "")) == "chain"), "A storm's intent row never shows a Chain token")
 	var state: Dictionary = battle(engine)
 	Rules.install(engine, state, rule("lightning_storm", {"damage": TEST_DAMAGE}))
@@ -477,7 +479,8 @@ static func _intent_beats(engine: RefCounted, expect: Callable) -> void:
 		state["enemies"][0]["type"] = "storm_capacitor" if id == "dynamo" else id
 		var authored: Dictionary = Rules.instance_for(id, 1)
 		Rules.install(engine, state, authored)
-		var intent: Dictionary = {"id": authored["cadence"]["intent"]}
+		var intent: Dictionary = engine._intent_by_id(preload("res://scripts/game_data.gd").enemy_def(state["enemies"][0]["type"])["intents"], str(authored["cadence"]["intent"]))
+		state["enemies"][0]["intent"] = intent
 		var row: Array = Rows.tokens(state, state["enemies"][0], intent)
 		expect.call(row.size() == 3 and row[0]["icon"] == "lightning_storm" and int(row[1]["value"]) == int(authored["dials"]["damage"]), "Intent beat row reads live damage (storms never Chain): " + id)
 		if id == "dynamo":

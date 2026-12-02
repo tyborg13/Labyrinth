@@ -147,8 +147,7 @@ static func _header_key(key: Dictionary) -> Array:
 
 static func _foes_key(key: Dictionary) -> Array:
 	var combat: Dictionary = key.get("combat", {})
-	# Actions live beneath the foe lineup, including True Bearing's selected tile.
-	return [combat.get("enemies", []), combat.get("objective", {}), key.get("enemies"), key.get("start_tiles"), key.get("pre_battle_start"), key.get("true_bearing_description")]
+	return [combat.get("enemies", []), combat.get("objective", {}), key.get("enemies")]
 
 static func _kit_key(key: Dictionary) -> Array:
 	return [key.get("player_hp"), key.get("player_max_hp"), key.get("defiance_capacity"), key.get("defiance_remaining"), key.get("equipped_equipment"), key.get("attuned_magic_cards"), key.get("deck_cards"), key.get("cards"), key.get("equipment")]
@@ -453,12 +452,6 @@ static func build_actions(host: Node, future_state: Dictionary = {}) -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", 12)
 	var state: Dictionary = host.get("_run_state") if future_state.is_empty() else future_state
-	var tiles: Array[Vector2i] = host.get("_run_engine").pre_battle_start_tiles(state)
-	if not tiles.is_empty():
-		var selected: Vector2i = state.get("pre_battle_start", tiles[0])
-		var position_button := action(host, "TrueBearingButton", "Position %d/%d" % [maxi(0, tiles.find(selected)) + 1, tiles.size()], "_on_true_bearing_pressed", 148.0)
-		position_button.tooltip_text = "%s\nSelected tile: %d, %d" % [preload("res://scripts/skill_tree_library.gd").description("true_bearing"), selected.x, selected.y]
-		row.add_child(position_button)
 	var equip := action(host, "PreBattleEquipButton", "Equip", "_on_pre_battle_equip_pressed", 132.0)
 	equip.tooltip_text = "Character"
 	equip.icon = _equipped_weapon_icon(state)

@@ -59,7 +59,7 @@ static func run(expect: Callable) -> void:
 	expect.call(not after["enemies"][0].has("retaliate") and hit(after)["player"]["hp"] == hp, "Retaliate clears at the start of its owner's next turn")
 	value["enemies"][0]["shock"] = 1
 	after = engine.resolve_enemy_turn_with_steps(value, 0, false, false)["state"]
-	expect.call(not after["enemies"][0].has("retaliate"), "A turn skipped by Shock still clears Retaliate")
+	expect.call(not after["enemies"][0].has("retaliate"), "A Shocked turn still clears expiring Retaliate")
 	value = state()
 	value["enemies"][0].erase("retaliate")
 	var phase: Dictionary = engine.resolve_enemy_turn_with_steps(value, 0, true, false)

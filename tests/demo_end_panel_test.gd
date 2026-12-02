@@ -348,22 +348,21 @@ func _test_surfaces(demo: bool) -> void:
 	var tree := Skills.new()
 	tree.size = Vector2(1440, 650)
 	_add_logic_surface(tree)
-	tree.configure({"skill_ids": [], "unspent_points": 0})
+	tree.configure({"skill_ranks": {"kindling": 3, "slow_burn": 1, "conductor": 3, "reavers_edge": 1},
+		"level": 10, "editing_enabled": true})
 	await _settle()
-	var captions: int = 0
-	for skill_id: String in SkillLibrary.visible_ids():
-		var node: Button = tree.node_for_skill(skill_id)
-		var tag: Label = node.get_node_or_null("DemoKeystoneCaption") as Label
-		if demo and SkillLibrary.is_demo_locked(skill_id):
-			captions += 1
-			_check(tag != null and tag.text == str(_original_config["text"]["keystone_tag"]).to_upper(), "Locked keystones have their data caption")
-			_check(tag.position == Vector2(-40, node.size.y + 6) and tag.focus_mode == Control.FOCUS_NONE, "Keystone captions are centred and nonfocusable")
-			tree.focus_skill(skill_id)
-			_check(tree._detail_reason.text == SkillLibrary.locked_reason(skill_id, []), "Keystones show dmo-02's locked reason")
-			_check(tree._detail_action.text == "Unavailable", "Demo keystones keep Unavailable")
-		else:
-			_check(tag == null, "Other nodes and full builds have no teaser caption")
-	_check(captions == (5 if demo else 0), "Only the five demo keystones have captions")
+	var locked: int = 0
+	for skill_id: String in SkillLibrary.ordered_ids():
+		var row: Dictionary = tree._rows[skill_id]
+		var mastery: bool = SkillLibrary.definition(skill_id)["kind"] == "mastery"
+		var reason: Label = row["reason"]
+		var learn: Button = row["learn"]
+		if reason.text == "Full game":
+			locked += 1
+			_check(mastery and demo and learn.disabled, "Only demo masteries show Full game and disable Learn")
+		if skill_id == "firestorm":
+			_check(learn.disabled == demo, "A build that qualifies for Firestorm can only learn it in the full game")
+	_check(locked == (6 if demo else 0), "The six mastery rows carry the demo lock")
 	await _free(tree)
 
 func _test_settings(panel: Control, demo: bool) -> void:

@@ -24,7 +24,8 @@ const SURFACE_RULES_VERSION: int = 5
 
 const DEFAULT_STORAGE_PATH: String = "user://progression.json"
 const DEFAULT_RUN_STORAGE_PATH: String = "user://current_run.save"
-const PROGRESSION_SCHEMA: int = 7
+const SKILL_MIGRATION_NOTICE_KEY: String = "skill_migration_notice_pending"
+const PROGRESSION_SCHEMA: int = 8
 const GRIMOIRE_UNLOCKED_KEY: String = "grimoire_unlocked"
 const GRIMOIRE_UNREAD_KEY: String = "grimoire_unread"
 const RUN_BESTS_KEY: String = "run_bests"
@@ -32,6 +33,8 @@ const LAST_RUN_RESULT_KEY: String = "last_run_result"
 const RUN_RESULT_LEDGER_KEY: String = "completed_run_results"
 const RUN_COMPLETION_IDS_KEY: String = "completed_run_ids"
 const HIDDEN_WIN_RECEIPTS_KEY := "hidden_win_receipts"
+const HIDDEN_RANKED_RECEIPTS_KEY := "hidden_ranked_receipts"
+const RankedSkills = preload("res://scripts/ranked_combat_skill_analytics.gd")
 const RUN_RESULT_OWNERS_KEY: String = "completed_result_owners"
 const PENDING_DESCENT_ID_KEY: String = "pending_descent_run_id"
 const RUN_RESULT_LEDGER_LIMIT: int = 32
@@ -41,7 +44,12 @@ const EMACIATED_FIRST_MEETING_SEEN_KEY: String = "emaciated_first_meeting_seen"
 const EMACIATED_AWAKENING_SEEN_KEY: String = "emaciated_awakening_seen"
 const HEIRLOOM_KEY: String = "heirloom_equipment"
 const MOLTSHARD_AWARD_IDS_KEY: String = "moltshard_award_ids"
-const MOLTSHARD_AWARD_LEDGER_LIMIT: int = 64
+const STARTING_RELIC_GIFT_AWARD_LIMIT: int = 64
+const MOLTSHARD_AWARD_SCHEME_KEY: String = "moltshard_award_uses_run_id"
+const UNDELIVERED_MOLTSHARD_AWARD_KEY: String = "undelivered_moltshard_award_id"
+const WALLET_DELIVERED_MOLTSHARD_AWARD_KEY: String = "delivered_moltshard_award_id"
+const MOLTSHARD_GAIN_EVENT_TYPE: String = "progression_moltshard_gained"
+const LEGACY_MOLTSHARD_LEDGER_LIMIT: int = 64
 const PROGRESSION_ANALYTICS_OUTBOX_KEY: String = "progression_analytics_outbox"
 const MOLT_EXCHANGE_EMBERS: int = 250
 const RUN_WALLET_RECEIPTS_KEY: String = "run_wallet_receipts"
@@ -71,6 +79,8 @@ static var _run_storage_path: String = DEFAULT_RUN_STORAGE_PATH
 const PersistenceDisk = preload("res://scripts/persistence_disk_worker.gd")
 const OrderedWriter = preload("res://scripts/ordered_background_writer.gd")
 static var _run_writer := CheckpointWriter.new()
+# Accessed only inside serialized profile transactions.
+static var _pending_skill_notice_clears: Dictionary = {}
 enum RunFile { MISSING, UNAVAILABLE, INVALID, EXCLUDED, READY, TERMINAL, STALE }
 
 class SaveFailures:
@@ -127,7 +137,7 @@ static func default_data() -> Dictionary:
 	return {
 		"embers": 0,
 		"level": 1,
-		"skill_ids": [],
+		"skill_ranks": {},
 		"moltshards": 0,
 		MOLTSHARD_AWARD_IDS_KEY: [],
 		PROGRESSION_ANALYTICS_OUTBOX_KEY: [],
@@ -170,10 +180,15 @@ static func _read_profile_for_departure(path: String, result: Dictionary) -> boo
 
 static func _load_data_at(path: String) -> Dictionary:
 	var loaded: Dictionary = _load_profile_dictionary(path)
-	if not loaded.is_empty():
-		return loaded
+	if not loaded.is_empty(): return loaded
 	loaded = _load_profile_dictionary(path + ".backup")
 	return loaded if not loaded.is_empty() else default_data()
+
+static func _read_existing_profile(path: String) -> Dictionary:
+	for candidate: String in [path, path + ".backup"]:
+		var parsed: Variant = _read_profile_json(candidate)
+		if parsed is Dictionary and not parsed.is_empty(): return parsed
+	return {}
 
 static func _load_profile_dictionary(path: String) -> Dictionary:
 	var parsed: Variant = _read_profile_json(path)
@@ -198,6 +213,11 @@ static func _read_profile_json(path: String) -> Variant:
 static func normalized_data(data: Dictionary) -> Dictionary:
 	return _normalized_data(data.duplicate(true))
 
+static func normalized_run_progression(data: Dictionary) -> Dictionary:
+	var profile := normalized_data(data)
+	profile.erase(SKILL_MIGRATION_NOTICE_KEY)
+	return profile
+
 static func _normalized_data(data: Dictionary) -> Dictionary:
 	if not data.has("embers"):
 		data["embers"] = 0
@@ -206,8 +226,6 @@ static func _normalized_data(data: Dictionary) -> Dictionary:
 		data = _migrated_legacy_card_upgrades(data)
 	elif _has_retired_card_growth(data):
 		data = _migrated_legacy_card_upgrades(data)
-	if source_schema < 3:
-		data = _migrated_legacy_stats(data)
 	if source_schema < 6:
 		data = _migrated_legacy_combat_unit_history(data)
 	# Retired history is disposable and never participates in profile recovery.
@@ -222,41 +240,15 @@ static func _normalized_data(data: Dictionary) -> Dictionary:
 	)
 	data.erase(ContextualCombatTutorial.LEGACY_PROGRESSION_KEY)
 	data["level"] = clampi(int(data.get("level", 1)), 1, GameData.max_progression_level())
-	var earned_skill_count: int = skill_points_for_level(int(data.get("level", 1)))
-	var serialized_skill_ids: Array[String] = SkillTreeLibrary.normalized_ids(data.get("skill_ids", []))
-	var source_skill_ids: Array[String]
-	for skill_id: String in serialized_skill_ids:
-		if not SkillTreeLibrary.is_retired(skill_id) and not SkillTreeLibrary.is_demo_locked(skill_id):
-			source_skill_ids.append(skill_id)
-	var retired_skill_count: int = serialized_skill_ids.size() - source_skill_ids.size()
-	# Schema 4 required a complete allocation at every level. Preserve those
-	# profiles exactly during migration, then allow schema 5 profiles to bank any
-	# number of earned points without normalization silently spending them. A
-	# retired skill is an explicit refund: never fill its vacated point during an
-	# older complete-allocation migration.
-	var repair_target: int = earned_skill_count if source_schema < 5 else mini(source_skill_ids.size(), earned_skill_count)
-	if retired_skill_count > 0:
-		repair_target = mini(source_skill_ids.size(), earned_skill_count)
-	var repaired_skill_ids: Array[String] = SkillTreeLibrary.repaired_selection(source_skill_ids, repair_target, source_skill_ids)
-	if (
-		retired_skill_count > 0
-		or (
-			source_schema < 4
-			and earned_skill_count == SkillTreeLibrary.COMPLETE_BUILD_SIZE
-			and source_skill_ids.size() == earned_skill_count
-			and not _skill_selection_has_keystone(source_skill_ids)
-			and repaired_skill_ids != source_skill_ids
-		)
-	):
+	if not data.has("skill_ranks"):
+		data[SKILL_MIGRATION_NOTICE_KEY] = true
 		data["progression_revision"] = int(data.get("progression_revision", 0)) + 1
-	data["skill_ids"] = repaired_skill_ids
+	data.erase("skill_ids")
+	data["skill_ranks"] = SkillTreeLibrary.normalized_ranks(data.get("skill_ranks", {}), int(data["level"]))
 	data["progression_schema"] = PROGRESSION_SCHEMA
 	data["surface_rules_version"] = SURFACE_RULES_VERSION
 	data["moltshards"] = maxi(0, int(data.get("moltshards", 0)))
-	var award_ids: Array = _normalized_string_array(data.get(MOLTSHARD_AWARD_IDS_KEY, []))
-	if award_ids.size() > MOLTSHARD_AWARD_LEDGER_LIMIT:
-		award_ids = award_ids.slice(award_ids.size() - MOLTSHARD_AWARD_LEDGER_LIMIT)
-	data[MOLTSHARD_AWARD_IDS_KEY] = award_ids
+	data[MOLTSHARD_AWARD_IDS_KEY] = _normalized_string_array(data.get(MOLTSHARD_AWARD_IDS_KEY, []))
 	data[PROGRESSION_ANALYTICS_OUTBOX_KEY] = _normalized_progression_analytics_outbox(
 		data.get(PROGRESSION_ANALYTICS_OUTBOX_KEY, [])
 	)
@@ -329,6 +321,10 @@ static func _migrated_legacy_combat_unit_history(data: Dictionary) -> Dictionary
 				continue
 			var entry: Dictionary = (entry_var as Dictionary).duplicate(true)
 			if typeof(entry.get("context", null)) == TYPE_DICTIONARY:
+				# Field-only writes can add current events to an older profile.
+				if int(entry["context"].get("combat_unit_scale", 0)) == 1:
+					outbox.append(entry)
+					continue
 				var context: Dictionary = _migrated_legacy_analytics_units(
 					entry.get("context", {}) as Dictionary
 				)
@@ -399,12 +395,6 @@ static func _legacy_cumulative_units(value: int) -> int:
 		return value
 	return int((value + int(GameData.LEGACY_FIXED_POINT_SCALE / 2)) / GameData.LEGACY_FIXED_POINT_SCALE)
 
-static func _skill_selection_has_keystone(skill_ids: Array[String]) -> bool:
-	for skill_id: String in skill_ids:
-		if SkillTreeLibrary.is_keystone(skill_id):
-			return true
-	return false
-
 static func _has_retired_card_growth(data: Dictionary) -> bool:
 	if typeof(data.get("purchased_upgrades", [])) == TYPE_ARRAY and not (data.get("purchased_upgrades", []) as Array).is_empty():
 		return true
@@ -447,45 +437,6 @@ static func _migrated_legacy_card_upgrades(data: Dictionary) -> Dictionary:
 	next_data["pending_fire_rest_dialogue"] = false
 	next_data["fire_rest_dialogue_seen"] = false
 	return next_data
-
-static func _migrated_legacy_stats(data: Dictionary) -> Dictionary:
-	var next_data: Dictionary = data.duplicate(true)
-	var level: int = clampi(int(next_data.get("level", 1)), 1, GameData.max_progression_level())
-	var legacy_stats: Dictionary = GameData.normalized_legacy_progression_stats(next_data.get("stats", {}))
-	var preference: Array[String] = _legacy_skill_preference(legacy_stats)
-	next_data["skill_ids"] = SkillTreeLibrary.repaired_selection([], skill_points_for_level(level), preference)
-	next_data["moltshards"] = maxi(0, int(next_data.get("moltshards", 0)))
-	next_data.erase("stats")
-	next_data.erase("unspent_stat_points")
-	return next_data
-
-static func _legacy_skill_preference(legacy_stats: Dictionary) -> Array[String]:
-	var branch_scores: Dictionary = {
-		"tactics": int(legacy_stats.get("might", 0)) + int(legacy_stats.get("dexterity", 0)) + int(legacy_stats.get("focus", 0)),
-		"resolve": int(legacy_stats.get("vigor", 0)) + int(legacy_stats.get("guard", 0)),
-		"traverse": int(legacy_stats.get("agility", 0)) + int(legacy_stats.get("air_magick", 0)),
-		"foresight": int(legacy_stats.get("fire_magick", 0)) + int(legacy_stats.get("ice_magick", 0)) + int(legacy_stats.get("lightning_magick", 0)) + int(legacy_stats.get("earth_magick", 0))
-	}
-	var branch_order: Array[String]
-	branch_order.append_array(["tactics", "resolve", "traverse", "foresight"])
-	branch_order.sort_custom(func(left: String, right: String) -> bool:
-		var left_score: int = int(branch_scores.get(left, 0))
-		var right_score: int = int(branch_scores.get(right, 0))
-		if left_score != right_score:
-			return left_score > right_score
-		return SkillTreeLibrary.BRANCH_ORDER.find(left) < SkillTreeLibrary.BRANCH_ORDER.find(right)
-	)
-	var result: Array[String]
-	var ordered: Array[String] = SkillTreeLibrary.ordered_ids()
-	for branch_id: String in branch_order:
-		for skill_id: String in ordered:
-			var skill_def: Dictionary = SkillTreeLibrary.definition(skill_id)
-			if str(skill_def.get("branch", "")) == branch_id:
-				result.append(skill_id)
-	for skill_id: String in ordered:
-		if not result.has(skill_id):
-			result.append(skill_id)
-	return result
 
 static func _normalized_string_array(value: Variant) -> Array:
 	var result: Array = []
@@ -534,15 +485,62 @@ static func _normalized_progression_analytics_outbox(value: Variant) -> Array[Di
 		})
 	return result
 
-static func save_data(data: Dictionary) -> bool:
+## Callers can supply the current run. Its award ledger and gain receipts cross
+## into the disk transaction without passing the checkpoint graph.
+static func save_data(data: Dictionary, live_run: Dictionary = {}) -> bool:
 	var failure: Dictionary = {}
-	var saved := PersistenceDisk.run(_prepare_profile_write(data, failure))
+	var delivery := _moltshard_delivery(live_run)
+	var saved := PersistenceDisk.run(_prepare_profile_write(data, failure, delivery))
+	if saved: _finish_moltshard_delivery(live_run, delivery, data)
 	if not saved: SaveFailures.report("profile", failure)
 	return saved
 
-static func save_data_in_tree(tree: SceneTree, data: Dictionary) -> bool:
+## Room presentation owns individual receipts, while the standalone profile
+## owns the bank and the latest permanent progression revision.
+static func save_profile_fields(fields: Dictionary, erase_key: String = "", derive_fields: Variant = null, live_run: Dictionary = {}) -> bool:
 	var failure: Dictionary = {}
-	var saved := await PersistenceDisk.run_in_tree(tree, _prepare_profile_write(data, failure))
+	var delivery := _moltshard_delivery(live_run)
+	var saved := PersistenceDisk.run(_write_profile_fields_at.bind(_storage_path, fields.duplicate(true), erase_key, derive_fields, failure, delivery, _analytics_ledger_dir()))
+	if saved: _finish_moltshard_delivery(live_run, delivery)
+	if not saved: SaveFailures.report("profile", failure)
+	return saved
+
+static func _write_profile_fields_at(path: String, fields: Dictionary, erase_key: String, derive_fields: Variant, failure: Dictionary,
+		delivery: Dictionary = {}, ledger_dir: String = "") -> bool:
+	if erase_key == SKILL_MIGRATION_NOTICE_KEY: _pending_skill_notice_clears[path] = true
+	var profile := _read_existing_profile(path)
+	if profile.is_empty():
+		return _record_save_error(failure, ERR_FILE_CANT_READ)
+	var updated := profile.duplicate(false)
+	# Commit the refund independently of whether its toast can be painted.
+	# Keep older schema versions so their unrelated migrations still run.
+	if not profile.has("skill_ranks"):
+		updated["skill_ranks"] = {}
+		updated["progression_revision"] = maxi(0, int(profile.get("progression_revision", 0)) + 1)
+		updated[SKILL_MIGRATION_NOTICE_KEY] = true
+		if int(profile.get("progression_schema", 1)) == PROGRESSION_SCHEMA - 1:
+			updated["progression_schema"] = PROGRESSION_SCHEMA
+		updated.erase("skill_ids")
+	if not delivery.is_empty():
+		var normalized := normalized_data(updated)
+		updated.merge(_moltshard_delivery_fields(normalized, delivery, ledger_dir), true)
+	if derive_fields is Callable:
+		fields.merge(derive_fields.call(normalized_data(updated)), true)
+	updated.merge(fields, true)
+	_discard_unowned_moltshard_gains(updated)
+	if not erase_key.is_empty(): updated.erase(erase_key)
+	if _pending_skill_notice_clears.has(path): updated.erase(SKILL_MIGRATION_NOTICE_KEY)
+	if updated != profile and not _write_profile_at(path, JSON.stringify(updated, "\t").to_utf8_buffer(), failure):
+		return false
+	_pending_skill_notice_clears.erase(path)
+	if not delivery.is_empty(): delivery["committed"] = updated
+	return true
+
+static func save_data_in_tree(tree: SceneTree, data: Dictionary, live_run: Dictionary = {}) -> bool:
+	var failure: Dictionary = {}
+	var delivery := _moltshard_delivery(live_run)
+	var saved := await PersistenceDisk.run_in_tree(tree, _prepare_profile_write(data, failure, delivery))
+	if saved: _finish_moltshard_delivery(live_run, delivery, data)
 	if not saved: SaveFailures.report("profile", failure)
 	return saved
 
@@ -550,21 +548,44 @@ static func _record_save_error(failure: Dictionary, reason: Error) -> bool:
 	failure["reason"] = reason
 	return false
 
-static func _prepare_profile_write(data: Dictionary, failure: Dictionary) -> Callable:
+static func _prepare_profile_write(data: Dictionary, failure: Dictionary, delivery: Dictionary) -> Callable:
 	return _write_profile_retaining_wins_at.bind(_storage_path, _profile_write_bytes(data), failure,
-		ProjectSettings.globalize_path(preload("res://scripts/analytics_store.gd").storage_dir()))
+		_analytics_ledger_dir(), delivery)
 
-static func _write_profile_retaining_wins_at(path: String, bytes: PackedByteArray, failure: Dictionary, ledger_dir: String) -> bool:
+static func _analytics_ledger_dir() -> String:
+	return ProjectSettings.globalize_path(preload("res://scripts/analytics_store.gd").storage_dir())
+
+static func _write_profile_retaining_wins_at(path: String, bytes: PackedByteArray, failure: Dictionary, ledger_dir: String, delivery: Dictionary) -> bool:
 	# A save prepared before a checkpoint replacement can reach the worker
 	# after that replacement carried its receipts. Keep any still pending.
-	var wins := _combat_win_receipts(_load_data_at(path))
-	if not wins.is_empty():
-		var profile: Variant = JSON.parse_string(bytes.get_string_from_utf8())
-		if profile is Dictionary:
+	var disk := _read_existing_profile(path)
+	var wins := _combat_win_receipts(disk)
+	var ticket_pending: bool = not disk.is_empty() and bool(disk.get(SKILL_MIGRATION_NOTICE_KEY, not disk.has("skill_ranks")))
+	var profile: Variant = JSON.parse_string(bytes.get_string_from_utf8())
+	if profile is Dictionary:
+		var changes := _moltshard_fields_for_whole_write(profile, disk, delivery, ledger_dir)
+		profile.merge(changes, true)
+		var changed: bool = not changes.is_empty()
+		if not wins.is_empty():
 			var missing := _unowned_win_receipts(wins, profile)
 			if not missing.is_empty() and not _win_rows_durable(missing, ledger_dir):
-				bytes = _profile_write_bytes(merge_progression_analytics_outbox(profile, {PROGRESSION_ANALYTICS_OUTBOX_KEY: missing}))
-	return _write_profile_at(path, bytes, failure)
+				profile = merge_progression_analytics_outbox(profile, {PROGRESSION_ANALYTICS_OUTBOX_KEY: missing})
+				changed = true
+		if ticket_pending and not profile.get(SKILL_MIGRATION_NOTICE_KEY, false):
+			profile[SKILL_MIGRATION_NOTICE_KEY] = true
+			changed = true
+		elif not ticket_pending and profile.erase(SKILL_MIGRATION_NOTICE_KEY):
+			changed = true
+		if changed: bytes = _profile_write_bytes(profile)
+	if not _write_profile_and_retry_notice_at(path, bytes, failure): return false
+	if not delivery.is_empty() and profile is Dictionary: delivery["committed"] = profile
+	return true
+
+static func _write_profile_and_retry_notice_at(path: String, bytes: PackedByteArray, failure: Dictionary) -> bool:
+	if not _write_profile_at(path, bytes, failure): return false
+	if _pending_skill_notice_clears.has(path):
+		_write_profile_fields_at(path, {}, SKILL_MIGRATION_NOTICE_KEY, null, {})
+	return true
 
 static func _profile_write_bytes(data: Dictionary) -> PackedByteArray:
 	var saved_data: Dictionary = _normalized_data(data.duplicate(true))
@@ -649,7 +670,13 @@ static func _read_saved_run(require_structure: bool, recover_terminal_profile: b
 	# A terminal record owns its outstanding settlement. A finalized record
 	# can coexist with an independently playable backup from a sync conflict.
 	var finalized: bool = live["status"] == RunFile.TERMINAL and not live.get("settlement_pending", false)
-	if not finalized and live["status"] not in [RunFile.MISSING, RunFile.INVALID, RunFile.STALE]: return live
+	if not finalized and live["status"] not in [RunFile.MISSING, RunFile.INVALID, RunFile.STALE]:
+		if promote_backup: migrate_legacy_moltshard_award(live.get("state", {}), profile)
+		if for_replacement:
+			var discarded: Dictionary = _inspect_run_file(_run_backup_path())
+			var ranked: Array[Dictionary] = RankedSkills.records(discarded.get("state", {}))
+			if not ranked.is_empty(): live[HIDDEN_RANKED_RECEIPTS_KEY] = ranked
+		return live
 	var backup := _read_checkpoint_at(_run_backup_path(), require_structure, profile, recover_terminal_profile, for_replacement, promote_backup)
 	var keep_live: bool = (
 		(finalized and backup["status"] != RunFile.READY)
@@ -661,12 +688,20 @@ static func _read_saved_run(require_structure: bool, recover_terminal_profile: b
 	hidden.assign(live.get(HIDDEN_WIN_RECEIPTS_KEY, []))
 	hidden.append_array(backup.get(HIDDEN_WIN_RECEIPTS_KEY, []))
 	if not hidden.is_empty(): selected[HIDDEN_WIN_RECEIPTS_KEY] = hidden
+	var hidden_ranked: Array[Dictionary]
+	hidden_ranked.assign(live.get(HIDDEN_RANKED_RECEIPTS_KEY, []))
+	hidden_ranked.append_array(backup.get(HIDDEN_RANKED_RECEIPTS_KEY, []))
+	if not is_same(selected, live): hidden_ranked.append_array(RankedSkills.records(live.get("state", {})))
+	if not is_same(selected, backup): hidden_ranked.append_array(RankedSkills.records(backup.get("state", {})))
+	if not hidden_ranked.is_empty(): selected[HIDDEN_RANKED_RECEIPTS_KEY] = hidden_ranked
 	if not keep_live and promote_backup and backup.has("state"):
 		var destination := _win_receipt_destination(backup["state"].get("progression"), true)
+		destination["ranked_successor"] = RankedSkills.records(backup["state"])
 		if not PersistenceDisk.run(_promote_resume_backup_at.bind(_run_storage_path, backup["bytes"], destination)):
 			push_error("Failed to promote the selected run backup.")
 			return {"status": RunFile.UNAVAILABLE}
 		backup.erase("bytes")
+	if promote_backup: migrate_legacy_moltshard_award(selected.get("state", {}), profile)
 	return selected
 
 static func _read_checkpoint_at(path: String, require_structure: bool, profile: Dictionary, recover_terminal_profile: bool, for_replacement: bool, retain_bytes: bool = false) -> Dictionary:
@@ -696,7 +731,8 @@ static func _read_checkpoint_at(path: String, require_structure: bool, profile: 
 				inspection["state"] = _migrate_run_dictionary(state)
 				inspection["settlement_pending"] = pending
 				return inspection
-			return {"status": RunFile.TERMINAL, "settlement_pending": pending}
+			return {"status": RunFile.TERMINAL, "settlement_pending": pending,
+				HIDDEN_RANKED_RECEIPTS_KEY: RankedSkills.records(state)}
 		# The release summary already validates an unanswered terminal prompt.
 		# Only active gameplay can be hidden by a matching completion receipt.
 		if summary["mode"] not in ["victory", "defeat"] and has_completed_run(profile, state):
@@ -708,12 +744,14 @@ static func _read_checkpoint_at(path: String, require_structure: bool, profile: 
 static func _hidden_checkpoint(status: int, state: Dictionary) -> Dictionary:
 	# Resume eligibility never exposes the hidden run's gameplay state. Its
 	# staged wins can still be replayed on the current title visit.
-	return {"status": status, HIDDEN_WIN_RECEIPTS_KEY: _combat_win_receipts(state.get("progression"))}
+	return {"status": status, HIDDEN_WIN_RECEIPTS_KEY: _combat_win_receipts(state.get("progression")),
+		HIDDEN_RANKED_RECEIPTS_KEY: RankedSkills.records(state)}
 
 static func _promote_resume_backup_at(path: String, bytes: PackedByteArray, destination: Dictionary) -> bool:
 	var live := _inspect_run_file(path)
 	if not _archive_before_surface_migration(path, false, live): return false
-	_preserve_discarded_win_receipts(destination, [live], {})
+	if not _preserve_discarded_win_receipts(destination, [live], {}, RankedSkills.records(live.get("state", {}))):
+		return false
 	var temporary := path + ".tmp"
 	_remove_run_file_if_present(temporary)
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
@@ -771,6 +809,7 @@ static func _migrate_run_dictionary(data: Dictionary) -> Dictionary:
 		if checkpoint is Dictionary:
 			areas.migrate_combat(checkpoint.get("state"))
 	preload("res://scripts/umbra_combat_migration.gd").migrate_run(data)
+	if data.get("progression") is Dictionary: data["progression"].erase(SKILL_MIGRATION_NOTICE_KEY)
 	return data
 
 static func _migrate_retired_battlefield_pieces(value: Variant) -> void:
@@ -830,6 +869,11 @@ static func _prepare_run_state_at(path: String, state: Dictionary, transaction_p
 	# FileAccess.store_var(false) writes a little-endian length followed by the
 	# same object-free Variant payload as var_to_bytes(). Keep both finished
 	# buffers separate to avoid copying the full room graph into a second array.
+	if state.get("progression") is Dictionary and state["progression"].has(SKILL_MIGRATION_NOTICE_KEY):
+		state = state.duplicate(false)
+		var progression: Dictionary = state["progression"].duplicate(false)
+		progression.erase(SKILL_MIGRATION_NOTICE_KEY)
+		state["progression"] = progression
 	var payload: PackedByteArray = var_to_bytes(state)
 	var length: PackedByteArray = [0, 0, 0, 0]
 	length.encode_u32(0, payload.size())
@@ -1271,6 +1315,7 @@ static func merge_depth_progress(candidate: Dictionary, source: Dictionary) -> v
 	candidate[BEST_SCORE_KEY] = maxi(int(candidate.get(BEST_SCORE_KEY, 0)), int(source.get(BEST_SCORE_KEY, 0)))
 
 static func merge_synced_profile(candidate: Dictionary, source: Dictionary, run_state: Dictionary) -> void:
+	merge_moltshard_progression(candidate, source)
 	# A newer profile from another machine can win reconciliation. It never
 	# rolls the descent counter back or drops the other side's left heirloom,
 	# unless this run took that heirloom as its opening boon.
@@ -1298,12 +1343,12 @@ static func remember_umbra_depth(data: Dictionary, selected: int) -> Dictionary:
 	_session_depth_save_failed = not saved
 	return next
 
-static func save_new_descent_profile(data: Dictionary) -> bool:
-	var saved: bool = save_data(data)
+static func save_new_descent_profile(data: Dictionary, departing_run: Dictionary = {}) -> bool:
+	var saved: bool = save_data(data, departing_run)
 	if saved: _session_depth_save_failed = false
 	# Selection persistence is optional; the new run still must be saved by
 	# RunScene before replacing the previous descent.
-	return saved or _session_depth_save_failed
+	return saved or (_session_depth_save_failed and undelivered_moltshard_id(departing_run).is_empty())
 
 static func select_umbra_depth(data: Dictionary, selected: int) -> Dictionary:
 	var next: Dictionary = normalized_data(data)
@@ -1466,6 +1511,46 @@ static func transact_run_wallet(data: Dictionary, run_id: String, sequence: int,
 	next[RUN_WALLET_RECEIPTS_KEY] = receipts
 	return next
 
+static func run_wallet_profile_fields(profile: Dictionary, run_id: String, sequence: int, kind: String,
+		source: String, held_embers: int, quoted_cost: int, undelivered_award: String,
+		stage_analytics: Callable, commit: Dictionary) -> Dictionary:
+	# The existing wallet rules take a run-wallet view. Only the receipt carries
+	# its resulting balance across the profile-first commit. The field writer
+	# applies the live award before deriving the wallet transaction.
+	var before := set_embers(profile, held_embers)
+	if kind == "level_up" and next_level_cost(before) != quoted_cost:
+		commit["changed_quote_profile"] = profile
+		return {}
+	var candidate := transact_run_wallet(before, run_id, sequence, kind, source)
+	if candidate == before: return {}
+	if not undelivered_award.is_empty():
+		# A crash can leave this wallet receipt ahead of the run checkpoint.
+		for receipt: Dictionary in candidate[RUN_WALLET_RECEIPTS_KEY]:
+			if receipt["run_id"] == run_id:
+				receipt[WALLET_DELIVERED_MOLTSHARD_AWARD_KEY] = undelivered_award
+	candidate["embers"] = profile["embers"]
+	candidate = stage_analytics.call(before, candidate)
+	commit["before"] = before
+	commit["after"] = candidate
+	var changed_field: String = "level" if kind == "level_up" else "moltshards"
+	var fields := {
+		changed_field: candidate[changed_field],
+		"progression_revision": candidate["progression_revision"],
+		RUN_WALLET_RECEIPTS_KEY: candidate[RUN_WALLET_RECEIPTS_KEY],
+		PROGRESSION_ANALYTICS_OUTBOX_KEY: candidate[PROGRESSION_ANALYTICS_OUTBOX_KEY],
+	}
+	return fields
+
+static func wallet_outbox_ack_fields(profile: Dictionary, active: Dictionary, keys: Array[String], result: Dictionary) -> Dictionary:
+	var updated := merge_progression_analytics_outbox(profile, active)
+	merge_run_completion_ids(updated, active)
+	updated = acknowledge_progression_analytics_events(updated, keys)
+	result.merge(updated)
+	var fields := {PROGRESSION_ANALYTICS_OUTBOX_KEY: updated[PROGRESSION_ANALYTICS_OUTBOX_KEY]}
+	for key: String in [RUN_COMPLETION_IDS_KEY, RUN_RESULT_OWNERS_KEY, MOLTSHARD_AWARD_IDS_KEY, "moltshards"]:
+		if updated.get(key) != profile.get(key): fields[key] = updated[key]
+	return fields
+
 static func pending_starting_relic_gifts(data: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary]
 	# Prefer an existing live gift over its retired alias, even if it comes later.
@@ -1490,7 +1575,7 @@ static func award_starting_relic_gift(data: Dictionary, award_id: String, relic_
 	var awards: Array = _normalized_string_array(next.get(STARTING_RELIC_GIFT_AWARDS_KEY, []))
 	if award_id.is_empty() or awards.has(award_id) or GameData.relic_def(relic_id).is_empty(): return next
 	awards.append(award_id)
-	if awards.size() > MOLTSHARD_AWARD_LEDGER_LIMIT: awards = awards.slice(awards.size() - MOLTSHARD_AWARD_LEDGER_LIMIT)
+	if awards.size() > STARTING_RELIC_GIFT_AWARD_LIMIT: awards = awards.slice(awards.size() - STARTING_RELIC_GIFT_AWARD_LIMIT)
 	next[STARTING_RELIC_GIFT_AWARDS_KEY] = awards
 	var gifts: Array[Dictionary] = pending_starting_relic_gifts(next)
 	gifts.append({"id":award_id, "relic_id":relic_id})
@@ -1526,55 +1611,49 @@ static func can_level_up(data: Dictionary) -> bool:
 	return cost > 0 and int(normalized.get("embers", 0)) >= cost
 
 static func skill_points_for_level(level: int) -> int:
-	return maxi(0, clampi(level, 1, GameData.max_progression_level()) - 1)
+	return SkillTreeLibrary.points_earned(clampi(level, 1, GameData.max_progression_level()))
 
 static func defiance_capacity_for_level(level: int) -> int:
 	return int(clampi(level, 1, GameData.max_progression_level()) / DEFIANCE_LEVEL_INTERVAL)
 
+static func skill_ranks(data: Dictionary) -> Dictionary:
+	return SkillTreeLibrary.normalized_ranks(data.get("skill_ranks", {}), int(data.get("level", 1)))
+
 static func selected_skill_ids(data: Dictionary) -> Array[String]:
-	# Selection repair depends only on schema, level, skills and legacy stats.
-	# Do not migrate/copy run history, tutorials, grimoire and outbox to read it.
-	var selection: Dictionary = {
-		"progression_schema": data.get("progression_schema", 1),
-		"level": data.get("level", 1),
-		"skill_ids": data.get("skill_ids", []),
-		"stats": data.get("stats", {}),
-	}
-	var normalized: Dictionary = _normalized_data(selection)
-	return SkillTreeLibrary.normalized_ids(normalized.get("skill_ids", []))
+	var result: Array[String]
+	var ranks: Dictionary = skill_ranks(data)
+	for skill_id: String in SkillTreeLibrary.ordered_ids():
+		if ranks.has(skill_id):
+			result.append(skill_id)
+	return result
 
 static func has_skill(data: Dictionary, skill_id: String) -> bool:
-	return selected_skill_ids(data).has(skill_id)
+	return SkillTreeLibrary.rank(skill_ranks(data), skill_id) > 0
 
 static func available_skill_ids(data: Dictionary) -> Array[String]:
-	return SkillTreeLibrary.available_ids(selected_skill_ids(data))
+	var result: Array[String]
+	for skill_id: String in SkillTreeLibrary.ordered_ids():
+		if can_learn_skill(data, skill_id):
+			result.append(skill_id)
+	return result
 
 static func unspent_skill_points(data: Dictionary) -> int:
-	var normalized: Dictionary = _normalized_data(data.duplicate(true))
-	return maxi(
-		0,
-		skill_points_for_level(int(normalized.get("level", 1)))
-			- SkillTreeLibrary.normalized_ids(normalized.get("skill_ids", [])).size()
-	)
+	return SkillTreeLibrary.points_free(skill_ranks(data), int(data.get("level", 1)))
+
+static func skill_learn_status(data: Dictionary, skill_id: String) -> Dictionary:
+	return SkillTreeLibrary.can_learn(skill_ranks(data), int(data.get("level", 1)), skill_id)
 
 static func can_learn_skill(data: Dictionary, skill_id: String) -> bool:
-	if SkillTreeLibrary.is_demo_locked(skill_id):
-		return false
-	var normalized: Dictionary = _normalized_data(data.duplicate(true))
-	return (
-		unspent_skill_points(normalized) > 0
-		and SkillTreeLibrary.is_available(skill_id, normalized.get("skill_ids", []))
-	)
+	return skill_learn_status(data, skill_id)["allowed"]
 
 static func learn_skill(data: Dictionary, skill_id: String) -> Dictionary:
-	var normalized: Dictionary = _normalized_data(data.duplicate(true))
-	if not can_learn_skill(normalized, skill_id):
-		return normalized
-	var skills: Array[String] = SkillTreeLibrary.normalized_ids(normalized.get("skill_ids", []))
-	skills.append(skill_id)
-	normalized["skill_ids"] = skills
-	normalized["progression_revision"] = int(normalized.get("progression_revision", 0)) + 1
-	return _normalized_data(normalized)
+	var normalized: Dictionary = normalized_data(data)
+	var ranks: Dictionary = normalized["skill_ranks"]
+	var next_ranks: Dictionary = SkillTreeLibrary.learn(ranks, int(normalized["level"]), skill_id)
+	if next_ranks != ranks:
+		normalized["skill_ranks"] = next_ranks
+		normalized["progression_revision"] = int(normalized["progression_revision"]) + 1
+	return normalized
 
 static func can_purchase_level_with_skill(_data: Dictionary, _skill_id: String) -> bool:
 	# Kept as a safe compatibility adapter. Level purchase and skill learning are
@@ -1608,6 +1687,71 @@ static func purchase_level_with_stats(data: Dictionary, _stat_ids: Array) -> Dic
 static func moltshard_count(data: Dictionary) -> int:
 	return maxi(0, int(data.get("moltshards", 0)))
 
+static func first_boss_moltshard_award_id(state: Dictionary) -> String:
+	var id := completion_run_id(state) if bool(state.get(MOLTSHARD_AWARD_SCHEME_KEY, false)) else ""
+	if id.is_empty(): id = legacy_result_id(state)
+	return "%s:first_boss_moltshard" % id if not id.is_empty() else ""
+
+static func undelivered_moltshard_id(state: Dictionary) -> String:
+	if bool(state.get("debug_boss_run", false)): return ""
+	return str(state.get(UNDELIVERED_MOLTSHARD_AWARD_KEY, ""))
+
+static func migrate_legacy_moltshard_award(state: Dictionary, profile: Dictionary) -> void:
+	# Older checkpoints did not record delivery separately from the award.
+	if state.has(UNDELIVERED_MOLTSHARD_AWARD_KEY) or bool(state.get(MOLTSHARD_AWARD_SCHEME_KEY, false)) or bool(state.get("debug_boss_run", false)): return
+	var legacy_id := first_boss_moltshard_award_id(state)
+	var embedded: Variant = state.get("progression")
+	if not embedded is Dictionary or not has_moltshard_award(embedded, legacy_id) or has_moltshard_award(profile, legacy_id): return
+	var disk_awards := _normalized_string_array(profile.get(MOLTSHARD_AWARD_IDS_KEY, []))
+	if disk_awards.size() >= LEGACY_MOLTSHARD_LEDGER_LIMIT:
+		# The release ledger could have evicted this one award. Suppress its
+		# credit without changing the checkpoint's other banked awards.
+		var awards := _normalized_string_array(embedded[MOLTSHARD_AWARD_IDS_KEY])
+		awards.erase(legacy_id)
+		embedded[MOLTSHARD_AWARD_IDS_KEY] = awards
+		embedded["moltshards"] = maxi(0, moltshard_count(embedded) - 1)
+		var gain_key := moltshard_gain_key(legacy_id)
+		var outbox: Variant = embedded.get(PROGRESSION_ANALYTICS_OUTBOX_KEY)
+		if outbox is Array:
+			embedded[PROGRESSION_ANALYTICS_OUTBOX_KEY] = outbox.filter(
+				func(receipt: Variant) -> bool: return not receipt is Dictionary or receipt.get("idempotency_key") != gain_key)
+		return
+	state[UNDELIVERED_MOLTSHARD_AWARD_KEY] = legacy_id
+
+static func moltshard_gain_key(award_id: String) -> String:
+	return "%s|%s" % [MOLTSHARD_GAIN_EVENT_TYPE, award_id]
+
+static func _moltshard_gain_owned(receipt: Dictionary, profile: Dictionary) -> bool:
+	var prefix := MOLTSHARD_GAIN_EVENT_TYPE + "|"
+	var key: String = str(receipt.get("idempotency_key", ""))
+	return key.begins_with(prefix) and has_moltshard_award(profile, key.trim_prefix(prefix))
+
+static func moltshard_gain_is_committed(receipt: Dictionary, profile: Dictionary) -> bool:
+	if not _moltshard_gain_owned(receipt, profile): return false
+	var key: String = receipt["idempotency_key"]
+	if _moltshard_gain_receipts(profile).any(func(entry: Dictionary) -> bool: return entry["idempotency_key"] == key):
+		return true
+	# A torn acknowledgement may leave a checkpoint copy after append.
+	var pending: Array[Dictionary] = [receipt]
+	return _win_rows_durable(pending, _analytics_ledger_dir())
+
+static func _discard_unowned_moltshard_gains(profile: Dictionary) -> void:
+	var outbox: Variant = profile.get(PROGRESSION_ANALYTICS_OUTBOX_KEY)
+	if not outbox is Array: return
+	for entry: Variant in outbox:
+		if entry is Dictionary and entry.get("event_type") == MOLTSHARD_GAIN_EVENT_TYPE and not _moltshard_gain_owned(entry, profile):
+			profile[PROGRESSION_ANALYTICS_OUTBOX_KEY] = outbox.filter(func(receipt: Variant) -> bool:
+				return not receipt is Dictionary or receipt.get("event_type") != MOLTSHARD_GAIN_EVENT_TYPE or _moltshard_gain_owned(receipt, profile))
+			return
+
+static func carry_undelivered_moltshard(profile: Dictionary, state: Dictionary) -> Dictionary:
+	if undelivered_moltshard_id(state).is_empty(): return profile
+	return _with_moltshard_delivery(profile, _moltshard_delivery(state), "")
+
+static func acknowledge_moltshard_delivery(state: Dictionary, profile: Dictionary) -> void:
+	var award_id: String = str(state.get(UNDELIVERED_MOLTSHARD_AWARD_KEY, ""))
+	if has_moltshard_award(profile, award_id): state.erase(UNDELIVERED_MOLTSHARD_AWARD_KEY)
+
 static func add_moltshards(data: Dictionary, amount: int = 1) -> Dictionary:
 	var next_data: Dictionary = _normalized_data(data.duplicate(true))
 	var before: int = int(next_data.get("moltshards", 0))
@@ -1617,10 +1761,8 @@ static func add_moltshards(data: Dictionary, amount: int = 1) -> Dictionary:
 	return _normalized_data(next_data)
 
 static func has_moltshard_award(data: Dictionary, award_id: String) -> bool:
-	if award_id.is_empty():
-		return false
-	var normalized: Dictionary = _normalized_data(data.duplicate(true))
-	return (normalized.get(MOLTSHARD_AWARD_IDS_KEY, []) as Array).has(award_id)
+	var awards: Variant = data.get(MOLTSHARD_AWARD_IDS_KEY)
+	return not award_id.is_empty() and awards is Array and awards.has(award_id)
 
 static func add_moltshard_for_award(data: Dictionary, award_id: String) -> Dictionary:
 	var normalized: Dictionary = _normalized_data(data.duplicate(true))
@@ -1628,12 +1770,95 @@ static func add_moltshard_for_award(data: Dictionary, award_id: String) -> Dicti
 		return normalized
 	var award_ids: Array = (normalized.get(MOLTSHARD_AWARD_IDS_KEY, []) as Array).duplicate()
 	award_ids.append(award_id)
-	if award_ids.size() > MOLTSHARD_AWARD_LEDGER_LIMIT:
-		award_ids = award_ids.slice(award_ids.size() - MOLTSHARD_AWARD_LEDGER_LIMIT)
 	normalized[MOLTSHARD_AWARD_IDS_KEY] = award_ids
 	normalized["moltshards"] = maxi(0, int(normalized.get("moltshards", 0)) + 1)
 	normalized["progression_revision"] = int(normalized.get("progression_revision", 0)) + 1
 	return _normalized_data(normalized)
+
+static func _moltshard_delivery(state: Dictionary) -> Dictionary:
+	if bool(state.get("debug_boss_run", false)): return {}
+	var award_id := undelivered_moltshard_id(state)
+	var embedded: Dictionary = state.get("progression", {})
+	var awards := _normalized_string_array(embedded.get(MOLTSHARD_AWARD_IDS_KEY, []))
+	if award_id.is_empty() and awards.is_empty(): return {}
+	return {"id": award_id, "awards": awards, "gain": _moltshard_gain_receipts(embedded)}
+
+static func _moltshard_gain_receipts(profile: Dictionary) -> Array[Dictionary]:
+	var outbox: Variant = profile.get(PROGRESSION_ANALYTICS_OUTBOX_KEY)
+	if not outbox is Array or outbox.is_empty():
+		var empty: Array[Dictionary]
+		return empty
+	return progression_analytics_outbox(profile).filter(
+		func(receipt: Dictionary) -> bool: return receipt["event_type"] == MOLTSHARD_GAIN_EVENT_TYPE)
+
+static func _with_moltshard_delivery(profile: Dictionary, delivery: Dictionary, ledger_dir: String) -> Dictionary:
+	if delivery.is_empty(): return profile
+	var award_id: String = delivery["id"]
+	var updated := profile.duplicate(false)
+	if not award_id.is_empty() and not has_moltshard_award(profile, award_id):
+		updated = add_moltshard_for_award(updated, award_id)
+	merge_moltshard_awards(updated, {MOLTSHARD_AWARD_IDS_KEY: delivery["awards"]})
+	var pending: Array[Dictionary] = delivery["gain"]
+	if not pending.is_empty() and (ledger_dir.is_empty() or not _win_rows_durable(pending, ledger_dir)):
+		updated = merge_progression_analytics_outbox(updated, {PROGRESSION_ANALYTICS_OUTBOX_KEY: pending})
+	return updated
+
+static func _finish_moltshard_delivery(state: Dictionary, delivery: Dictionary, candidate: Dictionary = {}) -> void:
+	if not delivery.has("committed"): return
+	var profile: Dictionary = delivery["committed"]
+	if not candidate.is_empty():
+		merge_moltshard_awards(candidate, profile)
+		for key: String in ["progression_revision", PROGRESSION_ANALYTICS_OUTBOX_KEY]:
+			candidate[key] = profile[key]
+	merge_moltshard_progression(state.get("progression", {}), profile)
+	if undelivered_moltshard_id(state) == delivery["id"]:
+		acknowledge_moltshard_delivery(state, profile)
+
+static func merge_moltshard_progression(target: Dictionary, source: Dictionary) -> void:
+	merge_moltshard_awards(target, source)
+	var gain := _moltshard_gain_receipts(source)
+	if not gain.is_empty():
+		target[PROGRESSION_ANALYTICS_OUTBOX_KEY] = merge_progression_analytics_outbox(
+			target, {PROGRESSION_ANALYTICS_OUTBOX_KEY: gain})[PROGRESSION_ANALYTICS_OUTBOX_KEY]
+
+static func merge_moltshard_awards(target: Dictionary, source: Dictionary) -> void:
+	# Keep the chosen snapshot's balance, including its spends. A source ID
+	# missing from that snapshot contributes one credit exactly once.
+	var incoming: Variant = source.get(MOLTSHARD_AWARD_IDS_KEY)
+	var existing: Variant = target.get(MOLTSHARD_AWARD_IDS_KEY, [])
+	if not incoming is Array or incoming.is_empty() or incoming == existing: return
+	var awards := _normalized_string_array(existing)
+	var previous_size := awards.size()
+	for id: String in _normalized_string_array(incoming):
+		if not awards.has(id): awards.append(id)
+	if awards.size() == previous_size: return
+	target[MOLTSHARD_AWARD_IDS_KEY] = awards
+	target["moltshards"] = moltshard_count(target) + awards.size() - previous_size
+
+static func _moltshard_delivery_fields(profile: Dictionary, delivery: Dictionary, ledger_dir: String) -> Dictionary:
+	var updated := _with_moltshard_delivery(profile, delivery, ledger_dir)
+	var fields: Dictionary = {}
+	for key: String in [MOLTSHARD_AWARD_IDS_KEY, "moltshards", "progression_revision", PROGRESSION_ANALYTICS_OUTBOX_KEY]:
+		if updated.get(key) != profile.get(key): fields[key] = updated[key]
+	return fields
+
+static func _moltshard_fields_for_whole_write(profile: Dictionary, disk: Dictionary, delivery: Dictionary, ledger_dir: String) -> Dictionary:
+	var updated := profile.duplicate(false)
+	merge_moltshard_awards(updated, disk)
+	updated = _with_moltshard_delivery(updated, delivery, ledger_dir)
+	var outbox := progression_analytics_outbox(updated)
+	var known_keys := outbox.map(func(receipt: Dictionary) -> String: return receipt["idempotency_key"])
+	var missing := _moltshard_gain_receipts(disk).filter(func(receipt: Dictionary) -> bool:
+		return _moltshard_gain_owned(receipt, updated) and not known_keys.has(receipt["idempotency_key"])
+	)
+	if not missing.is_empty() and not _win_rows_durable(missing, ledger_dir):
+		outbox.append_array(missing)
+		updated[PROGRESSION_ANALYTICS_OUTBOX_KEY] = outbox
+	_discard_unowned_moltshard_gains(updated)
+	var fields: Dictionary = {}
+	for key: String in [MOLTSHARD_AWARD_IDS_KEY, "moltshards", "progression_revision", PROGRESSION_ANALYTICS_OUTBOX_KEY]:
+		if updated.get(key) != profile.get(key): fields[key] = updated[key]
+	return fields
 
 static func progression_analytics_outbox(data: Dictionary) -> Array[Dictionary]:
 	# Older events require the combat-unit migration; current events need only
@@ -1664,23 +1889,31 @@ static func _win_receipt_destination(successor: Variant = null, best_effort: boo
 		"best_effort": best_effort,
 	}
 
-static func _preserve_discarded_win_receipts(destination: Dictionary, inspections: Array, failure: Dictionary) -> bool:
+static func _preserve_discarded_win_receipts(destination: Dictionary, inspections: Array, failure: Dictionary, ranked: Array[Dictionary] = TypedArrays.dictionaries([])) -> bool:
 	# The disk worker tries the carry before replacing any checkpoint. Player
 	# choices use best effort. Housekeeping keeps the checkpoint on failure.
 	var outgoing: Array[Dictionary]
 	for inspection: Dictionary in inspections:
 		outgoing.append_array(_combat_win_receipts(inspection.get("state", {}).get("progression")))
-	if outgoing.is_empty(): return true
+	if outgoing.is_empty() and ranked.is_empty(): return true
 	var uncovered := _unowned_win_receipts(outgoing, destination["successor"])
-	if uncovered.is_empty(): return true
+	var missing_ranked := _unowned_receipts(ranked, destination.get("ranked_successor", []))
+	if uncovered.is_empty() and missing_ranked.is_empty(): return true
 	var profile_path: String = destination["profile_path"]
 	var profile := _load_data_at(profile_path)
 	var missing := _unowned_win_receipts(uncovered, profile)
-	if missing.is_empty() or _win_rows_durable(missing, destination["ledger_dir"]): return true
+	missing_ranked = _unowned_receipts(missing_ranked, RankedSkills.records({"progression": profile}))
+	var ledger_dir: String = destination["ledger_dir"]
+	var carry_ranked: bool = not missing_ranked.is_empty() and not _win_rows_durable(missing_ranked, ledger_dir)
+	if carry_ranked:
+		# Promotion can erase the only copy. Leave the live checkpoint in
+		# place if its ranked receipts could not be carried into the profile.
+		missing.append_array(missing_ranked)
+	if missing.is_empty() or _win_rows_durable(missing, ledger_dir): return true
 	var retained := merge_progression_analytics_outbox(profile, {PROGRESSION_ANALYTICS_OUTBOX_KEY: missing})
-	var best_effort: bool = destination["best_effort"]
+	var best_effort: bool = destination["best_effort"] and not carry_ranked
 	var carry_failure: Dictionary = {} if best_effort else failure
-	if _write_profile_at(profile_path, _profile_write_bytes(retained), carry_failure): return true
+	if _write_profile_and_retry_notice_at(profile_path, _profile_write_bytes(retained), carry_failure): return true
 	if not best_effort: return false
 	_warn_uncarried_win_receipts(missing, inspections)
 	return true
@@ -1701,10 +1934,13 @@ static func _warn_uncarried_win_receipts(missing: Array[Dictionary], inspections
 		push_warning("Could not carry %d win analytics receipts for run %s." % [counts[run_id], run_id])
 
 static func _unowned_win_receipts(wins: Array[Dictionary], progression: Variant) -> Array[Dictionary]:
+	return _unowned_receipts(wins, _combat_win_receipts(progression))
+
+static func _unowned_receipts(outgoing: Array[Dictionary], successor: Array) -> Array[Dictionary]:
 	var covered: Dictionary = {}
-	for receipt: Dictionary in _combat_win_receipts(progression):
+	for receipt: Dictionary in successor:
 		covered[receipt["idempotency_key"]] = true
-	return wins.filter(func(receipt: Dictionary) -> bool: return not covered.has(receipt["idempotency_key"]))
+	return outgoing.filter(func(receipt: Dictionary) -> bool: return not covered.has(receipt["idempotency_key"]))
 
 static func _win_rows_durable(wins: Array[Dictionary], ledger_dir: String) -> bool:
 	var keys := wins.map(func(receipt: Dictionary) -> String: return receipt["idempotency_key"])
@@ -1735,6 +1971,8 @@ static func queue_progression_analytics_event(
 	var safe_idempotency_key: String = _progression_event_key(safe_event_type, idempotency_key, context)
 	if safe_event_type.is_empty() or safe_idempotency_key.is_empty():
 		return normalized
+	if safe_event_type == MOLTSHARD_GAIN_EVENT_TYPE and not _moltshard_gain_owned({"idempotency_key": safe_idempotency_key}, normalized):
+		return normalized
 	var outbox: Array[Dictionary] = _normalized_progression_analytics_outbox(
 		normalized.get(PROGRESSION_ANALYTICS_OUTBOX_KEY, [])
 	)
@@ -1753,6 +1991,7 @@ static func queue_progression_analytics_event(
 static func deliverable_progression_receipts(outbox: Array[Dictionary], settled_profile: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary]
 	for entry: Dictionary in outbox:
+		if entry["event_type"] == MOLTSHARD_GAIN_EVENT_TYPE and not moltshard_gain_is_committed(entry, settled_profile): continue
 		var id: String = str(entry["context"].get("run_id", ""))
 		if entry["event_type"] == "run_ended" and entry["payload"].get("outcome") == "abandoned" and not id.is_empty():
 			if not has_completed_run(settled_profile, {"analytics": {"run_id": id}}): continue
@@ -1786,6 +2025,7 @@ static func acknowledge_progression_analytics_events(data: Dictionary, idempoten
 
 static func merge_progression_analytics_outbox(data: Dictionary, source: Dictionary) -> Dictionary:
 	var merged: Dictionary = _normalized_data(data.duplicate(true))
+	merge_moltshard_awards(merged, source)
 	var outbox: Array[Dictionary] = _normalized_progression_analytics_outbox(
 		merged.get(PROGRESSION_ANALYTICS_OUTBOX_KEY, [])
 	)
@@ -1801,21 +2041,22 @@ static func merge_progression_analytics_outbox(data: Dictionary, source: Diction
 		known_keys[idempotency_key] = true
 		outbox.append(entry)
 	merged[PROGRESSION_ANALYTICS_OUTBOX_KEY] = outbox
+	_discard_unowned_moltshard_gains(merged)
 	return merged
 
 static func can_reset_skills(data: Dictionary) -> bool:
 	var normalized: Dictionary = _normalized_data(data.duplicate(true))
 	return (
-		int(normalized.get("moltshards", 0)) > 0
-		and not SkillTreeLibrary.normalized_ids(normalized.get("skill_ids", [])).is_empty()
+		int(normalized.get("moltshards", 0)) >= int(SkillTreeLibrary.rule("reset_cost_moltshards"))
+		and not (normalized["skill_ranks"] as Dictionary).is_empty()
 	)
 
 static func reset_skills(data: Dictionary) -> Dictionary:
 	var normalized: Dictionary = _normalized_data(data.duplicate(true))
 	if not can_reset_skills(normalized):
 		return normalized
-	normalized["skill_ids"] = []
-	normalized["moltshards"] = maxi(0, int(normalized.get("moltshards", 0)) - 1)
+	normalized["skill_ranks"] = {}
+	normalized["moltshards"] = maxi(0, int(normalized.get("moltshards", 0)) - int(SkillTreeLibrary.rule("reset_cost_moltshards")))
 	normalized["progression_revision"] = int(normalized.get("progression_revision", 0)) + 1
 	return _normalized_data(normalized)
 

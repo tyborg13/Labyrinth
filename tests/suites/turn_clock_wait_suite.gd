@@ -66,16 +66,6 @@ static func _test_payments(engine: CombatEngine, expect: Callable) -> void:
 	state["card_play_bonus_this_turn"] = 1
 	state = U4.play(engine, U4.play(engine, state, "wait_guard_4"), "wait_guard_4")
 	_expect_time(engine, expect, state, 17, "Unused card-granted play never waits")
-	state = U4.state(engine)
-	state["skill_ids"] = ["measured_breath"]
-	state = U4.play(engine, state, "wait_guard_4")
-	_expect_time(engine, expect, state, 18, "Measured Breath still pays Wait")
-	var ended: Dictionary = engine.finish_player_activation(state)
-	expect.call(ended["banked_plays"] == 1, "Measured Breath banks the unused play")
-	var banked: Dictionary = engine.prepare_next_player_turn(ended)
-	expect.call(engine.cards_remaining_this_turn(banked) == 3 and engine.pending_wait_time(banked) == 10, "Banked play adds no Wait next activation")
-	banked = U4.play(engine, U4.play(engine, banked, "wait_guard_4"), "wait_guard_4")
-	_expect_time(engine, expect, banked, 17, "Two plays clear Wait even with a banked bonus")
 	state = U4.play(engine, U4.state(engine, ["quick_draw_bandolier"]), "u4_item")
 	expect.call(state["cards_played_this_turn"] == 0, "Bandolier item spends no play")
 	_expect_time(engine, expect, state, 24, "Bandolier pays four item Time plus one surcharge and both Waits")

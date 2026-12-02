@@ -17,21 +17,17 @@ const FIXTURE_SEED: int = 2902
 const FIXTURE_LOW_HP: int = 9
 const PROMPT_FIXTURE_RUN_INDEX: int = 50
 const DEMO_ENV: String = "LABYRINTH_DEMO"
-# qa-94 reproduced the d6e088d7a run pins and compared before/after snapshots
-# on both sides of ptf-06 (Grimoire omens), ptf-02 (revision-7 Hearth row,
-# downstream map and journal), and tune-01 (normal tier on the room layout).
-# Those changes account for the entire run diff through b8de863ef. The
-# profile save/load pins still come from the original 76664b3e2 store.
+# Preserve full-build serialization and routing pins with schema-8 ranks.
 # Hash the complete Variant bytes, including field order and nested values.
 const FULL_GOLDEN := {
-	"saved_profile_json": "73d6d7544b1b04d75f88b7ae9d51427dd51a92dae0392d135647821348d02389",
-	"resumed_profile": "c23ced3bfa78be966eefa10ff3ab7b78e832624c2f6eaebe6eb342fd75504a68",
-	"profile": "55cf35f832e2e7ecb29c52f8397498e1e6440dd818508ae2abc9bdb6d3929d99",
-	"new_run": "35b02fd0beea47d6d61ced1e21fb071d9d5b289cb2dd1b4256b5ce0ce6fd76cc",
-	"resumed_run": "25ef3c61e12b25c931145197632b7eeecd90be27071deb9589b163657e6fc239",
-	"continued": "7c085c00a97b09ce0c9aae613841f460dfb93f57edd5b9bcd8db7946a6511664",
+	"saved_profile_json": "3cf02dd6df2cfd5e0eba8c2d7b013918dae1b3f271401cd13210f5dabe30ada6",
+	"resumed_profile": "83bd5d0bb0751f6438cc4e257036c54dfb1b5cfef848fdd2fba33ae557d0cae5",
+	"profile": "ca5e843b2a3d18e3cecbc755b086f7b4f17133715e2b3782f9508730b80573c5",
+	"new_run": "5c2189e7afddf69c4e8d0caf00b722e32b8d37a438b00df5905742c13ff6062b",
+	"resumed_run": "924a5a68c3d7f7960902ef12dafd7175243274de81fd5ebe22f4497066968476",
+	"continued": "abee902adc16861f985b8b16e33ee30ac8d88696d90be138cb43abdd326ab7eb",
 	"continued_mode": "room", "continued_section": 0,
-	"next_section": "382fa21b68f220fd39e1c06be0645ac14bff4fbdc04162605ac3defff33d0127",
+	"next_section": "6787cc1544d00ee97a626352062048b5c4abee5cfa57f9a39d8b271dc48cfd15",
 	"next_mode": "room", "next_section_index": 1,
 }
 
@@ -53,7 +49,7 @@ func _initialize() -> void:
 		_test_prompt_rule()
 		_test_interrupted_embrace_prompt_receipt()
 		_test_demo_chronicle_location()
-		_test_keystones()
+		_test_masteries()
 	if had_flag:
 		OS.set_environment(DEMO_ENV, previous_flag)
 	else:
@@ -312,44 +308,22 @@ func _test_demo_chronicle_location() -> void:
 	_assert(DemoChronicle.where_text(old_demo) == "Vyraketh falls", "Persisted demo identity controls its label even outside demo mode")
 	_set_demo(true)
 
-func _test_keystones() -> void:
+func _test_masteries() -> void:
+	var ranks: Dictionary = {"kindling": 3, "slow_burn": 1, "reavers_edge": 3, "granite": 1}
+	var profile: Dictionary = ProgressionStore.default_data()
+	profile["level"] = 20
+	profile["skill_ranks"] = ranks
 	_set_demo(false)
-	var samples: Array = [[], ["quick_wits"], ["measured_breath", "rehearsed_escape"], DemoSkills.repaired_selection([], 18)]
-	for selected: Array in samples:
-		var full_availability: Dictionary = {}
-		for id: String in DemoSkills.ordered_ids():
-			full_availability[id] = DemoSkills.is_available(id, selected)
-		_set_demo(true)
-		for id: String in DemoSkills.ordered_ids():
-			if DemoSkills.tier(id) in ["root", "branch", "junction"]:
-				_assert(DemoSkills.is_available(id, selected) == full_availability[id], "Demo keeps full reachability for non-keystone %s" % id)
-		_set_demo(false)
+	_assert(ProgressionStore.can_learn_skill(profile, "firestorm"), "Full build can learn a legal mastery")
+	var full: Dictionary = ProgressionStore.learn_skill(profile, "firestorm")
+	_set_demo(true)
 	for id: String in DemoSkills.ordered_ids():
-		if not DemoSkills.is_keystone(id): continue
-		var profile: Dictionary = ProgressionStore.default_data()
-		profile["level"] = 20
-		var preference: Array[String] = DemoSkillSuite._recursive_prerequisites(id)
-		for candidate: String in DemoSkills.ordered_ids():
-			if not DemoSkills.is_keystone(candidate) and not preference.has(candidate): preference.append(candidate)
-		var build: Array[String] = DemoSkills.repaired_selection([], 18, preference)
-		build.append(id)
-		_assert(build.has(id), "Keystone fixture builds a legal selection for %s" % id)
-		var prerequisites: Array[String] = DemoTypedArrays.strings(build.duplicate())
-		prerequisites.erase(id)
-		profile["skill_ids"] = prerequisites
-		_assert(DemoSkills.is_available(id, prerequisites) and ProgressionStore.can_learn_skill(profile, id), "Full build can learn legal keystone %s" % id)
-		var owned: Dictionary = profile.duplicate(true)
-		owned["skill_ids"] = build
-		# Warm repair cache in full mode before testing exactly the same inputs.
-		_assert(ProgressionStore.normalized_data(owned)["skill_ids"].has(id), "Full normalization retains its legal keystone")
-		_set_demo(true)
-		_assert(DemoSkills.is_demo_locked(id) and not DemoSkills.is_available(id, prerequisites) and not ProgressionStore.can_learn_skill(profile, id), "Demo locks keystone %s with all points and prerequisites" % id)
-		_assert(DemoSkills.locked_reason(id, prerequisites) == DemoRules.config()["text"]["keystone_tooltip"], "Keystone lock uses director-authored tooltip")
-		_assert(not ProgressionStore.normalized_data(owned)["skill_ids"].any(func(skill: String) -> bool: return DemoSkills.is_keystone(skill)), "Demo normalization removes an existing keystone despite warmed full cache")
-		owned["progression_schema"] = 3
-		_assert(not ProgressionStore.normalized_data(owned)["skill_ids"].any(func(skill: String) -> bool: return DemoSkills.is_keystone(skill)), "Legacy demo migration never adds a keystone")
-		_set_demo(false)
-		_assert(ProgressionStore.can_learn_skill(profile, id), "Demo repair cannot poison the full-build cache")
+		if DemoSkills.definition(id)["kind"] == "mastery":
+			_assert(DemoSkills.is_demo_locked(id) and DemoSkills.can_learn(ranks, 20, id)["reason"] == "Full game", "Demo masteries use the approved lock")
+			_assert(not ProgressionStore.can_learn_skill(profile, id), "Demo cannot purchase a mastery")
+	_assert(not ProgressionStore.normalized_data(full)["skill_ranks"].has("firestorm"), "Demo normalization removes a forged mastery")
+	_set_demo(false)
+	_assert(ProgressionStore.can_learn_skill(profile, "firestorm"), "Demo checks do not poison full rules")
 	_set_demo(true)
 
 func _test_analytics(engine: RunEngine, state: Dictionary, build_kind: String) -> void:

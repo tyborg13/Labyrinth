@@ -5,18 +5,19 @@ extends RefCounted
 const Bosses = preload("res://scripts/dragon_boss_library.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Data = preload("res://scripts/game_data.gd")
+const Store = preload("res://scripts/progression_store.gd")
 const CASES: Array[String] = ["encounter", "pre_battle", "reward"]
 const BUILDS: Array[String] = ["balanced", "skirmisher"]
 
 static func default_level(depth: int) -> int:
-	# Fresh-profile budget: cumulative level spend 0 / 180 / 430 / 430 / 770 / 770.
+	# Fresh-profile budget: cumulative level spend 0 / 50 / 300 / 300 / 640 / 640.
 	return int({4:1, 8:2, 12:3, 16:3, 20:4, 24:4}.get(depth, 1))
 
 static func default_skills(depth: int) -> Array[String]:
 	var skills: Array[String] = []
-	if depth >= 8: skills.append("quick_wits")
-	if depth >= 12: skills.append("measured_breath")
-	if depth >= 20: skills.append("ghost_stride")
+	if depth >= 8: skills.append("reavers_edge")
+	if depth >= 12: skills.append("granite")
+	if depth >= 20: skills.append("lamplight")
 	return skills
 
 static func validate(options: Dictionary) -> String:
@@ -99,7 +100,7 @@ static func _loadout(state: Dictionary, options: Dictionary, depth: int) -> void
 	if depth > 4:
 		state["skill_state"]["moltshard_awarded"] = true
 		# The first-gate shard was retained, not spent on a reset or another run.
-		state["progression"] = preload("res://scripts/progression_store.gd").add_moltshard_for_award(state["progression"], "%s:first_boss_moltshard" % preload("res://scripts/run_engine.gd").run_result_id(state))
+		state["progression"] = Store.add_moltshard_for_award(state["progression"], Store.first_boss_moltshard_award_id(state))
 	if str(options.get("equipped_items", "")).is_empty(): state["equipped_items"] = ["crimson_draught"]
 	state["deck_cards"] = Data.compile_deck_cards(state["equipped_equipment"], state["attuned_magic_cards"], state["equipped_items"])
 	state["magic_inventory"] = state["attuned_magic_cards"].duplicate()

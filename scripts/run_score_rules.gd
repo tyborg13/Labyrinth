@@ -192,7 +192,8 @@ static func analytics_context(state: Dictionary) -> Dictionary:
 		"room_depth": int(room.get("depth", 0)),
 		"room_type": str(room.get("type", "")),
 		"progression_level": int(progression.get("level", 1)),
-		"progression_skills": progression.get("skill_ids", []).duplicate(),
+		"progression_skills": preload("res://scripts/skill_tree_library.gd").analytics_ids(progression),
+		"progression_skill_ranks": progression.get("skill_ranks", {}).duplicate(),
 		"relics": state.get("relics", []).duplicate(),
 		"moltshards": int(progression.get("moltshards", 0)),
 		"combat_unit_scale": 1

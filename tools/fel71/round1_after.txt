@@ -1,0 +1,810 @@
+FIXTURE capacitor_arc hp=0 shock=1 killer={ "enemy_type": "lightning_wisp", "intent_id": "blinding_arc", "damage": 4 } steps=["commit", "turn_order", "commit", "intent", "commit", "move", "commit", "ranged", "intent_refresh"]
+TRACE capacitor_arc frame=000 t=0.0000 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=001 t=0.0194 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=002 t=0.0329 clip=death phase=0.03034 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=003 t=0.0527 clip=death phase=0.05123 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=004 t=0.0686 clip=death phase=0.08209 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=005 t=0.0854 clip=death phase=0.10680 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=006 t=0.1022 clip=death phase=0.13296 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=007 t=0.1187 clip=death phase=0.15908 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=008 t=0.1343 clip=death phase=0.18483 drawn=true alpha=1.000 bar_alpha=0.11111 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=009 t=0.1510 clip=death phase=0.20910 drawn=true alpha=1.000 bar_alpha=0.22222 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=010 t=0.1677 clip=death phase=0.23505 drawn=true alpha=1.000 bar_alpha=0.33333 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=011 t=0.1842 clip=death phase=0.26105 drawn=true alpha=1.000 bar_alpha=0.44444 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=012 t=0.2004 clip=death phase=0.28687 drawn=true alpha=1.000 bar_alpha=0.55556 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=013 t=0.3724 clip=death phase=0.31209 drawn=true alpha=1.000 bar_alpha=0.66667 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=014 t=0.3789 clip=death phase=0.57979 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=015 t=0.3903 clip=death phase=0.58979 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=016 t=0.4069 clip=death phase=0.60768 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=017 t=0.4240 clip=death phase=0.63356 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=018 t=0.4413 clip=death phase=0.66010 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=019 t=0.4578 clip=death phase=0.68709 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=020 t=0.4745 clip=death phase=0.71298 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=021 t=0.4910 clip=death phase=0.73884 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=022 t=0.5079 clip=death phase=0.76449 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=023 t=0.5244 clip=death phase=0.79086 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=024 t=0.5406 clip=death phase=0.81645 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=025 t=0.5582 clip=death phase=0.84160 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=026 t=0.5742 clip=death phase=0.86912 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=027 t=0.5908 clip=death phase=0.89403 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=028 t=0.6080 clip=death phase=0.91985 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=029 t=0.6244 clip=death phase=0.94661 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=030 t=0.6415 clip=death phase=0.97202 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=031 t=0.6576 clip=death phase=0.99877 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=032 t=0.6749 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=033 t=0.6909 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=034 t=0.7085 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=035 t=0.7248 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=036 t=0.7417 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=037 t=0.7585 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=038 t=0.7748 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=039 t=0.7924 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=040 t=0.8076 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=041 t=0.8248 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=042 t=0.8414 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=043 t=0.8580 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=044 t=0.8757 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=045 t=0.8915 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=046 t=0.9081 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=047 t=0.9229 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=048 t=0.9432 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=049 t=0.9591 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=050 t=0.9752 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=051 t=0.9910 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=052 t=1.0081 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=053 t=1.0260 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=054 t=1.0445 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=055 t=1.0586 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=056 t=1.0744 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=057 t=1.0925 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=058 t=1.1089 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=059 t=1.1255 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=060 t=1.1423 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=061 t=1.1577 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=062 t=1.1753 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=063 t=1.1923 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=064 t=1.2074 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=065 t=1.2260 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=066 t=1.2407 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=067 t=1.2572 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=068 t=1.2748 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=069 t=1.2891 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=070 t=1.3086 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=071 t=1.3245 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=072 t=1.3398 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=073 t=1.3595 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=074 t=1.3756 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=075 t=1.3910 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=076 t=1.4065 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=077 t=1.4262 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=078 t=1.4420 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=079 t=1.4579 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=080 t=1.4747 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=081 t=1.4924 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=082 t=1.5095 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=083 t=1.5229 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=084 t=1.5414 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=085 t=1.5578 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=086 t=1.5760 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=087 t=1.5895 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=088 t=1.6075 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=089 t=1.6252 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=090 t=1.6412 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=091 t=1.6581 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=092 t=1.6747 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=093 t=1.6926 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=094 t=1.7081 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=095 t=1.7245 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=096 t=1.7426 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=097 t=1.7588 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=098 t=1.7729 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=099 t=1.7930 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=100 t=1.8065 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=101 t=1.8262 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=102 t=1.8423 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=103 t=1.8578 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=104 t=1.8729 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=105 t=1.8909 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=106 t=1.9081 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=107 t=1.9258 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=108 t=1.9423 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=109 t=1.9576 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=110 t=1.9759 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=111 t=1.9922 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=112 t=2.0078 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=113 t=2.0259 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=114 t=2.0409 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=115 t=2.0581 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=116 t=2.0758 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=117 t=2.0922 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=118 t=2.1090 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=119 t=2.1239 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=120 t=2.1427 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=121 t=2.1586 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=122 t=2.1757 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=123 t=2.1923 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=124 t=2.2087 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=125 t=2.2248 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=126 t=2.2424 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=127 t=2.2589 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=128 t=2.2728 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=129 t=2.2919 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+TRACE capacitor_arc frame=130 t=2.3078 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Lightning Wisp: Capacitor Arc
+FEL71 capacitor_arc PASS frames=131 first_phase=0.00000 fall=0.6749 hold=1.7117 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE melee hp=0 shock=0 killer={ "enemy_type": "crawler", "intent_id": "lunge", "damage": 3 } steps=["commit", "turn_order", "commit", "intent", "commit", "commit", "melee", "intent_refresh"]
+FEL71 melee PASS frames=128 first_phase=0.00000 fall=0.6610 hold=1.5268 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE area hp=0 shock=0 killer={ "enemy_type": "ashen_reaver", "intent_id": "hooked_sweep", "damage": 6 } steps=["commit", "turn_order", "commit", "intent", "commit", "commit", "aoe", "commit", "intent_refresh", "commit", "turn_order", "commit", "turn_order", "commit", "status_damage", "intent", "commit", "aoe", "intent_refresh"]
+FEL71 area PASS frames=67 first_phase=0.00000 fall=0.6677 hold=0.4763 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE zekarion_storm hp=0 shock=0 killer={ "cause": "enemy_attack", "damage": 6, "source_kind": "battlefield_rule" } steps=["commit", "turn_order", "commit", "intent", "commit", "ranged", "battlefield_rule", "commit", "intent_refresh"]
+FEL71 zekarion_storm PASS frames=91 first_phase=0.00000 fall=0.6669 hold=1.1073 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE iskaldra_frostbite hp=0 shock=0 killer={ "cause": "enemy_attack", "damage": 3, "source_kind": "battlefield_rule" } steps=["commit", "turn_order", "commit", "intent", "commit", "move", "no_action", "battlefield_rule", "commit", "intent_refresh"]
+FEL71 iskaldra_frostbite PASS frames=93 first_phase=0.00000 fall=0.6611 hold=0.9316 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE room_frostbite hp=0 shock=0 killer={ "cause": "enemy_attack", "damage": 1, "source_kind": "battlefield_rule" } steps=[]
+FEL71 room_frostbite PASS frames=105 first_phase=0.00000 fall=0.6582 hold=1.1215 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE fire_entry hp=0 shock=0 killer={ "cause": "surface", "surface": "fire", "damage": 2 } steps=[]
+TRACE fire_entry frame=000 t=0.0000 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=001 t=0.0117 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.17361 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=002 t=0.0300 clip=death phase=0.02824 drawn=true alpha=1.000 bar_alpha=0.34028 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=003 t=0.0463 clip=death phase=0.05366 drawn=true alpha=1.000 bar_alpha=0.48523 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=004 t=0.0624 clip=death phase=0.07875 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=005 t=0.0790 clip=death phase=0.10461 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=006 t=0.0960 clip=death phase=0.13114 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=007 t=0.1141 clip=death phase=0.15915 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=008 t=0.1285 clip=death phase=0.18165 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=009 t=0.1457 clip=death phase=0.20841 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=010 t=0.1624 clip=death phase=0.23438 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=011 t=0.1807 clip=death phase=0.26286 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=012 t=0.1965 clip=death phase=0.28751 drawn=true alpha=1.000 bar_alpha=0.62411 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=013 t=0.3386 clip=death phase=0.50872 drawn=true alpha=1.000 bar_alpha=0.76300 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=014 t=0.3435 clip=death phase=0.51639 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=015 t=0.3572 clip=death phase=0.53772 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=016 t=0.3747 clip=death phase=0.56489 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=017 t=0.3910 clip=death phase=0.59028 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=018 t=0.4077 clip=death phase=0.61631 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=019 t=0.4245 clip=death phase=0.64242 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=020 t=0.4410 clip=death phase=0.66816 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=021 t=0.4580 clip=death phase=0.69458 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=022 t=0.4724 clip=death phase=0.71701 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=023 t=0.4918 clip=death phase=0.74719 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=024 t=0.5077 clip=death phase=0.77200 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=025 t=0.5246 clip=death phase=0.79837 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=026 t=0.5412 clip=death phase=0.82412 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=027 t=0.5567 clip=death phase=0.84829 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=028 t=0.5748 clip=death phase=0.87649 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=029 t=0.5914 clip=death phase=0.90228 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=030 t=0.6080 clip=death phase=0.92819 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=031 t=0.6246 clip=death phase=0.95402 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=032 t=0.6386 clip=death phase=0.97583 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=033 t=0.6587 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=034 t=0.6744 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=035 t=0.6902 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=036 t=0.7086 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=037 t=0.7229 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=038 t=0.7421 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=039 t=0.7571 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=040 t=0.7743 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=041 t=0.7918 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=042 t=0.8064 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=043 t=0.8243 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=044 t=0.8408 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=045 t=0.8585 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=046 t=0.8722 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=047 t=0.8923 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=048 t=0.9071 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=049 t=0.9247 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=050 t=0.9394 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=051 t=0.9576 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=052 t=0.9751 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=053 t=0.9916 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=054 t=1.0077 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=055 t=1.0227 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=056 t=1.0394 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=057 t=1.0589 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=058 t=1.0748 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=059 t=1.0908 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=060 t=1.1085 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=061 t=1.1225 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=062 t=1.1423 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=063 t=1.1573 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=064 t=1.1752 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=065 t=1.1916 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=066 t=1.2083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=067 t=1.2240 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=068 t=1.2419 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=069 t=1.2583 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=070 t=1.2749 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=071 t=1.2907 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=072 t=1.3083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=073 t=1.3243 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=074 t=1.3419 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=075 t=1.3573 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=076 t=1.3752 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=077 t=1.3907 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=078 t=1.4075 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=079 t=1.4240 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=080 t=1.4419 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=081 t=1.4583 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=082 t=1.4740 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=083 t=1.4920 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=084 t=1.5056 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=085 t=1.5252 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=086 t=1.5406 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=087 t=1.5586 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=088 t=1.5749 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=089 t=1.5918 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=090 t=1.6073 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=091 t=1.6253 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=092 t=1.6415 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=093 t=1.6575 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=094 t=1.6741 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=095 t=1.6919 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=096 t=1.7083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=097 t=1.7249 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=098 t=1.7414 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=099 t=1.7584 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=100 t=1.7744 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=101 t=1.7906 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=102 t=1.8056 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=103 t=1.8257 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=104 t=1.8409 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=105 t=1.8586 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=106 t=1.8749 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=107 t=1.8917 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=108 t=1.9076 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=109 t=1.9253 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=110 t=1.9387 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=111 t=1.9576 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=112 t=1.9742 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=113 t=1.9918 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=114 t=2.0083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=115 t=2.0250 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=116 t=2.0413 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=117 t=2.0584 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=118 t=2.0723 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=119 t=2.0918 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=120 t=2.1067 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=121 t=2.1253 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=122 t=2.1416 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=123 t=2.1566 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=124 t=2.1751 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=125 t=2.1916 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=126 t=2.2083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=127 t=2.2249 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=128 t=2.2393 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=129 t=2.2585 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=130 t=2.2748 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=131 t=2.2917 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=132 t=2.3069 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=133 t=2.3229 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=134 t=2.3418 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=135 t=2.3583 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=136 t=2.3746 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=137 t=2.3917 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=138 t=2.4083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=139 t=2.4249 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=140 t=2.4403 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=141 t=2.4587 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=142 t=2.4723 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=143 t=2.4923 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=144 t=2.5078 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=145 t=2.5252 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=146 t=2.5416 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=147 t=2.5579 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=148 t=2.5736 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=149 t=2.5918 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=150 t=2.6082 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=151 t=2.6247 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=152 t=2.6409 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=153 t=2.6585 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=154 t=2.6749 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=155 t=2.6914 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=156 t=2.7083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=157 t=2.7249 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=158 t=2.7416 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=159 t=2.7580 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=160 t=2.7750 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=161 t=2.7916 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=162 t=2.8083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=163 t=2.8244 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE fire_entry frame=164 t=2.8417 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+ROUTE fire_entry mode=defeat combat_hp=0 last_body_frame=164 body_caption=Movement final_caption=Movement refresh=false
+FEL71 fire_entry PASS frames=165 first_phase=0.00000 fall=0.6587 hold=2.2176 recap=true killer= cause=surface enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE fire_start hp=0 shock=0 killer={ "cause": "surface", "surface": "fire", "damage": 3 } steps=["commit", "turn_order"]
+FEL71 fire_start PASS frames=63 first_phase=0.00000 fall=0.8025 hold=0.3856 recap=true killer= cause=surface enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE trap hp=0 shock=0 killer={ "cause": "trap", "element": "fire", "damage": 4 } steps=[]
+FEL71 trap PASS frames=161 first_phase=0.00000 fall=0.6668 hold=2.1510 recap=true killer= cause=trap enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE collision hp=0 shock=0 killer={ "enemy_type": "crawler", "intent_id": "lunge", "damage": 4 } steps=["commit", "turn_order", "commit", "intent", "commit", "melee", "intent_refresh"]
+FEL71 collision PASS frames=129 first_phase=0.00000 fall=0.6611 hold=1.5398 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 health_cost PASS frames=102 first_phase=0.00000 fall=0.6681 hold=1.0581 recap=true killer=direct_attack cause=card_health_cost enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE fatigue hp=0 shock=0 killer={ "cause": "fatigue", "damage": 2 } steps=["commit", "turn_order"]
+FEL71 fatigue PASS frames=64 first_phase=0.00000 fall=0.6599 hold=0.4021 recap=true killer= cause=fatigue enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 last_enemy_burst PASS frames=104 first_phase=0.00000 fall=0.6736 hold=1.1661 recap=true killer=detonate cause=direct_attack enemies_killed=1 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FEL71 enemy_death_burst PASS frames=63 first_phase=0.00000 fall=0.6677 hold=0.4005 recap=true killer=death_burst cause=enemy_attack enemies_killed=1 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE quick_wits hp=0 shock=0 killer={ "cause": "fatigue", "damage": 2 } steps=[]
+TRACE quick_wits frame=000 t=0.0000 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=001 t=0.0175 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=002 t=0.0353 clip=death phase=0.02508 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=003 t=0.0517 clip=death phase=0.05264 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=004 t=0.0684 clip=death phase=0.07822 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=005 t=0.0842 clip=death phase=0.10435 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=006 t=0.1013 clip=death phase=0.13248 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=007 t=0.1197 clip=death phase=0.14808 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=008 t=0.1357 clip=death phase=0.17668 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=009 t=0.1508 clip=death phase=0.20163 drawn=true alpha=1.000 bar_alpha=0.13889 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=010 t=0.1695 clip=death phase=0.22516 drawn=true alpha=1.000 bar_alpha=0.27778 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=011 t=0.1842 clip=death phase=0.25422 drawn=true alpha=1.000 bar_alpha=0.41667 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=012 t=0.2028 clip=death phase=0.27705 drawn=true alpha=1.000 bar_alpha=0.55556 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=013 t=0.2175 clip=death phase=0.30610 drawn=true alpha=1.000 bar_alpha=0.69444 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=014 t=0.2362 clip=death phase=0.32893 drawn=true alpha=1.000 bar_alpha=0.83333 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=015 t=0.2523 clip=death phase=0.35802 drawn=true alpha=1.000 bar_alpha=0.97222 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=016 t=0.2675 clip=death phase=0.38311 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=017 t=0.2842 clip=death phase=0.40679 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=018 t=0.3028 clip=death phase=0.43273 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=019 t=0.3175 clip=death phase=0.46179 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=020 t=0.3363 clip=death phase=0.48457 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=021 t=0.3508 clip=death phase=0.51388 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=022 t=0.3696 clip=death phase=0.53650 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=023 t=0.3841 clip=death phase=0.56566 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=024 t=0.4031 clip=death phase=0.58832 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=025 t=0.4191 clip=death phase=0.61785 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=026 t=0.4342 clip=death phase=0.64275 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=027 t=0.4508 clip=death phase=0.66632 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=028 t=0.4697 clip=death phase=0.69219 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=029 t=0.4841 clip=death phase=0.72155 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=030 t=0.5031 clip=death phase=0.74401 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=031 t=0.5191 clip=death phase=0.77356 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=032 t=0.5360 clip=death phase=0.79846 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=033 t=0.5508 clip=death phase=0.82477 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=034 t=0.5697 clip=death phase=0.84786 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=035 t=0.5842 clip=death phase=0.87733 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=036 t=0.6030 clip=death phase=0.89978 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=037 t=0.6175 clip=death phase=0.92908 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=038 t=0.6365 clip=death phase=0.95158 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=039 t=0.6508 clip=death phase=0.98118 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=040 t=0.6698 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=041 t=0.6853 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=042 t=0.7009 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=043 t=0.7200 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=044 t=0.7362 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=045 t=0.7529 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=046 t=0.7688 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=047 t=0.7841 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=048 t=0.8008 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=049 t=0.8175 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=050 t=0.8342 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=051 t=0.8508 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=052 t=0.8701 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=053 t=0.8853 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=054 t=0.9016 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=055 t=0.9175 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=056 t=0.9342 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=057 t=0.9508 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=058 t=0.9701 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=059 t=0.9842 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=060 t=1.0034 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=061 t=1.0186 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=062 t=1.0342 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=063 t=1.0509 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=064 t=1.0676 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=065 t=1.0859 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=066 t=1.1021 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=067 t=1.1198 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=068 t=1.1342 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=069 t=1.1508 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=070 t=1.1675 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=071 t=1.1868 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=072 t=1.2009 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=073 t=1.2192 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=074 t=1.2342 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=075 t=1.2527 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=076 t=1.2696 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=077 t=1.2842 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=078 t=1.3032 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=079 t=1.3195 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=080 t=1.3363 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=081 t=1.3508 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=082 t=1.3702 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=083 t=1.3861 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=084 t=1.4009 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=085 t=1.4175 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=086 t=1.4342 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=087 t=1.4534 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=088 t=1.4686 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=089 t=1.4858 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=090 t=1.5028 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=091 t=1.5188 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=092 t=1.5342 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=093 t=1.5534 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=094 t=1.5676 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=095 t=1.5841 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=096 t=1.6026 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=097 t=1.6196 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=098 t=1.6363 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=099 t=1.6529 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=100 t=1.6675 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=101 t=1.6841 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=102 t=1.7035 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=103 t=1.7194 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=104 t=1.7342 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE quick_wits frame=105 t=1.7535 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+ROUTE quick_wits mode=defeat combat_hp=0 last_body_frame=105 body_caption=Action final_caption=Action refresh=false
+FEL71 quick_wits PASS frames=106 first_phase=0.00000 fall=0.6698 hold=1.1166 recap=true killer= cause=fatigue enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE pointer_refresh hp=0 shock=0 killer={ "cause": "surface", "surface": "fire", "damage": 2 } steps=[]
+TRACE pointer_refresh frame=000 t=0.0000 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=001 t=0.0111 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.13889 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=002 t=0.0297 clip=death phase=0.02863 drawn=true alpha=1.000 bar_alpha=0.30215 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=003 t=0.0457 clip=death phase=0.05371 drawn=true alpha=1.000 bar_alpha=0.44103 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=004 t=0.0619 clip=death phase=0.07896 drawn=true alpha=1.000 bar_alpha=0.57991 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=005 t=0.1995 clip=death phase=0.29309 drawn=true alpha=1.000 bar_alpha=0.57991 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=006 t=0.2034 clip=death phase=0.29926 drawn=true alpha=1.000 bar_alpha=0.57991 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=007 t=0.2168 clip=death phase=0.32013 drawn=true alpha=1.000 bar_alpha=0.76394 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=008 t=0.2346 clip=death phase=0.34771 drawn=true alpha=1.000 bar_alpha=0.90283 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=009 t=0.2510 clip=death phase=0.37316 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=010 t=0.2677 clip=death phase=0.39924 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=011 t=0.2841 clip=death phase=0.42483 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=012 t=0.3006 clip=death phase=0.45018 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=013 t=0.3165 clip=death phase=0.47521 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=014 t=0.3340 clip=death phase=0.50222 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=015 t=0.3498 clip=death phase=0.52709 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=016 t=0.3677 clip=death phase=0.55474 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=017 t=0.3845 clip=death phase=0.58103 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=018 t=0.4008 clip=death phase=0.60647 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=019 t=0.4170 clip=death phase=0.63122 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=020 t=0.4350 clip=death phase=0.65960 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=021 t=0.4507 clip=death phase=0.68412 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=022 t=0.4674 clip=death phase=0.71010 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=023 t=0.4829 clip=death phase=0.73432 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=024 t=0.5024 clip=death phase=0.76431 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=025 t=0.5168 clip=death phase=0.78705 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=026 t=0.5358 clip=death phase=0.81669 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=027 t=0.5520 clip=death phase=0.84187 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=028 t=0.5681 clip=death phase=0.86699 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=029 t=0.5856 clip=death phase=0.89417 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=030 t=0.6023 clip=death phase=0.92022 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=031 t=0.6189 clip=death phase=0.94607 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=032 t=0.6356 clip=death phase=0.97209 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=033 t=0.6523 clip=death phase=0.99808 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=034 t=0.6690 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=035 t=0.6853 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=036 t=0.7013 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=037 t=0.7194 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=038 t=0.7358 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=039 t=0.7525 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=040 t=0.7692 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=041 t=0.7840 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=042 t=0.8001 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=043 t=0.8166 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=044 t=0.8331 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=045 t=1.0569 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=046 t=1.0684 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=047 t=1.0738 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=048 t=1.0940 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=049 t=1.1079 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=050 t=1.1259 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=051 t=1.1425 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=052 t=1.1601 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=053 t=1.1756 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=054 t=1.1935 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=055 t=1.2098 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=056 t=1.2257 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=057 t=1.2435 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=058 t=1.2598 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=059 t=1.2766 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=060 t=1.2917 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=061 t=1.3088 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=062 t=1.3268 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=063 t=1.3432 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=064 t=1.3590 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=065 t=1.3767 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=066 t=1.3932 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=067 t=1.4099 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=068 t=1.4254 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=069 t=1.4421 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=070 t=1.4601 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=071 t=1.4765 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=072 t=1.4922 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=073 t=1.5101 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=074 t=1.5264 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=075 t=1.5432 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=076 t=1.5590 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=077 t=1.5768 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=078 t=1.5931 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=079 t=1.6099 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=080 t=1.6257 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=081 t=1.6434 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=082 t=1.6598 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=083 t=1.6750 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=084 t=1.6922 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=085 t=1.7101 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=086 t=1.7245 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=087 t=1.7437 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=088 t=1.7594 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=089 t=1.7767 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=090 t=1.7927 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=091 t=1.8100 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=092 t=1.8265 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=093 t=1.8432 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=094 t=1.8569 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=095 t=1.8749 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=096 t=1.8908 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=097 t=1.9071 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=098 t=1.9252 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=099 t=1.9403 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=100 t=1.9591 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=101 t=1.9736 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=102 t=1.9929 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=103 t=2.0099 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=104 t=2.0265 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=105 t=2.0432 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=106 t=2.0596 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=107 t=2.0766 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=108 t=2.0932 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=109 t=2.1099 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=110 t=2.1262 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=111 t=2.1433 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=112 t=2.1598 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=113 t=2.1763 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=114 t=2.1916 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=115 t=2.2093 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=116 t=2.2268 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=117 t=2.2427 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=118 t=2.2594 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=119 t=2.2767 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=120 t=2.2911 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=121 t=2.3104 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=122 t=2.3261 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=123 t=2.3433 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=124 t=2.3598 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=125 t=2.3750 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=126 t=2.3916 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=127 t=2.4083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=128 t=2.4268 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=129 t=2.4431 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=130 t=2.4595 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=131 t=2.4750 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=132 t=2.4935 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=133 t=2.5083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=134 t=2.5259 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=135 t=2.5416 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=136 t=2.5588 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=137 t=2.5750 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=138 t=2.5916 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=139 t=2.6088 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=140 t=2.6268 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=141 t=2.6428 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=142 t=2.6571 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=143 t=2.6768 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=144 t=2.6916 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=145 t=2.7100 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=146 t=2.7264 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=147 t=2.7416 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=148 t=2.7583 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=149 t=2.7750 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=150 t=2.7904 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=151 t=2.8105 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=152 t=2.8263 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=153 t=2.8429 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+TRACE pointer_refresh frame=154 t=2.8599 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 5) hp=0 caption=Movement
+ROUTE pointer_refresh mode=defeat combat_hp=0 last_body_frame=154 body_caption=Movement final_caption=Movement refresh=true
+FEL71 pointer_refresh PASS frames=155 first_phase=0.00000 fall=0.6690 hold=2.2247 recap=true killer= cause=surface enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE continued_checkpoint hp=0 shock=0 killer={ "enemy_type": "crawler", "intent_id": "lunge", "damage": 3 } steps=["commit", "turn_order", "commit", "intent", "commit", "commit", "melee", "intent_refresh"]
+TRACE continued_checkpoint frame=000 t=0.0000 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=001 t=0.0115 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=002 t=0.0301 clip=death phase=0.02870 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=003 t=0.0463 clip=death phase=0.05388 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=004 t=0.0630 clip=death phase=0.07998 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=005 t=0.0798 clip=death phase=0.10608 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=006 t=0.0975 clip=death phase=0.13368 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=007 t=0.1139 clip=death phase=0.15923 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=008 t=0.1306 clip=death phase=0.18526 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=009 t=0.1475 clip=death phase=0.20867 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=010 t=0.1663 clip=death phase=0.23649 drawn=true alpha=1.000 bar_alpha=0.27777 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=011 t=0.1823 clip=death phase=0.26151 drawn=true alpha=1.000 bar_alpha=0.41665 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=012 t=0.1990 clip=death phase=0.28771 drawn=true alpha=1.000 bar_alpha=0.55553 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=013 t=0.2156 clip=death phase=0.31363 drawn=true alpha=1.000 bar_alpha=0.69442 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=014 t=0.2324 clip=death phase=0.33966 drawn=true alpha=1.000 bar_alpha=0.83330 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=015 t=0.2490 clip=death phase=0.36546 drawn=true alpha=1.000 bar_alpha=0.97218 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=016 t=0.2657 clip=death phase=0.39145 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=017 t=0.2822 clip=death phase=0.41722 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=018 t=0.2993 clip=death phase=0.44346 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=019 t=0.3153 clip=death phase=0.46918 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=020 t=0.3322 clip=death phase=0.49543 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=021 t=0.3490 clip=death phase=0.52112 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=022 t=0.3640 clip=death phase=0.54448 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=023 t=0.3811 clip=death phase=0.57239 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=024 t=0.3985 clip=death phase=0.59960 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=025 t=0.4150 clip=death phase=0.62517 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=026 t=0.4317 clip=death phase=0.65128 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=027 t=0.4481 clip=death phase=0.67700 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=028 t=0.4651 clip=death phase=0.70327 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=029 t=0.4816 clip=death phase=0.72904 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=030 t=0.4983 clip=death phase=0.75510 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=031 t=0.5152 clip=death phase=0.78133 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=032 t=0.5315 clip=death phase=0.80714 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=033 t=0.5466 clip=death phase=0.83022 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=034 t=0.5654 clip=death phase=0.85980 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=035 t=0.5817 clip=death phase=0.88471 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=036 t=0.5977 clip=death phase=0.91073 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=037 t=0.6149 clip=death phase=0.93733 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=038 t=0.6376 clip=death phase=0.96308 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=039 t=0.6453 clip=death phase=0.98656 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=040 t=0.6644 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=041 t=0.6803 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=042 t=0.6971 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=043 t=0.7163 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=044 t=0.7296 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=045 t=0.7473 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=046 t=0.7637 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=047 t=0.7829 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=048 t=0.7963 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=049 t=0.8140 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=050 t=0.8304 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=051 t=0.8495 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=052 t=0.8629 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=053 t=0.8802 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=054 t=0.8998 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=055 t=0.9128 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=056 t=0.9307 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=057 t=0.9470 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=058 t=0.9662 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=059 t=0.9795 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=060 t=0.9973 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=061 t=1.0137 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=062 t=1.0330 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=063 t=1.0462 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=064 t=1.0641 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=065 t=1.0804 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=066 t=1.0997 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=067 t=1.1129 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=068 t=1.1307 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=069 t=1.1471 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=070 t=1.1664 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=071 t=1.1796 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=072 t=1.1974 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=073 t=1.2138 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=074 t=1.2330 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=075 t=1.2463 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=076 t=1.2613 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=077 t=1.2811 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=078 t=1.2995 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=079 t=1.3130 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=080 t=1.3307 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=081 t=1.3471 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=082 t=1.3673 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=083 t=1.3786 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=084 t=1.3976 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=085 t=1.4114 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=086 t=1.4340 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=087 t=1.4460 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=088 t=1.4641 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=089 t=1.4804 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=090 t=1.4969 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=091 t=1.5137 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=092 t=1.5305 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=093 t=1.5496 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=094 t=1.5630 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=095 t=1.5807 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=096 t=1.5971 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=097 t=1.6166 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=098 t=1.6295 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=099 t=1.6474 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=100 t=1.6637 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=101 t=1.6815 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=102 t=1.6968 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+TRACE continued_checkpoint frame=103 t=1.7139 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Tunnel Crawler: Strike
+ROUTE continued_checkpoint mode=defeat combat_hp=0 last_body_frame=103 body_caption=Tunnel Crawler: Strike final_caption=Tunnel Crawler: Strike refresh=false
+FEL71 continued_checkpoint PASS frames=104 first_phase=0.00000 fall=0.6644 hold=1.0990 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE continued_legacy_checkpoint hp=0 shock=0 killer={ "enemy_type": "crawler", "intent_id": "lunge", "damage": 3 } steps=["commit", "turn_order", "commit", "intent", "commit", "commit", "melee", "intent_refresh"]
+TRACE continued_legacy_checkpoint frame=000 t=0.0000 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=001 t=0.0078 clip=death phase=0.00000 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=002 t=0.0396 clip=death phase=0.05170 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=003 t=0.0420 clip=death phase=0.05604 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=004 t=0.0575 clip=death phase=0.08009 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=005 t=0.0751 clip=death phase=0.10717 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=006 t=0.0914 clip=death phase=0.13262 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=007 t=0.1082 clip=death phase=0.15875 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=008 t=0.1247 clip=death phase=0.18459 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=009 t=0.1413 clip=death phase=0.21010 drawn=true alpha=1.000 bar_alpha=0.13888 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=010 t=0.1574 clip=death phase=0.23449 drawn=true alpha=1.000 bar_alpha=0.27777 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=011 t=0.1744 clip=death phase=0.25987 drawn=true alpha=1.000 bar_alpha=0.41665 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=012 t=0.1921 clip=death phase=0.28820 drawn=true alpha=1.000 bar_alpha=0.55553 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=013 t=0.2096 clip=death phase=0.31545 drawn=true alpha=1.000 bar_alpha=0.69442 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=014 t=0.2244 clip=death phase=0.33897 drawn=true alpha=1.000 bar_alpha=0.83330 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=015 t=0.2423 clip=death phase=0.36625 drawn=true alpha=1.000 bar_alpha=0.97218 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=016 t=0.2582 clip=death phase=0.39158 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=017 t=0.2755 clip=death phase=0.41800 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=018 t=0.2917 clip=death phase=0.44349 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=019 t=0.3088 clip=death phase=0.46984 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=020 t=0.3252 clip=death phase=0.49581 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=021 t=0.3432 clip=death phase=0.52352 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=022 t=0.3594 clip=death phase=0.54889 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=023 t=0.3756 clip=death phase=0.57504 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=024 t=0.3922 clip=death phase=0.60110 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=025 t=0.4091 clip=death phase=0.62720 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=026 t=0.4257 clip=death phase=0.65297 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=027 t=0.4425 clip=death phase=0.67900 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=028 t=0.4583 clip=death phase=0.70380 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=029 t=0.4760 clip=death phase=0.73122 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=030 t=0.4923 clip=death phase=0.75671 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=031 t=0.5090 clip=death phase=0.78279 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=032 t=0.5255 clip=death phase=0.80866 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=033 t=0.5425 clip=death phase=0.83479 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=034 t=0.5592 clip=death phase=0.86061 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=035 t=0.5758 clip=death phase=0.88649 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=036 t=0.5923 clip=death phase=0.91243 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=037 t=0.6133 clip=death phase=0.93849 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=038 t=0.6233 clip=death phase=0.96245 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=039 t=0.6420 clip=death phase=0.99140 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=040 t=0.6580 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=041 t=0.6746 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=042 t=0.6938 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=043 t=0.7073 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=044 t=0.7249 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=045 t=0.7438 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=046 t=0.7573 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=047 t=0.7741 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=048 t=0.7915 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=049 t=0.8108 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=050 t=0.8238 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=051 t=0.8416 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=052 t=0.8580 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=053 t=0.8776 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=054 t=0.8905 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=055 t=0.9083 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=056 t=0.9229 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=057 t=0.9444 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=058 t=0.9571 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=059 t=0.9750 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=060 t=0.9913 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=061 t=1.0110 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=062 t=1.0238 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=063 t=1.0416 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=064 t=1.0571 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=065 t=1.0776 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=066 t=1.0905 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=067 t=1.1084 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=068 t=1.1247 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=069 t=1.1439 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=070 t=1.1552 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=071 t=1.1755 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=072 t=1.1912 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=073 t=1.2111 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=074 t=1.2238 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=075 t=1.2417 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=076 t=1.2580 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=077 t=1.2772 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=078 t=1.2902 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=079 t=1.3084 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=080 t=1.3246 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=1.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=081 t=1.3445 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=082 t=1.3571 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=083 t=1.3750 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.99341 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=084 t=1.3939 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=085 t=1.4073 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=086 t=1.4249 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=087 t=1.4412 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.80175 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=088 t=1.4602 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=089 t=1.4741 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=090 t=1.4911 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=091 t=1.5074 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.46431 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=092 t=1.5274 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=093 t=1.5406 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=094 t=1.5549 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=095 t=1.5746 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.14307 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=096 t=1.5938 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=097 t=1.6057 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=098 t=1.6245 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=099 t=1.6414 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=100 t=1.6591 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=101 t=1.6745 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+TRACE continued_legacy_checkpoint frame=102 t=1.6915 clip=death phase=1.00000 drawn=true alpha=1.000 bar_alpha=0.00000 tile=(3, 6) hp=0 caption=Action
+ROUTE continued_legacy_checkpoint mode=defeat combat_hp=0 last_body_frame=102 body_caption=Action final_caption=Action refresh=false
+FEL71 continued_legacy_checkpoint PASS frames=103 first_phase=0.00000 fall=0.6580 hold=1.0817 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE last_door hp=0 shock=0 killer={ "enemy_type": "crawler", "intent_id": "lunge", "damage": 3 } steps=["commit", "turn_order", "commit", "intent", "commit", "commit", "melee", "intent_refresh"]
+ROUTE last_door mode=room hp=1 controller_retired=true recap=false
+FEL71 last_door PASS frames=130 first_phase=0.00000 fall=0.6644 hold=1.7210 recap=false killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE reduced_motion hp=0 shock=1 killer={ "enemy_type": "lightning_wisp", "intent_id": "blinding_arc", "damage": 4 } steps=["commit", "turn_order", "commit", "intent", "commit", "move", "commit", "ranged", "intent_refresh"]
+FEL71 reduced_motion PASS frames=131 first_phase=1.00000 fall=0.0000 hold=2.3293 recap=true killer= cause= enemies_killed=0 bar_monotonic=true bar_faded=true final_bar=0.00000 lethal_number=true
+FIXTURE nonlethal hp=1 shock=0 killer={  } steps=["commit", "turn_order", "commit", "intent", "commit", "move", "commit", "ranged", "commit", "intent_refresh", "commit", "turn_order", "commit", "turn_order", "intent", "commit", "move", "commit", "ranged", "commit", "intent_refresh", "commit", "turn_order", "commit", "turn_order", "intent", "commit", "commit", "ranged", "commit", "surface", "commit", "intent_refresh", "commit", "turn_order", "commit", "turn_order"]
+FEL71 nonlethal PASS hit=true hp=1 recap=false
+FEL71 CHECK PROCESS exit=0

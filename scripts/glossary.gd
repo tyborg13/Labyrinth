@@ -30,10 +30,14 @@ static func _ensure_loaded() -> void:
 	if typeof(parsed) != TYPE_ARRAY:
 		push_error("Glossary must contain an array of entries")
 		return
+	var skills: GDScript = preload("res://scripts/skill_tree_library.gd")
 	var candidates: Dictionary = {}
 	for value: Variant in parsed:
 		var entry: Dictionary = value as Dictionary
 		var id: String = str(entry.get("id", ""))
+		if id.begins_with("skill_"):
+			var skill_icon: String = skills.icon_key(id.trim_prefix("skill_"))
+			if not skill_icon.is_empty(): entry["icon"] = skill_icon
 		_entries[id] = entry
 		for legacy_id: String in entry.get("legacy_ids", []):
 			_legacy_ids[legacy_id] = id
@@ -91,6 +95,36 @@ static func definition(id: String, fallback_label: String = "", amount: Variant 
 		_missing_definitions[key] = true
 		push_warning("Missing glossary definition: " + key)
 	return name_for(id, fallback_label)
+
+## Use the same definitions in the board popup and card keyword column.
+static func combat_definition(id: String, state: Dictionary, fire_source: Dictionary = {}, fireproof: bool = false) -> String:
+	var text: String = definition(id)
+	var skills: GDScript = preload("res://scripts/skill_tree_library.gd")
+	var ranks: Dictionary = state.get("skill_ranks", {})
+	match id:
+		"surface_fire":
+			var data: GDScript = preload("res://scripts/game_data.gd")
+			var rites: GDScript = preload("res://scripts/rite_rules.gd")
+			var effects: Array[Dictionary] = data.relic_effects_for_state(state)
+			var scale: int = data.FIXED_POINT_SCALE
+			var hero := Vector2i(rites.fire_contact_damage(state, effects, "player", false, fire_source, scale, fireproof), rites.fire_contact_damage(state, effects, "player", true, fire_source, scale, fireproof))
+			var enemy := Vector2i(rites.fire_contact_damage(state, effects, "enemy", false, fire_source, scale), rites.fire_contact_damage(state, effects, "enemy", true, fire_source, scale))
+			var hero_text: String = _fire_amounts(text, hero)
+			if hero == enemy: return hero_text
+			var hero_line: String = "You take %d damage entering Fire, and %d starting on Fire." % [hero.x, hero.y]
+			return hero_line + "\n" + _fire_amounts(text, enemy).replace("A unit", "An enemy").replace("a unit", "an enemy")
+		"surface_ice":
+			var bonus: int = skills.effect_value(ranks, "ground_expose_bonus")
+			if bonus > 0:
+				return text.replace("A unit", "Your units").replace("gains", "gain") + "\n" + text.replace("A unit", "An enemy").replace("Expose 2", "Expose %d" % (2 + bonus))
+		"collision":
+			var bonus: int = skills.effect_value(ranks, "collision_damage_per_tile_bonus")
+			if bonus > 0:
+				return text + "\nYour Collisions deal %d damage to enemies per unmoved tile." % (2 + bonus)
+	return text
+
+static func _fire_amounts(text: String, amounts: Vector2i) -> String:
+	return text.replace("takes 2 damage", "takes %d damage" % amounts.x).replace("takes 3.", "takes %d." % amounts.y)
 
 ## Replace the standalone rules placeholder without changing names or markup.
 static func fill_amount(text: String, amount: Variant) -> String:

@@ -1,0 +1,15 @@
+ROUND3 FROSTBITE last_door=false first=defeat failed=true mode=defeat loss=47 recovery=47 completed=true once=true
+FEL71 frostbite_retry FAIL
+ROUND3 FROSTBITE last_door=true first=room failed=true mode=defeat loss=39 recovery=39 completed=true once=true
+FEL71 frostbite_last_door_retry FAIL
+ROUND3 REWARD finished=true pending=false locked=false same_save=false writes=["reward_intro_complete"]
+FEL71 reward_reveal_reset FAIL
+ROUND3 CARD receipt=true hand=1 visible=false slot=0 quit_card_plays=1
+FEL71 lethal_card_reset FAIL
+ROUND3 DRAW before_draw=true final_draw=true after_draw=false
+FEL71 final_pose_draw FAIL
+ROUND3 QUEUE consumed_in_place=false persisted_tail=true
+FEL71 continue_consumes_queue FAIL
+ROUND3 BURST finished=true stale_render=true started_fall=true
+FEL71 burst_cleanup_reset FAIL
+PROCESS exit=1

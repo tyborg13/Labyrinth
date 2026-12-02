@@ -55,7 +55,7 @@
    "name": "Hunted",
    "kind": "bane",
    "fights": 2,
-   "description": "Each normal combat gets one more enemy, up to {starter_cap}; if it can't, its enemies get +20% Health.",
+   "description": "Each normal combat starts with 1 more enemy, or its enemies have +20% Health when no enemy fits.",
    "effect": {
     "type": "extra_enemies",
     "amount": 1
@@ -75,7 +75,7 @@
    "name": "Leaden Limbs",
    "kind": "bane",
    "fights": 3,
-   "description": "Your first turn in each combat has 1 less @icon(move).",
+   "description": "Your first turn in each combat has 1 less @kw(movement).",
    "effect": {
     "type": "first_turn_movement",
     "amount": -1
@@ -94,7 +94,7 @@
    "name": "Deepening Dark",
    "kind": "bane",
    "fights": 3,
-   "description": "The @icon(umbra) is one stage deeper in each combat.",
+   "description": "The @icon(umbra) starts each combat 1 stage deeper, up to Heart.",
    "effect": {
     "type": "umbra_stage_delta",
     "amount": 1
@@ -321,7 +321,7 @@
        "id": "dread"
       }
      ],
-     "result": "It tastes of iron and cold stone. Your wounds close. The voices do not stop."
+     "result": "It tastes of iron and cold stone, and warmth spreads through you. The voices do not stop."
     },
     {
      "id": "ember",
@@ -579,7 +579,8 @@
        "amount": -3
       }
      ],
-     "result": "The anvil remembers the work. Your weapon comes out of the quench better than it went in. Your hands come out burnt."
+     "result": "The anvil remembers the work. A new weapon comes out of the quench. Your hands come out burnt.",
+     "reforge_fallback_result": "The anvil remembers the work, but nothing new comes out of the quench. You sell the scrap for Embers. Your hands come out burnt."
     },
     {
      "id": "armor",
@@ -1273,7 +1274,7 @@
        "id": "leaden_limbs"
       }
      ],
-     "result": "The cold closes your wounds and settles into your joints."
+     "result": "The cold water bites, then settles into your joints."
     },
     {
      "id": "flask",
@@ -1593,7 +1594,7 @@
        "id": "deepening_dark"
       }
      ],
-     "result": "The wounds close. The chapel is darker when you look up, and so is everywhere after it."
+     "result": "The water is cold and still. The chapel is darker when you look up, and the dark follows you."
     },
     {
      "id": "leave",
@@ -1721,7 +1722,7 @@
        "rarity": "rare"
       }
      ],
-     "result": "You put yours on the shelf and take the better one. It seems fair, and that worries you.",
+     "result": "You put yours on the shelf and take one of the tinker's. It seems fair, and that worries you.",
      "requires": [
       {
        "type": "has_item"
@@ -1942,7 +1943,7 @@
        "id": "quickened_blood"
       }
      ],
-     "result": "You stay until it is over. You leave with nothing in your hands, and you walk faster than you came."
+     "result": "You stay until it is over. You leave with nothing in your hands, and your blood runs quick."
     }
    ]
   },

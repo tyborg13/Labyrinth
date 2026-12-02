@@ -1,5 +1,8 @@
 extends RefCounted
 
+const ShockRules = preload("res://scripts/shock_rules.gd")
+const LANDING: Dictionary = {"type": "lob_land"}
+const MARKING: Dictionary = {"type": "lob_mark"}
 const Rules = preload("res://scripts/enemy_mechanics/marked_strike.gd")
 const CombatScript = preload("res://scripts/combat_engine.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
@@ -45,7 +48,7 @@ class Flight extends Node:
 static func rows(view: Control, unit: Dictionary, intent: Dictionary) -> Array:
 	var result: Array
 	for action: Dictionary in intent.get("actions", []):
-		if not Rules.is_lob(action): continue
+		if not Rules.is_lob(action) or (ShockRules.has_activation_status(unit) and not ShockRules.landing_allowed(unit, action, view.combat_state)): continue
 		result.append(Icons.tokens_for_action(Rules.presentation_action(_preview_engine, view.combat_state, unit, action)))
 	return result
 
@@ -98,6 +101,7 @@ static func _visible_aimers(state: Dictionary) -> Dictionary:
 	for enemy: Dictionary in state.get("enemies", []):
 		if not (enemy.get("lob_tiles", []) as Array).is_empty(): continue
 		if not (enemy.get("intent", {}).get("actions", []) as Array).any(_aims_lob): continue
+		if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, MARKING, state): continue
 		if _preview_engine.is_enemy_visible_to_player(state, enemy): visible[enemy["id"]] = true
 	return visible
 
@@ -116,6 +120,7 @@ static func _marks(state: Dictionary, visible_aimers: Variant = null) -> Diction
 # belong to the same previewed enemy snapshot as the rest of the warning.
 static func add_aim_marks(result: Dictionary, engine: RefCounted, state: Dictionary, enemy: Dictionary, plan: Dictionary) -> void:
 	if str(plan.get("projected_attack_action", {}).get("type", "")) != "lob_mark": return
+	if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, MARKING, state): return
 	var affected: Array = plan.get("projected_attack", [])
 	if affected.is_empty() or int(enemy.get("hp", 0)) <= 0: return
 	var attacker: Dictionary = enemy.duplicate(false)
@@ -125,6 +130,7 @@ static func add_aim_marks(result: Dictionary, engine: RefCounted, state: Diction
 static func add_held_marks(result: Dictionary, engine: RefCounted, state: Dictionary, enemy: Dictionary) -> bool:
 	var affected: Array = enemy.get("lob_tiles", [])
 	if affected.is_empty() or int(enemy.get("hp", 0)) <= 0: return false
+	if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, LANDING, state): return false
 	var centers: Array[Vector2i] = engine._vector2i_values(enemy.get("lob_centers", [enemy.get("lob_center", Vector2i(-1, -1))]))
 	_add_marks(result, engine, state, enemy, affected, centers)
 	return true
@@ -293,19 +299,24 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary) -> void
 	var before: Dictionary = state.duplicate(true)
 	var reduced: bool = scene._reduced_motion_enabled()
 	scene._play_sfx(Sfx.entry_for_enemy_step(step))
-	if not reduced:
+	var land: Callable = func() -> void:
+		scene._apply_animation_step(state, step)
+		scene._enemy_impact_ground.begin_break(scene, state, step)
+	if reduced:
+		land.call()
+	else:
 		await scene._play_timed_animation_frames(scene.ATTACK_FRAMES, ARC_SECONDS / float(scene.ATTACK_FRAMES), func(frame: int) -> void:
-			scene._render_board_state(state, {"effect": step, "effect_progress": float(frame) / float(scene.ATTACK_FRAMES) * ARC_SECONDS / (ARC_SECONDS + SPLASH_SECONDS)}))
-	# Damage at splash contact, Fire surfaces after the 0.25 s burst completes.
-	scene._apply_animation_step(state, step)
-	var surfaces: Dictionary = state.get("surfaces", {}).duplicate(true)
-	state["surfaces"] = before.get("surfaces", {}).duplicate(true)
+			var shown: Dictionary = {"effect": step, "effect_progress": float(frame) / float(scene.ATTACK_FRAMES) * CONTACT_PROGRESS}
+			# The arc's final sample is already the eruption trigger.
+			if frame == scene.ATTACK_FRAMES:
+				land.call()
+				shown = scene._attack_feedback_death_hold_presentation(before, state, shown)
+			scene._render_board_state(state, shown))
 	var texts: Array[Dictionary] = preload("res://scripts/enemy_mechanics/wind_view.gd").damage_texts(scene, step)
 	await scene._play_timed_animation_frames(1 if reduced else scene.ATTACK_FRAMES, 0.0 if reduced else SPLASH_SECONDS / float(scene.ATTACK_FRAMES), func(frame: int) -> void:
 		var t: float = float(frame) / float(1 if reduced else scene.ATTACK_FRAMES)
 		var feedback: Dictionary = {"effect": step, "effect_progress": (ARC_SECONDS + t * SPLASH_SECONDS) / (ARC_SECONDS + SPLASH_SECONDS), "floating_texts": FloatingText.animate_entries(texts, t * SPLASH_SECONDS, reduced)}
 		scene._render_board_state(state, scene._attack_feedback_death_hold_presentation(before, state, feedback)))
-	state["surfaces"] = surfaces
 	if not texts.is_empty(): await scene._animate_floating_text_presentation(state, scene._death_hold_presentation(before, state, {"floating_texts": texts}), SPLASH_SECONDS)
 	await scene._animate_turn_order_alongside_defeats(before, state)
 	scene._render_board_state(state, {})

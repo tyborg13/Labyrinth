@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ShockRules = preload("res://scripts/shock_rules.gd")
+const LANDING: Dictionary = {"type": "erupt"}
 const TileGlow = preload("res://scripts/tile_glow.gd")
 const Assets = preload("res://scripts/asset_loader.gd")
 const Clock = preload("res://scripts/presentation_clock.gd")
@@ -184,6 +186,7 @@ static func marks(state: Dictionary) -> Array[Dictionary]:
 	var engine := _preview_engine
 	for enemy: Dictionary in state.get("enemies", []):
 		if int(enemy.get("hp", 0)) <= 0 or not bool(enemy.get("burrowed", false)): continue
+		if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, LANDING, state): continue
 		var landing: Vector2i = Rules.landing_tile(engine, state, enemy)
 		if landing == engine.INVALID_TILE: continue
 		var marked: Vector2i = enemy.get("erupt_tile", landing)

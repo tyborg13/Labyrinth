@@ -87,6 +87,9 @@ class BoardPresentationStub:
 	func _board_redraw_baseline() -> bool:
 		return false
 
+	func clear_death_reward_floating_texts() -> void:
+		pass
+
 	func set_combat_state(
 		_next_state: Dictionary,
 		_next_move_tiles: Array = [],
@@ -107,6 +110,9 @@ class PathBoardStub:
 	const TILE_SIZE: Vector2 = Vector2(60, 30)
 	# The run scene releases the board's plate aim when it leaves the tree.
 	var plate_visibility = preload("res://scripts/board_plate_visibility.gd").new()
+	func clear_death_reward_floating_texts() -> void:
+		pass
+
 	func _tile_polygon(tile: Vector2i) -> PackedVector2Array:
 		var rect := Rect2(Vector2(tile) * TILE_SIZE, TILE_SIZE)
 		return PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0), rect.end, rect.position + Vector2(0, rect.size.y)])
@@ -125,7 +131,6 @@ static func run(expect: Callable) -> void:
 	_test_intent_confirmation_pins_exact_enemy_evidence(expect)
 	_test_intent_confirmation_owns_rendered_evidence(expect)
 	_test_normal_card_preview_preserves_action_focus_color(expect)
-	_test_forced_tutorial_blocks_skill_surfaces(expect)
 	_test_controller_candidate_filtering(expect)
 	_test_modal_suspension_and_resume(expect)
 	_test_path_map_targets_and_surface_switching(expect)
@@ -696,7 +701,8 @@ static func _test_intent_confirmation_pins_exact_enemy_evidence(expect: Callable
 
 
 static func _test_intent_confirmation_owns_rendered_evidence(expect: Callable) -> void:
-	var scene: Node = _combat_fixture(ReplayRunSceneHarness.new())
+	# fel-71 only submits stage presentations to a board mounted in the tree.
+	var scene: Node = _attached_combat_fixture()
 	var board := BoardPresentationStub.new()
 	scene.add_child(board)
 	scene.set("board_view", board)
@@ -770,7 +776,7 @@ static func _test_intent_confirmation_owns_rendered_evidence(expect: Callable) -
 
 
 static func _test_normal_card_preview_preserves_action_focus_color(expect: Callable) -> void:
-	var scene: Node = _combat_fixture(ReplayRunSceneHarness.new())
+	var scene: Node = _attached_combat_fixture()
 	var board := BoardPresentationStub.new()
 	scene.add_child(board)
 	scene.set("board_view", board)
@@ -798,56 +804,6 @@ static func _test_normal_card_preview_preserves_action_focus_color(expect: Calla
 		board.last_presentation.get("focus_actor_color", Color.TRANSPARENT) == Color("f08c53"),
 		"A normal attack preview should retain its action-specific actor-focus color when no turn-order enemy is hovered"
 	)
-	scene.free()
-
-
-static func _test_forced_tutorial_blocks_skill_surfaces(expect: Callable) -> void:
-	var scene: Node = _combat_fixture()
-	var prompt := TutorialPromptStub.new()
-	scene.add_child(prompt)
-	scene.set("_contextual_combat_prompt", prompt)
-	scene.set("_guided_tutorial_phase_id", ContextualCombatTutorial.PHASE_CORE_COMPLETE)
-
-	var skill_scrim := ColorRect.new()
-	skill_scrim.visible = false
-	scene.add_child(skill_scrim)
-	scene.set("_skill_status_scrim", skill_scrim)
-	var skill_popover := PanelContainer.new()
-	skill_popover.visible = false
-	skill_scrim.add_child(skill_popover)
-	scene.set("_skill_status_popover", skill_popover)
-	scene.set("_skill_status_selected_id", "rehearsed_escape")
-	var hand_box: Control = HandFanContainerScript.new()
-	scene.add_child(hand_box)
-	scene.set("hand_box", hand_box)
-
-	var combat_state: Dictionary = (scene.get("_combat_state") as Dictionary).duplicate(true)
-	combat_state["skill_ids"] = ["rehearsed_escape"]
-	var deck: Dictionary = (combat_state.get("deck", {}) as Dictionary).duplicate(true)
-	deck["hand"] = ["field_suture"]
-	combat_state["deck"] = deck
-	scene.set("_combat_state", combat_state)
-	scene.set("_preview_combat_state", combat_state.duplicate(true))
-	var run_state: Dictionary = (scene.get("_run_state") as Dictionary).duplicate(true)
-	run_state["combat_state"] = combat_state.duplicate(true)
-	scene.set("_run_state", run_state)
-	expect.call(str(scene.call("_skill_hud_status", "rehearsed_escape")) == "READY", "The fixture should offer a genuinely ready manual ability")
-	expect.call(not bool(scene.call("_combat_skill_is_activatable", "rehearsed_escape")), "A forced tutorial phase should make even a ready manual ability unavailable")
-
-	var combat_before: Dictionary = combat_state.duplicate(true)
-	var run_before: Dictionary = run_state.duplicate(true)
-	var phase_before: String = str(scene.get("_guided_tutorial_phase_id"))
-	scene.call("_toggle_skill_status_popover")
-	expect.call(not skill_scrim.visible and not skill_popover.visible, "The Abilities popover should not open during a forced tutorial action")
-	scene.call("_on_skill_status_action_pressed")
-	scene.call("_on_combat_skill_pressed", "rehearsed_escape")
-	expect.call((scene.get("_combat_state") as Dictionary) == combat_before, "Blocked manual ability input should not mutate committed combat state")
-	expect.call((scene.get("_run_state") as Dictionary) == run_before, "Blocked manual ability input should not mutate the run checkpoint")
-	expect.call(str(scene.get("_combat_skill_card_selection_zone")).is_empty(), "Blocked abilities should not open a follow-up card-selection surface")
-	expect.call(not bool(((scene.get("_combat_state") as Dictionary).get("skill_flags", {}) as Dictionary).get("burn_preserve_armed", false)), "Blocked Rehearsed Escape should not become armed")
-	expect.call(str(scene.get("_guided_tutorial_phase_id")) == phase_before, "Blocked ability input should preserve the exact tutorial phase")
-	expect.call(not skill_scrim.visible and not skill_popover.visible, "Direct manual activation should also leave the Abilities popover closed")
-	expect.call(prompt.blocked_messages.size() >= 2, "Popover and direct ability attempts should each provide tutorial-blocked feedback")
 	scene.free()
 
 
@@ -1209,6 +1165,9 @@ static func _test_pre_battle_actions_cannot_bypass_visible_completion_gate(expec
 
 static func _test_skip_replay_and_completion_absence(expect: Callable) -> void:
 	var scene: Node = _combat_fixture()
+	var profile: Dictionary = ProgressionStore.default_data()
+	scene.set("_progression", profile)
+	expect.call(ProgressionStore.save_data(profile), "The replay fixture starts with a readable, active profile")
 	var prompt := TutorialPromptStub.new()
 	scene.add_child(prompt)
 	scene.set("_contextual_combat_prompt", prompt)

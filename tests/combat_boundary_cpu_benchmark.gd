@@ -7,7 +7,7 @@ const CombatEngine = preload("res://scripts/combat_engine.gd")
 const Fixture = preload("res://tests/suites/card_playability_summary_suite.gd")
 const HAND: Array = ["threaded_path", "sidestep_slash", "pale_spark", "wildfire_halo", "shadow_step", "gust_step", "thunderline"]
 const RELICS: Array = ["ember_lens", "pilgrim_boots", "mirror_shard", "storm_capacitor", "frost_prism", "gale_tabi", "anchor_chain", "venom_signet", "basalt_calendar", "bloodglass_knife", "borrowed_hourglass", "cinderbrand_tongs", "cold_mirror", "dawnstitch_cord", "fivefold_knot", "thunder_relay"]
-const SKILLS: Array = ["quick_wits", "encore", "prismatic_instinct", "rehearsed_escape", "makeshift_tool", "carry_the_guard", "sure_footed", "afterimage", "borrowed_time", "last_reserve", "plunderers_step", "living_shadow", "open_arsenal", "confluence", "long_dawn", "witchlight", "dawnbrand"]
+const SKILL_RANKS: Dictionary = {"reavers_edge": 2, "kindling": 2, "conductor": 2, "battering_wind": 2, "granite": 2, "lamplight": 2, "bitter_cold": 1}
 func _initialize() -> void:
 	ParallelRuntime.apply_from_environment()
 	var scene := RunScene.new()
@@ -15,13 +15,13 @@ func _initialize() -> void:
 	var engine := RunEngine.new()
 	var profile: Dictionary = ProgressionStore.default_data()
 	profile["level"] = 14
-	profile["skill_ids"] = SKILLS.duplicate()
+	profile["skill_ranks"] = SKILL_RANKS.duplicate()
 	var run: Dictionary = engine.create_new_run(20260917, profile)
 	var results: Dictionary = {}
 	for fixture: String in ["open", "dense", "surface_ready", "heart"]:
 		var state: Dictionary = Fixture._fixture(combat, fixture)
 		state["relics"] = RELICS.duplicate()
-		state["skill_ids"] = SKILLS.duplicate()
+		state["skill_ranks"] = SKILL_RANKS.duplicate()
 		Fixture._set_hand(state, HAND)
 		scene.set("_combat_state", state)
 		run["mode"] = "combat"
@@ -39,7 +39,7 @@ func _initialize() -> void:
 		case["profile_normalize"] = measure(func(): ProgressionStore.normalized_data(profile))
 		results[fixture] = case
 	scene.free()
-	print("BOUNDARY CPU PERF RESULT: " + JSON.stringify({"workload_id": "seven_card_boundary_cpu_v1", "iterations": 24, "metric": "synchronous CPU microseconds; not rendered frame time", "cases": results}))
+	print("BOUNDARY CPU PERF RESULT: " + JSON.stringify({"workload_id": "seven_card_boundary_cpu_v2", "iterations": 24, "metric": "synchronous CPU microseconds; not rendered frame time", "cases": results}))
 	quit()
 func measure(action: Callable) -> Dictionary:
 	action.call()

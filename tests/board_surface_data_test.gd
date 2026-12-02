@@ -35,9 +35,7 @@ func _initialize() -> void:
 	for equipment_id: String in GameData.equipment():
 		for card_id_var: Variant in GameData.equipment_cards(equipment_id):
 			_check(GameData.cards().has(str(card_id_var)), "%s grants existing card %s" % [equipment_id, str(card_id_var)])
-	_check(SkillTreeLibrary.definitions().size() == 30, "All skill IDs remain")
-	_check(SkillTreeLibrary.visible_ids().size() == 29, "Exactly 29 skills are active")
-	_check(SkillTreeLibrary.validation_errors().is_empty(), "Skill graph and board-targeting schema validate: %s" % [str(SkillTreeLibrary.validation_errors())])
+	_check(SkillTreeLibrary.definitions().size() == 19, "The schema-2 skill roster loads")
 	_check(GameData.card_def("bone_dart") == GameData.card_def("pale_spark"), "Legacy Bone Dart resolves to the stable replacement")
 	for card_id: String in GameData.cards():
 		var card: Dictionary = GameData.card_def_for_progression(card_id, {})
@@ -71,7 +69,7 @@ func _initialize() -> void:
 		_check(not str(relic["description"]).contains("{"), "%s has fully resolved rules numbers" % relic_id)
 		_scan_rules(relic.get("effects", []), relic_id)
 	if _failures.is_empty():
-		print("BOARD_SURFACE_DATA_PASS checks=%d cards=%d relics=%d equipment=%d enemies=%d active_skills=29" % [_checks, GameData.cards().size(), GameData.relics().size(), GameData.equipment().size(), GameData.enemies().size()])
+		print("BOARD_SURFACE_DATA_PASS checks=%d cards=%d relics=%d equipment=%d enemies=%d active_skills=19" % [_checks, GameData.cards().size(), GameData.relics().size(), GameData.equipment().size(), GameData.enemies().size()])
 		quit(0)
 	else:
 		for failure: String in _failures:

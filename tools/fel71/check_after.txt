@@ -1,0 +1,163 @@
+FIXTURE capacitor_arc hp=0 shock=1 killer={ "enemy_type": "lightning_wisp", "intent_id": "blinding_arc", "damage": 4 } steps=["commit", "turn_order", "commit", "intent", "commit", "move", "commit", "ranged", "intent_refresh"]
+TRACE capacitor_arc frame=000 t=0.0000 clip=death phase=0.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=001 t=0.0247 clip=death phase=0.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=002 t=0.0373 clip=death phase=0.03836 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=003 t=0.0561 clip=death phase=0.05798 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=004 t=0.0716 clip=death phase=0.08721 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=005 t=0.0888 clip=death phase=0.11148 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=006 t=0.1054 clip=death phase=0.13816 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=007 t=0.1215 clip=death phase=0.16422 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=008 t=0.1352 clip=death phase=0.18933 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=009 t=0.1535 clip=death phase=0.21058 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=010 t=0.1669 clip=death phase=0.23892 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=011 t=0.1900 clip=death phase=0.25968 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=012 t=0.3365 clip=death phase=0.29582 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=013 t=0.3411 clip=death phase=0.52380 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=014 t=0.3573 clip=death phase=0.53103 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=015 t=0.3750 clip=death phase=0.55614 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=016 t=0.3903 clip=death phase=0.58375 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=017 t=0.4074 clip=death phase=0.60752 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=018 t=0.4238 clip=death phase=0.63418 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=019 t=0.4413 clip=death phase=0.65974 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=020 t=0.4570 clip=death phase=0.68695 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=021 t=0.4742 clip=death phase=0.71139 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=022 t=0.4908 clip=death phase=0.73824 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=023 t=0.5073 clip=death phase=0.76398 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=024 t=0.5239 clip=death phase=0.78969 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=025 t=0.5413 clip=death phase=0.81560 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=026 t=0.5564 clip=death phase=0.84269 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=027 t=0.5714 clip=death phase=0.86613 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=028 t=0.5919 clip=death phase=0.88952 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=029 t=0.6066 clip=death phase=0.92145 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=030 t=0.6248 clip=death phase=0.94429 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=031 t=0.6401 clip=death phase=0.97266 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=032 t=0.6569 clip=death phase=0.99641 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=033 t=0.6735 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=034 t=0.6913 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=035 t=0.7067 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=036 t=0.7240 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=037 t=0.7390 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=038 t=0.7581 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=039 t=0.7726 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=040 t=0.7902 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=041 t=0.8062 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=042 t=0.8234 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=043 t=0.8402 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=044 t=0.8593 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=045 t=0.8714 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=046 t=0.8914 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=047 t=0.9086 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=048 t=0.9251 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=049 t=0.9417 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=050 t=0.9584 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=051 t=0.9754 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=052 t=0.9872 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=053 t=1.0064 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=054 t=1.0200 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=055 t=1.0435 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=056 t=1.0576 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=057 t=1.0708 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=058 t=1.0939 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=059 t=1.1063 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=060 t=1.1206 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=061 t=1.1399 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=062 t=1.1550 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=063 t=1.1746 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=064 t=1.1919 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=065 t=1.2084 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=066 t=1.2252 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=067 t=1.2389 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=068 t=1.2599 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=069 t=1.2746 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=070 t=1.2923 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=071 t=1.3050 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=072 t=1.3271 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=073 t=1.3408 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=074 t=1.3559 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=075 t=1.3748 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=076 t=1.3871 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=077 t=1.4111 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=078 t=1.4207 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=079 t=1.4424 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=080 t=1.4581 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=081 t=1.4710 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=082 t=1.4943 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=083 t=1.5057 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=084 t=1.5261 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=085 t=1.5383 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=086 t=1.5562 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=087 t=1.5712 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=088 t=1.5890 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=089 t=1.6098 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=090 t=1.6246 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=091 t=1.6383 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=092 t=1.6586 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=093 t=1.6748 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=094 t=1.6890 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=095 t=1.7072 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=096 t=1.7217 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=097 t=1.7439 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=098 t=1.7558 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=099 t=1.7740 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=100 t=1.7914 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=101 t=1.8033 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=102 t=1.8280 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=103 t=1.8393 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=104 t=1.8588 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=105 t=1.8750 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=106 t=1.8867 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=107 t=1.9113 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=108 t=1.9229 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=109 t=1.9421 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=110 t=1.9548 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=111 t=1.9728 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=112 t=1.9929 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=113 t=2.0071 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=114 t=2.0219 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=115 t=2.0432 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=116 t=2.0535 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=117 t=2.0779 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=118 t=2.0890 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=119 t=2.1037 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=120 t=2.1273 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=121 t=2.1386 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=122 t=2.1604 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=123 t=2.1723 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=124 t=2.1904 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=125 t=2.2077 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=126 t=2.2248 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=127 t=2.2407 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=128 t=2.2579 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=129 t=2.2728 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=130 t=2.2929 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=131 t=2.3034 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+TRACE capacitor_arc frame=132 t=2.3253 clip=death phase=1.00000 drawn=true alpha=1.000 tile=(3, 6) hp=0
+FEL71 capacitor_arc PASS frames=133 first_phase=0.00000 fall=0.6735 hold=1.7264 recap=true killer= cause= enemies_killed=0
+FIXTURE melee hp=0 shock=0 killer={ "enemy_type": "crawler", "intent_id": "lunge", "damage": 3 } steps=["commit", "turn_order", "commit", "intent", "commit", "commit", "melee", "intent_refresh"]
+FEL71 melee PASS frames=129 first_phase=0.00000 fall=0.6628 hold=1.5353 recap=true killer= cause= enemies_killed=0
+FIXTURE area hp=0 shock=0 killer={ "enemy_type": "ashen_reaver", "intent_id": "hooked_sweep", "damage": 6 } steps=["commit", "turn_order", "commit", "intent", "commit", "commit", "aoe", "commit", "intent_refresh", "commit", "turn_order", "commit", "turn_order", "commit", "status_damage", "intent", "commit", "aoe", "intent_refresh"]
+FEL71 area PASS frames=62 first_phase=0.00000 fall=0.6674 hold=0.3987 recap=true killer= cause= enemies_killed=0
+FIXTURE zekarion_storm hp=0 shock=0 killer={ "cause": "enemy_attack", "damage": 6, "source_kind": "battlefield_rule" } steps=["commit", "turn_order", "commit", "intent", "commit", "ranged", "battlefield_rule", "commit", "intent_refresh"]
+FEL71 zekarion_storm PASS frames=95 first_phase=0.00000 fall=0.6543 hold=1.1012 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0
+FIXTURE iskaldra_frostbite hp=0 shock=0 killer={ "cause": "enemy_attack", "damage": 3, "source_kind": "battlefield_rule" } steps=["commit", "turn_order", "commit", "intent", "commit", "move", "no_action", "battlefield_rule", "commit", "intent_refresh"]
+FEL71 iskaldra_frostbite PASS frames=93 first_phase=0.00000 fall=0.6602 hold=0.9388 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0
+FIXTURE room_frostbite hp=0 shock=0 killer={ "cause": "enemy_attack", "damage": 1, "source_kind": "battlefield_rule" } steps=[]
+FEL71 room_frostbite PASS frames=106 first_phase=0.00000 fall=0.6523 hold=1.1325 recap=true killer=battlefield_rule cause=enemy_attack enemies_killed=0
+FIXTURE fire_entry hp=0 shock=0 killer={ "cause": "surface", "surface": "fire", "damage": 2 } steps=[]
+FEL71 fire_entry PASS frames=165 first_phase=0.00000 fall=0.6620 hold=2.2326 recap=true killer= cause=surface enemies_killed=0
+FIXTURE fire_start hp=0 shock=0 killer={ "cause": "surface", "surface": "fire", "damage": 3 } steps=["commit", "turn_order"]
+FEL71 fire_start PASS frames=63 first_phase=0.00000 fall=0.7838 hold=0.4198 recap=true killer= cause=surface enemies_killed=0
+FIXTURE trap hp=0 shock=0 killer={ "cause": "trap", "element": "fire", "damage": 4 } steps=[]
+FEL71 trap PASS frames=161 first_phase=0.00000 fall=0.6586 hold=2.1712 recap=true killer= cause=trap enemies_killed=0
+FIXTURE collision hp=0 shock=0 killer={ "enemy_type": "crawler", "intent_id": "lunge", "damage": 4 } steps=["commit", "turn_order", "commit", "intent", "commit", "melee", "intent_refresh"]
+FEL71 collision PASS frames=129 first_phase=0.00000 fall=0.6606 hold=1.5364 recap=true killer= cause= enemies_killed=0
+FEL71 health_cost PASS frames=102 first_phase=0.00000 fall=0.6694 hold=1.0758 recap=true killer=direct_attack cause=card_health_cost enemies_killed=0
+FIXTURE fatigue hp=0 shock=0 killer={ "cause": "fatigue", "damage": 2 } steps=["commit", "turn_order"]
+FEL71 fatigue PASS frames=62 first_phase=0.00000 fall=0.6456 hold=0.4136 recap=true killer= cause=fatigue enemies_killed=0
+FEL71 last_enemy_burst PASS frames=105 first_phase=0.00000 fall=0.6735 hold=1.1814 recap=true killer=detonate cause=direct_attack enemies_killed=1
+FEL71 enemy_death_burst PASS frames=63 first_phase=0.00000 fall=0.6682 hold=0.4152 recap=true killer=death_burst cause=enemy_attack enemies_killed=1
+FIXTURE reduced_motion hp=0 shock=1 killer={ "enemy_type": "lightning_wisp", "intent_id": "blinding_arc", "damage": 4 } steps=["commit", "turn_order", "commit", "intent", "commit", "move", "commit", "ranged", "intent_refresh"]
+FEL71 reduced_motion PASS frames=132 first_phase=1.00000 fall=0.0000 hold=2.3681 recap=true killer= cause= enemies_killed=0
+FIXTURE nonlethal hp=1 shock=0 killer={  } steps=["commit", "turn_order", "commit", "intent", "commit", "move", "commit", "ranged", "commit", "intent_refresh", "commit", "turn_order", "commit", "turn_order", "intent", "commit", "move", "commit", "ranged", "commit", "intent_refresh", "commit", "turn_order", "commit", "turn_order", "intent", "commit", "commit", "ranged", "commit", "surface", "commit", "intent_refresh", "commit", "turn_order", "commit", "turn_order"]
+FEL71 nonlethal PASS hit=true hp=1 recap=false
+FEL71 CHECK PROCESS exit=0

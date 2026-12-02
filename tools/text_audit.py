@@ -38,7 +38,7 @@ SURFACES = (
     "HUD labels", "onboarding/tutorial", "confirmation dialogs", "error/empty states",
     "equipment", "skills", "grimoire", "dialogue", "combat log",
 )
-DATA_TEXT_KEYS = {"name", "label", "description", "title", "body", "summary", "text", "result",
+DATA_TEXT_KEYS = {"name", "label", "description", "title", "body", "summary", "text", "text_rank_1", "result",
                   "default_dialogue", "flavour", "flavor", "tooltip", "source_name"}
 FORMAT = re.compile(r"%(?:\d+\$)?[-+0 #]*\d*(?:\.\d+)?[sdifxXocve]|\{[\w.]+\}|<(?:n|card|damage)>")
 ICON = re.compile(r"@icon\(([^)]+)\)")
@@ -470,23 +470,11 @@ def build_icons(audit):
             use(icon, surface, "yes", "yes", "Room tooltip assembled from node state; exact templates and operands are in the linked inventory records.",
                 [audit.ref(script, "func ")], "", [r["id"] for r in rows if "tooltip" in r["source"].get("scope", "") or r["presentation"] == "tooltip"])
         use(icon, "HUD minimap / board exit", "partial", "partial", "Map/door parent describes the destination; no standalone room-icon control.",
-            [audit.ref("scripts/run_scene.gd", 'mini_map_overlay.tooltip_text = "Map [M]"')], "Map [M]")
+            [audit.ref("scripts/run_scene.gd", "mini_map_overlay.tooltip_text =")])
     for key, path in runtime["card_role_icons"].items():
         icon = add("card_role:" + key, path, "card role:" + key, audit.ref(reg, "const CARD_ROLE_EMBLEM_PATHS"))
         use(icon, "card role emblem", "no", "no", "Decorative role emblem is mouse-filter ignored; card keyword stack describes actions rather than this emblem.",
             [audit.ref("scripts/card_widget.gd", "func setup(next_emblem_path")])
-    # Skill art is registered centrally, while its actual definitions live in
-    # data/skills.json. Inline detail panels are distinguished from tooltips.
-    for id, skill in audit.data["data/skills.json"].items():
-        icon = icons["action:" + skill["icon"]]
-        rows = [r for r in audit.records_for("data/skills.json") if r["source"].get("key", "").startswith("/" + id + "/")]
-        use(icon, "skill tree", "no", "partial", "Press/focus selects an inline detail panel; the skill node's tooltip_text is empty.",
-            [audit.ref("scripts/skill_tree_view.gd", "func _on_node_focus_entered(")], "", [r["id"] for r in rows])
-        use(icon, "HUD ability sigil preview", "no", "no", "Small owned-skill previews ignore pointer/focus. Activating ABILITIES opens the separate palette.",
-            [audit.ref("scripts/run_scene.gd", "func _build_skill_sigil(")])
-        use(icon, "HUD ability palette", "no", "partial", "Focus/selection updates inline skill detail; tile tooltip_text is empty.",
-            [audit.ref("scripts/run_scene.gd", "func _refresh_skill_status_popover(")], "", [r["id"] for r in rows])
-        icon["inline_definition"] = skill["name"] + "\n" + skill["description"]
     for key, function, text in [("move", "func _setup_movement_meter(", "Movement remaining"), ("card_play", "func _setup_play_meter(", "Card plays remaining")]:
         # The existing tooltip properties are deliberately reported as stored
         # but unreachable: both meters and their children ignore pointer input.
@@ -506,7 +494,10 @@ def build_icons(audit):
     # inventing an asset path or treating them as missing art.
     for key, label in [("book", "Grimoire"), ("loadout", "Character Loadout"), ("gear", "Menu")]:
         icon = add("procedural:header:" + key, "", "header:" + key, audit.ref("scripts/run_scene.gd", "func _header_icon_texture("), label)
-        icon["procedural_source"] = audit.ref("scripts/run_scene.gd", "func _draw_header_" + ("book" if key == "book" else key) + "_icon(")
+        if key == "book":
+            icon["procedural_source"] = audit.ref("scripts/grimoire_panel.gd", "func book_icon(")
+        else:
+            icon["procedural_source"] = audit.ref("scripts/run_scene.gd", f"func _draw_header_{key}_icon(")
         use(icon, "HUD header", "yes", "partial", "Header button carries the supplied label as tooltip; controller navigation lists its action.",
             [audit.ref("scripts/run_scene.gd", "func _setup_header_icon_button(")], label)
     glyph_rows = [r for r in audit.records_for("scripts/input_router.gd") if r["source"].get("scope") == "glyph_label_for_family"]
@@ -610,10 +601,15 @@ def glossary(audit, icons):
                     entry["definitions"].append(dict(text=row["text"], sources=[source], inventory_id=row["id"]))
                 elif row["text"] in aliases:
                     entry["names"].append(dict(text=row["text"], sources=[source], inventory_id=row["id"]))
-    for id, skill in audit.data["data/skills.json"].items():
-        entry = entries[skill["icon"]]
+    for skill_id, skill in audit.data["data/skills.json"]["skills"].items():
+        key = f"skill_{skill_id}"
+        entry = entries.setdefault(key, dict(id=key, categories=[], names=[], definitions=[], rules_sources=[]))
         entry["categories"].append("skill")
-        entry["definitions"].append(dict(text=skill["description"], sources=[dict(path="data/skills.json", key=pointer((id, "description")))], inventory_id="data:data/skills.json#" + pointer((id, "description"))))
+        for field in ("text", "text_rank_1"):
+            if field not in skill:
+                continue
+            source_key = pointer(("skills", skill_id, field))
+            entry["definitions"].append(dict(text=skill[field], sources=[dict(path="data/skills.json", key=source_key)], inventory_id="data:data/skills.json#" + source_key))
     for icon in icons:
         if icon["id"].startswith("omen:"):
             id = icon["id"].split(":", 1)[1]
@@ -622,7 +618,7 @@ def glossary(audit, icons):
             entry["definitions"].append(dict(text=audit.data["data/events.json"]["omens"][id]["description"], sources=[dict(path="data/events.json", key=pointer(("omens", id, "description")))], inventory_id="data:data/events.json#" + pointer(("omens", id, "description"))))
     grimoire = audit.data["data/grimoire.json"]
     for index, row in enumerate(grimoire.get("entries", [])):
-        key = row.get("icon", str(row.get("id", "")).split(":")[-1])
+        key = row.get("icon") or str(row.get("id", "")).split(":")[-1]
         if key not in entries: entries[key] = dict(id=key, categories=[row.get("section", "concept")], names=[], definitions=[], rules_sources=[])
         entry = entries[key]
         for field in ["title", "body"]:
@@ -634,7 +630,7 @@ def glossary(audit, icons):
         entry["search_aliases"] = row.get("aliases", [])
     for key, data in audit.runtime["elements"].items():
         entries["element:" + key] = dict(id="element:" + key, categories=["element", "damage type"],
-            names=[dict(text=data[k], sources=[audit.ref("scripts/element_data.gd", '"' + data[k] + '"')]) for k in ("name", "label", "short_label") if data[k]],
+            names=[dict(text=data[k], sources=[audit.ref("scripts/element_data.gd", '"' + data[k] + '"')]) for k in ("name", "label", "short_label") if data.get(k)],
             definitions=[], rules_sources=[audit.ref("scripts/element_data.gd", "const ELEMENTS")])
     for key, entry in entries.items():
         for field in ("names", "definitions"):
@@ -654,22 +650,8 @@ def glossary(audit, icons):
     for name, concepts in names.items():
         if len(concepts) > 1:
             findings.append(dict(kind="same name, different concepts", name=name, concepts=sorted(concepts), status="review; registry namespaces and related element/surface concepts may intentionally share names"))
-    findings.extend([
-        dict(kind="definition disagrees with rules", concept="time", definition="Delays your next turn. Each unused play takes 5.",
-             definition_source=audit.ref("scripts/action_icon_library.gd", "Each unused play takes 5."),
-             evidence="base_plays_waited caps Wait at unused base plays; bonus/banked plays do not increase it. The tooltip says each unused play without that restriction.",
-             rules_sources=[audit.ref("scripts/combat_engine.gd", "func base_plays_waited("), audit.ref("scripts/combat_engine.gd", "func pending_wait_time(")]),
-        dict(kind="definition disagrees with rules", concept="chilled", definition="Takes +2 damage from attacks while on Ice. An Ice attack applies Freeze and consumes the Ice beneath the target.",
-             definition_source="data/grimoire.json#" + next(r["source"]["key"] for r in audit.records_for("data/grimoire.json") if r["text"].startswith("Takes +2 damage from attacks while on Ice.")),
-             evidence="Relic-applied Chilled explicitly persists without supporting Ice; direct attack damage checks chilled, not unit_on(ice).",
-             rules_sources=[audit.ref("scripts/surface_variety_relic_rules.gd", 'enemy["relic_chilled"] = true'), audit.ref("scripts/board_surface_rules.gd", "static func sync_chilled("), audit.ref("scripts/combat_engine.gd", 'elif bool(enemy.get("chilled", false)):')]),
-        dict(kind="same concept, different names", concept="truesight", names=["Truesight", "True Sight"],
-             sources=[audit.ref("scripts/action_icon_library.gd", '"label": "Truesight"'), audit.ref("scripts/combat_board_view.gd", '"tooltip": "True Sight')]),
-        dict(kind="same concept, different names", concept="bramble", names=["Thornwall", "Bramble"],
-             sources=[audit.ref("scripts/action_icon_library.gd", '"label": "Thornwall"'), audit.ref("scripts/combat_board_view.gd", 'if for_text.begins_with("Bramble:")')]),
-    ])
     return dict(schema_version=SCHEMA, concepts=sorted(entries.values(), key=lambda x: x["id"]), findings=findings,
-                audit_scope="Verbatim definitions, source-linked naming candidates, and verified rule contradictions. No wording recommendations or claim of exhaustive semantic equivalence verification.")
+                audit_scope="Verbatim definitions and source-linked naming candidates.")
 
 
 CAPTURE_SPECS = [
@@ -695,7 +677,7 @@ CAPTURE_SPECS = [
     ("20_main_menu", ["menus/settings"], "Main menu"),
     ("21_omen", ["status/condition tooltip", "event body"], "Existing Hunted omen focus tooltip"),
     ("22_event_disabled", ["event choice", "error/empty states"], "Frozen Champion disabled choice requirement"),
-    ("23_skill_tree", ["skills"], "Character skill tree and selected skill detail"),
+    ("23_skill_tree", ["skills"], "Character Skills rows and Learn actions"),
     ("24_character", ["equipment", "HUD labels"], "Character equipment inventory"),
     ("25_campfire", ["reward screen", "HUD labels"], "Ember Hearth choices"),
     ("26_pre_battle", ["enemy name/tooltip", "equipment", "card name"], "Pre-battle report"),
@@ -756,7 +738,7 @@ def summary(audit, icons, glossary_data):
             text = row["text"].replace("|", "\\|").replace("\n", "<br>")
             lines.append(f"| {row['word_count']} | `{row['id']}` | {text} |")
         lines.append("")
-    lines += ["## Glossary findings", "", "`glossary_seed.json` retains verbatim source-linked definitions, aliases and naming candidates. Confirmed rules discrepancies: Time's ‘each unused play’ omits the base-play cap; the Grimoire's Chilled definition requires Ice although relic Chilled persists off Ice. No text has been corrected.", "", "## Proof and limitations", "", "Run `python3 tools/text_audit.py --check` to re-export production data and compare every generated artifact without writing. Run `--self-test` for scanner/source tests. Headless fixture validation and exact windowed command are documented in `captures.md`. Renderer capture and independent visual inspection remain with the design owner.", "", "No TODO_DESIGN placeholders: this audit introduces no player-visible decisions. Chosen defaults are tool-only: export timeout 180 s, 12-character source digests, probe seed 321; shop fixture seed 73491/720 Embers and existing stock; 2 Bleed stacks; the named production hand/relic fixtures; measurement hands of 3/8 cards; disabled-event Embers 0; 600 readiness frames; 5 settling frames; 1.2 s presentation wait; 0.6 s native-tooltip wait; 0.025 s treasure polling; manual tooltip anchor (1200,350), 24 px margin and z-order 4095. No production values change.", ""]
+    lines += ["## Glossary findings", "", "`glossary_seed.json` retains verbatim source-linked definitions, aliases and naming candidates. Naming findings come from live sources.", "", "## Proof and limitations", "", "Run `python3 tools/text_audit.py --check` to re-export production data and compare every generated artifact without writing. Run `--self-test` for scanner/source tests. Headless fixture validation and exact windowed command are documented in `captures.md`. Renderer capture and independent visual inspection remain with the design owner.", "", "No TODO_DESIGN placeholders: this audit introduces no player-visible decisions. Chosen defaults are tool-only: export timeout 180 s, 12-character source digests, probe seed 321; shop fixture seed 73491/720 Embers and existing stock; 2 Bleed stacks; the named production hand/relic fixtures; measurement hands of 3/8 cards; disabled-event Embers 0; 600 readiness frames; 5 settling frames; 1.2 s presentation wait; 0.6 s native-tooltip wait; 0.025 s treasure polling; manual tooltip anchor (1200,350), 24 px margin and z-order 4095. No production values change.", ""]
     return "\n".join(lines)
 
 

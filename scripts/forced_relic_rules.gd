@@ -5,6 +5,7 @@ extends RefCounted
 const Data = preload("res://scripts/game_data.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
 const Constructs = preload("res://scripts/illusion_relic_rules.gd")
+const SkillRules = preload("res://scripts/combat_skill_rules.gd")
 const INVALID := Vector2i(-1, -1)
 const KNOCKED_KEY := "_forced_relic_knocked" # action-local; never saved
 
@@ -28,11 +29,6 @@ static func outcrop_health_bonus(engine: RefCounted, state: Dictionary, source: 
 	if str(source.get("actor_kind", "")) != "player" or not (guard.get("terrain_kinds", []) as Array).has(str(fields.get("kind", "crag_outcrop"))):
 		return 0
 	return Data.fixed_point_amount(int(guard.get("health", 0)))
-
-static func _hero_force(context: Dictionary) -> bool:
-	# A trap encountered during a card still has the card's context, but is not
-	# the hero's Push/Pull. Retaliate is a hero force without card-play credit.
-	return str(context.get("actor_kind", "")) == "player" and str(context.get("source_kind", "")) not in ["trap", "surface_fire"]
 
 static func _protected_outcrop(engine: RefCounted, state: Dictionary, blocker: Dictionary) -> bool:
 	if str(blocker.get("kind", "")) != "terrain" or effect(engine, state, "outcrop_collision_guard").is_empty():
@@ -75,14 +71,20 @@ static func resolve_collision(engine: RefCounted, state: Dictionary, kind: Strin
 	var tile: Vector2i = contact.get("blocked_tile", INVALID) - direction
 	var previous_batch: bool = bool(state.get("_surface_damage_batch", false))
 	var context_before: Dictionary = (state.get("damage_context", {}) as Dictionary).duplicate(true)
+	var card_side_force: bool = SkillRules.player_force(context_before)
+	var player_force: bool = card_side_force and not state.has(SkillRules.ECHO_ORIGIN)
+	var enemy_bonus: int = preload("res://scripts/combat_skill_rules.gd").collision_damage_bonus(engine, state, lost, player_force)
 	var context: Dictionary = context_before.duplicate(true)
 	context["source_kind"] = "force_collision"
+	if preload("res://scripts/combat_skill_rules.gd").learned(state, "creeping_frost"):
+		context["player_force"] = player_force
 	state["damage_context"] = context
 	state["_surface_damage_batch"] = true
-	var hero_force: bool = kind == "enemy" and _hero_force(context_before)
+	# Millstone and other force relics retain the echo's original card credit.
+	var hero_force: bool = kind == "enemy" and card_side_force
 	var wheel: Dictionary = effect(engine, state, "collision_break_surfaces") if kind == "enemy" else {}
 	var ground: Dictionary = Surface.surface_at(state, tile).duplicate(true) if not wheel.is_empty() else {}
-	var mover_base: int = base
+	var mover_base: int = base + enemy_bonus if kind == "enemy" else base
 	if str(ground.get("elemental", "")) == "fire":
 		mover_base += Data.fixed_point_amount(int(wheel.get("fire_damage", 3)))
 	for blocker: Dictionary in contact.get("blockers", []):
@@ -108,6 +110,7 @@ static func resolve_collision(engine: RefCounted, state: Dictionary, kind: Strin
 			"enemy", "player", "illusion":
 				var blocker_id: int = int(blocker.get("id", -1))
 				var blocker_base: int = 0 if blocker_kind == "illusion" and protected_construct_blockers else base
+				if blocker_kind == "enemy": blocker_base += enemy_bonus
 				result = _damage_party(engine, state, blocker_kind, blocker_id, _party_damage(engine, state, blocker_kind, blocker_id, blocker_base, lost))
 				state = result["state"]
 				dealt = int(result["damage"])
@@ -116,7 +119,7 @@ static func resolve_collision(engine: RefCounted, state: Dictionary, kind: Strin
 		total_damage += dealt
 		blockers.append(blocker)
 	var primary: Dictionary = blockers[0] if not blockers.is_empty() else {}
-	Surface.record_event(state, {
+	var event: Dictionary = {
 		"kind": "force_collision", "tile": tile, "anchor": unit.get("pos", INVALID),
 		"blocked_tile": contact.get("blocked_tile", INVALID), "direction": direction,
 		"force": "push" if pushing else "pull", "actor_kind": kind, "id": id,
@@ -124,7 +127,9 @@ static func resolve_collision(engine: RefCounted, state: Dictionary, kind: Strin
 		"damage": damage, "target_damage": damage, "blocker_kind": str(primary.get("kind", "")),
 		"blocker_key": str(primary.get("key", "")), "blocker_damage": int(primary.get("damage", 0)),
 		"blockers": blockers, "total_damage": total_damage, "source": context_before
-	})
+	}
+	preload("res://scripts/combat_skill_rules.gd").add_collision_stagger(engine, state, event, player_force)
+	Surface.record_event(state, event)
 	engine._log(state, "Collision: %d damage." % damage)
 	# Riders resolve after the original event's damage. Quarry observes existing
 	# Rubble at damage time; Wheel consumes it before Millstone lays new Rubble.

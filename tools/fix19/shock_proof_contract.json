@@ -1,0 +1,22 @@
+{
+  "min_images": 4,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {
+      "pattern": "shock-waiting-details.png",
+      "regions": [{"rect": [300, 180, 1320, 700], "min_luma_range": 40, "min_luma_stdev": 3}]
+    },
+    {
+      "pattern": "capacitor-shocked-details.png",
+      "regions": [{"rect": [300, 180, 1320, 700], "min_luma_range": 40, "min_luma_stdev": 3}]
+    },
+    {
+      "pattern": "petrified-mover-details.png",
+      "regions": [{"rect": [300, 180, 1320, 700], "min_luma_range": 40, "min_luma_stdev": 3}]
+    },
+    {
+      "pattern": "mortar-unshocked-details.png",
+      "regions": [{"rect": [300, 180, 1320, 700], "min_luma_range": 40, "min_luma_stdev": 3}]
+    }
+  ]
+}

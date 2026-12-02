@@ -100,6 +100,31 @@ cd /Users/borgerding/workspace/Labyrinth.worktrees/fx-06 && python3 -B /private/
 
 The prototype that produced the review sheets is in `prototype/`. It is reference only; the production version is procedural GDScript.
 
+## fel-76 census pass
+
+- Direct enemy rakes use the three tapered contact marks on the target body. The marks and glint share one anchor. A missing claw point or a point outside the usable target body uses the target's contact point. The reveal remains .36–.44. Dragon per-tile rakes keep their area profile and their reduced-motion static marks.
+- A sweep follows the forward part of the swing and peaks at the displayed contact frame, at normalized trail progress .42. It can light at most six 60 Hz frames before contact. A held or short path without a forward cut uses the existing arc profile at the target. The strike trail clock does not move the body or the gameplay contact boundary.
+- Measure the knee from the struck tile's ground point and use 30% of the unpadded drawn body height. For a multi-tile target, use the hero-size body height. Clip the final trail pixels after width and glow. Keep the trail unclipped if no paint would survive the cutoff. The contact glint has its own unclipped canvas. An empty dragon area tile has no target body to clip against.
+- Reduced motion suppresses the shared hero and ordinary enemy trail at every phase. The census checks the retained tile contact stamp as a separate source of melee pixels, including after the attack descriptor clears.
+- During ordinary motion, a shared trail and its glint own neutral single-target Melee feedback. In reduced motion, the planner keeps the same steel still frame as other neutral Melee. Elemental, bespoke, Ranged, Push, Pull, and area contact bursts retain their existing plans.
+- If the displayed poses skip the contact sample, submit the trail at contact and a fresh glint on the crossing frame. The body and gameplay clocks keep their existing progress, and later poses resume the existing fade.
+- Skipped contact on a legacy live sweep caches the same bracketing source poses used by the full-path sampler. Full paths still serve authored-path trails and custom rig samplers. The retained painter warms the glint canvas and scissor in the existing overlay warm-up frame.
+
+Run the headless census and focused probe from the worktree.
+
+```sh
+cd /Users/borgerding/workspace/Labyrinth.worktrees/fel-76 && tools/fel76/native.sh --headless .godot/fel76/dry-review
+cd /Users/borgerding/workspace/Labyrinth.worktrees/fel-76 && python3 tools/godot_task_runner.py --task-id fel-76 --stream -- godot --headless --path . --script tools/fel76/focused_probe.gd
+```
+
+Native 1920×1080 proof at 100% UI scale uses the same saved fights and production inputs as fel-75. It saves the complete census, a six-frame before/after row pair for each requested strike, and a per-strike differential report.
+
+Set `FEL76_PERF_CORPUS=1` on a headless census to save the painter inputs for `tools/fel76/trail_perf.gd`. The CPU probe compares clip rows and glint raster bytes against the accepted layer script and times cold and repeated Warden contact replays against the accepted enemy trail script. It measures CPU work separately from real-time Metal frame intervals.
+
+```sh
+cd /Users/borgerding/workspace/Labyrinth.worktrees/fel-76 && tools/fel76/native.sh /private/tmp/labyrinth_codex/fel76-native
+```
+
 ## Units
 
 | Unit | Brief | Owns |

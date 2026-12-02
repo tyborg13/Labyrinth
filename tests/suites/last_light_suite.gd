@@ -319,7 +319,7 @@ static func _test_snuff(expect: Callable) -> void:
 	var shocked: Dictionary = open_state("wick_shade", CENTER + Vector2i.UP)
 	shocked["enemies"][0]["shock"] = 1
 	shocked = _resolve_snuff(engine, shocked)
-	expect.call(bool(shocked["guardian_braziers"][2]["lit"]), "A Shocked Shade only moves; it cannot snuff")
+	expect.call(not bool(shocked["guardian_braziers"][2]["lit"]), "A Shocked Shade still snuffs its brazier")
 	var retarget: Dictionary = open_state("wick_shade", Vector2i(4, 1))
 	retarget["enemies"][0]["intent"] = _snuff_intent(engine, retarget, retarget["enemies"][0])
 	retarget["guardian_braziers"][2]["lit"] = false

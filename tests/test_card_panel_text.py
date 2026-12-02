@@ -29,6 +29,7 @@ class CardPanelTextTest(unittest.TestCase):
         )
         rows = {row["id"]: row for row in director["rows"]}
         updated = read("tests/fixtures/txt20_rules_copy.json")["panel_rows"]
+        updated["shock_all_hits"] = dict(updated["shock_all_hits"], text="Shocked units can't attack on their next turn.")
         next_attack_rows = ("next_attack_move", "next_attack_pierce", "next_attack_chain", "next_attack_damage")
         vrb01_text = dict.fromkeys(next_attack_rows, "{sentence}")
         vrb01_text.update(quicken="Your next card this turn costs {n} less Time.",

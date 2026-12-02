@@ -1,0 +1,283 @@
+{
+  "min_images": 55,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "title_fresh.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "title_continue.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "title_chronicle_empty.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "title_chronicle_three.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "title_grimoire.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "start_new_descent.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "start_opening_boon.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "start_section_map.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "start_mid_section_map.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "pre_normal.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "pre_equip.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "pre_objective.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "pre_guardian.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "pre_dragon.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_idle.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_card_hover.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_aim_melee.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_aim_ranged.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_aim_area.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_move_preview.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_pass_forecast.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_card_plays.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_map.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_umbra.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_placed_light.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_status_tooltip.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "enemy_mid_action.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "enemy_your_turn.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "reward_cards.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "reward_gear.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "reward_relic.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "room_event_outcome.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "room_scavenger_browse.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "room_scavenger_sell.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "room_scavenger_purge.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "room_hearth_choices.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "room_hearth_purge_result.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "run_character_gear.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "run_deck.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "run_grimoire.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "run_pause.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "run_settings.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "end_escape.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "end_defeat.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "end_chronicle.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "title_settings_audio.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "title_settings_display.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "title_settings_accessibility.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "title_settings_controls.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_rail_3.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "combat_rail_8.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "room_event_weeping_statue.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "room_event_bloodletters_basin.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "run_character_magic.png",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "pattern": "run_character_skills.png",
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

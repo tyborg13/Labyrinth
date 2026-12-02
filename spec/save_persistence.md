@@ -292,8 +292,13 @@ fresh, homogeneous balance sample. New combats are stamped at creation.
 
 ## Emaciated Man awakening
 
-The first-dragon Moltshard receipt makes the awakening introduction available on
-the next encounter with the Emaciated Man, even if the Shard has been spent.
+New runs record their first-dragon Moltshard award scheme at creation. The
+scheme uses the saved unique analytics run ID, as `completed_run_ids` does, so
+descents from cloned profiles earn separate Shards. Checkpoints without the
+scheme record keep `run:N:seed:S` for their entire run, including checkpoints
+with a saved random analytics ID. The receipt makes
+the awakening introduction available on the next encounter with the Emaciated
+Man, even if the Shard has been spent.
 Legacy Shard holders and profiles with a recorded boss defeat also qualify.
 Only completing the introduction's last narrative line sets
 `emaciated_awakening_seen`; that profile-first write increments the progression
@@ -305,6 +310,22 @@ Shard exchange and level-up persist their wallet receipt before appending its
 analytics event. Successful acknowledgment is copied into the embedded run and
 saved before UI refresh reads progression from that run. Failed acknowledgment
 keeps the keyed entry pending for replay without repeating the purchase.
+The run marks its first-dragon award as undelivered until a durable profile
+write records its ID. Continue and New Run check the legacy award in the
+checkpoint they consume, including a compatible recovery backup. A live-scene
+replacement checks the in-memory departing run. If embedded progression holds
+that ID and the disk profile lacks it, the consumer marks it pending in memory.
+A disk ledger with at least 64 IDs can have evicted the current legacy award,
+so migration suppresses that ID, its credit and its gain receipt. Other
+checkpoint awards remain available for reconciliation.
+
+The live run supplies its ledger, pending ID and gain receipts to profile writes.
+Standalone writes carry no award, and checkpoint cleanup carries only combat
+win receipts from discarded files. Profile writers never consult run files
+for awards. When two progression copies meet, reconciliation keeps the chosen
+copy's balance and adds one shard for every ID it learns from the other copy.
+An ID already held by the chosen copy adds no credit, so its spends remain
+reflected in the balance. The union is uncapped.
 
 Dragon Continue saves the claim before the ordinary relic acquisition animation.
 Delivery, HUD settlement, reward fade and map fade are transient presentation;

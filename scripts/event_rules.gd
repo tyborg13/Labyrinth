@@ -178,7 +178,14 @@ static func choose_event(state: Dictionary, choice_id: String, engine: RefCounte
 	event = next["event_state"]
 	event["page"] = "result"
 	event["choice_id"] = choice_id
-	event["result_text"] = resolution.get("result_text", str(choice.get("result", "")))
+	var result_text: String = resolution.get("result_text", str(choice.get("result", "")))
+	var reforge_fallback: String = str(choice.get("reforge_fallback_result", ""))
+	if not reforge_fallback.is_empty():
+		for outcome: Dictionary in resolution["outcomes"]:
+			if outcome.get("substitution_for", "") == "reforge":
+				result_text = reforge_fallback
+				break
+	event["result_text"] = result_text
 	event["outcomes"] = resolution["outcomes"]
 	if not (next.get("seen_events", []) as Array).has(id):
 		var seen: Array = next.get("seen_events", []).duplicate()
@@ -522,7 +529,7 @@ static func effect_lines(state: Dictionary, effects: Array) -> Array[String]:
 			"relic", "card", "card_choice", "equipment", "reforge", "item", "lose_item", "transform_magic": lines.append("")
 			"omen":
 				var omen: Dictionary = GameData.omen_def(str(effect["id"]))
-				lines.append("%s: %s. %s (%d fights)" % [str(omen["kind"]).capitalize(), omen["name"], omen["description"], int(omen["fights"])])
+				lines.append("%s: %s. %s (%s)" % [str(omen["kind"]).capitalize(), omen["name"], omen["description"], Omens.combat_count_text(int(omen["fights"]))])
 			"defiance": lines.append("Gain 1 @icon(defiance) for this run.")
 			"scout": lines.append("+%d Scout." % value)
 			"reveal": lines.append(("Reveal what the unknown rooms up to %d rooms ahead hold." if Graph.full_visibility(state, section_index(state)) else "Reveal the routes up to %d rooms ahead.") % int(effect["hops"]))
@@ -551,7 +558,7 @@ static func outcome_lines(state: Dictionary) -> Array[String]:
 			"transform_magic": lines.append("%s became %s." % [GameData.card_def(str(outcome["from"]))["name"], GameData.card_def(str(outcome["to"]))["name"]])
 			"omen":
 				var omen: Dictionary = GameData.omen_def(str(outcome["id"]))
-				lines.append("%s: %s (%d fights)." % [str(omen["kind"]).capitalize(), omen["name"], int(outcome["fights"])])
+				lines.append("%s: %s (%s)." % [str(omen["kind"]).capitalize(), omen["name"], Omens.combat_count_text(int(outcome["fights"]))])
 			"defiance": lines.append("Gained 1 @icon(defiance) for this run.")
 			"scout": lines.append("+%d Scout." % value)
 			"reveal":

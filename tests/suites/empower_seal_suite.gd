@@ -25,7 +25,6 @@ static func run_live(tree: SceneTree, expect: Callable, include_feedback: bool =
 	await _uncharged_drag(tree, expect, fixtures)
 	await _routed_right_stick_drag(tree, expect, fixtures)
 	await _other_controller_drag_handoffs(tree, expect, fixtures)
-	await Departures.run_live(tree, expect, fixtures)
 	await _crown_seal(tree, expect, fixtures)
 	await _surviving_copy(tree, expect, fixtures)
 	await _blocked_and_lock(tree, expect, fixtures)

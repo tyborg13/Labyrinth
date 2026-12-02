@@ -57,14 +57,6 @@ static func _test_collection_and_consumption(expect: Callable) -> void:
 	expect.call(not engine.loadout_asset_is_new(repeated, "equipment", "crimson_draught"), "Recommitting a pickup must not restore an acknowledged NEW tag")
 	expect.call(repeated["equipped_items"] == run_state["equipped_items"] and repeated["deck_cards"] == run_state["deck_cards"], "Repeated combat commits must not duplicate acquisitions or consumption")
 	expect.call((repeated["deck_cards"] as Array).count("crimson_draught") == 1, "Only the surviving copy belongs to future decks")
-	var preserved: Dictionary = _state(["crimson_draught"], ["crimson_draught"])
-	preserved["skill_ids"] = ["makeshift"]
-	preserved["skill_flags"] = {"item_preserve_armed": true}
-	# Resolve through the actual skill id instead of assuming its display name.
-	var skills = preload("res://scripts/skill_tree_library.gd")
-	preserved["skill_ids"] = [skills.skill_id_for_effect("preserve_item")]
-	preserved = combat.finish_player_card(preserved, 0)
-	expect.call(preserved["equipped_items"] == ["crimson_draught"] and preserved["deck"]["discard"] == ["crimson_draught"], "The existing preserve-item skill should keep ownership")
 
 static func _test_full_hand_and_slots(expect: Callable) -> void:
 	var combat := CombatEngine.new()

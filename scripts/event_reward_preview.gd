@@ -6,7 +6,8 @@ const Builder = preload("res://scripts/item_preview_builders.gd")
 const Surface = preload("res://scripts/ui_component_surface.gd")
 const Typography = preload("res://scripts/ui_typography.gd")
 const Palette = preload("res://scripts/ui_palette.gd")
-const Omens = preload("res://scripts/omen_badges.gd")
+const OmenBadges = preload("res://scripts/omen_badges.gd")
+const Omens = preload("res://scripts/omen_rules.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Plate = preload("res://scripts/event_reward_plate.gd")
 const Separation = preload("res://scripts/event_reward_separation.gd")
@@ -258,7 +259,7 @@ static func _reward_plate(job: Dictionary, work: Dictionary, factor: float) -> C
 	plate.set_meta("reward_description", description)
 	var contents: VBoxContainer = Plate.contents(plate)
 	if kind == "omen":
-		contents.add_child(_label("%d fights" % int(definition.get("fights", 3)), Typography.SIZE_BODY, Palette.TEXT_2))
+		contents.add_child(_label(Omens.combat_count_text(int(definition.get("fights", 3))), Typography.SIZE_BODY, Palette.TEXT_2))
 	if kind == "equipment":
 		var cards := HBoxContainer.new()
 		cards.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -287,7 +288,7 @@ static func _accent(kind: String, id: String, definition: Dictionary) -> Color:
 	return Color(Data.relic_accent(id))
 
 static func _icon_path(kind: String, id: String, definition: Dictionary) -> String:
-	if kind == "omen": return Omens.icon_path(id)
+	if kind == "omen": return OmenBadges.icon_path(id)
 	if kind == "defiance": return Icons.icon_path("defiance")
 	return str(definition.get("icon_path", ""))
 

@@ -39,7 +39,7 @@ class TestHost:
 			"hp": int(((state.get("combat_state", {}) as Dictionary).get("player", {}) as Dictionary).get("hp", -1)),
 		})
 		return result
-	func _reconcile_progression_analytics_outbox() -> bool:
+	func _reconcile_progression_analytics_outbox(wallet_commit: bool = false) -> bool:
 		var result: bool
 		if fail_append_once:
 			fail_append_once = false
@@ -47,7 +47,7 @@ class TestHost:
 				prefix_append_succeeded = _analytics_store.write_events(ProgressionStore.progression_analytics_outbox(_progression))
 			result = false
 		else:
-			result = super._reconcile_progression_analytics_outbox()
+			result = super._reconcile_progression_analytics_outbox(wallet_commit)
 		calls.append({"kind": "append", "frame": Engine.get_process_frames(), "saved": result})
 		return result
 

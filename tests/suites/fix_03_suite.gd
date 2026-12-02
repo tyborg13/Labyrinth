@@ -23,7 +23,7 @@ const TOKEN_CAPTIONS: Dictionary = {
 static func run(expect: Callable) -> bool:
 	# A runtime error returns without reaching the completion sentinel. Callers
 	# must check it instead of reporting PASS after an aborted subtest.
-	var completed: bool = _test_fatigue(expect) and _test_skill_hud(expect) and _test_tokens(expect)
+	var completed: bool = _test_fatigue(expect) and _test_tokens(expect)
 	expect.call(completed, "FIX-03 reaches every subtest completion sentinel")
 	return completed
 
@@ -63,30 +63,6 @@ static func _test_fatigue(expect: Callable) -> bool:
 	attacked = engine._damage_player(attacked, TEST_DAMAGE, true)
 	expect.call(attack_hp - int(attacked["player"]["hp"]) == TEST_DAMAGE + TEST_EXPOSE, "A direct attack adds the current Expose amount")
 	expect.call(attacked["player"]["expose"] == 0, "An attack still consumes Expose")
-	return true
-
-static func skill_states() -> Array[Dictionary]:
-	var engine := Combat.new()
-	var before: Dictionary = SkillFixture._state(engine, ["sunpath", "dawnbrand"], ["quick_stab"])
-	var after: Dictionary = engine.apply_player_action(before, {"type": "move", "range": 4}, Vector2i(5, 4))
-	after = engine.apply_player_action(after, {"type": "illuminate", "range": 6, "radius": 1, "duration": 2}, Vector2i(5, 2))
-	after = engine.apply_player_action(after, {"type": "ranged", "damage": 1, "range": 6}, Vector2i(5, 2))
-	var next_turn: Dictionary = engine.prepare_next_player_turn(after)
-	var result: Array[Dictionary]
-	result.append(before)
-	result.append(after)
-	result.append(next_turn)
-	return result
-
-static func _test_skill_hud(expect: Callable) -> bool:
-	var scene := RunScene.new()
-	scene.set("_run_state", {"mode": "combat"})
-	var states: Array[Dictionary] = skill_states()
-	for index: int in range(states.size()):
-		scene.set("_combat_state", states[index])
-		for skill: String in ["sunpath", "dawnbrand"]:
-			expect.call(scene._skill_hud_status(skill) == ("SPENT" if index == 1 else "WAITING"), "%s HUD follows real rule activation and next-turn reset (%d)" % [skill, index])
-	scene.free()
 	return true
 
 static func token_cases() -> Array[Dictionary]:

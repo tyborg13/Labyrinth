@@ -45,35 +45,7 @@ const RELICS: Array[String] = [
 	"fivefold_knot",
 	"thunder_relay",
 ]
-const SKILLS: Array[String] = [
-	"quick_wits",
-	"encore",
-	"prismatic_instinct",
-	"rehearsed_escape",
-	"makeshift_tool",
-	"carry_the_guard",
-	"measured_breath",
-	"pain_remembers",
-	"sure_footed",
-	"afterimage",
-	"borrowed_time",
-	"last_reserve",
-	"plunderers_step",
-	"living_shadow",
-	"open_arsenal",
-	"confluence",
-	"long_dawn",
-	"witchlight",
-	"dawnbrand",
-]
-const MANUAL_SKILLS: Array[String] = [
-	"quick_wits",
-	"encore",
-	"prismatic_instinct",
-	"rehearsed_escape",
-	"makeshift_tool",
-	"carry_the_guard",
-]
+const SKILL_RANKS: Dictionary = {"reavers_edge": 2, "kindling": 2, "conductor": 2, "battering_wind": 2, "granite": 2, "lamplight": 2, "bitter_cold": 1}
 const COMPOSITIONS: Array[String] = ["specialists", "split_swarm", "dragon_support"]
 const MAX_PREVIEW_STEPS: int = 12
 const BLINK_PREVIEW_STEADY_FRAMES: int = 120
@@ -481,12 +453,10 @@ func _initialize() -> void:
 		composition_matrix = await _measure_composition_matrix(instance)
 	_phase_log("composition matrix complete")
 	var action_matrix: Dictionary = {}
-	var ability_action_matrix: Dictionary = {}
 	var enemy_round_matrix: Dictionary = {}
 	var movement_pool_action: Dictionary = {}
 	if not focused_run or focused_actions:
 		action_matrix = await _measure_action_matrix(instance, sampler)
-		ability_action_matrix = await _measure_ability_action_matrix(instance, sampler)
 		movement_pool_action = await _measure_movement_pool_action(instance, sampler)
 	if not focused_run or focused_enemy_rounds:
 		enemy_round_matrix = await _measure_enemy_round_matrix(instance, sampler)
@@ -529,7 +499,6 @@ func _initialize() -> void:
 	_collect_throttle_samples(live_save_blink_workload, "live_save_blink_workload", throttle_samples)
 	_collect_throttle_samples(action_matrix, "action_matrix", throttle_samples)
 	_collect_throttle_samples(movement_pool_action, "movement_pool_action", throttle_samples)
-	_collect_throttle_samples(ability_action_matrix, "ability_action_matrix", throttle_samples)
 	_collect_throttle_samples(enemy_round_matrix, "enemy_round_matrix", throttle_samples)
 	_expect(repeated_install_nodes <= final_nodes, "repeating the same live fixture install must not grow the settled node tree")
 	_expect(final_orphans <= initial_orphans, "live runtime workload must not increase orphan nodes")
@@ -568,7 +537,7 @@ func _initialize() -> void:
 		"gameplay_hand_cap": CombatEngine.MAX_HAND_SIZE,
 		"synthetic_over_cap_hand": _workload_hand().size() > CombatEngine.MAX_HAND_SIZE,
 		"relic_count": RELICS.size(),
-		"skill_count": SKILLS.size(),
+		"skill_count": SKILL_RANKS.size(),
 		"composition_ids": COMPOSITIONS.duplicate(),
 		"measured_composition_ids": _benchmark_composition_ids(),
 		"idle": idle,
@@ -599,7 +568,6 @@ func _initialize() -> void:
 		"action_matrix": action_matrix,
 		"movement_pool_action": movement_pool_action,
 		"action_visual_proof": action_visual_proof,
-		"ability_action_matrix": ability_action_matrix,
 		"enemy_round_matrix": enemy_round_matrix,
 		"enemy_round_digests": _enemy_round_digests(enemy_round_matrix),
 		"initial_nodes": initial_nodes,
@@ -997,7 +965,7 @@ func _measure_live_save_blink_workload(instance: Node, sampler: FrameSampler) ->
 		"terrain_count": (state.get("terrain", []) as Array).size(),
 		"loot_count": (state.get("loot", []) as Array).size(),
 		"relic_count": (state.get("relics", run_state.get("relics", [])) as Array).size(),
-		"skill_count": (state.get("skill_ids", run_state.get("skill_ids", [])) as Array).size(),
+		"skill_count": (state.get("skill_ranks", {}) as Dictionary).size(),
 	}
 	if str(run_state.get("mode", "")) != "combat" or state.is_empty():
 		metadata["measured"] = false
@@ -1261,10 +1229,6 @@ func _measure_interaction_matrix(instance: Node) -> Dictionary:
 		var character_profile: Dictionary = instance.call("runtime_performance_instrumentation_snapshot") as Dictionary
 		CardWidget.set_layout_instrumentation_enabled(false)
 		instance.call("set_runtime_performance_instrumentation_enabled", false)
-		var skill_tree_profile: Dictionary = {}
-		var skill_tree_var: Variant = instance.get("_skill_tree_view")
-		if mode == "skills" and typeof(skill_tree_var) == TYPE_OBJECT and is_instance_valid(skill_tree_var):
-			skill_tree_profile = (skill_tree_var as Object).call("performance_metrics") as Dictionary
 		samples.append(character_open_ms)
 		RenderingServer.force_draw(false)
 		var character_close_ms: float = _timed_call(instance, "_close_card_upgrade_overlay")
@@ -1287,49 +1251,8 @@ func _measure_interaction_matrix(instance: Node) -> Dictionary:
 			"reclose_ms": character_reclose_ms,
 			"profile": character_profile,
 			"reopen_profile": character_reopen_profile,
-			"skill_tree_profile": skill_tree_profile,
 		}
 	results["character_overlay_modes"] = _duration_phase_result(samples, "synchronous_ui_operation")
-
-	# The compact ABILITIES sigil is its own dense interaction surface and can
-	# rebuild a multi-page palette independently of the full character screen.
-	samples.clear()
-	instance.call("_close_skill_status_popover", false)
-	var ability_open_ms: float = _timed_call(instance, "_toggle_skill_status_popover")
-	samples.append(ability_open_ms)
-	RenderingServer.force_draw(false)
-	var ability_select_samples: Array[float] = []
-	CardWidget.set_layout_instrumentation_enabled(_section_instrumentation_enabled())
-	instance.call("set_runtime_performance_instrumentation_enabled", _section_instrumentation_enabled())
-	for skill_id: String in SKILLS:
-		ability_select_samples.append(_timed_call(instance, "_select_skill_status_skill", [skill_id]))
-		samples.append(ability_select_samples[ability_select_samples.size() - 1])
-	var ability_select_profile: Dictionary = instance.call("runtime_performance_instrumentation_snapshot") as Dictionary
-	CardWidget.set_layout_instrumentation_enabled(false)
-	instance.call("set_runtime_performance_instrumentation_enabled", false)
-	var ability_next_page_ms: float = _timed_call(instance, "_on_skill_status_page_pressed", [1])
-	var ability_previous_page_ms: float = _timed_call(instance, "_on_skill_status_page_pressed", [-1])
-	samples.append(ability_next_page_ms)
-	samples.append(ability_previous_page_ms)
-	var ability_close_ms: float = _timed_call(instance, "_close_skill_status_popover")
-	samples.append(ability_close_ms)
-	await process_frame
-	var ability_reopen_ms: float = _timed_call(instance, "_toggle_skill_status_popover")
-	samples.append(ability_reopen_ms)
-	RenderingServer.force_draw(false)
-	var ability_reclose_ms: float = _timed_call(instance, "_close_skill_status_popover")
-	samples.append(ability_reclose_ms)
-	results["ability_palette_open_select_page_close"] = _duration_phase_result(samples, "synchronous_ui_operation")
-	details["ability_palette"] = {
-		"open_ms": ability_open_ms,
-		"select": _duration_phase_result(ability_select_samples, "synchronous_ui_operation"),
-		"select_profile": ability_select_profile,
-		"next_page_ms": ability_next_page_ms,
-		"previous_page_ms": ability_previous_page_ms,
-		"close_ms": ability_close_ms,
-		"reopen_ms": ability_reopen_ms,
-		"reclose_ms": ability_reclose_ms,
-	}
 
 	# Native tooltip creation is delayed by Godot, so synthesize the actual build
 	# for every owned relic instead of assuming a populated bar is enough proof.
@@ -1808,188 +1731,6 @@ func _capture_wildfire_action_visuals(instance: Node) -> Dictionary:
 		"timed": false,
 	}
 
-func _measure_ability_action_matrix(instance: Node, sampler: FrameSampler) -> Dictionary:
-	var results: Dictionary = {}
-	for skill_id: String in _benchmark_manual_skill_ids():
-		_phase_log("ability action %s" % skill_id)
-		_install_stress_combat(instance, "specialists")
-		_prepare_manual_skill_state(instance, skill_id)
-		await _settle_frames(3)
-		var before_state: Dictionary = (instance.get("_combat_state") as Dictionary).duplicate(true)
-		_expect(_combat.skill_is_ready(before_state, skill_id), "%s must be ready in its authored ability workload" % skill_id)
-		CardWidget.set_layout_instrumentation_enabled(_section_instrumentation_enabled())
-		instance.call("set_runtime_performance_instrumentation_enabled", _section_instrumentation_enabled())
-		sampler.begin()
-		var started: int = Time.get_ticks_usec()
-		var routed_controls: Dictionary = await _activate_skill_through_viewport(instance, skill_id)
-		if (instance.get("_surface_aim") as RefCounted).call("active"):
-			var choices: Control = instance.get("_surface_skill_choice_row") as Control
-			var ice_choice: Button = choices.get_node_or_null("SurfaceChoiceIce") as Button
-			_expect(ice_choice != null and ice_choice.is_visible_in_tree(), "%s must expose its live ground-kind choice" % skill_id)
-			if ice_choice != null:
-				routed_controls["surface_choice"] = ice_choice.name
-				_routed_left_click(ice_choice, ice_choice.size * 0.5)
-				await _await_render_frame()
-				var surface_tiles: Array[Vector2i] = instance.get("_surface_skill_tiles") as Array[Vector2i]
-				_expect(not surface_tiles.is_empty(), "%s ground choice must expose legal targets" % skill_id)
-				if not surface_tiles.is_empty():
-					var surface_tile: Vector2i = _preferred_target(instance, surface_tiles)
-					_board_pointer_click(instance, surface_tile)
-					routed_controls["surface_target"] = surface_tile
-					await _await_render_frame()
-		var selection_zone: String = str(instance.get("_combat_skill_card_selection_zone"))
-		if selection_zone == "hand":
-			var hand_indices: Array = instance.get("_combat_skill_card_selection_indices") as Array
-			if not hand_indices.is_empty():
-				var selection_button: Button = instance.find_child("SkillHandSelectionCard_%d" % int(hand_indices[0]), true, false) as Button
-				_expect(selection_button != null and selection_button.visible and not selection_button.disabled, "%s hand choice must expose a live selection button" % skill_id)
-				if selection_button != null and selection_button.visible and not selection_button.disabled:
-					_routed_left_click(selection_button, selection_button.size * 0.5)
-					routed_controls["selection"] = selection_button.name
-					await process_frame
-		elif selection_zone == "discard":
-			var discard_indices: Array = instance.get("_combat_skill_card_selection_indices") as Array
-			if not discard_indices.is_empty():
-				var selection_button: Button = _visible_pile_selection_button(instance, int(discard_indices[0]))
-				_expect(selection_button != null and not selection_button.disabled, "%s discard choice must expose a live pile selection button" % skill_id)
-				if selection_button != null and not selection_button.disabled:
-					# A pooled button can be visible but outside the scroll viewport.
-					# Bring the actual card onscreen before routing the pointer click.
-					await _await_render_frame()
-					var scroll_parent: Node = selection_button.get_parent()
-					while scroll_parent != null and not scroll_parent is ScrollContainer:
-						scroll_parent = scroll_parent.get_parent()
-					if scroll_parent is ScrollContainer:
-						(scroll_parent as ScrollContainer).ensure_control_visible(selection_button)
-						await _await_render_frame()
-					_routed_left_click(selection_button, selection_button.size * 0.5)
-					routed_controls["selection"] = selection_button.name
-					await process_frame
-		var wait_frames: int = 0
-		while bool(instance.get("_animation_lock")) and wait_frames < MAX_ANIMATION_SETTLE_FRAMES:
-			await _await_render_frame()
-			wait_frames += 1
-		await _await_render_frame()
-		var post_skill_card_click: Dictionary = await _verify_post_skill_hand_pointer_input(instance, skill_id)
-		var total_ms: float = float(Time.get_ticks_usec() - started) / 1000.0
-		var sampled: Dictionary = sampler.finish()
-		var phase: Dictionary = _sampler_phase_result(sampled)
-		phase["total_ms"] = total_ms
-		phase["wait_frames"] = wait_frames
-		phase["routed_controls"] = routed_controls
-		phase["post_skill_card_click"] = post_skill_card_click
-		phase["state_changed"] = before_state != (instance.get("_combat_state") as Dictionary)
-		_expect(bool(phase["state_changed"]), "%s activation must change committed combat state" % skill_id)
-		_expect(wait_frames < MAX_ANIMATION_SETTLE_FRAMES, "%s activation animation must settle before the deadlock guard" % skill_id)
-		phase["stage_profile"] = instance.call("runtime_performance_instrumentation_snapshot") as Dictionary
-		phase["stage_frame_profile"] = instance.call("runtime_performance_frame_instrumentation_snapshot") as Dictionary
-		phase["card_layout_profile"] = CardWidget.layout_instrumentation_snapshot()
-		phase["committed_hand_queries"] = instance.call("committed_hand_query_instrumentation_snapshot") if instance.has_method("committed_hand_query_instrumentation_snapshot") else {}
-		CardWidget.set_layout_instrumentation_enabled(false)
-		instance.call("set_runtime_performance_instrumentation_enabled", false)
-		results[skill_id] = phase
-	return results
-
-func _activate_skill_through_viewport(instance: Node, skill_id: String) -> Dictionary:
-	var routed: Dictionary = {}
-	var sigil: Button = instance.get("_skill_sigil") as Button
-	_expect(sigil != null and sigil.is_visible_in_tree() and not sigil.disabled, "%s must open from the live ability sigil" % skill_id)
-	if sigil == null or not sigil.is_visible_in_tree() or sigil.disabled:
-		return routed
-	_routed_left_click(sigil, sigil.size * 0.5)
-	routed["sigil"] = sigil.name
-	await _await_render_frame()
-	_expect((instance.get("_skill_status_scrim") as Control).is_visible_in_tree() and (instance.get("_skill_status_popover") as Control).is_visible_in_tree(), "%s routed sigil click must open the ability palette" % skill_id)
-	var status_tiles: Dictionary = instance.get("_skill_status_tiles") as Dictionary
-	var status_tile: Button = status_tiles.get(skill_id, null) as Button
-	var page_guard: int = 0
-	while status_tile != null and not status_tile.visible and page_guard < 20:
-		var skill_ids: Array[String] = instance.get("_skill_status_skill_ids") as Array[String]
-		var target_index: int = skill_ids.find(skill_id)
-		var visible_ids: Array[String] = instance.call("_skill_status_visible_ids") as Array[String]
-		var visible_last_index: int = skill_ids.find(visible_ids[visible_ids.size() - 1]) if not visible_ids.is_empty() else -1
-		var page_button: Button = (
-			instance.get("_skill_status_next_page") as Button
-			if target_index > visible_last_index
-			else instance.get("_skill_status_previous_page") as Button
-		)
-		_expect(page_button != null and page_button.visible and not page_button.disabled, "%s palette page must be reachable through live page controls" % skill_id)
-		if page_button == null or not page_button.visible or page_button.disabled:
-			break
-		_routed_left_click(page_button, page_button.size * 0.5)
-		await process_frame
-		status_tiles = instance.get("_skill_status_tiles") as Dictionary
-		status_tile = status_tiles.get(skill_id, null) as Button
-		page_guard += 1
-	_expect(status_tile != null and status_tile.visible and str(status_tile.get_meta("skill_status", "")) == "READY", "%s ability palette tile must refresh to READY in the authored live workload" % skill_id)
-	if status_tile == null or not status_tile.visible:
-		return routed
-	_routed_left_click(status_tile, status_tile.size * 0.5)
-	routed["tile"] = status_tile.name
-	await process_frame
-	var action_button: Button = instance.get("_skill_status_action_button") as Button
-	_expect(action_button != null and action_button.visible and not action_button.disabled, "%s must activate through the live palette action button" % skill_id)
-	if action_button != null and action_button.visible and not action_button.disabled:
-		_routed_left_click(action_button, action_button.size * 0.5)
-		routed["activate"] = action_button.name
-		await process_frame
-	return routed
-
-func _visible_pile_selection_button(instance: Node, source_index: int) -> Button:
-	var cards: Container = instance.get("_pile_dialog_cards") as Container
-	if cards == null:
-		return null
-	for child: Node in cards.get_children():
-		var button: Button = child as Button
-		if button != null and button.visible and int(button.get_meta("source_card_index", -1)) == source_index:
-			return button
-	return null
-
-func _verify_post_skill_hand_pointer_input(instance: Node, skill_id: String) -> Dictionary:
-	var hand: Array = (((instance.get("_combat_state") as Dictionary).get("deck", {}) as Dictionary).get("hand", []) as Array)
-	for hand_index: int in range(hand.size()):
-		var widget: Control = instance.call("_hand_card_control", hand_index) as Control
-		if widget == null or not widget.visible or widget.mouse_filter != Control.MOUSE_FILTER_STOP:
-			continue
-		var options: Dictionary = instance.call("_card_play_options_for_index", hand_index) as Dictionary
-		if not bool(options.get("any_playable", false)):
-			continue
-		var handler_ms: float = await _select_card(instance, hand_index)
-		var selected: bool = int(instance.get("_selected_card_index")) == hand_index
-		_expect(selected, "%s pooled hand must accept a real card click after skill selection" % skill_id)
-		instance.call("_cancel_card_selection")
-		await _await_render_frame()
-		return {"hand_index": hand_index, "handler_ms": handler_ms, "selected": selected}
-	_expect(false, "%s must leave at least one pointer-interactive pooled hand card" % skill_id)
-	return {"selected": false}
-
-func _prepare_manual_skill_state(instance: Node, skill_id: String) -> void:
-	var state: Dictionary = (instance.get("_combat_state") as Dictionary).duplicate(true)
-	var deck: Dictionary = (state.get("deck", {}) as Dictionary).duplicate(true)
-	var hand: Array = (deck.get("hand", []) as Array).duplicate()
-	if skill_id == "encore":
-		var discard: Array = (deck.get("discard", []) as Array).duplicate()
-		# Encore needs both a free hand slot and a non-item card in discard. Build
-		# that authored boundary explicitly instead of shrinking an over-cap stress
-		# hand by only one card.
-		while hand.size() >= CombatEngine.MAX_HAND_SIZE and not hand.is_empty():
-			discard.append(hand.pop_back())
-		if discard.is_empty():
-			discard.append("pale_spark")
-		deck["discard"] = discard
-	elif skill_id == "rehearsed_escape" and not hand.is_empty():
-		hand[0] = "patch_up"
-	elif skill_id == "makeshift_tool" and not hand.is_empty():
-		hand[0] = "crimson_draught"
-	deck["hand"] = hand
-	state["deck"] = deck
-	instance.set("_combat_state", state)
-	var run_state: Dictionary = (instance.get("_run_state") as Dictionary).duplicate(true)
-	run_state["combat_state"] = state
-	instance.set("_run_state", run_state)
-	instance.call("_mark_combat_preview_state_changed")
-	instance.call("_refresh_ui")
-
 func _measure_enemy_round_matrix(instance: Node, sampler: FrameSampler) -> Dictionary:
 	var results: Dictionary = {}
 	var board: Control = instance.get_node("BoardUnderlay/CombatBoard") as Control
@@ -2417,9 +2158,6 @@ func _install_stress_combat(instance: Node, composition_id: String) -> Dictionar
 	_phase_log("install %s: reset" % composition_id)
 	instance.call("_cancel_drag_play")
 	instance.call("_cancel_card_selection")
-	instance.call("_cancel_combat_skill_card_selection")
-	instance.call("_close_skill_status_popover", false)
-	instance.call("_cancel_surface_skill_selection")
 	instance.call("_reset_card_resolution")
 	var layout: Dictionary = {
 		"name": "Depth 13 Runtime Performance Chamber",
@@ -2440,7 +2178,7 @@ func _install_stress_combat(instance: Node, composition_id: String) -> Dictionar
 		"max_hp": 120,
 		"deck_cards": HAND.duplicate(),
 		"relics": RELICS.duplicate(),
-		"skill_ids": SKILLS.duplicate(),
+		"skill_ranks": SKILL_RANKS.duplicate(),
 		"hand_size": workload_hand.size(),
 		# Keep the rendered interaction matrix at a high but plausible turn budget.
 		# Pathological flurry scaling is measured separately without waiting for
@@ -2473,7 +2211,7 @@ func _install_stress_combat(instance: Node, composition_id: String) -> Dictionar
 		"expose": 1,
 		"poison": {"damage": 2, "delay": 3},
 	}
-	combat_state["skill_ids"] = SKILLS.duplicate()
+	combat_state["skill_ranks"] = SKILL_RANKS.duplicate()
 	combat_state["relics"] = RELICS.duplicate()
 	combat_state["illusions"] = _stress_illusions()
 	combat_state["surfaces"] = {"2,2": {"elemental": "fire", "rubble": true}, "3,2": {"elemental": "ice", "rubble": false}, "2,3": {"elemental": "electrified", "rubble": false}}
@@ -2487,7 +2225,7 @@ func _install_stress_combat(instance: Node, composition_id: String) -> Dictionar
 
 	var progression: Dictionary = ContextualCombatTutorial.complete_tutorial(ProgressionStore.default_data())
 	progression["level"] = 14
-	progression["skill_ids"] = SKILLS.duplicate()
+	progression["skill_ranks"] = SKILL_RANKS.duplicate()
 	progression["run_counter"] = 2
 	instance.set("_progression", progression)
 	var run_state: Dictionary = (instance.get("_run_state") as Dictionary).duplicate(true)
@@ -2497,7 +2235,6 @@ func _install_stress_combat(instance: Node, composition_id: String) -> Dictionar
 	run_state["current_room_layout"] = layout.duplicate(true)
 	run_state["combat_state"] = combat_state
 	run_state["relics"] = RELICS.duplicate()
-	run_state["skill_ids"] = SKILLS.duplicate()
 	run_state["progression"] = progression.duplicate(true)
 	instance.set("_run_state", run_state)
 	instance.set("_combat_state", combat_state)
@@ -2509,7 +2246,7 @@ func _install_stress_combat(instance: Node, composition_id: String) -> Dictionar
 		_profile_initial_refresh_parts(instance)
 	_phase_log("install %s: refreshing ui" % composition_id)
 	instance.call("_refresh_ui")
-	_expect(not bool(instance.call("_guided_tutorial_action_restricted")), "experienced depth-13 performance fixture must allow ordinary ability input")
+	_expect(not bool(instance.call("_guided_tutorial_action_restricted")), "experienced depth-13 performance fixture must allow ordinary combat input")
 	_phase_log("install %s: ui refreshed" % composition_id)
 	return combat_state
 
@@ -2691,19 +2428,6 @@ func _benchmark_composition_ids() -> Array[String]:
 	for composition_id: String in COMPOSITIONS:
 		if requested.has(composition_id):
 			result.append(composition_id)
-	return result
-
-func _benchmark_manual_skill_ids() -> Array[String]:
-	var filter_text: String = OS.get_environment("LABYRINTH_RUNTIME_PERF_ABILITY_FILTER").strip_edges()
-	if filter_text.is_empty():
-		return MANUAL_SKILLS.duplicate()
-	var requested: Dictionary = {}
-	for skill_id: String in filter_text.split(",", false):
-		requested[skill_id.strip_edges()] = true
-	var result: Array[String] = []
-	for skill_id: String in MANUAL_SKILLS:
-		if requested.has(skill_id):
-			result.append(skill_id)
 	return result
 
 func _combined_action_phase(action_matrix: Dictionary) -> Dictionary:

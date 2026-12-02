@@ -76,7 +76,6 @@ const GildedRule = preload("res://scripts/ui_gilded_rule.gd")
 const BoardSurfaceRules = preload("res://scripts/board_surface_rules.gd")
 const BoardSurfacePresentation = preload("res://scripts/board_surface_presentation.gd")
 const MoveAttackApproach = preload("res://scripts/move_attack_approach.gd")
-const SurfaceAimFlow = preload("res://scripts/surface_aim_flow.gd")
 const SurfaceRelicRules = preload("res://scripts/surface_relic_rules.gd")
 const SurfaceVarietyRules = preload("res://scripts/surface_variety_relic_rules.gd")
 const CardKeywordRules = preload("res://scripts/card_keyword_rules.gd")
@@ -167,6 +166,7 @@ const InputRouterScript = preload("res://scripts/input_router.gd")
 const ItemPreviewBuilders = preload("res://scripts/item_preview_builders.gd")
 const TOOLTIP_ONLY_CURSOR_SHAPE: int = Control.CURSOR_HELP
 const MOLTSHARD_GAIN_EVENT_TYPE: String = "progression_moltshard_gained"
+const RankedSkillAnalytics = preload("res://scripts/ranked_combat_skill_analytics.gd")
 const COMBAT_SKILL_EVENT_STAGED_REVISION_KEY: String = "combat_skill_event_revision_staged"
 const COMBAT_DEFIANCE_EVENT_STAGED_REVISION_KEY: String = "combat_defiance_event_revision_staged"
 const BOARD_BACKDROP_PATH: String = "res://assets/art/backgrounds/sealed_dungeon_hall.png"
@@ -1065,20 +1065,6 @@ const RELIC_BAR_HORIZONTAL_GAP: float = 8.0
 const RELIC_GRID_HORIZONTAL_GAP: float = 2.0
 const RELIC_GRID_VERTICAL_GAP: float = 6.0
 const RELICS_PER_ROW: int = 5
-const SKILL_SIGIL_SIZE: Vector2 = Vector2(200.0, 56.0)
-const SKILL_SIGIL_COMPACT_SIZE: Vector2 = Vector2(132.0, 56.0)
-const SKILL_SIGIL_PREVIEW_ICON_SIZE: Vector2 = Vector2(28.0, 28.0)
-const SKILL_SIGIL_PREVIEW_COUNT: int = 2
-const SKILL_SIGIL_COMPACT_PREVIEW_COUNT: int = 1
-const SKILL_SIGIL_COMPACT_VIEWPORT_WIDTH: float = 1100.0
-const SKILL_STATUS_POPOVER_SIZE: Vector2 = Vector2(880.0, 540.0)
-const SKILL_STATUS_TILE_SIZE: Vector2 = Vector2(132.0, 92.0)
-const SKILL_STATUS_DETAIL_HEIGHT: float = 170.0
-const SKILL_STATUS_PAGE_SIZE: int = 10
-const SKILL_STATUS_GRID_COLUMNS: int = 5
-const SKILL_CARD_SELECTION_PROMPT_SIZE: Vector2 = Vector2(620.0, 56.0)
-const SKILL_CHOICE_DIALOG_SIZE: Vector2 = Vector2(610.0, 520.0)
-const SKILL_CHOICE_DIALOG_MIN_SIZE: Vector2 = Vector2(360.0, 320.0)
 const HEADER_RELIC_WRAP_MARGIN: float = 24.0
 const CAMPFIRE_ACTION_OVERLAY_SIZE: Vector2 = Vector2(468.0, 88.0)
 const NON_COMBAT_BOARD_OPTION_CLEARANCE: float = 72.0
@@ -1290,6 +1276,7 @@ var _progression: Dictionary = {}
 var _run_state: Dictionary = {}
 var _combat_state: Dictionary = {}
 var _committed_run_state_override: Dictionary = {}
+var _committed_run_state_override_saved: bool = false
 var _owned_boundary_snapshot: Dictionary = {}
 const PersistenceWriter = preload("res://scripts/ordered_background_writer.gd")
 var _deferred_checkpoint_receipt: PersistenceWriter.Receipt
@@ -1440,9 +1427,6 @@ var _hovered_board_tile: Vector2i = Vector2i(-1, -1)
 var _board_hover_threat_active: bool = false
 var _board_hover_room_focus_active: bool = false
 var _surface_analytics_revisions: Dictionary = {}
-var _surface_aim = SurfaceAimFlow.new()
-var _surface_skill_choice_row: HBoxContainer
-var _surface_skill_tiles: Array[Vector2i]
 var _surface_preview_cache_key: String = ""
 var _surface_preview_cache: Dictionary = {}
 var _surface_resolution_cache_key: String = ""
@@ -1474,6 +1458,8 @@ var _recap_depth_unlocked: int = 0
 var _defeat_lost_amount: int = 0
 var _run_end_board_reframe_active: bool = false
 var _run_end_board_reframe_progress: float = 0.0
+var _hero_defeat := preload("res://scripts/hero_loss_playback.gd").Defeat.new()
+var _run_load_generation: int = 0
 var _run_end_board_reframe_start: Vector2 = Vector2.ZERO
 var _run_end_board_reframe_target: Vector2 = Vector2.ZERO
 var _run_end_board_reframe_tween: Tween
@@ -1487,7 +1473,15 @@ const HeroActionPlayback = preload("res://scripts/hero_action_playback.gd")
 var _hero_playback: HeroActionPlayback
 var _player_popup_timeline_active: bool = false
 var _player_popup_timeline_started_usec: int = 0
+var _skill_playback = preload("res://scripts/combat_skill_playback.gd").new()
+var _opening_skill_steps: Array = []
 var _player_popup_timeline_groups: Array[Dictionary]
+var _player_popup_companion_groups: Array[Dictionary]
+var _pending_death_play_rewards: Dictionary
+const EMPTY_DEATH_REWARDS: Array = []
+var _death_reward_cursor: int = 0
+var _death_reward_meter_range: Vector2i
+var _death_reward_visible_tiles: Dictionary
 var _player_popup_companion_states: Array[Dictionary]
 var _menu_scrim: ColorRect
 var _menu_focus: Node
@@ -1509,7 +1503,6 @@ var _pile_dialog_card_pool: Array[Dictionary]
 var _pile_dialog_pool_warm_cards: Array[String]
 var _pile_dialog_pool_warm_scheduled: bool = false
 var _pile_dialog_empty_button_style := StyleBoxEmpty.new()
-var _pile_dialog_selection_styles: Dictionary = {}
 var _pile_content_hosts: Dictionary = {}
 var _pile_visual_hosts: Dictionary = {}
 var _pile_badges: Dictionary = {}
@@ -1523,47 +1516,7 @@ var _omen_badges = preload("res://scripts/omen_badges.gd").new()
 var _relic_bar_signature: String = "<unset>"
 var _relic_utility_bar: HBoxContainer
 var _relic_icon_grid: GridContainer
-var _skill_sigil: Button
 var _defiance_badge: Control
-var _skill_status_scrim: ColorRect
-var _skill_status_popover: PanelContainer
-var _skill_status_grid: GridContainer
-var _skill_status_detail_icon: TextureRect
-var _skill_status_detail_title: Label
-var _skill_status_detail_status: Label
-var _skill_status_detail_description: RichTextLabel
-var _skill_status_action_button: Button
-var _skill_status_title: Label
-var _skill_status_summary: Label
-var _skill_status_close_button: Button
-var _skill_status_page_host: Control
-var _skill_status_page_label: Label
-var _skill_status_previous_page: Button
-var _skill_status_next_page: Button
-var _skill_status_return_focus: Control
-var _skill_status_selected_id: String = ""
-var _skill_status_skill_ids: Array[String]
-var _skill_status_tiles: Dictionary = {}
-var _skill_status_palette_source: Array = []
-var _skill_status_tile_style_cache: Dictionary = {}
-var _skill_status_action_style_state: String = "<unset>"
-var _skill_status_page: int = 0
-var _skill_choice_scrim: ColorRect
-var _skill_choice_dialog: PanelContainer
-var _skill_choice_title: Label
-var _skill_choice_description: Label
-var _skill_choice_list: VBoxContainer
-var _skill_choice_cancel_button: Button
-var _skill_choice_return_focus: Control
-var _deferred_choice_surface := preload("res://scripts/deferred_choice_surface.gd").new()
-var _combat_skill_card_selection_zone: String = ""
-var _combat_skill_card_selection_skill_id: String = ""
-var _combat_skill_card_selection_indices: Array[int]
-var _combat_skill_card_selection_prompt: PanelContainer
-var _combat_skill_card_selection_label: Label
-var _combat_skill_card_selection_cancel_button: Button
-var _skill_event_revision_seen: int = 0
-var _run_skill_event_revision_seen: int = 0
 var _defiance_event_revision_seen: int = 0
 var _card_draw_sfx_revision_seen: int = 0
 var _analytics_skill_event_revision: int = 0
@@ -1594,8 +1547,6 @@ var _locked_hand_cache_active: bool:
 var _play_meter: PanelContainer
 var _play_meter_count: Label
 var _play_meter_icon: TextureRect
-var _play_meter_banked_badge: PanelContainer
-var _play_meter_banked_label: Label
 var _movement_meter: PanelContainer
 var _movement_undo_button: Button
 var _movement_meter_count: Label
@@ -1839,8 +1790,6 @@ var _progression_overlay_content_signature: String = "<unset>"
 var _skill_tree_view: SkillTreeView
 var _retained_skill_tree_host: Control
 var _skill_reset_button: Button
-var _skill_hud_refresh_pending: bool = false
-var _skill_reset_confirmation_scrim: ColorRect
 var _equipment_slot_panels: Dictionary = {}
 var _character_inventory_rows := CharacterInventoryRows.new()
 var _live_character_view_key: Dictionary = {}
@@ -1950,7 +1899,6 @@ var _hud_refresh_layout := preload("res://scripts/hud_refresh_layout.gd").new()
 var _suppress_final_kill_rail: bool = false
 var _settled_playback_combat_state: Dictionary = {}
 var _victory_reward_preparation := preload("res://scripts/prepared_victory_reward.gd").new()
-var _reward_reroll_preparation := preload("res://scripts/prepared_reward_choices.gd").new()
 var _opening_query_preparation := preload("res://scripts/opening_query_preparation.gd").new()
 var _application_suspend: RefCounted
 
@@ -1982,12 +1930,15 @@ var _burst_playback = preload("res://scripts/enemy_mechanics/burst_playback.gd")
 var _tile_burst_adapter_contact: Dictionary = {}
 var _chain_contact_before: Dictionary = {}
 var _icefall_cutout_strike: Dictionary = {}
+var _enemy_impact_ground := preload("res://scripts/board_surface_impact_presentation.gd").new()
 var _timed_strike: TileBurstFx.StrikeCue
 var _resolved_contact_bursts := ResolvedContactBursts.new()
 var _summon_adapter_clock: Dictionary
 var _blink_transits: Array[Dictionary]
 var _animation_step_requires_submission_validation: bool = false
 var _defer_initial_run_presentation: bool = false
+var _skill_migration_notice_acknowledged: bool = false
+var _skill_notice_paint_pending: bool = false
 var _leaving_tree: bool = false
 var _loading_saved_checkpoint: bool = false
 var _reward_save_key: String = ""
@@ -2025,7 +1976,7 @@ func _enter_tree() -> void:
 	add_to_group(preload("res://scripts/run_section_art.gd").RUN_GROUP)
 
 func _ready() -> void:
-	preload("res://scripts/controller_gui_navigation.gd").install(self, _controller_uses_gui_focus, _controller_focus_scope)
+	preload("res://scripts/controller_gui_navigation.gd").install(self, _skill_controller_navigation_available, _controller_focus_scope)
 	preload("res://scripts/run_persistence.gd").attach(self)
 	var prefix_started: int = Time.get_ticks_usec()
 	ParallelRuntime.apply_from_environment()
@@ -2138,8 +2089,7 @@ func _initial_ui_jobs() -> Array[Callable]:
 		_build_menu_overlay, _build_grimoire_overlay, _build_pile_overlay,
 		_build_card_upgrade_overlay, _build_large_map_overlay,
 		_build_pre_battle_overlay, _build_drag_overlay,
-		_build_skill_status_popover, _build_combat_skill_card_selection_prompt,
-		_build_skill_choice_dialog, _connect_overlay_music_signals, _setup_room_title_panel_fade,
+		_connect_overlay_music_signals, _setup_room_title_panel_fade,
 		_build_controller_interface, _build_context_choice_panel,
 		_build_relic_choice_overlay.bind(stage_root), _build_graftwright_overlay.bind(stage_root),
 		_build_scavenger_shop_overlay.bind(stage_root), _build_run_end_recap.bind(stage_root),
@@ -2149,7 +2099,7 @@ func _initial_ui_jobs() -> Array[Callable]:
 		_connect_header_layout_signals, _connect_choice_overlay_layout_signals,
 		_connect_board_aim_signals, _connect_initial_viewport_signal,
 		_ensure_sfx_bank, _prepare_initial_run_state,
-		_prepare_initial_skill_tree_geometry, _prepare_initial_skill_tree_view,
+		_prepare_initial_skill_tree_view,
 	]:
 		jobs.append(job)
 	return jobs
@@ -2167,9 +2117,6 @@ func initial_texture_preparation_manifest() -> Dictionary:
 	preload("res://scripts/turn_order_portraits.gd").remove_encounter_only(manifest)
 	for path: String in [CAMPFIRE_CHOICE_LINGER_ICON_PATH, CAMPFIRE_CHOICE_EMBRACE_ICON_PATH, CAMPFIRE_CHOICE_STRENGTH_ICON_PATH, CAMPFIRE_CHOICE_PURGE_ICON_PATH]:
 		manifest.erase(path)
-	for skill_id: String in SkillTreeLibrary.visible_ids():
-		var path: String = ActionIcons.icon_path(SkillTreeLibrary.icon_key(skill_id))
-		if not path.is_empty(): manifest[path] = false
 	var npc_art: String = str(GameData.npc_def("emaciated_man").get("art_path", ""))
 	if not npc_art.is_empty():
 		manifest[npc_art] = false
@@ -2344,6 +2291,15 @@ func _physics_process(delta: float) -> void:
 				_note_combat_focus_input()
 
 func _input(event: InputEvent) -> void:
+	if _skill_reset_animating():
+		var skip: bool = event.is_pressed()
+		if event is InputEventJoypadMotion:
+			skip = absf(event.axis_value) >= InputRouterScript.JOYSTICK_ACTIVITY_THRESHOLD
+		elif event is InputEventMouseMotion:
+			skip = not event.relative.is_zero_approx()
+		if skip: _skill_tree_view.finish_motion()
+		get_viewport().set_input_as_handled()
+		return
 	if _contain_modal_focus_navigation(event): return
 	_observe_combat_focus_input(event)
 	if is_instance_valid(_equip_prompt):
@@ -2475,26 +2431,6 @@ func _input(event: InputEvent) -> void:
 		_on_merchant_hide_pressed()
 		get_viewport().set_input_as_handled()
 		return
-	if _skill_choice_scrim != null and _skill_choice_scrim.visible:
-		if event.is_action_pressed("ui_cancel"):
-			_note_combat_focus_input()
-			_close_skill_choice_dialog()
-			get_viewport().set_input_as_handled()
-		return
-	if _skill_status_scrim != null and _skill_status_scrim.visible:
-		if event.is_action_pressed("ui_cancel"):
-			_note_combat_focus_input()
-			_close_skill_status_popover()
-			get_viewport().set_input_as_handled()
-		return
-	if not _combat_skill_card_selection_zone.is_empty():
-		if event.is_action_pressed("ui_cancel"):
-			_note_combat_focus_input()
-			_cancel_combat_skill_card_selection()
-			get_viewport().set_input_as_handled()
-		else:
-			preload("res://scripts/combat_keyboard_shortcuts.gd").handle_skill_card_selection(self, event)
-		return
 	if _pinned_tooltip_scrim != null and _pinned_tooltip_scrim.visible:
 		if _is_shift_press_event(event) or event.is_action_pressed("ui_cancel"):
 			_note_combat_focus_input()
@@ -2566,7 +2502,7 @@ func _input(event: InputEvent) -> void:
 				return
 		if event.is_action_pressed("ui_cancel"):
 			_note_combat_focus_input()
-			if _skill_reset_confirmation_scrim != null:
+			if _skill_reset_confirmation_open():
 				_close_skill_reset_confirmation()
 			else:
 				_close_card_upgrade_overlay()
@@ -2587,7 +2523,7 @@ func _input(event: InputEvent) -> void:
 	# Cancellation belongs to the selection, including when the pointer is over
 	# the hand/HUD instead of the board's GUI input receiver.
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		if _selected_card_index >= 0 or _drag_card_index >= 0 or _player_movement_selected or _surface_aim.active():
+		if _selected_card_index >= 0 or _drag_card_index >= 0 or _player_movement_selected:
 			get_viewport().set_input_as_handled()
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await _on_board_cancel_requested()
@@ -2620,7 +2556,7 @@ func _input(event: InputEvent) -> void:
 			if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("input:run_scene:_input:11")
 			get_viewport().set_input_as_handled()
 			return
-	if event is InputEventMouseMotion and (_click_card_targeting_active() or _player_movement_selected or _surface_aim.active()):
+	if event is InputEventMouseMotion and (_click_card_targeting_active() or _player_movement_selected):
 		var pointer_position: Vector2 = _mouse_event_position(event)
 		if _hovered_board_tile.x >= 0 and _drag_board_tile_at(pointer_position).x < 0:
 			_clear_pointer_board_preview()
@@ -2676,7 +2612,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if InputRouterScript.is_controller_event(event) and not _combat_controller_activity(event):
 			return
-		if not _animation_lock or _focused_intent_enemy_id >= 0 or _surface_aim.active():
+		if not _animation_lock or _focused_intent_enemy_id >= 0:
 			_note_combat_focus_input()
 		if _hitch_trace_enabled: _hitch_continuation = null
 		await _on_cancel_requested(not InputRouterScript.is_controller_event(event))
@@ -2718,7 +2654,7 @@ func _combat_controller_gui_activity(event: InputEvent) -> bool:
 	var scope: Control = _active_controller_focus_scope()
 	var current: Control = get_viewport().gui_get_focus_owner()
 	if event.is_action_pressed("ui_cancel"):
-		return scope != null or _dialogue_active or not _combat_skill_card_selection_zone.is_empty()
+		return scope != null or _dialogue_active
 	if event.is_action_pressed("ui_accept"):
 		return (_can_restore_gui_focus(current) and current is BaseButton and not current.disabled) or _dialogue_active
 	var action: StringName = ControllerNavigationScript.gui_action(event)
@@ -2766,7 +2702,7 @@ func _on_input_modality_changed(modality: String) -> void:
 		# An explicit X / board-focus hide survives a device handoff. Otherwise
 		# the newly exposed mouse tile can be covered by a reopened hand.
 		_pointer_hand_tucked = _controller_region == "board" and not _controller_hand_focused \
-			and _selected_card_index < 0 and not _player_movement_selected and not _surface_aim.active()
+			and _selected_card_index < 0 and not _player_movement_selected
 		_controller_set_hand_focused(true)
 		if not _controller_magic_source_kind.is_empty():
 			_clear_controller_magic_selection()
@@ -3074,7 +3010,6 @@ func _controller_custom_combat_available() -> bool:
 		and not _combat_state.is_empty()
 		and not _animation_lock
 		and not _dialogue_active
-		and _combat_skill_card_selection_zone.is_empty()
 		and not _controller_modal_visible()
 	)
 
@@ -3104,7 +3039,6 @@ func _controller_custom_navigation_available() -> bool:
 func _controller_uses_gui_focus() -> bool:
 	return (
 		_controller_modal_visible()
-		or not _combat_skill_card_selection_zone.is_empty()
 		or _guided_tutorial_requires_continue()
 		or not _controller_custom_navigation_available()
 	)
@@ -3116,8 +3050,6 @@ func _controller_modal_visible() -> bool:
 	if _event_view != null and _event_view.visible: return true
 	if _graftwright_view != null and _graftwright_view.visible: return true
 	for control: Control in [
-		_skill_choice_scrim,
-		_skill_status_scrim,
 		_pinned_tooltip_scrim,
 		_upgrade_scrim,
 		_pre_battle_scrim,
@@ -3258,8 +3190,6 @@ func _controller_enter_board(prefer_target: bool, refresh_hand: bool = true, han
 		_refresh_controller_prompts()
 		return
 	var candidate_tile: Vector2i = INVALID_TARGET_TILE
-	if _surface_aim.active() and not _surface_skill_tiles.is_empty():
-		candidate_tile = _surface_skill_tiles[0]
 	if prefer_target and not _pending_target_tiles.is_empty():
 		candidate_tile = _pending_target_tiles[0]
 		if _current_action_supports_rotation() and _pending_target_tiles.has(_aoe_aim_target_tile):
@@ -3402,15 +3332,12 @@ func _controller_board_candidates() -> Array[Dictionary]:
 
 func _controller_navigation_candidates() -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = _controller_board_candidates()
-	for command_host: Control in [_action_context_command_bar, _choice_button_overlay, _surface_skill_choice_row, _context_choice_bar, choice_bar]:
+	for command_host: Control in [_action_context_command_bar, _choice_button_overlay, _context_choice_bar, choice_bar]:
 		if command_host == null or not command_host.is_visible_in_tree(): continue
 		for child: Node in command_host.get_children():
 			if child is Button:
 				var command_candidate: Dictionary = _controller_candidate_for_control(child as Control)
 				if not command_candidate.is_empty(): candidates.append(command_candidate)
-	if _surface_aim.active() and _combat_skill_card_selection_cancel_button != null:
-		var cancel_candidate: Dictionary = _controller_candidate_for_control(_combat_skill_card_selection_cancel_button)
-		if not cancel_candidate.is_empty(): candidates.append(cancel_candidate)
 	for control: Control in _controller_header_focus_controls():
 		var candidate: Dictionary = _controller_candidate_for_control(control)
 		if not candidate.is_empty():
@@ -3651,7 +3578,6 @@ func _controller_selects_uncommitted_card() -> bool:
 		and _controller_region == "hand" and _controller_hand_index >= 0
 		and _controller_focus_candidate.get("kind", "") not in ["control", "relic"]
 		and _selected_card_index < 0 and _drag_card_index < 0
-		and not _surface_aim.active() and not _player_movement_selected and not _guided_tutorial_hard_gate_active()
 	)
 
 func _controller_activate_current() -> void:
@@ -3705,7 +3631,7 @@ func _controller_activate_current() -> void:
 		if not _can_resume_controller_focus(input_revision): return
 		if _focused_intent_enemy_id >= 0:
 			_controller_set_board_tile(_controller_board_tile)
-		elif _selected_card_index < 0 and not _player_movement_selected and not _surface_aim.active():
+		elif _selected_card_index < 0 and not _player_movement_selected:
 			_controller_return_to_hand_or_board()
 		else:
 			_controller_set_board_tile(_controller_board_tile)
@@ -3748,13 +3674,12 @@ func _controller_return_to_hand_or_board() -> void:
 func _controller_focus_board_or_pass() -> void:
 	if not _controller_is_active() or not _controller_custom_combat_available(): return
 	if not _board_targeting_active() and _combat_engine.player_movement_remaining(_combat_state) <= 0:
-		if not _selected_skill_ids_for_hud().any(_combat_skill_is_activatable):
-			var pass_candidate: Dictionary = _controller_candidate_for_control(_selected_card_forecast_chip())
-			if not pass_candidate.is_empty():
-				_controller_region = "board"
-				_controller_set_hand_focused(false)
-				_controller_set_focus_candidate(pass_candidate, true)
-				return
+		var pass_candidate: Dictionary = _controller_candidate_for_control(_selected_card_forecast_chip())
+		if not pass_candidate.is_empty():
+			_controller_region = "board"
+			_controller_set_hand_focused(false)
+			_controller_set_focus_candidate(pass_candidate, true)
+			return
 	_controller_enter_board(_board_targeting_active())
 
 func _ensure_controller_focus_endpoint() -> void:
@@ -3859,7 +3784,6 @@ func _board_targeting_suppresses_hand_lift() -> bool:
 func _board_targeting_active() -> bool:
 	return str(_run_state.get("mode", "")) == "combat" and (
 		_targeted_card_aiming_active() or _player_movement_selected
-		or _surface_aim.active()
 	)
 
 func _refresh_controller_after_layout(expected_revision: int = -1, input_revision: int = -1) -> void:
@@ -3922,13 +3846,18 @@ func _schedule_controller_modal_refresh() -> void:
 	call_deferred("_refresh_controller_modal_after_layout", _combat_focus_input_revision)
 
 func _refresh_controller_modal_after_layout(input_revision: int = -1) -> void:
-	# Scene changes detach the run before queued calls and layout waits drain.
-	# Check every suspension boundary before accessing its tree or controls.
 	if not is_inside_tree() or _leaving_tree or is_queued_for_deletion(): return
-	await get_tree().process_frame
-	if not is_inside_tree() or _leaving_tree or is_queued_for_deletion(): return
-	await get_tree().process_frame
-	if not is_inside_tree() or _leaving_tree or is_queued_for_deletion(): return
+	_wait_for_controller_modal_layout(get_tree(), weakref(self), input_revision)
+
+static func _wait_for_controller_modal_layout(tree: SceneTree, owner: WeakRef, input_revision: int) -> void:
+	# The tree can outlive the run while its layout frames are still pending.
+	for frame: int in range(2):
+		await tree.process_frame
+		var scene: Node = owner.get_ref()
+		if scene == null or not scene.is_inside_tree() or scene._leaving_tree or scene.is_queued_for_deletion(): return
+	owner.get_ref()._finish_controller_modal_refresh(input_revision)
+
+func _finish_controller_modal_refresh(input_revision: int) -> void:
 	_refresh_controller_prompts()
 	var router: Node = get_node_or_null("/root/InputRouter")
 	if router != null and router.has_method("using_controller") and bool(router.call("using_controller")):
@@ -3945,7 +3874,7 @@ func _refresh_controller_modal_after_layout(input_revision: int = -1) -> void:
 func _controller_focus_scope() -> Control:
 	if is_instance_valid(_equip_prompt): return _equip_prompt
 	if _visible_control(_run_end_recap): return _run_end_recap
-	if _visible_control(_skill_reset_confirmation_scrim): return _skill_reset_confirmation_scrim
+	if _skill_reset_confirmation_open(): return _skill_tree_view.plate.confirmation_scope()
 	if _opening_boon_flow.active(): return _opening_boon_flow.overlay
 	if is_instance_valid(_magic_purge_overlay): return _magic_purge_overlay.focus_scope()
 	if _visible_control(_menu_scrim): return _menu_scrim
@@ -3960,8 +3889,6 @@ func _controller_focus_scope() -> Control:
 	if _scavenger_shop_view != null and _scavenger_shop_view.visible:
 		return _scavenger_shop_view
 	for control: Control in [
-		_skill_choice_scrim,
-		_skill_status_scrim,
 		_pinned_tooltip_scrim,
 		_upgrade_scrim,
 		_pre_battle_scrim,
@@ -3987,7 +3914,7 @@ func _focus_is_in_scope(control: Control, scope: Control) -> bool:
 	return _can_restore_gui_focus(control) and (scope == null or scope == control or scope.is_ancestor_of(control))
 
 func _contain_modal_focus_navigation(event: InputEvent) -> bool:
-	if _run_state.get("mode") != "combat": return false
+	if _run_state.get("mode") != "combat" and not _skill_reset_confirmation_open(): return false
 	if not (event is InputEventKey or event is InputEventAction or event is InputEventJoypadButton): return false
 	var action: StringName = ControllerNavigationScript.gui_action(event)
 	if action == &"": return false
@@ -4033,16 +3960,10 @@ func _recover_controller_focus(input_revision: int = -1) -> void:
 		return
 	if scope == ui_root:
 		if _newer_combat_input_has_focus(input_revision): return
-		if _run_state.get("mode") == "combat" and _combat_skill_card_selection_zone.is_empty() and not _dialogue_active:
+		if _run_state.get("mode") == "combat" and not _dialogue_active:
 			return
 	var current: Control = get_viewport().gui_get_focus_owner()
 	if _focus_is_in_scope(current, scope): return
-	if scope == _skill_status_scrim:
-		var tile: Control = _skill_status_tiles.get(_skill_status_selected_id, null) as Control
-		var preferred: Control = tile if _focus_is_in_scope(tile, scope) else _skill_status_close_button
-		if _focus_is_in_scope(preferred, scope):
-			preferred.grab_focus()
-			return
 	if scope == _upgrade_scrim and _focus_character_loadout_default():
 		return
 	var candidates: Array[Control]
@@ -4334,9 +4255,6 @@ func _notification(what: int) -> void:
 		_layout_contextual_combat_prompt_overlay()
 		_layout_grimoire_dialog()
 		_layout_pre_battle_dialog()
-		_layout_skill_status_popover()
-		_layout_combat_skill_card_selection_prompt()
-		_layout_skill_choice_dialog()
 		if _pre_battle_scrim != null and _pre_battle_scrim.visible:
 			call_deferred("_rebuild_pre_battle_overlay")
 		_layout_progression_dialog()
@@ -4349,6 +4267,7 @@ func _window_notifications_allowed() -> bool:
 
 func _exit_tree() -> void:
 	_leaving_tree = true
+	_clear_death_reward_popups()
 	var input_router: Node = get_node_or_null("/root/InputRouter")
 	if input_router != null: input_router.clear_controller_activity_filter(_combat_controller_activity)
 	_abandon_hero_playback()
@@ -4369,7 +4288,6 @@ func _exit_tree() -> void:
 	_selected_pass_work.cancel()
 	_pass_preview_prewarm.cancel()
 	_combat_pacing.end_scope()
-	_reward_reroll_preparation.cancel()
 	_victory_reward_preparation.cancel()
 	_cancel_equipment_factory_preparation()
 	_campfire_presentation.reset()
@@ -4751,9 +4669,6 @@ func _build_overlay_ui() -> void:
 	_build_large_map_overlay()
 	_build_pre_battle_overlay()
 	_build_drag_overlay()
-	_build_skill_status_popover()
-	_build_combat_skill_card_selection_prompt()
-	_build_skill_choice_dialog()
 	_connect_overlay_music_signals()
 	_setup_room_title_panel_fade()
 
@@ -4778,434 +4693,6 @@ func _build_card_focus_tooltip_stack() -> void:
 	if TURN_ORDER_LANDING_STRIP_ENABLED:
 		_turn_order_landing_strip = TurnOrderLandingStrip.new()
 		ui_root.add_child(_turn_order_landing_strip)
-
-func _build_skill_status_popover() -> void:
-	_skill_status_scrim = ColorRect.new()
-	_skill_status_scrim.name = "SkillStatusScrim"
-	_skill_status_scrim.visible = false
-	_skill_status_scrim.color = Color(0.015, 0.01, 0.025, 0.44)
-	_skill_status_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_skill_status_scrim.z_index = 409
-	_skill_status_scrim.z_as_relative = false
-	_skill_status_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_skill_status_scrim.gui_input.connect(_on_skill_status_scrim_gui_input)
-	ui_root.add_child(_skill_status_scrim)
-
-	_skill_status_popover = PanelContainer.new()
-	_skill_status_popover.name = "SkillStatusPopover"
-	_skill_status_popover.visible = false
-	_skill_status_popover.custom_minimum_size = SKILL_STATUS_POPOVER_SIZE
-	_skill_status_popover.mouse_filter = Control.MOUSE_FILTER_STOP
-	_skill_status_popover.z_index = 410
-	_skill_status_popover.z_as_relative = false
-	_skill_status_popover.add_theme_stylebox_override("panel", _skill_panel_style(Color("a783d6"), 0.98))
-	_skill_status_scrim.add_child(_skill_status_popover)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_bottom", 16)
-	_skill_status_popover.add_child(margin)
-
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	margin.add_child(column)
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
-	column.add_child(header)
-	_skill_status_title = Label.new()
-	_skill_status_title.text = "ABILITIES"
-	_skill_status_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTypography.apply_label_role(_skill_status_title, UiTypography.ROLE_SECTION)
-	_skill_status_title.add_theme_color_override("font_color", Color("eadcff"))
-	header.add_child(_skill_status_title)
-	_skill_status_summary = Label.new()
-	_skill_status_summary.name = "SkillStatusSummary"
-	_skill_status_summary.text = "0 READY · 0 OWNED"
-	UiTypography.apply_label_role(_skill_status_summary, UiTypography.ROLE_CAPTION)
-	_skill_status_summary.add_theme_color_override("font_color", Color("bfa7d7"))
-	header.add_child(_skill_status_summary)
-	_skill_status_close_button = Button.new()
-	_skill_status_close_button.name = "CloseSkillStatus"
-	_skill_status_close_button.text = "Close"
-	_skill_status_close_button.custom_minimum_size = Vector2(82.0, 36.0)
-	_ui_skin.apply_button_stylebox_overrides(_skill_status_close_button, UiSkin.VARIANT_COMPACT)
-	_ui_skin.apply_button_text_overrides(_skill_status_close_button)
-	UiTypography.apply_button_role(_skill_status_close_button, UiTypography.ROLE_CAPTION)
-	_skill_status_close_button.pressed.connect(_close_skill_status_popover)
-	header.add_child(_skill_status_close_button)
-
-	var rule := ColorRect.new()
-	rule.custom_minimum_size = Vector2(0.0, 2.0)
-	rule.color = Color("765e96")
-	column.add_child(rule)
-
-	var palette_center := CenterContainer.new()
-	palette_center.name = "SkillStatusPaletteCenter"
-	palette_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	palette_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(palette_center)
-	_skill_status_grid = GridContainer.new()
-	_skill_status_grid.name = "SkillStatusIconGrid"
-	_skill_status_grid.columns = SKILL_STATUS_GRID_COLUMNS
-	_skill_status_grid.add_theme_constant_override("h_separation", 7)
-	_skill_status_grid.add_theme_constant_override("v_separation", 7)
-	_skill_status_grid.custom_minimum_size = Vector2(
-		SKILL_STATUS_TILE_SIZE.x * float(SKILL_STATUS_GRID_COLUMNS) + 7.0 * float(SKILL_STATUS_GRID_COLUMNS - 1),
-		SKILL_STATUS_TILE_SIZE.y * 2.0 + 7.0
-	)
-	palette_center.add_child(_skill_status_grid)
-
-	_skill_status_page_host = CenterContainer.new()
-	_skill_status_page_host.name = "SkillStatusPageHost"
-	_skill_status_page_host.custom_minimum_size = Vector2(0.0, 30.0)
-	column.add_child(_skill_status_page_host)
-	var page_row := HBoxContainer.new()
-	page_row.name = "SkillStatusPageControls"
-	page_row.add_theme_constant_override("separation", 10)
-	_skill_status_page_host.add_child(page_row)
-	_skill_status_previous_page = Button.new()
-	_skill_status_previous_page.name = "PreviousSkillStatusPage"
-	_skill_status_previous_page.text = "← PREV"
-	_skill_status_previous_page.custom_minimum_size = Vector2(86.0, 28.0)
-	_ui_skin.apply_button_stylebox_overrides(_skill_status_previous_page, UiSkin.VARIANT_COMPACT)
-	_ui_skin.apply_button_text_overrides(_skill_status_previous_page)
-	UiTypography.apply_button_role(_skill_status_previous_page, UiTypography.ROLE_CAPTION)
-	_skill_status_previous_page.pressed.connect(_on_skill_status_page_pressed.bind(-1))
-	page_row.add_child(_skill_status_previous_page)
-	_skill_status_page_label = Label.new()
-	_skill_status_page_label.name = "SkillStatusPageLabel"
-	_skill_status_page_label.custom_minimum_size = Vector2(64.0, 0.0)
-	_skill_status_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_skill_status_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	UiTypography.apply_label_role(_skill_status_page_label, UiTypography.ROLE_CAPTION)
-	_skill_status_page_label.add_theme_color_override("font_color", Color("cdb8df"))
-	page_row.add_child(_skill_status_page_label)
-	_skill_status_next_page = Button.new()
-	_skill_status_next_page.name = "NextSkillStatusPage"
-	_skill_status_next_page.text = "NEXT →"
-	_skill_status_next_page.custom_minimum_size = Vector2(86.0, 28.0)
-	_ui_skin.apply_button_stylebox_overrides(_skill_status_next_page, UiSkin.VARIANT_COMPACT)
-	_ui_skin.apply_button_text_overrides(_skill_status_next_page)
-	UiTypography.apply_button_role(_skill_status_next_page, UiTypography.ROLE_CAPTION)
-	_skill_status_next_page.pressed.connect(_on_skill_status_page_pressed.bind(1))
-	page_row.add_child(_skill_status_next_page)
-
-	var detail_panel := PanelContainer.new()
-	detail_panel.name = "SkillStatusSelectedDetail"
-	detail_panel.custom_minimum_size = Vector2(0.0, SKILL_STATUS_DETAIL_HEIGHT)
-	detail_panel.size_flags_vertical = Control.SIZE_SHRINK_END
-	detail_panel.clip_contents = true
-	detail_panel.add_theme_stylebox_override("panel", _skill_status_row_style(Color("a783d6")))
-	column.add_child(detail_panel)
-	var detail_margin := MarginContainer.new()
-	detail_margin.add_theme_constant_override("margin_left", 12)
-	detail_margin.add_theme_constant_override("margin_top", 8)
-	detail_margin.add_theme_constant_override("margin_right", 10)
-	detail_margin.add_theme_constant_override("margin_bottom", 8)
-	detail_panel.add_child(detail_margin)
-	var detail_row := HBoxContainer.new()
-	detail_row.add_theme_constant_override("separation", 12)
-	detail_margin.add_child(detail_row)
-	_skill_status_detail_icon = TextureRect.new()
-	_skill_status_detail_icon.name = "SkillStatusSelectedIcon"
-	_skill_status_detail_icon.custom_minimum_size = Vector2(58.0, 58.0)
-	_skill_status_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_skill_status_detail_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_skill_status_detail_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	detail_row.add_child(_skill_status_detail_icon)
-	var detail_copy := VBoxContainer.new()
-	detail_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_copy.add_theme_constant_override("separation", 2)
-	detail_row.add_child(detail_copy)
-	var detail_heading := HBoxContainer.new()
-	detail_heading.add_theme_constant_override("separation", 8)
-	detail_copy.add_child(detail_heading)
-	_skill_status_detail_title = Label.new()
-	_skill_status_detail_title.name = "SkillStatusSelectedTitle"
-	_skill_status_detail_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTypography.apply_label_role(_skill_status_detail_title, UiTypography.ROLE_BODY_LARGE)
-	_skill_status_detail_title.add_theme_color_override("font_color", Color("f1e7ff"))
-	detail_heading.add_child(_skill_status_detail_title)
-	_skill_status_detail_status = Label.new()
-	_skill_status_detail_status.name = "SkillStatusSelectedState"
-	UiTypography.apply_label_role(_skill_status_detail_status, UiTypography.ROLE_CAPTION)
-	detail_heading.add_child(_skill_status_detail_status)
-	_skill_status_detail_description = RichTextLabel.new()
-	_skill_status_detail_description.name = "SkillStatusSelectedDescription"
-	_skill_status_detail_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_skill_status_detail_description.fit_content = false
-	_skill_status_detail_description.scroll_active = false
-	_skill_status_detail_description.bbcode_enabled = false
-	_skill_status_detail_description.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	UiTypography.apply_rich_text_role(_skill_status_detail_description, UiTypography.ROLE_BODY_LARGE)
-	_skill_status_detail_description.add_theme_color_override("default_color", Color("cbbbd5"))
-	detail_copy.add_child(_skill_status_detail_description)
-	_skill_status_action_button = Button.new()
-	_skill_status_action_button.name = "ActivateSelectedSkill"
-	_skill_status_action_button.custom_minimum_size = Vector2(108.0, 44.0)
-	_skill_status_action_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_ui_skin.apply_button_stylebox_overrides(_skill_status_action_button, UiSkin.VARIANT_SELECTED)
-	_ui_skin.apply_button_text_overrides(_skill_status_action_button)
-	UiTypography.apply_button_role(_skill_status_action_button, UiTypography.ROLE_BODY)
-	_skill_status_action_button.pressed.connect(_on_skill_status_action_pressed)
-	detail_row.add_child(_skill_status_action_button)
-
-func _on_skill_status_scrim_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var mouse_event: InputEventMouseButton = event
-		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
-			_close_skill_status_popover()
-			get_viewport().set_input_as_handled()
-
-func _build_combat_skill_card_selection_prompt() -> void:
-	_combat_skill_card_selection_prompt = PanelContainer.new()
-	_combat_skill_card_selection_prompt.name = "SkillCardSelectionPrompt"
-	_combat_skill_card_selection_prompt.visible = false
-	_combat_skill_card_selection_prompt.custom_minimum_size = SKILL_CARD_SELECTION_PROMPT_SIZE
-	_combat_skill_card_selection_prompt.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_combat_skill_card_selection_prompt.z_index = 430
-	_combat_skill_card_selection_prompt.z_as_relative = false
-	_combat_skill_card_selection_prompt.mouse_filter = Control.MOUSE_FILTER_STOP
-	_combat_skill_card_selection_prompt.add_theme_stylebox_override("panel", _skill_panel_style(Color("ae82dc"), 0.98))
-	ui_root.add_child(_combat_skill_card_selection_prompt)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_top", 6)
-	margin.add_theme_constant_override("margin_right", 8)
-	margin.add_theme_constant_override("margin_bottom", 6)
-	_combat_skill_card_selection_prompt.add_child(margin)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 8)
-	margin.add_child(stack)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiTypography.SPACE_MEDIUM)
-	stack.add_child(row)
-	_combat_skill_card_selection_label = Label.new()
-	_combat_skill_card_selection_label.name = "SkillCardSelectionInstruction"
-	_combat_skill_card_selection_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_combat_skill_card_selection_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	UiTypography.apply_label_role(_combat_skill_card_selection_label, UiTypography.ROLE_BODY_LARGE)
-	_combat_skill_card_selection_label.add_theme_color_override("font_color", Color("f0e2ff"))
-	row.add_child(_combat_skill_card_selection_label)
-	_combat_skill_card_selection_cancel_button = Button.new()
-	_combat_skill_card_selection_cancel_button.name = "CancelSkillCardSelection"
-	_combat_skill_card_selection_cancel_button.text = "Cancel"
-	_combat_skill_card_selection_cancel_button.custom_minimum_size = Vector2(94.0, 40.0)
-	_ui_skin.apply_button_stylebox_overrides(_combat_skill_card_selection_cancel_button, UiSkin.VARIANT_COMPACT)
-	_ui_skin.apply_button_text_overrides(_combat_skill_card_selection_cancel_button)
-	UiTypography.apply_button_role(_combat_skill_card_selection_cancel_button, UiTypography.ROLE_BODY)
-	_combat_skill_card_selection_cancel_button.pressed.connect(_cancel_combat_skill_card_selection)
-	row.add_child(_combat_skill_card_selection_cancel_button)
-
-	_surface_skill_choice_row = HBoxContainer.new()
-	_surface_skill_choice_row.name = "SurfaceChoices"
-	_surface_skill_choice_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_surface_skill_choice_row.add_theme_constant_override("separation", 10)
-	_surface_skill_choice_row.visible = false
-	stack.add_child(_surface_skill_choice_row)
-
-func _layout_combat_skill_card_selection_prompt() -> void:
-	if _combat_skill_card_selection_prompt == null or not _combat_skill_card_selection_prompt.visible:
-		return
-	var root_rect: Rect2 = ui_root.get_global_rect()
-	var available_width: float = maxf(1.0, root_rect.size.x - 16.0)
-	var prompt_size := Vector2(minf(720.0 if _surface_aim.active() else SKILL_CARD_SELECTION_PROMPT_SIZE.x, available_width), 110.0 if _surface_aim.active() else SKILL_CARD_SELECTION_PROMPT_SIZE.y)
-	_combat_skill_card_selection_prompt.custom_minimum_size = prompt_size
-	_combat_skill_card_selection_prompt.size = prompt_size
-	var hand_top: float = root_rect.end.y - 8.0
-	if hand_scroll != null and hand_scroll.is_inside_tree() and hand_scroll.is_visible_in_tree():
-		hand_top = hand_scroll.get_global_rect().position.y
-	var desired := Vector2(
-		root_rect.position.x + (root_rect.size.x - prompt_size.x) * 0.5,
-		hand_top - prompt_size.y - 12.0
-	)
-	desired.x = clampf(desired.x, root_rect.position.x + 8.0, root_rect.end.x - prompt_size.x - 8.0)
-	desired.y = clampf(desired.y, root_rect.position.y + 8.0, root_rect.end.y - prompt_size.y - 8.0)
-	_combat_skill_card_selection_prompt.global_position = desired
-
-func _build_skill_choice_dialog() -> void:
-	_skill_choice_scrim = ColorRect.new()
-	_skill_choice_scrim.name = "SkillChoiceScrim"
-	_skill_choice_scrim.visible = false
-	_skill_choice_scrim.color = Color(0.015, 0.01, 0.025, 0.82)
-	_skill_choice_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_skill_choice_scrim.z_index = 820
-	_skill_choice_scrim.z_as_relative = false
-	_skill_choice_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ui_root.add_child(_skill_choice_scrim)
-
-	_skill_choice_dialog = PanelContainer.new()
-	_skill_choice_dialog.name = "SkillChoiceDialog"
-	_skill_choice_dialog.custom_minimum_size = SKILL_CHOICE_DIALOG_SIZE
-	_skill_choice_dialog.set_anchors_preset(Control.PRESET_CENTER)
-	_skill_choice_dialog.offset_left = -SKILL_CHOICE_DIALOG_SIZE.x * 0.5
-	_skill_choice_dialog.offset_top = -SKILL_CHOICE_DIALOG_SIZE.y * 0.5
-	_skill_choice_dialog.offset_right = SKILL_CHOICE_DIALOG_SIZE.x * 0.5
-	_skill_choice_dialog.offset_bottom = SKILL_CHOICE_DIALOG_SIZE.y * 0.5
-	_skill_choice_dialog.add_theme_stylebox_override("panel", _skill_panel_style(Color("b28ae6"), 1.0))
-	_skill_choice_scrim.add_child(_skill_choice_dialog)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_bottom", 20)
-	_skill_choice_dialog.add_child(margin)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	margin.add_child(column)
-	_skill_choice_title = Label.new()
-	_skill_choice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTypography.apply_label_role(_skill_choice_title, UiTypography.ROLE_TITLE)
-	_skill_choice_title.add_theme_color_override("font_color", Color("f0e2ff"))
-	column.add_child(_skill_choice_title)
-	_skill_choice_description = Label.new()
-	_skill_choice_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_skill_choice_description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_skill_choice_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_skill_choice_description.custom_minimum_size.y = 104.0
-	UiTypography.apply_label_role(_skill_choice_description, UiTypography.ROLE_BODY)
-	_skill_choice_description.add_theme_color_override("font_color", Color("cdbce0"))
-	column.add_child(_skill_choice_description)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
-	_skill_choice_list = VBoxContainer.new()
-	_skill_choice_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_skill_choice_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_skill_choice_list)
-	_skill_choice_cancel_button = Button.new()
-	_skill_choice_cancel_button.name = "CancelSkillChoice"
-	_skill_choice_cancel_button.text = "Cancel"
-	_skill_choice_cancel_button.custom_minimum_size = Vector2(0.0, 44.0)
-	_ui_skin.apply_button_stylebox_overrides(_skill_choice_cancel_button, UiSkin.VARIANT_STANDARD)
-	_ui_skin.apply_button_text_overrides(_skill_choice_cancel_button)
-	UiTypography.apply_button_role(_skill_choice_cancel_button, UiTypography.ROLE_BODY)
-	_skill_choice_cancel_button.pressed.connect(_close_skill_choice_dialog)
-	column.add_child(_skill_choice_cancel_button)
-
-func _layout_skill_choice_dialog() -> void:
-	if _skill_choice_dialog == null:
-		return
-	var dialog_size: Vector2 = UiTypography.modal_size(
-		_skill_choice_dialog,
-		SKILL_CHOICE_DIALOG_SIZE,
-		SKILL_CHOICE_DIALOG_MIN_SIZE,
-		16.0
-	)
-	_skill_choice_dialog.custom_minimum_size = dialog_size
-	_skill_choice_dialog.set_anchors_preset(Control.PRESET_CENTER)
-	_skill_choice_dialog.offset_left = -dialog_size.x * 0.5
-	_skill_choice_dialog.offset_top = -dialog_size.y * 0.5
-	_skill_choice_dialog.offset_right = dialog_size.x * 0.5
-	_skill_choice_dialog.offset_bottom = dialog_size.y * 0.5
-
-func _skill_panel_style(accent: Color, opacity: float) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.065, 0.045, 0.085, opacity)
-	style.border_color = accent.darkened(0.18)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
-	style.shadow_size = 18
-	style.shadow_offset = Vector2(0.0, 7.0)
-	return style
-
-func _open_skill_choice_dialog(title: String, description: String, options: Array, reward_surface: bool = false) -> void:
-	if _skill_choice_scrim == null or _skill_choice_list == null or options.is_empty():
-		return
-	_deferred_choice_surface.configure(_skill_choice_dialog, _skill_choice_title, _relic_choice_title, _ui_skin, reward_surface)
-	_skill_choice_return_focus = get_viewport().gui_get_focus_owner()
-	if not _can_restore_gui_focus(_skill_choice_return_focus):
-		_skill_choice_return_focus = _skill_sigil
-	_close_skill_status_popover()
-	_skill_choice_title.text = title
-	_skill_choice_description.text = description
-	_clear_children_now(_skill_choice_list)
-	var first_option_button: Button
-	var first_option_name: String = ""
-	var first_option_detail: String = ""
-	for option_var: Variant in options:
-		if typeof(option_var) != TYPE_DICTIONARY:
-			continue
-		var option: Dictionary = option_var
-		var callback: Callable = option.get("callback", Callable())
-		if not callback.is_valid():
-			continue
-		var button := UiTooltipButton.new()
-		var option_name: String = str(option.get("text", "Choose"))
-		var option_detail: String = str(option.get("detail", ""))
-		button.text = option_name
-		button.tooltip_text = option_detail
-		button.custom_minimum_size = Vector2(0.0, 54.0)
-		_ui_skin.apply_button_stylebox_overrides(button, UiSkin.VARIANT_STANDARD)
-		_ui_skin.apply_button_text_overrides(button)
-		UiTypography.apply_button_role(button, UiTypography.ROLE_BODY)
-		button.pressed.connect(_on_skill_choice_option_pressed.bind(callback))
-		button.focus_entered.connect(_show_skill_choice_option_detail.bind(description, option_name, option_detail))
-		button.mouse_entered.connect(_focus_skill_choice_option.bind(button))
-		_skill_choice_list.add_child(button)
-		if first_option_button == null:
-			first_option_button = button
-			first_option_name = option_name
-			first_option_detail = option_detail
-	_skill_choice_scrim.visible = _skill_choice_list.get_child_count() > 0
-	if _skill_choice_scrim.visible:
-		_layout_skill_choice_dialog()
-		call_deferred("_layout_skill_choice_dialog")
-		_show_skill_choice_option_detail(description, first_option_name, first_option_detail)
-		call_deferred("_grab_preferred_gui_focus", first_option_button, _skill_choice_cancel_button, _combat_focus_input_revision)
-		_schedule_controller_modal_refresh()
-
-func _show_skill_choice_option_detail(instruction: String, option_name: String, option_detail: String) -> void:
-	if _skill_choice_description == null:
-		return
-	var clean_detail: String = option_detail.strip_edges()
-	if clean_detail.is_empty():
-		_skill_choice_description.text = instruction
-		return
-	_skill_choice_description.text = "%s\n\n%s — %s" % [instruction, option_name, clean_detail]
-
-func _focus_skill_choice_option(button: Button) -> void:
-	if button == null or not is_instance_valid(button) or button.disabled or not button.is_visible_in_tree():
-		return
-	button.grab_focus()
-
-func _on_skill_choice_option_pressed(callback: Callable) -> void:
-	_close_skill_choice_dialog()
-	if callback.is_valid():
-		callback.call()
-
-func _close_skill_choice_dialog() -> void:
-	var was_visible: bool = _skill_choice_scrim != null and _skill_choice_scrim.visible
-	if _skill_choice_scrim != null:
-		_skill_choice_scrim.visible = false
-	if _skill_choice_list != null:
-		_clear_children_now(_skill_choice_list)
-	if was_visible:
-		var return_focus: Control = _skill_choice_return_focus
-		_skill_choice_return_focus = null
-		call_deferred("_grab_preferred_gui_focus", return_focus, _skill_sigil, _combat_focus_input_revision)
-		_schedule_controller_modal_refresh()
-
-func _close_skill_status_popover(restore_focus: bool = true) -> void:
-	var was_visible: bool = _skill_status_scrim != null and _skill_status_scrim.visible
-	if _skill_status_scrim != null:
-		_skill_status_scrim.visible = false
-	if _skill_status_popover != null:
-		_skill_status_popover.visible = false
-	if was_visible and restore_focus:
-		var return_focus: Control = _skill_status_return_focus
-		_skill_status_return_focus = null
-		call_deferred("_grab_preferred_gui_focus", return_focus, _skill_sigil, _combat_focus_input_revision)
-	elif was_visible:
-		_skill_status_return_focus = null
-	if was_visible:
-		_schedule_controller_modal_refresh()
 
 func _can_restore_gui_focus(control: Variant) -> bool:
 	if control == null or not is_instance_valid(control):
@@ -5862,7 +5349,6 @@ func _pre_battle_view_key(state: Dictionary, preview: Dictionary) -> Dictionary:
 		"room": room,
 		"combat": preview.get("combat_state", {}),
 		"umbra_stage": _combat_engine.effective_umbra_stage(preview.get("combat_state", {})),
-		"start_tiles": _run_engine.pre_battle_start_tiles(state),
 		"defiance_capacity": _run_engine.defiance_capacity(state),
 		"defiance_remaining": _run_engine.defiance_remaining(state),
 		"loadout_unread_count": _run_engine.loadout_unread_count(state),
@@ -5871,7 +5357,6 @@ func _pre_battle_view_key(state: Dictionary, preview: Dictionary) -> Dictionary:
 		"scale": UiTypography.ui_scale(self),
 		"skin": _ui_skin.get_instance_id(),
 		"cards": GameData.cards(), "enemies": GameData.enemies(), "equipment": GameData.equipment(),
-		"true_bearing_description": SkillTreeLibrary.description("true_bearing"),
 	}
 	for field: String in ["player_hp", "player_max_hp", "equipped_equipment", "attuned_magic_cards", "deck_cards", "pre_battle_start"]:
 		key[field] = state.get(field)
@@ -5923,20 +5408,6 @@ func _apply_pre_battle_start_button_glow(button: BaseButton) -> void:
 
 func _pre_battle_has_active_umbra(combat_state: Dictionary) -> bool:
 	return combat_state.has("umbra") and _combat_engine.effective_umbra_stage(combat_state) != "clear"
-
-func _on_true_bearing_pressed() -> void:
-	var start_tiles: Array[Vector2i] = _run_engine.pre_battle_start_tiles(_run_state)
-	if start_tiles.is_empty():
-		return
-	var current_tile: Vector2i = _run_state.get("pre_battle_start", start_tiles[0])
-	var current_index: int = start_tiles.find(current_tile)
-	var next_tile: Vector2i = start_tiles[(maxi(0, current_index) + 1) % start_tiles.size()]
-	var before_state: Dictionary = _run_state.duplicate(true)
-	_run_state = _run_engine.set_pre_battle_start(_run_state, next_tile)
-	if _run_state == before_state:
-		return
-	_persist_committed_boundary("pre_battle_position_chosen")
-	_refresh_pre_battle_preview_if_visible()
 
 func _pre_battle_card_groups(card_ids: Array) -> Array:
 	var groups: Array = []
@@ -6174,6 +5645,7 @@ func _build_relic_choice_overlay(stage_root: Control) -> void:
 	_relic_choice_backdrop.color = Color(0.012, 0.008, 0.006, 0.62)
 	_relic_choice_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_relic_choice_overlay.add_child(_relic_choice_backdrop)
+	_relic_choice_backdrop.visibility_changed.connect(_sync_reward_board_hud)
 
 	_relic_choice_banner = TextureRect.new()
 	_relic_choice_banner.name = "SelectionBanner"
@@ -7077,10 +6549,10 @@ func _maybe_mark_emaciated_awakening_seen() -> void:
 	# acknowledgment. The player can hear it again until the final line is read.
 	if not _dialogue_text_complete or _dialogue_line_index != (_dialogue_script.get("lines", []) as Array).size() - 1:
 		return
-	var candidate: Dictionary = ProgressionStore.mark_emaciated_awakening_seen(_progression)
-	if not ProgressionStore.save_data(candidate): return
-	_progression = candidate
-	_run_state["progression"] = candidate.duplicate(true)
+	var key := ProgressionStore.EMACIATED_AWAKENING_SEEN_KEY
+	if not _save_live_profile_fields({key: true}): return
+	_progression[key] = true
+	_run_state["progression"][key] = true
 	_persist_committed_boundary("emaciated_awakening_seen")
 
 func _maybe_mark_emaciated_first_meeting_seen() -> void:
@@ -7088,17 +6560,17 @@ func _maybe_mark_emaciated_first_meeting_seen() -> void:
 		return
 	if not _dialogue_text_complete or _dialogue_line_index != (_dialogue_script.get("lines", []) as Array).size() - 1:
 		return
-	var candidate: Dictionary = ProgressionStore.mark_emaciated_first_meeting_seen(_progression)
-	if not ProgressionStore.save_data(candidate): return
-	_progression = candidate
-	_run_state["progression"] = candidate.duplicate(true)
+	var key := ProgressionStore.EMACIATED_FIRST_MEETING_SEEN_KEY
+	if not _save_live_profile_fields({key: true}): return
+	_progression[key] = true
+	_run_state["progression"][key] = true
 	_persist_committed_boundary("emaciated_first_meeting_seen")
 
 func _maybe_mark_fire_rest_dialogue_seen() -> void:
 	if _dialogue_script.is_empty() or not bool(_dialogue_script.get("marks_fire_rest_seen", false)):
 		return
 	_progression = ProgressionStore.mark_fire_rest_dialogue_seen(_progression)
-	ProgressionStore.save_data(_progression)
+	_save_live_profile_fields({"pending_fire_rest_dialogue": false, "fire_rest_dialogue_seen": true})
 	if not _run_state.is_empty():
 		_run_state["progression"] = _progression.duplicate(true)
 		_persist_committed_boundary("fire_dialogue_seen")
@@ -7107,7 +6579,7 @@ func _maybe_mark_umbra_warning_seen() -> void:
 	if _dialogue_script.is_empty() or not bool(_dialogue_script.get("marks_umbra_warning_seen", false)):
 		return
 	_progression = ProgressionStore.mark_umbra_warning_seen(_progression)
-	ProgressionStore.save_data(_progression)
+	_save_live_profile_fields({ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY: 0, ProgressionStore.UMBRA_WARNING_SEEN_KEY: true})
 	if not _run_state.is_empty():
 		_run_state["progression"] = _progression.duplicate(true)
 		_persist_committed_boundary("umbra_warning_seen")
@@ -8933,7 +8405,6 @@ func _contextual_combat_tutorial_suppressed() -> bool:
 		_dialogue_active
 		or _animation_lock
 		or _drag_card_index >= 0
-		or _visible_control(_skill_status_scrim)
 		or _visible_control(_menu_scrim)
 		or _visible_control(_grimoire_scrim)
 		or _visible_control(_pile_scrim)
@@ -9008,18 +8479,9 @@ func _guided_tutorial_complete_milestone(milestone_id: String) -> void:
 			return
 	elif not _guided_tutorial_is_active():
 		return
-	var next_progression: Dictionary = ContextualCombatTutorial.complete_milestone(_progression, milestone_id)
-	if next_progression == _progression:
-		return
-	_progression = next_progression
-	var run_progression: Dictionary = (_run_state.get("progression", {}) as Dictionary).duplicate(true)
-	if not _run_state.is_empty():
-		if run_progression.is_empty():
-			run_progression = _progression.duplicate(true)
-		else:
-			run_progression = ContextualCombatTutorial.complete_milestone(run_progression, milestone_id)
-		_run_state["progression"] = run_progression
-	if not ProgressionStore.save_data(_progression):
+	var update := ContextualCombatTutorial.complete_milestone.bind(milestone_id)
+	if update.call(_progression) == _progression: return
+	if not _save_guided_tutorial_receipt(update):
 		push_error("Failed to save guided tutorial progress; the run copy remains current.")
 	_analytics_store.write_event(
 		"guided_tutorial_step_completed",
@@ -9037,15 +8499,7 @@ func _guided_tutorial_complete_milestone(milestone_id: String) -> void:
 func _guided_tutorial_finish() -> void:
 	if not _guided_tutorial_is_active():
 		return
-	_progression = ContextualCombatTutorial.complete_tutorial(_progression)
-	var run_progression: Dictionary = (_run_state.get("progression", {}) as Dictionary).duplicate(true)
-	if not _run_state.is_empty():
-		if run_progression.is_empty():
-			run_progression = _progression.duplicate(true)
-		else:
-			run_progression = ContextualCombatTutorial.complete_tutorial(run_progression)
-		_run_state["progression"] = run_progression
-	if not ProgressionStore.save_data(_progression):
+	if not _save_guided_tutorial_receipt(ContextualCombatTutorial.complete_tutorial):
 		push_error("Failed to save guided tutorial completion; the run copy remains current.")
 	_analytics_store.write_event(
 		"guided_tutorial_completed",
@@ -9059,15 +8513,7 @@ func _guided_tutorial_finish() -> void:
 func _guided_tutorial_dismiss() -> void:
 	if not _guided_tutorial_is_active():
 		return
-	_progression = ContextualCombatTutorial.dismiss_tutorial(_progression)
-	var run_progression: Dictionary = (_run_state.get("progression", {}) as Dictionary).duplicate(true)
-	if not _run_state.is_empty():
-		if run_progression.is_empty():
-			run_progression = _progression.duplicate(true)
-		else:
-			run_progression = ContextualCombatTutorial.dismiss_tutorial(run_progression)
-		_run_state["progression"] = run_progression
-	if not ProgressionStore.save_data(_progression):
+	if not _save_guided_tutorial_receipt(ContextualCombatTutorial.dismiss_tutorial):
 		push_error("Failed to save guided tutorial dismissal; the run copy remains current.")
 	_analytics_store.write_event(
 		"guided_tutorial_dismissed",
@@ -9083,15 +8529,7 @@ func _guided_tutorial_dismiss() -> void:
 	_guided_tutorial_set_phase("")
 
 func _guided_tutorial_restart() -> void:
-	_progression = ContextualCombatTutorial.restart_tutorial(_progression)
-	var run_progression: Dictionary = (_run_state.get("progression", {}) as Dictionary).duplicate(true)
-	if not _run_state.is_empty():
-		if run_progression.is_empty():
-			run_progression = _progression.duplicate(true)
-		else:
-			run_progression = ContextualCombatTutorial.restart_tutorial(run_progression)
-		_run_state["progression"] = run_progression
-	if not ProgressionStore.save_data(_progression):
+	if not _save_guided_tutorial_receipt(ContextualCombatTutorial.restart_tutorial):
 		push_error("Failed to save guided tutorial restart; the run copy remains current.")
 	_analytics_store.write_event(
 		"guided_tutorial_restarted",
@@ -9396,26 +8834,7 @@ func _setup_play_meter() -> void:
 	_play_meter_count.add_theme_constant_override("outline_size", 3)
 	content.add_child(_play_meter_count)
 
-	_play_meter_banked_badge = PanelContainer.new()
-	_play_meter_banked_badge.name = "BankedPlayBadge"
-	_play_meter_banked_badge.position = Vector2(50.0, 31.0)
-	_play_meter_banked_badge.size = Vector2(166.0, 20.0)
-	_play_meter_banked_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var banked_style := StyleBoxFlat.new()
-	banked_style.bg_color = Color(0.25, 0.12, 0.34, 0.96)
-	banked_style.border_color = Color("c89bea")
-	banked_style.set_border_width_all(1)
-	banked_style.set_corner_radius_all(6)
-	_play_meter_banked_badge.add_theme_stylebox_override("panel", banked_style)
-	content.add_child(_play_meter_banked_badge)
 
-	_play_meter_banked_label = Label.new()
-	_play_meter_banked_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_play_meter_banked_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_play_meter_banked_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTypography.apply_label_role(_play_meter_banked_label, UiTypography.ROLE_CAPTION)
-	_play_meter_banked_label.add_theme_color_override("font_color", Color("f0d9ff"))
-	_play_meter_banked_badge.add_child(_play_meter_banked_label)
 
 	# The combat action dock is a board overlay, not part of the hand row. This
 	# returns the former meter column to the hand while keeping end-turn controls
@@ -10146,6 +9565,9 @@ func _boot_initial_run(stage_graph: bool) -> Dictionary:
 			root.set_meta("play_stats_checkpoint_load_failed", true)
 			return {}
 	_progression = ProgressionStore.load_data()
+	if _progression.erase(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY) and not debug_boss:
+		if ProgressionStore.save_profile_fields({}, "", null, saved_run):
+			ProgressionStore.merge_moltshard_progression(_progression, saved_run.get("progression", {}))
 	_reconcile_progression_analytics_outbox()
 	if debug_boss:
 		_start_debug_boss_run()
@@ -10160,6 +9582,27 @@ func _boot_initial_run(stage_graph: bool) -> Dictionary:
 	return _start_run(stage_graph)
 
 func _load_run_state(next_run_state: Dictionary) -> void:
+	# Combat playback can span a load on this same mounted scene. Its
+	# continuations must retain the generation of the run they resolved.
+	_run_load_generation += 1
+	_clear_death_reward_popups()
+	_save_in_progress = false
+	_frame_sliced_ui_refresh_active = false
+	_skill_analytics_flushing = false
+	_animating_hand_card_index = -1
+	_pending_card_play_analytics = Callable()
+	# A stale victory hold returns before its own hide.
+	if is_instance_valid(_post_combat_victory_overlay): PostCombatRewardSequence.hide_victory(_post_combat_victory_overlay)
+	const Persistence = preload("res://scripts/run_persistence.gd")
+	if has_meta(Persistence.AFTER_DRAW_RESOLUTION_META):
+		remove_meta(Persistence.AFTER_DRAW_RESOLUTION_META)
+	if _hero_defeat.active() or _reward_intro_in_progress or (_animation_lock and _run_state.get("mode") == "combat"):
+		_combat_pacing.end_scope()
+		_end_locked_hand_render_cache()
+		_animation_lock = false
+	_settled_playback_combat_state = {}
+	_enemy_round_initiative = {}
+	_hero_defeat.reset()
 	IntentCallouts.cancel(self)
 	_abandon_hero_playback(false)
 	if not _draw_hand_transition_proxies.is_empty():
@@ -10178,6 +9621,8 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 	if is_instance_valid(_acquisition_bursts): _acquisition_bursts.clear()
 	_tile_burst_adapter_contact.clear()
 	_icefall_cutout_strike.clear()
+	_enemy_impact_ground.clear()
+	_enemy_impact_ground.finish_burst()
 	_timed_strike = null
 	_blink_transits.clear()
 	_resolved_contact_bursts.clear()
@@ -10200,11 +9645,12 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 	_ensure_sfx_bank()
 	if startup_started > 0: startup_started = _record_runtime_performance_phase("startup_state_sfx_bank", startup_started)
 	_sfx_router.baseline(next_run_state.get("combat_state", {}))
+	_skill_playback.reset(next_run_state.get("combat_state", {}))
+	_opening_skill_steps = []
 	if board_view != null:
 		board_view.health_ghost_tracker.clear()
 		board_view.reset_enemy_move_text_feedback()
 	if _movement_undo_button != null: _movement_undo_button.clear_history()
-	_reward_reroll_preparation.cancel()
 	_cancel_equipment_factory_preparation()
 	if is_instance_valid(board_view) and board_view.has_method("cancel_unit_renderer_preparation"): board_view.cancel_unit_renderer_preparation()
 	if _grimoire_scrim != null: _grimoire_scrim._grimoire_row_preparation_revision += 1
@@ -10220,7 +9666,7 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 	_opening_hand_pool_preparation_input.clear()
 	_opening_hand_pool_preparation_revision += 1
 	_return_to_emaciated_service = false
-	_acknowledge_saved_starting_relic_gift(next_run_state)
+	_acknowledge_saved_starting_relic_gift(next_run_state, next_run_state)
 	_campfire_presentation.reset()
 	if _campfire_choice_action_pending:
 		_animation_lock = false
@@ -10243,14 +9689,15 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 	_reward_intro_suppressed = false
 	_reward_reveal_pending = false
 	_reward_intro_in_progress = false
-	_committed_run_state_override.clear()
+	_release_committed_run_state()
 	var surface_migration_required: bool = int(next_run_state.get(preload("res://scripts/surface_save_migration.gd").VERSION_KEY, 0)) < BoardSurfaceRules.RULES_VERSION
 	var content_migration_required: bool = _run_engine.run_content_migration_required(next_run_state)
 	var combat_units_migration_required: bool = _run_engine.combat_units_migration_required(next_run_state)
+	var skill_migration_required: bool = _run_engine.run_skill_migration_required(next_run_state)
 	var migrated_profile: Dictionary = _run_engine.migrate_profile_content_ids(_progression)
 	if migrated_profile != _progression:
 		_progression = migrated_profile
-		if not bool(next_run_state.get("debug_boss_run", false)) and not ProgressionStore.save_data(_progression):
+		if not bool(next_run_state.get("debug_boss_run", false)) and not ProgressionStore.save_data(_progression, next_run_state):
 			push_error("Failed to persist migrated profile content references.")
 	var migrated_run_state: Dictionary = _run_engine.migrate_renamed_content_ids(next_run_state) if content_migration_required else next_run_state
 	var merged_run_state: Dictionary = preload("res://scripts/loaded_room_state.gd").merge_profile(migrated_run_state, _progression)
@@ -10265,7 +9712,6 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 		_grimoire_scrim._prune_grimoire_search_rows(_grimoire_known_row_ids())
 	_run_play_clock.reset_play_time()
 	_character_inventory_rows.prune(_current_character_row_keys(), _prepare_node_for_immediate_free)
-	_baseline_run_skill_event_cursors()
 	_sync_progression_from_run()
 	# Profile or wallet recovery can replace progression in any mode. The
 	# checkpoint still owns undelivered receipts after a reward is claimed.
@@ -10278,16 +9724,19 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 		and not _run_state.has("heirloom_terminal_wallet")
 		and not ProgressionStore.has_completed_run(ProgressionStore.load_data(), _run_state)
 	)
+	if _loading_saved_checkpoint: RankedSkillAnalytics.replay_saved(self, next_run_state)
 	if not _terminal_receipts_await_settlement: _reconcile_progression_analytics_outbox()
 	_sync_progression_analytics_outbox_to_run()
 	_sync_combat_state_from_run()
+	_death_reward_cursor = _death_reward_journal(_combat_state).size()
 	_baseline_card_draw_sfx_revision(_combat_state)
 	_repair_legacy_empty_actor_transition()
-	const Persistence = preload("res://scripts/run_persistence.gd")
 	_track_reward_checkpoint(_run_state)
-	if (content_migration_required or combat_units_migration_required or surface_migration_required) and has_installed_run() and not _is_debug_boss_run():
+	var award_key := ProgressionStore.UNDELIVERED_MOLTSHARD_AWARD_KEY
+	var award_delivery_changed: bool = next_run_state.get(award_key) != _run_state.get(award_key)
+	if (content_migration_required or combat_units_migration_required or surface_migration_required or skill_migration_required or award_delivery_changed) and has_installed_run() and not _is_debug_boss_run():
 		if not Persistence.save_loaded_checkpoint(self, _run_state):
-			push_error("Failed to persist migrated run content, combat units, or surface rules.")
+			push_error("Failed to persist migrated run content or rules.")
 	elif _loading_saved_checkpoint and not _reward_save_key.is_empty() and Persistence.reward_checkpoint_key(next_run_state) == _reward_save_key:
 		_record_reward_checkpoint(_reward_save_key, true, false)
 	_start_room_map.load_departure(_run_state)
@@ -10311,8 +9760,10 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 	action_banner.visible = false
 	_reward_intro_suppressed = _reward_intro_pending()
 	if startup_started > 0: _record_runtime_performance_phase("startup_state_install", startup_started)
-	if not _defer_initial_run_presentation: _refresh_ui()
-	if not _defer_initial_run_presentation: _queue_loaded_run_continuation()
+	if not _defer_initial_run_presentation:
+		_refresh_ui()
+		initial_presentation_revealed()
+		_queue_loaded_run_continuation()
 	if _initial_ui_complete:
 		call_deferred("_prepare_known_character_rows")
 		call_deferred("_prepare_known_grimoire_rows")
@@ -10323,11 +9774,37 @@ func _queue_loaded_run_continuation() -> void:
 	elif _has_pending_combat_checkpoints():
 		call_deferred("_resume_pending_combat_checkpoints")
 	elif _reward_intro_suppressed:
-		call_deferred("_play_loaded_reward_intro")
+		call_deferred("_play_loaded_reward_intro", _run_load_generation)
 	elif str(_run_state.get("mode", "room")) == RunEngineScript.MODE_ESCAPE:
 		call_deferred("_continue_pending_escape_after_reward")
 
-func _acknowledge_saved_starting_relic_gift(state: Dictionary) -> bool:
+func initial_presentation_revealed() -> void:
+	_watch_skill_notice_paint()
+
+func _watch_skill_notice_paint() -> void:
+	if _skill_notice_paint_pending or not _visible_control(_upgrade_scrim) or _progression_overlay_mode != "skills":
+		return
+	if not is_instance_valid(_skill_tree_view) or not _skill_tree_view.plate.migration_notice.is_visible_in_tree():
+		return
+	_skill_notice_paint_pending = true
+	if DisplayServer.get_name() == "headless":
+		get_tree().process_frame.connect(_mark_skill_notice_painted, CONNECT_ONE_SHOT)
+	else:
+		RenderingServer.frame_post_draw.connect(_mark_skill_notice_painted, CONNECT_ONE_SHOT)
+
+func _mark_skill_notice_painted() -> void:
+	_skill_notice_paint_pending = false
+	if not _run_notice_paint_blocked() and _visible_control(_upgrade_scrim) and _progression_overlay_mode == "skills":
+		_skill_tree_view.mark_notice_shown()
+
+func _run_notice_paint_blocked() -> bool:
+	return _leaving_tree or _opening_boon_flow.active() or has_meta(preload("res://scripts/run_persistence.gd").DEPARTURE_META)
+
+func _consume_skill_migration_notice() -> void:
+	_skill_migration_notice_acknowledged = true
+	_save_live_profile_fields({}, ProgressionStore.SKILL_MIGRATION_NOTICE_KEY)
+
+func _acknowledge_saved_starting_relic_gift(state: Dictionary, award_run: Dictionary = {}) -> bool:
 	if bool(state.get("debug_boss_run", false)): return true
 	var ids: Array = state.get("starting_relic_gift_ids", []) as Array
 	if ids.is_empty(): return true
@@ -10343,8 +9820,9 @@ func _acknowledge_saved_starting_relic_gift(state: Dictionary) -> bool:
 	# Keep the consumed receipt in the active run even when the profile write
 	# fails. Subsequent checkpoints and terminal saves carry it forward, so a
 	# completed gift-bearing run cannot accidentally make the gift pending again.
-	_progression = acknowledged
-	return ProgressionStore.save_data(acknowledged)
+	var persisted := ProgressionStore.save_data(acknowledged, award_run)
+	_progression = ProgressionStore.normalized_run_progression(acknowledged)
+	return persisted
 
 func _start_run(stage_graph: bool = false) -> Dictionary:
 	preload("res://scripts/run_persistence.gd").flush(self)
@@ -10357,10 +9835,19 @@ func _start_run(stage_graph: bool = false) -> Dictionary:
 		# Preserve the existing New Run profile semantics when replacing an
 		# unreadable run structure or a finalized terminal recovery snapshot.
 		previous = ProgressionStore.load_saved_run()
-	if not previous.is_empty() and not OpeningBoonRecovery.acknowledge_before_replacement(self, previous):
+		ProgressionStore.migrate_legacy_moltshard_award(previous, ProgressionStore.load_data())
+	var departing_run: Dictionary = _run_state if has_installed_run() else previous
+	if not is_same(departing_run, previous):
+		ProgressionStore.migrate_legacy_moltshard_award(departing_run, ProgressionStore.load_data())
+	var recovered: Array[Dictionary] = RankedSkillAnalytics.records({"progression": ProgressionStore.load_data()})
+	recovered.append_array(checkpoint.get(ProgressionStore.HIDDEN_RANKED_RECEIPTS_KEY, []))
+	if not RankedSkillAnalytics.replay_saved(self, previous, recovered):
 		_restore_after_failed_new_run(previous, "The new run could not be saved. Your previous run is available.")
 		return {}
-	if not previous.is_empty() and not _acknowledge_saved_starting_relic_gift(previous):
+	if not previous.is_empty() and not OpeningBoonRecovery.acknowledge_before_replacement(self, previous, departing_run):
+		_restore_after_failed_new_run(previous, "The new run could not be saved. Your previous run is available.")
+		return {}
+	if not previous.is_empty() and not _acknowledge_saved_starting_relic_gift(previous, departing_run):
 		_restore_after_failed_new_run(previous, "Could not save the previous run's relic gift. Try again.")
 		return {}
 	var starting_profile: Dictionary = ProgressionStore.load_data()
@@ -10374,6 +9861,7 @@ func _start_run(stage_graph: bool = false) -> Dictionary:
 	var seed: int = InitialGraph.resolve_seed(get_tree().root, automatic_seed)
 	var request: Dictionary = {
 		"seed": seed, "depth": depth, "previous": previous, "automatic_seed": automatic_seed,
+		"departing_run": departing_run,
 		"replaces_active_run": not checkpoint.get("summary", {}).is_empty() and str(previous.get("mode", "")) not in ["victory", "defeat"],
 		"recovery_marker": ProgressionStore.recovery_marker(starting_profile),
 	}
@@ -10385,6 +9873,7 @@ func _commit_new_run(request: Dictionary, graph: Dictionary) -> bool:
 	if _initial_loading_cancelled: return false
 	var startup_started: int = Time.get_ticks_usec() if _hitch_trace_enabled and _defer_initial_run_presentation and _runtime_performance_instrumentation_enabled else 0
 	var previous: Dictionary = request["previous"]
+	var departing_run: Dictionary = request.get("departing_run", previous)
 	var replaces_active: bool = bool(request.get("replaces_active_run", false))
 	var new_run_state: Dictionary = _run_engine.create_new_run(request["seed"], _progression, true, -1, graph)
 	if startup_started > 0: startup_started = _record_runtime_performance_phase("startup_state_create", startup_started)
@@ -10405,17 +9894,21 @@ func _commit_new_run(request: Dictionary, graph: Dictionary) -> bool:
 		installing_profile["recovery_marker"] = preserved_marker
 	# Never erase the previous run before its replacement is durable. A gift is
 	# stamped into this save before its pending profile entry is acknowledged.
-	if not preload("res://scripts/run_persistence.gd").has_checkpoint(new_run_state) or (
-		not ProgressionStore.save_new_descent_profile(installing_profile)
-		or not ProgressionStore.install_replacement_run(new_run_state)
-	):
+	if not preload("res://scripts/run_persistence.gd").has_checkpoint(new_run_state) or not ProgressionStore.save_new_descent_profile(installing_profile, departing_run):
+		_restore_after_failed_new_run(previous, "The new run could not be saved. Your previous run is available.")
+		return false
+	ProgressionStore.merge_moltshard_progression(new_run_state["progression"], installing_profile)
+	ProgressionStore.merge_moltshard_progression(_progression, installing_profile)
+	if not ProgressionStore.install_replacement_run(new_run_state):
 		_restore_after_failed_new_run(previous, "The new run could not be saved. Your previous run is available.")
 		return false
 	# Installing can carry an outbox from a hidden checkpoint into the profile.
-	_progression = ProgressionStore.merge_combat_win_receipts(_progression, ProgressionStore.load_data())
+	var installed_profile := ProgressionStore.load_data()
+	_progression = ProgressionStore.merge_combat_win_receipts(_progression, installed_profile)
+	ProgressionStore.merge_moltshard_progression(_progression, installed_profile)
 	if replaces_active:
 		_progression = ProgressionStore.record_run_completion(_progression, previous)
-	if (replaces_active or not preserved_marker.is_empty()) and not ProgressionStore.save_data(_progression):
+	if (replaces_active or not preserved_marker.is_empty()) and not ProgressionStore.save_data(_progression, new_run_state):
 		push_warning("Could not finish saving the installed descent profile; Continue can recover it.")
 	if startup_started > 0: _record_runtime_performance_phase("startup_state_save", startup_started)
 	_load_run_state(new_run_state)
@@ -10451,7 +9944,21 @@ func _refresh_ui(
 	unlock_animation_after_slices: bool = false,
 	queue_hand_ready_wave_on_unlock: bool = false
 ) -> void:
+	await _refresh_ui_for_run(_run_load_generation, frame_sliced, unlock_animation_after_slices, queue_hand_ready_wave_on_unlock)
+
+func _refresh_ui_for_run(
+	run_generation: int,
+	frame_sliced: bool = false,
+	unlock_animation_after_slices: bool = false,
+	queue_hand_ready_wave_on_unlock: bool = false
+) -> void:
+	if run_generation != _run_load_generation: return
 	var _hitch_continuation: RefCounted
+	if _run_state.get("mode") == "defeat" and not _defeat_board_available():
+		_settle_defeat_loss_if_needed()
+		_animation_lock = false
+		_show_run_end_recap("defeat")
+		return
 	_begin_ui_refresh(frame_sliced)
 	var performance_total_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	var slice_cpu_started: int = Time.get_ticks_usec()
@@ -10473,8 +9980,11 @@ func _refresh_ui(
 		if job == _refresh_reward_relic_bar_in_tree:
 			var before_frame: int = Engine.get_process_frames()
 			var before_usec: int = Time.get_ticks_usec()
-			await _refresh_reward_relic_bar_in_tree()
-			if await _combat_departure_interrupts():
+			await _refresh_reward_relic_bar_in_tree(run_generation)
+			if run_generation != _run_load_generation: return
+			var interrupted: bool = await _combat_departure_interrupts()
+			if run_generation != _run_load_generation: return
+			if interrupted:
 				_frame_sliced_ui_refresh_active = false
 				return
 			if Engine.get_process_frames() != before_frame:
@@ -10488,6 +9998,7 @@ func _refresh_ui(
 			var wait_started: int = Time.get_ticks_usec()
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await preload("res://scripts/encounter_asset_preparation.gd").present_frame(get_tree())
+			if run_generation != _run_load_generation: return
 			if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:_refresh_ui:1")
 			var resumed: int = Time.get_ticks_usec()
 			sliced_wait_occurred = true
@@ -10528,13 +10039,9 @@ func _end_ui_refresh(frame_sliced: bool) -> void:
 	if not _victory_cleared_hud.is_empty() and str(_run_state.get("mode", "room")) != "combat":
 		PostCombatRewardSequence.restore_combat_hud(_victory_cleared_hud, bottom_stack)
 		_victory_cleared_hud.clear()
-	call_deferred("_prepare_reward_reroll_choices")
 	_sync_click_targeting_arrow()
 	call_deferred("_sync_click_targeting_arrow")
 	if frame_sliced: _frame_sliced_ui_refresh_active = false
-
-func _prepare_reward_reroll_choices() -> void:
-	_reward_reroll_preparation.schedule(self)
 
 func _refresh_ui_header() -> void:
 	_refresh_ui_header_chrome()
@@ -10548,8 +10055,7 @@ func _refresh_ui_header_chrome() -> void:
 	performance_phase_started = _record_runtime_performance_phase("refresh_ui_dialogue_and_tracker", performance_phase_started)
 	if str(_run_state.get("mode", "room")) == "victory" and not _victory_carry_processed:
 		_process_victory_carry()
-	if str(_run_state.get("mode", "room")) == "defeat" and not _defeat_loss_processed:
-		_process_defeat_loss()
+	_settle_defeat_loss_if_needed()
 	performance_phase_started = _record_runtime_performance_phase("refresh_ui_outcome_progression", performance_phase_started)
 	_sync_progression_from_run()
 	_sync_umbra_warning_progression()
@@ -10590,9 +10096,13 @@ func _refresh_ui_header_chrome() -> void:
 	_set_stats_label_text(_displayed_ember_count())
 	_record_runtime_performance_phase("refresh_ui_umbra_and_stats", performance_phase_started)
 
-func _refresh_reward_relic_bar_in_tree() -> void:
-	await _reconcile_reward_skill_analytics_in_tree()
-	if not await _combat_departure_interrupts(): _refresh_ui_relic_bar(false)
+func _refresh_reward_relic_bar_in_tree(run_generation: int) -> void:
+	if run_generation != _run_load_generation: return
+	await _reconcile_reward_skill_analytics_in_tree(run_generation)
+	if run_generation != _run_load_generation: return
+	if await _combat_departure_interrupts(): return
+	if run_generation != _run_load_generation: return
+	_refresh_ui_relic_bar(false)
 
 func _refresh_ui_relic_bar(reconcile_combat_events: bool = true) -> void:
 	var performance_phase_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
@@ -10950,6 +10460,21 @@ func _refresh_pile_counts() -> void:
 			pool_cards.append(str(card_id_var))
 	_schedule_pile_dialog_pool_warm(pool_cards)
 
+func _set_choice_focus_neighbor(source: Control, direction: String, target: Control) -> void:
+	if source == null or target == null or not source.is_inside_tree() or not target.is_inside_tree():
+		return
+	var target_path: NodePath = source.get_path_to(target)
+	match direction:
+		"left":
+			source.focus_neighbor_left = target_path
+		"right":
+			source.focus_neighbor_right = target_path
+		"up":
+			source.focus_neighbor_top = target_path
+		"down":
+			source.focus_neighbor_bottom = target_path
+
+
 func _refresh_relic_bar(reconcile_combat_events: bool = true) -> void:
 	if relic_bar == null or _relic_utility_bar == null or _relic_icon_grid == null:
 		return
@@ -10958,8 +10483,6 @@ func _refresh_relic_bar(reconcile_combat_events: bool = true) -> void:
 	var relic_ids: Array = (_run_state.get("relics", []) as Array).duplicate()
 	# Active Rites are combat-scoped relic effects; they sit after the relics.
 	var rite_entries: Array[Dictionary] = RiteRules.hud_entries(_combat_state)
-	var skill_ids: Array[String] = _selected_skill_ids_for_hud()
-	var event_revision: int = int(_combat_state.get("skill_event_revision", 0)) if not _combat_state.is_empty() else 0
 	var defiance_event_revision: int = int(_combat_state.get("defiance_event_revision", 0)) if not _combat_state.is_empty() else 0
 	var defiance_capacity: int = (
 		maxi(0, int(_combat_state.get(RunEngineScript.DEFIANCE_CAPACITY_KEY, 0)))
@@ -10971,24 +10494,15 @@ func _refresh_relic_bar(reconcile_combat_events: bool = true) -> void:
 		if not _combat_state.is_empty()
 		else _run_engine.defiance_remaining(_run_state)
 	)
-	var run_event_revision: int = _run_engine.run_skill_event_revision(_run_state)
-	var should_pulse: bool = (
-		event_revision > _skill_event_revision_seen
-		or run_event_revision > _run_skill_event_revision_seen
-	)
 	var should_pulse_defiance: bool = defiance_event_revision > _defiance_event_revision_seen
 	if should_pulse_defiance:
 		_ensure_sfx_bank()
 		_sfx_router.defiance()
 	performance_phase_started = _record_runtime_performance_phase("relic_bar_state", performance_phase_started)
-	var skill_sigil_presentation: Dictionary = _skill_sigil_presentation(skill_ids)
-	performance_phase_started = _record_runtime_performance_phase("relic_bar_skill_presentation", performance_phase_started)
 	if reconcile_combat_events: _request_skill_event_analytics()
 	performance_phase_started = _record_runtime_performance_phase("relic_bar_reconcile_analytics_total", performance_phase_started)
 	_request_run_skill_event_analytics()
 	performance_phase_started = _record_runtime_performance_phase("relic_bar_flush_analytics_total", performance_phase_started)
-	_skill_event_revision_seen = maxi(_skill_event_revision_seen, event_revision)
-	_run_skill_event_revision_seen = maxi(_run_skill_event_revision_seen, run_event_revision)
 	_defiance_event_revision_seen = maxi(_defiance_event_revision_seen, defiance_event_revision)
 	var signature: String = str(hash([
 		relic_ids,
@@ -10997,18 +10511,12 @@ func _refresh_relic_bar(reconcile_combat_events: bool = true) -> void:
 		_combat_state.get("relic_time_reserve", {}),
 		_combat_state.get("relic_flags", {}),
 		rite_entries,
-		skill_ids,
-		skill_sigil_presentation,
 		defiance_capacity,
 		defiance_remaining,
 		str(_run_state.get("mode", "room"))
 	]))
 	performance_phase_started = _record_runtime_performance_phase("relic_bar_signature", performance_phase_started)
 	if signature == _relic_bar_signature:
-		if _skill_status_popover != null and _skill_status_popover.visible:
-			_refresh_skill_status_popover(skill_ids)
-		if should_pulse and _skill_sigil != null:
-			call_deferred("_pulse_skill_sigil")
 		if should_pulse_defiance and _defiance_badge != null:
 			call_deferred("_pulse_defiance_badge")
 		_record_runtime_performance_phase("relic_bar_cache_hit", performance_phase_started)
@@ -11021,8 +10529,8 @@ func _refresh_relic_bar(reconcile_combat_events: bool = true) -> void:
 		_omen_badges.clear_relic_children(_relic_icon_grid)
 		_relic_icon_grid.set_meta("relic_icon_signature", icon_signature)
 	performance_phase_started = _record_runtime_performance_phase("relic_bar_clear", performance_phase_started)
-	relic_bar.visible = defiance_capacity > 0 or not relic_ids.is_empty() or not skill_ids.is_empty() or not rite_entries.is_empty()
-	preload("res://scripts/combat_hud_utility_refresh.gd").reconcile(self, defiance_remaining, defiance_capacity, skill_ids, skill_sigil_presentation, not relic_ids.is_empty())
+	relic_bar.visible = defiance_capacity > 0 or not relic_ids.is_empty() or not rite_entries.is_empty()
+	preload("res://scripts/combat_hud_utility_refresh.gd").reconcile(self, defiance_remaining, defiance_capacity, not relic_ids.is_empty())
 	performance_phase_started = _record_runtime_performance_phase("relic_bar_retained_utilities", performance_phase_started)
 	if icons_changed:
 		for relic_id_var: Variant in relic_ids:
@@ -11101,14 +10609,9 @@ func _refresh_relic_bar(reconcile_combat_events: bool = true) -> void:
 	performance_phase_started = _record_runtime_performance_phase("relic_bar_relic_icons", performance_phase_started)
 	# The hidden popover refreshes itself on open. Rebuilding its full palette on
 	# every combat status revision spent a frame on nodes the player could not see.
-	if _skill_status_popover != null and _skill_status_popover.visible:
-		_refresh_skill_status_popover(skill_ids, true)
-	performance_phase_started = _record_runtime_performance_phase("relic_bar_skill_popover", performance_phase_started)
 	performance_phase_started = _record_runtime_performance_phase("relic_bar_layout", performance_phase_started)
 	_hud_refresh_layout.request(self, &"_layout_header_hud")
 	_hud_refresh_layout.request(self, &"_layout_combat_objective_hud")
-	if should_pulse and _skill_sigil != null:
-		call_deferred("_pulse_skill_sigil")
 	if should_pulse_defiance and _defiance_badge != null:
 		call_deferred("_pulse_defiance_badge")
 	_record_runtime_performance_phase("relic_bar_deferred_effects", performance_phase_started)
@@ -11274,734 +10777,6 @@ func _update_defiance_badge(frame: Control, remaining: int, capacity: int) -> vo
 	count.text = "%d/%d" % [remaining, capacity]
 	count.add_theme_color_override("font_color", Color("ffe7a3") if remaining > 0 else Color("8d8296"))
 	CombatHudBadgeBackground.refresh(frame)
-
-func _selected_skill_ids_for_hud() -> Array[String]:
-	if str(_run_state.get("mode", "room")) == "combat" and not _combat_state.is_empty():
-		return _combat_engine.skill_ids(_combat_state)
-	if not _run_state.is_empty():
-		return _run_engine.run_skill_ids(_run_state)
-	return ProgressionStore.selected_skill_ids(_progression)
-
-func _baseline_run_skill_event_cursors() -> void:
-	_run_skill_event_revision_seen = _run_engine.run_skill_event_revision(_run_state)
-
-func _skill_sigil_presentation(skill_ids: Array[String]) -> Dictionary:
-	var compact: bool = ui_root != null and ui_root.get_global_rect().size.x < SKILL_SIGIL_COMPACT_VIEWPORT_WIDTH
-	var skill_statuses: Dictionary = {}
-	var ready_count: int = 0
-	for skill_id: String in skill_ids:
-		var status: String = _skill_hud_status(skill_id)
-		skill_statuses[skill_id] = status
-		if status == "READY":
-			ready_count += 1
-	var preview_count: int = SKILL_SIGIL_COMPACT_PREVIEW_COUNT if compact else SKILL_SIGIL_PREVIEW_COUNT
-	var preview_ids: Array[String]
-	for skill_id: String in skill_ids:
-		if str(skill_statuses.get(skill_id, "")) != "READY":
-			continue
-		preview_ids.append(skill_id)
-		if preview_ids.size() >= preview_count:
-			break
-	if preview_ids.size() < preview_count:
-		for skill_id: String in skill_ids:
-			if preview_ids.has(skill_id):
-				continue
-			preview_ids.append(skill_id)
-			if preview_ids.size() >= preview_count:
-				break
-	return {
-		"compact": compact,
-		"statuses": skill_statuses,
-		"ready_count": ready_count,
-		"preview_ids": preview_ids,
-	}
-
-func _build_skill_sigil(skill_ids: Array[String], presentation: Dictionary = {}) -> Button:
-	var button := Button.new()
-	button.name = "SkillSigil"
-	if presentation.is_empty():
-		presentation = _skill_sigil_presentation(skill_ids)
-	var compact: bool = bool(presentation.get("compact", false))
-	button.custom_minimum_size = SKILL_SIGIL_COMPACT_SIZE if compact else SKILL_SIGIL_SIZE
-	button.text = ""
-	button.tooltip_text = ""
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.set_meta("header_utility", true)
-	# The caller computes status once for both cache invalidation and rendering.
-	# Recomputing manual-skill legality here used to repeat path and hand scans.
-	var skill_statuses: Dictionary = presentation.get("statuses", {}) as Dictionary
-	var ready_count: int = int(presentation.get("ready_count", 0))
-	var preview_ids: Array[String]
-	for skill_id_var: Variant in presentation.get("preview_ids", []) as Array:
-		preview_ids.append(str(skill_id_var))
-	button.set_meta("ready_count", ready_count)
-	button.set_meta("owned_count", skill_ids.size())
-	button.set_meta("skill_sigil_compact", compact)
-	button.set_meta("preview_skill_ids", preview_ids)
-	for state_name: String in ["normal", "hover", "pressed", "focus"]:
-		var accent := Color("9b72cb")
-		if state_name == "hover":
-			accent = accent.lightened(0.18)
-		elif state_name == "pressed":
-			accent = accent.darkened(0.12)
-		button.add_theme_stylebox_override(state_name, _skill_sigil_style(accent, state_name == "hover"))
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 4 if compact else 8)
-	margin.add_theme_constant_override("margin_top", 5)
-	margin.add_theme_constant_override("margin_right", 4 if compact else 7)
-	margin.add_theme_constant_override("margin_bottom", 5)
-	button.add_child(margin)
-	var content := HBoxContainer.new()
-	content.add_theme_constant_override("separation", 3 if compact else 7)
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(content)
-	var copy := VBoxContainer.new()
-	copy.custom_minimum_size = Vector2(80.0 if compact else 95.0, 0.0)
-	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	copy.add_theme_constant_override("separation", -2)
-	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(copy)
-	var title := Label.new()
-	title.name = "SkillSigilTitle"
-	title.text = "ABILITIES"
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTypography.apply_label_role(title, UiTypography.ROLE_BODY)
-	title.add_theme_color_override("font_color", Color("f0e2ff"))
-	copy.add_child(title)
-	var summary := Label.new()
-	summary.name = "SkillSigilSummary"
-	summary.text = (
-		"%d/%d READY" % [ready_count, skill_ids.size()]
-		if compact
-		else "%d READY · %d OWNED" % [ready_count, skill_ids.size()]
-	)
-	summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTypography.set_label_size(summary, UiTypography.SIZE_CAPTION)
-	summary.add_theme_color_override("font_color", Color("bfa7d7"))
-	copy.add_child(summary)
-	var previews := HBoxContainer.new()
-	previews.name = "SkillSigilOwnedPreviews"
-	previews.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	previews.alignment = BoxContainer.ALIGNMENT_END
-	previews.add_theme_constant_override("separation", 3)
-	previews.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(previews)
-	for skill_id: String in preview_ids:
-		previews.add_child(_build_skill_sigil_preview(skill_id, skill_statuses))
-	var expansion := Label.new()
-	expansion.name = "SkillSigilExpansionIndicator"
-	expansion.text = "›"
-	expansion.visible = not compact
-	expansion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	expansion.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTypography.apply_label_role(expansion, UiTypography.ROLE_SECTION)
-	expansion.add_theme_color_override("font_color", Color("d8c0ed"))
-	content.add_child(expansion)
-	button.pressed.connect(_toggle_skill_status_popover)
-	margin.minimum_size_changed.connect(preload("res://scripts/combat_hud_utility_refresh.gd").fit_sigil.bind(button, margin, button.custom_minimum_size))
-	preload("res://scripts/combat_hud_utility_refresh.gd").fit_sigil(button, margin, button.custom_minimum_size)
-	return button
-
-
-func _build_skill_sigil_preview(skill_id: String, skill_statuses: Dictionary) -> PanelContainer:
-	var accent: Color = _skill_status_accent(str(skill_statuses.get(skill_id, "PASSIVE")))
-	var frame := PanelContainer.new()
-	frame.name = "SkillSigilPreview_%s" % skill_id
-	frame.custom_minimum_size = SKILL_SIGIL_PREVIEW_ICON_SIZE
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_stylebox_override("panel", _skill_sigil_preview_style(accent))
-	CombatHudBadgeBackground.apply(frame)
-	var icon := TextureRect.new()
-	icon.texture = ActionIcons.icon_texture(SkillTreeLibrary.icon_key(skill_id))
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(icon)
-	return frame
-
-func _skill_sigil_preview_style(accent: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("150d1c")
-	style.border_color = accent
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
-	style.content_margin_left = 2.0
-	style.content_margin_top = 2.0
-	style.content_margin_right = 2.0
-	style.content_margin_bottom = 2.0
-	return style
-
-func _skill_sigil_style(accent: Color, hovered: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("24172f") if not hovered else Color("342044")
-	style.border_color = accent
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(9)
-	style.shadow_color = Color(accent.r, accent.g, accent.b, 0.25 if hovered else 0.13)
-	style.shadow_size = 7 if hovered else 3
-	return style
-
-func _skill_status_ready_count(skill_ids: Array[String]) -> int:
-	var result: int = 0
-	for skill_id: String in skill_ids:
-		if _skill_hud_status(skill_id) == "READY":
-			result += 1
-	return result
-
-func _skill_sigil_preview_ids(skill_ids: Array[String], preview_count: int = SKILL_SIGIL_PREVIEW_COUNT) -> Array[String]:
-	var result: Array[String]
-	for skill_id: String in skill_ids:
-		if _skill_hud_status(skill_id) == "READY":
-			result.append(skill_id)
-			if result.size() >= preview_count:
-				return result
-	for skill_id: String in skill_ids:
-		if result.has(skill_id):
-			continue
-		result.append(skill_id)
-		if result.size() >= preview_count:
-			break
-	return result
-
-func _toggle_skill_status_popover() -> void:
-	if _skill_status_scrim == null or _skill_status_popover == null:
-		return
-	if _skill_status_scrim.visible:
-		_close_skill_status_popover()
-		return
-	if _guided_tutorial_action_restricted():
-		_guided_tutorial_reject_optional_surface("Abilities can wait until the guided action is complete.")
-		return
-	_skill_status_return_focus = get_viewport().gui_get_focus_owner()
-	if not _can_restore_gui_focus(_skill_status_return_focus):
-		_skill_status_return_focus = _skill_sigil
-	_skill_status_scrim.visible = true
-	_skill_status_popover.visible = true
-	_refresh_skill_status_popover(_selected_skill_ids_for_hud())
-	_layout_skill_status_popover()
-	call_deferred("_layout_skill_status_popover")
-	call_deferred("_grab_skill_status_palette_focus", _combat_focus_input_revision)
-	_schedule_controller_modal_refresh()
-
-func _layout_skill_status_popover() -> void:
-	if _skill_status_popover == null or not _skill_status_popover.visible or _skill_sigil == null or not is_instance_valid(_skill_sigil):
-		return
-	var root_rect: Rect2 = ui_root.get_global_rect()
-	var popover_size := Vector2(
-		minf(SKILL_STATUS_POPOVER_SIZE.x, maxf(1.0, root_rect.size.x - 16.0)),
-		minf(SKILL_STATUS_POPOVER_SIZE.y, maxf(1.0, root_rect.size.y - 16.0))
-	)
-	_skill_status_popover.custom_minimum_size = popover_size
-	_skill_status_popover.size = popover_size
-	var desired: Vector2 = root_rect.position + (root_rect.size - popover_size) * 0.5
-	_skill_status_popover.global_position = desired
-
-func _skill_status_page_count() -> int:
-	return maxi(1, ceili(float(_skill_status_skill_ids.size()) / float(SKILL_STATUS_PAGE_SIZE)))
-
-func _skill_status_visible_ids() -> Array[String]:
-	var result: Array[String]
-	var start_index: int = _skill_status_page * SKILL_STATUS_PAGE_SIZE
-	var end_index: int = mini(start_index + SKILL_STATUS_PAGE_SIZE, _skill_status_skill_ids.size())
-	for index: int in range(start_index, end_index):
-		result.append(_skill_status_skill_ids[index])
-	return result
-
-func _on_skill_status_page_pressed(direction: int) -> void:
-	var next_page: int = clampi(_skill_status_page + direction, 0, _skill_status_page_count() - 1)
-	if next_page == _skill_status_page:
-		return
-	_skill_status_page = next_page
-	var visible_ids: Array[String] = _skill_status_visible_ids()
-	_skill_status_selected_id = visible_ids[0] if not visible_ids.is_empty() else ""
-	_refresh_skill_status_popover(_skill_status_skill_ids)
-	call_deferred("_grab_skill_status_palette_focus", _combat_focus_input_revision)
-
-func _show_skill_status_page_for_skill(skill_id: String) -> void:
-	var index: int = _skill_status_skill_ids.find(skill_id)
-	if index < 0:
-		return
-	var focus_owner: Control = get_viewport().gui_get_focus_owner()
-	if focus_owner != null and focus_owner.has_meta("skill_id"):
-		focus_owner.release_focus()
-	_skill_status_page = floori(float(index) / float(SKILL_STATUS_PAGE_SIZE))
-	_skill_status_selected_id = skill_id
-	_refresh_skill_status_popover(_skill_status_skill_ids)
-
-func _refresh_skill_status_popover(skill_ids: Array[String], refresh_statuses: bool = true) -> void:
-	var previous_selected_id: String = _skill_status_selected_id
-	var normalized_skill_ids: Array[String] = SkillTreeLibrary.normalized_ids(skill_ids)
-	_skill_status_skill_ids.clear()
-	for skill_id: String in normalized_skill_ids:
-		if SkillTreeLibrary.is_player_visible(skill_id):
-			_skill_status_skill_ids.append(skill_id)
-	if _skill_status_title != null:
-		_skill_status_title.text = "ABILITIES"
-	if _skill_status_grid == null or _skill_status_popover == null:
-		return
-	var focus_owner: Control = get_viewport().gui_get_focus_owner()
-	var restore_skill_id: String = _skill_status_selected_id
-	if focus_owner != null and focus_owner.has_meta("skill_id"):
-		restore_skill_id = str(focus_owner.get_meta("skill_id", restore_skill_id))
-	if not _skill_status_skill_ids.has(restore_skill_id):
-		restore_skill_id = _skill_status_skill_ids[0] if not _skill_status_skill_ids.is_empty() else ""
-		_skill_status_page = 0
-	_skill_status_page = clampi(_skill_status_page, 0, _skill_status_page_count() - 1)
-	var visible_ids: Array[String] = _skill_status_visible_ids()
-	if not restore_skill_id.is_empty() and not visible_ids.has(restore_skill_id):
-		restore_skill_id = visible_ids[0] if not visible_ids.is_empty() else ""
-	_skill_status_selected_id = restore_skill_id
-	var multiple_pages: bool = _skill_status_page_count() > 1
-	if _skill_status_page_label != null:
-		_skill_status_page_label.text = "%d/%d" % [_skill_status_page + 1, _skill_status_page_count()]
-		_skill_status_page_label.visible = multiple_pages
-	if _skill_status_previous_page != null:
-		_skill_status_previous_page.visible = multiple_pages
-		_skill_status_previous_page.disabled = _skill_status_page <= 0
-		_skill_status_previous_page.focus_mode = Control.FOCUS_ALL if multiple_pages and not _skill_status_previous_page.disabled else Control.FOCUS_NONE
-	if _skill_status_next_page != null:
-		_skill_status_next_page.visible = multiple_pages
-		_skill_status_next_page.disabled = _skill_status_page >= _skill_status_page_count() - 1
-		_skill_status_next_page.focus_mode = Control.FOCUS_ALL if multiple_pages and not _skill_status_next_page.disabled else Control.FOCUS_NONE
-	var cached_skill_ids: Array[String]
-	for cached_entry_var: Variant in _skill_status_palette_source:
-		var cached_entry: Dictionary = cached_entry_var as Dictionary
-		cached_skill_ids.append(str(cached_entry.get("id", "")))
-	var palette_source: Array = _skill_status_palette_source
-	if refresh_statuses or cached_skill_ids != _skill_status_skill_ids:
-		palette_source = []
-		for skill_id: String in _skill_status_skill_ids:
-			palette_source.append({"id": skill_id, "status": _skill_hud_status(skill_id)})
-	var ready_count: int = 0
-	for palette_entry_var: Variant in palette_source:
-		var palette_entry: Dictionary = palette_entry_var as Dictionary
-		if str(palette_entry.get("status", "")) == "READY":
-			ready_count += 1
-	if _skill_status_summary != null:
-		_skill_status_summary.text = "%d READY · %d OWNED" % [ready_count, _skill_status_skill_ids.size()]
-	var rebuild_palette: bool = (
-		palette_source != _skill_status_palette_source
-		or _skill_status_tiles.size() != _skill_status_skill_ids.size()
-	)
-	if rebuild_palette:
-		_clear_children_now(_skill_status_grid)
-		_skill_status_tiles.clear()
-		for skill_id: String in _skill_status_skill_ids:
-			var tile := Button.new()
-			tile.name = "SkillStatusTile_%s" % skill_id
-			tile.custom_minimum_size = SKILL_STATUS_TILE_SIZE
-			tile.text = ""
-			tile.tooltip_text = ""
-			tile.set_meta("skill_id", skill_id)
-			var status: String = _skill_hud_status(skill_id)
-			var accent: Color = _skill_status_accent(status)
-			tile.set_meta("skill_status", status)
-			tile.set_meta("icon_key", SkillTreeLibrary.icon_key(skill_id))
-			for style_name: String in ["normal", "disabled"]:
-				tile.add_theme_stylebox_override(style_name, _skill_status_tile_style(accent, skill_id == _skill_status_selected_id))
-			for style_name: String in ["hover", "pressed", "focus"]:
-				tile.add_theme_stylebox_override(style_name, _skill_status_tile_style(accent, true, style_name == "focus"))
-			tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			tile.pressed.connect(_on_skill_status_tile_pressed.bind(skill_id))
-			tile.focus_entered.connect(_on_skill_status_tile_focused.bind(skill_id))
-			var margin := MarginContainer.new()
-			margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			margin.add_theme_constant_override("margin_left", 6)
-			margin.add_theme_constant_override("margin_top", 4)
-			margin.add_theme_constant_override("margin_right", 6)
-			margin.add_theme_constant_override("margin_bottom", 4)
-			tile.add_child(margin)
-			var column := VBoxContainer.new()
-			column.add_theme_constant_override("separation", 2)
-			margin.add_child(column)
-			var icon_center := CenterContainer.new()
-			icon_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			column.add_child(icon_center)
-			var icon := TextureRect.new()
-			icon.custom_minimum_size = Vector2(48.0, 48.0)
-			icon.texture = ActionIcons.icon_texture(SkillTreeLibrary.icon_key(skill_id))
-			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			icon_center.add_child(icon)
-			var name_label := Label.new()
-			name_label.name = "SkillStatusName_%s" % skill_id
-			name_label.text = SkillTreeLibrary.display_name(skill_id)
-			name_label.custom_minimum_size = Vector2(0.0, 30.0)
-			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			name_label.max_lines_visible = 2
-			name_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-			UiTypography.apply_label_role(name_label, UiTypography.ROLE_CAPTION)
-			name_label.add_theme_color_override("font_color", Color("e8def0"))
-			column.add_child(name_label)
-			var state_glyph := Label.new()
-			state_glyph.text = _skill_status_glyph(status)
-			state_glyph.position = Vector2(SKILL_STATUS_TILE_SIZE.x - 24.0, 4.0)
-			state_glyph.size = Vector2(18.0, 18.0)
-			state_glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			state_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			UiTypography.apply_label_role(state_glyph, UiTypography.ROLE_CAPTION)
-			state_glyph.add_theme_color_override("font_color", accent)
-			tile.add_child(state_glyph)
-			_skill_status_grid.add_child(tile)
-			_skill_status_tiles[skill_id] = tile
-		_skill_status_palette_source = palette_source.duplicate(true)
-	for skill_id: String in _skill_status_skill_ids:
-		var tile: Button = _skill_status_tiles.get(skill_id, null) as Button
-		if tile == null:
-			continue
-		var page_visible: bool = visible_ids.has(skill_id)
-		tile.visible = page_visible
-		tile.focus_mode = Control.FOCUS_ALL if page_visible else Control.FOCUS_NONE
-		if page_visible:
-			var tile_accent: Color = _skill_status_accent(str(tile.get_meta("skill_status", "PASSIVE")))
-			tile.add_theme_stylebox_override("normal", _skill_status_tile_style(tile_accent, skill_id == _skill_status_selected_id))
-	_refresh_skill_status_detail(previous_selected_id)
-	_configure_skill_status_focus_neighbors()
-	if _skill_status_popover.visible:
-		call_deferred("_restore_skill_status_popover_state", restore_skill_id, _combat_focus_input_revision)
-
-func _configure_skill_status_focus_neighbors() -> void:
-	if _skill_status_close_button == null or _skill_status_grid == null:
-		return
-	var tiles: Array[Control]
-	for skill_id: String in _skill_status_visible_ids():
-		var tile: Control = _skill_status_tiles.get(skill_id, null) as Control
-		if tile != null:
-			tiles.append(tile)
-	if tiles.is_empty():
-		_skill_status_close_button.focus_neighbor_top = NodePath()
-		_skill_status_close_button.focus_neighbor_bottom = NodePath()
-		return
-	_skill_status_grid.set_meta("controller_repeat_region", &"skill_status_grid")
-	_controller_dpad.mark_region([_skill_status_previous_page, _skill_status_next_page], &"skill_status_pages")
-	var page_focus: Control = null
-	if _can_restore_gui_focus(_skill_status_next_page):
-		page_focus = _skill_status_next_page
-	elif _can_restore_gui_focus(_skill_status_previous_page):
-		page_focus = _skill_status_previous_page
-	var action_focus: Control = _skill_status_action_button if _can_restore_gui_focus(_skill_status_action_button) else null
-	var bottom_target: Control = page_focus if page_focus != null else (action_focus if action_focus != null else tiles[tiles.size() - 1])
-	_set_skill_status_focus_neighbor(_skill_status_close_button, "down", tiles[0])
-	_set_skill_status_focus_neighbor(_skill_status_close_button, "up", action_focus if action_focus != null else bottom_target)
-	for index: int in range(tiles.size()):
-		var tile: Control = tiles[index]
-		var column_index: int = index % SKILL_STATUS_GRID_COLUMNS
-		var up_target: Control = _skill_status_close_button if index < SKILL_STATUS_GRID_COLUMNS else tiles[index - SKILL_STATUS_GRID_COLUMNS]
-		var down_index: int = index + SKILL_STATUS_GRID_COLUMNS
-		var down_target: Control = tiles[down_index] if down_index < tiles.size() else bottom_target
-		var left_target: Control = tiles[index - 1] if column_index > 0 else tile
-		var right_target: Control = tiles[index + 1] if column_index < SKILL_STATUS_GRID_COLUMNS - 1 and index + 1 < tiles.size() else tile
-		_set_skill_status_focus_neighbor(tile, "up", up_target)
-		_set_skill_status_focus_neighbor(tile, "down", down_target)
-		_set_skill_status_focus_neighbor(tile, "left", left_target)
-		_set_skill_status_focus_neighbor(tile, "right", right_target)
-	if page_focus != null:
-		var page_down_target: Control = action_focus if action_focus != null else _skill_status_close_button
-		var page_buttons: Array[Button]
-		page_buttons.append(_skill_status_previous_page)
-		page_buttons.append(_skill_status_next_page)
-		for page_button: Button in page_buttons:
-			if not _can_restore_gui_focus(page_button):
-				continue
-			_set_skill_status_focus_neighbor(page_button, "up", tiles[tiles.size() - 1])
-			_set_skill_status_focus_neighbor(page_button, "down", page_down_target)
-			_set_skill_status_focus_neighbor(
-				page_button,
-				"left",
-				_skill_status_previous_page if _can_restore_gui_focus(_skill_status_previous_page) else page_button
-			)
-			_set_skill_status_focus_neighbor(
-				page_button,
-				"right",
-				_skill_status_next_page if _can_restore_gui_focus(_skill_status_next_page) else page_button
-			)
-	if action_focus != null:
-		var selected_tile: Control = _skill_status_tiles.get(_skill_status_selected_id, tiles[0]) as Control
-		_set_skill_status_focus_neighbor(action_focus, "up", page_focus if page_focus != null else selected_tile)
-		_set_skill_status_focus_neighbor(action_focus, "down", _skill_status_close_button)
-		_set_skill_status_focus_neighbor(action_focus, "left", action_focus)
-		_set_skill_status_focus_neighbor(action_focus, "right", _skill_status_close_button)
-
-func _set_skill_status_focus_neighbor(source: Control, direction: String, target: Control) -> void:
-	if source == null or target == null or not source.is_inside_tree() or not target.is_inside_tree():
-		return
-	var target_path: NodePath = source.get_path_to(target)
-	match direction:
-		"left":
-			source.focus_neighbor_left = target_path
-		"right":
-			source.focus_neighbor_right = target_path
-		"up":
-			source.focus_neighbor_top = target_path
-		"down":
-			source.focus_neighbor_bottom = target_path
-
-func _restore_skill_status_popover_state(skill_id: String, input_revision: int) -> void:
-	if _skill_status_popover == null or not _skill_status_popover.visible:
-		return
-	if skill_id.is_empty():
-		return
-	var current: Control = get_viewport().gui_get_focus_owner()
-	if _can_restore_gui_focus(current) and _skill_status_popover.is_ancestor_of(current):
-		return
-	var tile: Control = _skill_status_tiles.get(skill_id, null) as Control
-	_grab_preferred_gui_focus(tile, _skill_status_close_button, input_revision)
-
-func _grab_skill_status_palette_focus(input_revision: int) -> void:
-	var tile: Control = _skill_status_tiles.get(_skill_status_selected_id, null) as Control
-	_grab_preferred_gui_focus(tile, _skill_status_close_button, input_revision)
-
-func _on_skill_status_tile_pressed(skill_id: String) -> void:
-	_select_skill_status_skill(skill_id)
-
-func _on_skill_status_tile_focused(skill_id: String) -> void:
-	_select_skill_status_skill(skill_id)
-
-func _select_skill_status_skill(skill_id: String) -> void:
-	if not _skill_status_skill_ids.has(skill_id):
-		return
-	if skill_id == _skill_status_selected_id:
-		return
-	var previous_selected_id: String = _skill_status_selected_id
-	_skill_status_selected_id = skill_id
-	_refresh_skill_status_detail(previous_selected_id)
-	_configure_skill_status_focus_neighbors()
-
-func _refresh_skill_status_detail(previous_selected_id: String = "") -> void:
-	var performance_phase_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
-	if _skill_status_selected_id.is_empty() or not _skill_status_skill_ids.has(_skill_status_selected_id):
-		if _skill_status_detail_title != null:
-			_skill_status_detail_title.text = "No abilities learned"
-		if _skill_status_detail_status != null:
-			_skill_status_detail_status.text = ""
-		if _skill_status_detail_description != null:
-			_skill_status_detail_description.text = "Learn abilities in the skill tree to add them here."
-		if _skill_status_action_button != null:
-			_skill_status_action_button.visible = false
-			_skill_status_action_button.focus_mode = Control.FOCUS_NONE
-		return
-	var selected_tile: Button = _skill_status_tiles.get(_skill_status_selected_id, null) as Button
-	var status: String = (
-		str(selected_tile.get_meta("skill_status", "PASSIVE"))
-		if selected_tile != null
-		else _skill_hud_status(_skill_status_selected_id)
-	)
-	var accent: Color = _skill_status_accent(status)
-	performance_phase_started = _record_runtime_performance_phase("ability_detail_status", performance_phase_started)
-	if _skill_status_detail_icon != null:
-		_skill_status_detail_icon.texture = ActionIcons.icon_texture(SkillTreeLibrary.icon_key(_skill_status_selected_id))
-	if _skill_status_detail_title != null:
-		_skill_status_detail_title.text = SkillTreeLibrary.display_name(_skill_status_selected_id)
-	if _skill_status_detail_status != null:
-		_skill_status_detail_status.text = status
-		_skill_status_detail_status.add_theme_color_override("font_color", accent)
-	performance_phase_started = _record_runtime_performance_phase("ability_detail_heading", performance_phase_started)
-	if _skill_status_detail_description != null:
-		InlineIconText.apply_to(_skill_status_detail_description, SkillTreeLibrary.description(_skill_status_selected_id), InlineIconText.DEFAULT_ICON_SCALE, true)
-	performance_phase_started = _record_runtime_performance_phase("ability_detail_description", performance_phase_started)
-	var style_skill_ids: Array[String]
-	if not previous_selected_id.is_empty():
-		style_skill_ids.append(previous_selected_id)
-	if not style_skill_ids.has(_skill_status_selected_id):
-		style_skill_ids.append(_skill_status_selected_id)
-	for skill_id: String in style_skill_ids:
-		var tile: Button = _skill_status_tiles.get(skill_id, null) as Button
-		if tile == null:
-			continue
-		var tile_status: String = str(tile.get_meta("skill_status", ""))
-		if tile_status.is_empty():
-			tile_status = _skill_hud_status(skill_id)
-		var tile_accent: Color = _skill_status_accent(tile_status)
-		tile.add_theme_stylebox_override("normal", _skill_status_tile_style(tile_accent, skill_id == _skill_status_selected_id))
-	performance_phase_started = _record_runtime_performance_phase("ability_detail_tile_styles", performance_phase_started)
-	if _skill_status_action_button != null:
-		var activation: String = SkillTreeLibrary.activation_kind(_skill_status_selected_id)
-		var manual: bool = activation == "manual"
-		var activatable: bool = manual and status == "READY" and _combat_skill_activation_surface_available()
-		var action_style_state: String = "%s:%s" % [str(manual), str(activatable)]
-		_skill_status_action_button.visible = manual
-		_skill_status_action_button.focus_mode = Control.FOCUS_ALL if manual and activatable else Control.FOCUS_NONE
-		_skill_status_action_button.disabled = not activatable
-		_skill_status_action_button.text = "Activate" if activatable else status.capitalize()
-		if action_style_state != _skill_status_action_style_state:
-			_skill_status_action_style_state = action_style_state
-			var variant: String = UiSkin.VARIANT_SELECTED if activatable else UiSkin.VARIANT_STANDARD
-			_ui_skin.apply_button_stylebox_overrides(_skill_status_action_button, variant)
-			_ui_skin.apply_button_text_overrides(_skill_status_action_button)
-	_record_runtime_performance_phase("ability_detail_action", performance_phase_started)
-
-func _on_skill_status_action_pressed() -> void:
-	if _combat_skill_is_activatable(_skill_status_selected_id):
-		_on_combat_skill_pressed(_skill_status_selected_id)
-
-func _combat_skill_is_activatable(skill_id: String) -> bool:
-	if _surface_aim.active():
-		return false
-	return (
-		SkillTreeLibrary.activation_kind(skill_id) == "manual"
-		and _combat_skill_activation_surface_available()
-		and _combat_engine.skill_is_ready(_combat_state, skill_id)
-	)
-
-func _combat_skill_activation_surface_available() -> bool:
-	return (
-		str(_run_state.get("mode", "room")) == "combat"
-		and not _combat_state.is_empty()
-		and not _animation_lock
-		and not _guided_tutorial_action_restricted()
-		and _combat_engine.is_player_turn(_combat_state)
-		and _selected_card_index < 0
-		and _drag_card_index < 0
-		and not _player_movement_selected
-		and not _pending_umbra_commit_locked
-		and _combat_skill_card_selection_zone.is_empty()
-	)
-
-func _skill_hud_status(skill_id: String) -> String:
-	var effect: Dictionary = SkillTreeLibrary.effect(skill_id)
-	var effect_type: String = SkillTreeLibrary.effect_type(skill_id)
-	var activation: String = SkillTreeLibrary.activation_kind(skill_id)
-	var mode: String = str(_run_state.get("mode", "room"))
-	var run_skill_state: Dictionary = _run_state.get(RunEngineScript.SKILL_STATE_KEY, {}) as Dictionary
-	var combat_scoped: bool = activation == "manual" or effect.has("uses_per_combat") or effect.has("uses_per_turn")
-	if effect.has("uses_per_sequence") and _run_engine.run_skill_used_this_sequence(_run_state, skill_id):
-		return "SPENT"
-	if mode == "combat" and not _combat_state.is_empty():
-		var flags: Dictionary = _combat_state.get("skill_flags", {}) as Dictionary
-		if effect_type == "preserve_burn" and bool(flags.get("burn_preserve_armed", false)):
-			return "ARMED"
-		if effect_type == "preserve_item" and bool(flags.get("item_preserve_armed", false)):
-			return "ARMED"
-		if effect_type == "arm_movement_blink" and bool(flags.get("movement_blink_armed", false)):
-			return "ARMED"
-		if effect_type == "convert_block" and bool(flags.get("guard_carry_armed", false)):
-			return "ARMED"
-		if effect_type == "pain_recall" and bool(flags.get("pain_recall_primed", false)):
-			return "PRIMED"
-		if effect_type == "bank_unused_play" and _combat_engine.has_skill(_combat_state, skill_id) and (int(_combat_state.get("banked_plays", 0)) > 0 or int(_combat_engine.card_play_budget(_combat_state).get("banked_remaining", 0)) > 0):
-			return "BANKED"
-		if effect_type == "banked_play_no_time" and _combat_engine.has_skill(_combat_state, skill_id):
-			if _combat_engine.skill_was_used(_combat_state, skill_id):
-				return "SPENT"
-			if int(_combat_engine.card_play_budget(_combat_state).get("banked_remaining", 0)) > 0:
-				return "PRIMED"
-		if not combat_scoped and not effect.has("uses_per_sequence") and activation in ["automatic", "passive"]:
-			return "AUTOMATIC" if activation == "automatic" else "PASSIVE"
-		if combat_scoped:
-			if effect.has("uses_per_turn"):
-				if effect_type in ["long_move_light_path", "light_target_expose"]:
-					return "SPENT" if _combat_engine._turn_flag(_combat_state, "skill_turn:%s" % skill_id) else "WAITING"
-				var turn_key: String = "turn:%s" % skill_id
-				return "SPENT" if int(flags.get(turn_key, -1)) == int(_combat_state.get("turn", 1)) else "WAITING"
-			if _combat_engine.skill_was_used(_combat_state, skill_id):
-				return "SPENT"
-			if activation in ["manual", "contextual"]:
-				return "READY" if _combat_engine.skill_is_ready(_combat_state, skill_id) else "WAITING"
-			if effect.has("uses_per_combat"):
-				return "WAITING"
-	if effect_type == "defer_card_reward" and not str(run_skill_state.get("pending_card", "")).is_empty():
-		return "PRIMED"
-	if effect_type == "defer_relic" and not str(run_skill_state.get("pending_relic", "")).is_empty():
-		return "PRIMED"
-	if effect_type == "defer_card_reward":
-		var reward_cards: Array = ((_run_state.get("pending_reward", {}) as Dictionary).get("cards", []) as Array)
-		return "READY" if mode == "reward" and not reward_cards.is_empty() else "WAITING"
-	if effect_type == "defer_relic":
-		return "READY" if mode == "treasure" and (_run_state.get("pending_relics", []) as Array).size() > 1 else "WAITING"
-	if effect_type == "choose_start":
-		return "READY" if mode == "pre_battle" and not _run_engine.pre_battle_start_tiles(_run_state).is_empty() else "WAITING"
-	if effect.has("uses_per_sequence"):
-		if effect_type == "reserve_merchant_offer" and not (run_skill_state.get("reserved_merchant", {}) as Dictionary).is_empty():
-			return "WAITING"
-		if _run_engine.run_skill_used_this_sequence(_run_state, skill_id):
-			return "SPENT"
-		if activation == "automatic":
-			return "WAITING"
-		if effect_type == "reward_reroll" and mode == "reward":
-			return "READY"
-		if mode == "room" and effect_type == "reserve_merchant_offer" and not _run_engine.merchant_kind_for_current_room(_run_state).is_empty():
-			return "READY"
-		return "WAITING"
-	if activation == "contextual":
-		return "WAITING"
-	if activation == "automatic":
-		return "AUTOMATIC"
-	return "PASSIVE"
-
-func _skill_status_accent(status: String) -> Color:
-	match status:
-		"READY":
-			return Color("8fe4b0")
-		"SPENT":
-			return Color("9b8ea8")
-		"WAITING":
-			return Color("d7b36d")
-		"ARMED", "PRIMED", "BANKED":
-			return Color("d8a2ff")
-		"AUTOMATIC":
-			return Color("9fc9f4")
-	return Color("c8a6ed")
-
-func _skill_status_glyph(status: String) -> String:
-	match status:
-		"READY":
-			return "!"
-		"SPENT":
-			return "×"
-		"ARMED", "PRIMED":
-			return "◆"
-		"BANKED":
-			return "+"
-		"AUTOMATIC":
-			return "↻"
-		"PASSIVE":
-			return "∞"
-	return "·"
-
-func _skill_status_tile_style(accent: Color, selected: bool = false, focused: bool = false) -> StyleBoxFlat:
-	var cache_key: String = "%s:%s:%s" % [accent.to_html(true), str(selected), str(focused)]
-	var cached_style: StyleBoxFlat = _skill_status_tile_style_cache.get(cache_key, null) as StyleBoxFlat
-	if cached_style != null:
-		return cached_style
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("2c1c36") if selected else Color("1c1422")
-	style.border_color = accent.lightened(0.16) if focused else accent
-	style.set_border_width_all(3 if selected or focused else 1)
-	style.set_corner_radius_all(7)
-	if focused:
-		style.shadow_color = Color(accent.r, accent.g, accent.b, 0.34)
-		style.shadow_size = 6
-	_skill_status_tile_style_cache[cache_key] = style
-	return style
-
-func _skill_status_row_style(accent: Color, focused: bool = false) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.17, 0.11, 0.21, 0.98) if focused else Color(0.12, 0.08, 0.15, 0.92)
-	style.border_color = Color(accent.r, accent.g, accent.b, 0.96 if focused else 0.62)
-	style.border_width_left = 3
-	if focused:
-		style.border_width_top = 2
-		style.border_width_right = 2
-		style.border_width_bottom = 2
-	style.set_corner_radius_all(6)
-	return style
-
-func _pulse_skill_sigil() -> void:
-	if _skill_sigil == null or not is_instance_valid(_skill_sigil):
-		return
-	_skill_sigil.pivot_offset = _skill_sigil.size * 0.5
-	var tween := create_tween()
-	tween.tween_property(_skill_sigil, "scale", Vector2(1.16, 1.16), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_skill_sigil, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _pulse_defiance_badge() -> void:
 	if _defiance_badge == null or not is_instance_valid(_defiance_badge):
@@ -12571,9 +11346,6 @@ func _turn_order_landing_strip_allowed(focused_index: int = -1) -> bool:
 		return false
 	if _selected_card_index < 0 and _hand_hover_rest_pending:
 		return false
-	for blocker: Control in [_skill_choice_scrim, _skill_status_scrim, _skill_reset_confirmation_scrim]:
-		if _visible_control(blocker):
-			return false
 	var index: int = _selected_card_index if _selected_card_index >= 0 else _hovered_card_index
 	return index >= 0 and (focused_index < 0 or index == focused_index) and not _card_id_for_hand_index(index).is_empty()
 
@@ -13063,7 +11835,7 @@ func _finish_hero_rail_for_forecast() -> void:
 	_set_turn_order_bar_entries(_project_turn_order_entries(_combat_state))
 
 func _refresh_turn_order_hover_forecast() -> void:
-	if _pass_preview_hover_can_change() or _player_movement_selected or _surface_aim.active():
+	if _pass_preview_hover_can_change() or _player_movement_selected:
 		_refresh_selected_card_forecast()
 
 func _turn_order_entries_from_state(state: Dictionary) -> Array[Dictionary]:
@@ -13557,6 +12329,17 @@ func _animate_turn_order_alongside_defeats(
 	skip_terrain_destruction: bool = false,
 	order_before_state: Dictionary = {}
 ) -> void:
+	await _animate_turn_order_and_defeats_for_run(_run_load_generation, before_state, after_state, base_presentation, skip_terrain_destruction, order_before_state)
+
+func _animate_turn_order_and_defeats_for_run(
+	run_generation: int,
+	before_state: Dictionary,
+	after_state: Dictionary,
+	base_presentation: Dictionary = {},
+	skip_terrain_destruction: bool = false,
+	order_before_state: Dictionary = {}
+) -> void:
+	if run_generation != _run_load_generation: return
 	if _hero_playback != null and _hero_playback.finishing:
 		return
 	_burst_playback.prepare(before_state, after_state)
@@ -13570,7 +12353,7 @@ func _animate_turn_order_alongside_defeats(
 		_suppress_final_kill_rail = false
 		if overlaps: return
 	if final_kill:
-		await _animate_defeats_and_terrain_destruction(before_state, after_state, base_presentation, skip_terrain_destruction)
+		await _animate_defeats_for_run(run_generation, before_state, after_state, base_presentation, skip_terrain_destruction)
 		return
 	# The rail may start from a different projection (for example, before this
 	# card's Stagger) so its motion shows the delay landing.
@@ -13583,15 +12366,19 @@ func _animate_turn_order_alongside_defeats(
 	# Reduced motion settles the rail synchronously in the transition helper.
 	if order_changed and (_hero_playback == null or not _hero_playback.finishing and not _hero_playback.rail_finished):
 		_animate_turn_order_transition(before_order, after_order, defeated_actor_keys)
-	await _animate_defeats_and_terrain_destruction(
+	await _animate_defeats_for_run(
+		run_generation,
 		before_state,
 		after_state,
 		base_presentation,
 		skip_terrain_destruction
 	)
+	if run_generation != _run_load_generation: return
 	while order_changed and _turn_order_animating and (_hero_playback == null or not _hero_playback.finishing):
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 		await _hero_presentation_wait(get_tree().process_frame)
+		if run_generation != _run_load_generation: return
 
 func _is_last_kill_victory(before_state: Dictionary, after_state: Dictionary) -> bool:
 	if _reach_exit_victory_preserves_board(after_state) or WarbandView.break_started(before_state, after_state) or _combat_engine.combat_outcome(after_state) != "victory":
@@ -13640,29 +12427,12 @@ func _refresh_card_play_meter() -> void:
 	_play_meter.visible = active
 	if not active:
 		_play_meter_count.text = ""
-		if _play_meter_banked_badge != null:
-			_play_meter_banked_badge.visible = false
 		_sync_hand_side_widths()
 		return
 	var budget: Dictionary = _displayed_card_play_budget()
-	var ordinary_left: int = int(budget.get("ordinary_remaining", 0))
-	var banked_left: int = int(budget.get("banked_remaining", 0))
-	var cards_left: int = int(budget.get("total_remaining", ordinary_left + banked_left))
+	var cards_left: int = int(budget.get("total_remaining", 0))
 	_play_meter_count.text = "%d %s" % [cards_left, "Card Play" if cards_left == 1 else "Card Plays"]
-	# The default plaque is a single centered line. It only becomes a two-line
-	# layout when the banked-play state is actually present.
-	_play_meter_count.position = Vector2(50.0, 4.0) if banked_left > 0 else Vector2(50.0, 0.0)
-	_play_meter_count.size = Vector2(166.0, 25.0) if banked_left > 0 else Vector2(166.0, 58.0)
-	_play_meter.tooltip_text = "%d total Card Plays remain this turn: %d ordinary, %d banked." % [cards_left, ordinary_left, banked_left]
-	if _play_meter_banked_badge != null and _play_meter_banked_label != null:
-		_play_meter_banked_badge.visible = banked_left > 0
-		if banked_left > 0:
-			var borrowed_id: String = SkillTreeLibrary.skill_id_for_effect("banked_play_no_time")
-			var no_time: bool = _combat_engine.has_skill(_combat_state, borrowed_id) and not _combat_engine.skill_was_used(_combat_state, borrowed_id)
-			_play_meter_banked_label.text = ("%d BANKED" % banked_left) + (" • NO TIME" if no_time else "")
-			_play_meter.tooltip_text += " Ordinary Card Plays are spent first."
-			if no_time:
-				_play_meter.tooltip_text += " The banked Card Play adds no Time."
+	_play_meter.tooltip_text = "%d Card Plays remain this turn." % cards_left
 	var meter_tint: Color = Color.WHITE if cards_left > 0 or _combat_hud_layout.turn_start_active(self) else Color(1.0, 1.0, 1.0, 0.42)
 	_play_meter.modulate = meter_tint
 	_hud_refresh_layout.request(self, &"_layout_combat_action_dock")
@@ -14459,13 +13229,9 @@ func _set_card_play_count_override(cards_left: int) -> void:
 func _begin_card_play_meter_spend_preview(plays_spent: int = 1) -> void:
 	_card_play_resolution_spend = maxi(0, plays_spent)
 	var budget: Dictionary = _combat_engine.card_play_budget(_combat_state)
-	var spend_remaining: int = _card_play_resolution_spend
-	var ordinary_spent: int = mini(int(budget.get("ordinary_remaining", 0)), spend_remaining)
-	budget["ordinary_remaining"] = int(budget.get("ordinary_remaining", 0)) - ordinary_spent
-	spend_remaining -= ordinary_spent
-	var banked_spent: int = mini(int(budget.get("banked_remaining", 0)), spend_remaining)
-	budget["banked_remaining"] = int(budget.get("banked_remaining", 0)) - banked_spent
-	budget["total_remaining"] = int(budget.get("ordinary_remaining", 0)) + int(budget.get("banked_remaining", 0))
+	var remaining: int = maxi(0, int(budget["total_remaining"]) - _card_play_resolution_spend)
+	budget["ordinary_remaining"] = remaining
+	budget["total_remaining"] = remaining
 	_card_play_budget_override = budget
 	_set_card_play_count_override(int(budget.get("total_remaining", 0)))
 
@@ -14591,215 +13357,6 @@ func _add_choice_button(text: String, callback: Callable, tooltip: String = "") 
 	else:
 		choice_bar.add_child(button)
 
-func _on_combat_skill_pressed(skill_id: String) -> void:
-	if _guided_tutorial_action_restricted():
-		_close_skill_status_popover(false)
-		_refresh_contextual_combat_tutorial()
-		_guided_tutorial_reject("Abilities can wait until the guided action is complete.")
-		return
-	if not _combat_skill_is_activatable(skill_id):
-		return
-	_close_skill_status_popover(false)
-	match SkillTreeLibrary.effect_type(skill_id):
-		"discard_draw":
-			_begin_quick_wits_card_selection(skill_id)
-		"discard_recall":
-			_begin_encore_card_selection(skill_id)
-		"surface", "surface_relocate":
-			_begin_surface_skill_selection(skill_id)
-		"preserve_burn":
-			_commit_combat_skill_state(_combat_engine.arm_rehearsed_escape(_combat_state), skill_id)
-		"preserve_item":
-			_commit_combat_skill_state(_combat_engine.arm_makeshift_tool(_combat_state), skill_id)
-		"arm_movement_blink":
-			_commit_combat_skill_state(_combat_engine.arm_ghost_stride(_combat_state), skill_id)
-		"convert_block":
-			_commit_combat_skill_state(_combat_engine.arm_carry_the_guard(_combat_state), skill_id)
-
-func _begin_quick_wits_card_selection(skill_id: String) -> void:
-	var hand: Array = ((_combat_state.get("deck", {}) as Dictionary).get("hand", []) as Array)
-	var valid_indices: Array[int]
-	for index: int in range(hand.size()):
-		valid_indices.append(index)
-	_begin_hand_skill_card_selection(skill_id, valid_indices, "QUICK WITS · CHOOSE A CARD TO DISCARD")
-
-func _commit_quick_wits(skill_id: String, hand_index: int) -> void:
-	var before_state: Dictionary = _combat_state.duplicate(true)
-	var before_hand: Array = ((before_state.get("deck", {}) as Dictionary).get("hand", []) as Array)
-	if hand_index < 0 or hand_index >= before_hand.size():
-		return
-	var input_revision: int = _combat_focus_input_revision
-	_finish_hero_trailing_beats()
-	var card_id: String = str(before_hand[hand_index])
-	var source_rect: Rect2 = _hand_card_global_rect(hand_index)
-	var card_size: Vector2 = source_rect.size if source_rect.size.length() > 0.0 else _hand_card_size(before_hand.size(), false)
-	var next_state: Dictionary = _combat_engine.use_quick_wits(before_state, hand_index)
-	if next_state == before_state:
-		return
-	_empower_charge.remove(hand_index, _combat_state)
-	_clear_combat_skill_card_selection()
-	_animating_hand_card_index = hand_index
-	_animation_lock = true
-	_hand_panel_signature = "<unset>"
-	_refresh_animation_lock_ui()
-	var discard_proxy: Control = null
-	if source_rect.size.x > 0.0 and source_rect.size.y > 0.0:
-		discard_proxy = _spawn_card_proxy(card_id, source_rect, _hand_card_control(hand_index) as CardWidget)
-		_mount_card_proxy(discard_proxy, _card_fx_layer, source_rect)
-	if not _stage_combat_skill_state(next_state, skill_id):
-		_release_card_proxy(discard_proxy)
-		_finish_combat_skill_card_motion(input_revision)
-		return
-	_schedule_committed_hand_queries(_combat_state, true)
-	await _animate_card_to_pile_fx(card_id, "discard", card_size, discard_proxy)
-	var draw_transition: Dictionary = _draw_hand_transition_between_states(
-		before_state,
-		next_state,
-		hand_index,
-		false
-	)
-	await _animate_draw_cards_fx(
-		draw_transition.get("draw_entries", []) as Array,
-		Rect2(),
-		_take_pending_card_draw_sfx_count(next_state),
-		draw_transition
-	)
-	_finish_combat_skill_card_motion(input_revision)
-
-func _begin_encore_card_selection(skill_id: String) -> void:
-	_combat_skill_card_selection_indices.clear()
-	var discard: Array = ((_combat_state.get("deck", {}) as Dictionary).get("discard", []) as Array)
-	for index: int in range(discard.size()):
-		var card_id: String = str(discard[index])
-		if GameData.card_is_item(card_id):
-			continue
-		_combat_skill_card_selection_indices.append(index)
-	if _combat_skill_card_selection_indices.is_empty():
-		return
-	_combat_skill_card_selection_zone = "discard"
-	_combat_skill_card_selection_skill_id = skill_id
-	_open_pile_view("discard")
-
-func _commit_encore(skill_id: String, discard_index: int) -> void:
-	var before_state: Dictionary = _combat_state.duplicate(true)
-	var discard: Array = ((before_state.get("deck", {}) as Dictionary).get("discard", []) as Array)
-	if discard_index < 0 or discard_index >= discard.size():
-		return
-	var input_revision: int = _combat_focus_input_revision
-	var source_rect: Rect2 = _combat_skill_discard_selection_rect(discard_index)
-	var next_state: Dictionary = _combat_engine.use_encore(before_state, discard_index)
-	if next_state == before_state:
-		return
-	_clear_combat_skill_card_selection()
-	if _pile_scrim != null:
-		_pile_scrim.visible = false
-	_active_pile_kind = ""
-	_finish_hero_trailing_beats()
-	_animation_lock = true
-	_refresh_animation_lock_ui()
-	if not _stage_combat_skill_state(next_state, skill_id):
-		_finish_combat_skill_card_motion(input_revision)
-		return
-	_schedule_committed_hand_queries(_combat_state)
-	var draw_transition: Dictionary = _draw_hand_transition_between_states(before_state, next_state)
-	await _animate_draw_cards_fx(
-		draw_transition.get("draw_entries", []) as Array,
-		source_rect,
-		_take_pending_card_draw_sfx_count(next_state),
-		draw_transition
-	)
-	_finish_combat_skill_card_motion(input_revision)
-
-func _combat_skill_discard_selection_rect(discard_index: int) -> Rect2:
-	if _pile_dialog_cards == null:
-		return Rect2()
-	for child: Node in _pile_dialog_cards.get_children():
-		var button: Button = child as Button
-		if button != null and int(button.get_meta("source_card_index", -1)) == discard_index:
-			return button.get_global_rect()
-	return Rect2()
-
-func _begin_hand_skill_card_selection(skill_id: String, valid_indices: Array[int], instruction: String) -> void:
-	if valid_indices.is_empty():
-		return
-	_cancel_drag_play()
-	_reset_card_resolution()
-	_combat_skill_card_selection_zone = "hand"
-	_combat_skill_card_selection_skill_id = skill_id
-	_combat_skill_card_selection_indices.clear()
-	_combat_skill_card_selection_indices.append_array(valid_indices)
-	if _combat_skill_card_selection_label != null:
-		_combat_skill_card_selection_label.text = instruction
-	if _combat_skill_card_selection_prompt != null:
-		_combat_skill_card_selection_prompt.visible = true
-	_hand_panel_signature = "<unset>"
-	_refresh_hand_panel()
-	_refresh_choice_bar()
-	_refresh_stage_view()
-	_layout_combat_skill_card_selection_prompt()
-	call_deferred("_layout_combat_skill_card_selection_prompt")
-
-func _on_combat_skill_hand_card_selected(hand_index: int) -> void:
-	if _combat_skill_card_selection_zone != "hand" or not _combat_skill_card_selection_indices.has(hand_index):
-		return
-	_note_combat_focus_input()
-	var skill_id: String = _combat_skill_card_selection_skill_id
-	match SkillTreeLibrary.effect_type(skill_id):
-		"discard_draw":
-			_commit_quick_wits(skill_id, hand_index)
-
-func _cancel_combat_skill_card_selection() -> void:
-	if _surface_aim.active():
-		_cancel_surface_skill_selection()
-		return
-	var was_discard_selection: bool = _combat_skill_card_selection_zone == "discard"
-	_clear_combat_skill_card_selection()
-	if was_discard_selection and _pile_scrim != null:
-		_pile_scrim.visible = false
-		_active_pile_kind = ""
-	_hand_panel_signature = "<unset>"
-	_refresh_hand_panel()
-	_refresh_choice_bar()
-	_refresh_stage_view()
-	if was_discard_selection: _schedule_controller_modal_refresh()
-	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, _combat_focus_input_revision)
-
-func _clear_combat_skill_card_selection() -> void:
-	_combat_skill_card_selection_zone = ""
-	_combat_skill_card_selection_skill_id = ""
-	_combat_skill_card_selection_indices.clear()
-	if _combat_skill_card_selection_prompt != null:
-		_combat_skill_card_selection_prompt.visible = false
-
-func _commit_combat_skill_state(next_combat_state: Dictionary, skill_id: String, adopt_prepared_queries: bool = false, input_revision: int = -1) -> void:
-	if input_revision < 0: input_revision = _combat_focus_input_revision
-	if next_combat_state != _combat_state and _player_movement_selected:
-		_cancel_player_movement_selection(false)
-	if not _stage_combat_skill_state(next_combat_state, skill_id):
-		return
-	if adopt_prepared_queries:
-		_adopt_committed_hand_queries()
-	_refresh_ui()
-	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, input_revision)
-
-func _stage_combat_skill_state(next_combat_state: Dictionary, skill_id: String) -> bool:
-	if next_combat_state == _combat_state:
-		return false
-	_finish_hero_trailing_beats()
-	_combat_state = CommittedBattlefieldRules.accept(_combat_engine, next_combat_state.duplicate(true))
-	_run_state = _run_engine.set_combat_state(_run_state, _combat_state)
-	_mark_combat_preview_state_changed()
-	_persist_committed_boundary("combat_skill_%s" % skill_id)
-	return true
-
-func _finish_combat_skill_card_motion(input_revision: int) -> void:
-	_adopt_committed_hand_queries()
-	_animation_lock = false
-	_animating_hand_card_index = -1
-	_hand_panel_signature = "<unset>"
-	_refresh_ui()
-	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, input_revision)
-
 func _pending_card_defiance_spent() -> int:
 	if _animation_lock or not _pending_card_requires_confirmation(): return 0
 	return maxi(0, int(_combat_state.get("defiance_remaining", 0)) - int(_pending_card_known_forecast_state().get("defiance_remaining", 0)))
@@ -14817,7 +13374,7 @@ func _selected_card_forecast_chip() -> Button:
 	return chip
 
 func _selected_card_forecast_needed(chip: Button) -> bool:
-	if _selected_card_index < 0 and not _player_movement_selected and not _surface_aim.active(): return true
+	if _selected_card_index < 0 and not _player_movement_selected: return true
 	if chip.has_focus() or bool(chip.get_meta("pass_pointer_hover", false)): return true
 	var forecast: GDScript = preload("res://scripts/pass_forecast_presentation.gd")
 	return forecast.preview_active(self) or forecast.ends_turn(self)
@@ -14849,8 +13406,6 @@ func _pass_preview_known_damage_suffix(summary: Dictionary) -> bool:
 	return not (summary.get("repeated_enemy_names", []) as Array).is_empty() and not bool(summary.get("umbra_unknown_before_player", false)) and not bool(summary.get("defeat", false)) and _pass_preview_has_known_losses(summary)
 
 func _pass_preview_action_available() -> bool:
-	if _surface_aim.active():
-		return false
 	return (
 		str(_run_state.get("mode", "room")) == "combat"
 		and not _combat_state.is_empty()
@@ -14858,7 +13413,6 @@ func _pass_preview_action_available() -> bool:
 		and not _animation_lock
 		and _selected_card_index < 0
 		and _drag_card_index < 0
-		and _combat_skill_card_selection_zone.is_empty()
 	)
 
 func _set_pass_preview_pointer_hover(chip: Button, art_host: TextureRect, content: Control, focus_edge: PanelContainer, accent: Color) -> void:
@@ -14982,8 +13536,6 @@ func _build_pass_preview_source_state_for_tile(target_tile: Vector2i, default_ap
 		var safe_preview_state: Dictionary = preload("res://scripts/pass_forecast_action_source.gd").visibility_safe(self, known_prefix_state)
 		_record_runtime_performance_phase("pass_preview_source_visibility", performance_phase_started)
 		return safe_preview_state
-	if _surface_aim.active() and _surface_skill_tiles.has(target_tile):
-		return preload("res://scripts/pass_forecast_action_source.gd").surface_skill(self, target_tile)
 	if _player_movement_selected and _player_movement_target_tiles.has(target_tile):
 		var movement: Dictionary = _surface_resolution_for_preview(_combat_state, _player_movement_action, target_tile)
 		# A hero walk is one click; nothing is left to choose after it.
@@ -15220,7 +13772,6 @@ func _pass_preview_summary() -> Dictionary:
 # this source is the hero passing from its own tile.
 func _pass_preview_source_is_rest(target_tile: Vector2i) -> bool:
 	if _selected_card_index >= 0 and not _preview_combat_state.is_empty(): return false
-	if _surface_aim.active() and _surface_skill_tiles.has(target_tile): return false
 	if _player_movement_selected and _player_movement_target_tiles.has(target_tile): return false
 	if _pass_preview_drag_play_active(): return false
 	return not _combat_state.is_empty()
@@ -15245,14 +13796,11 @@ func _refresh_rest_pass_discs() -> void:
 	if _animation_lock or str(_run_state.get("mode", "")) != "combat": return
 	_refresh_stage_view()
 
-func _hovering_surface_skill() -> bool:
-	return not _animation_lock and _surface_aim.active() and _surface_skill_tiles.has(_hovered_board_tile)
-
 # The matching forecast supplies repeat counts and announced stamp corrections
 # when ready. The cache schedules a refresh when the result arrives.
 func _hover_red_forecast() -> Dictionary:
 	var hovering_move: bool = _player_movement_selected and _player_movement_target_tiles.has(_hovered_board_tile)
-	if _animation_lock or _selected_pass_pending() or not (hovering_move or _hovering_surface_skill() or (_selected_card_index >= 0 and not _preview_combat_state.is_empty())):
+	if _animation_lock or _selected_pass_pending() or not (hovering_move or (_selected_card_index >= 0 and not _preview_combat_state.is_empty())):
 		_hover_red_forecast_key = ""
 		return {}
 	_hover_red_forecast_key = _pass_preview_key(_hovered_board_tile)
@@ -15269,9 +13817,8 @@ func _note_hover_red_forecast(key: String, summary: Dictionary) -> void:
 	var rest: Dictionary = board_view.presentation.get("threats_at_rest", {})
 	var marks: Dictionary = Discs.record(summary, _combat_preview_revision)
 	var hero: Vector2i = Threats.hero_tile(board_view.presentation)
-	var hovering_skill: bool = _hovering_surface_skill()
-	var contacts_changed: bool = not summary.is_empty() and Red.floor_contacts_changed(board_view.presentation, marks["hero_red_contacts"], hero, hovering_skill)
-	if not contacts_changed and (hovering_skill or not Discs.stale(rest, marks, _combat_preview_revision)):
+	var contacts_changed: bool = not summary.is_empty() and Red.floor_contacts_changed(board_view.presentation, marks["hero_red_contacts"], hero, false)
+	if not contacts_changed and not Discs.stale(rest, marks, _combat_preview_revision):
 		return
 	_hover_red_refresh_queued = true
 	call_deferred("_refresh_hover_red_tiles")
@@ -15606,6 +14153,12 @@ func _clear_context_choice_overlay() -> void:
 	if _context_choice_overlay != null:
 		_context_choice_overlay.visible = false
 
+func _sync_reward_board_hud() -> void:
+	if not is_instance_valid(board_view): return
+	var selection_visible: bool = is_instance_valid(_relic_choice_backdrop) and _relic_choice_backdrop.is_visible_in_tree()
+	var gear_reward_visible: bool = is_instance_valid(_equip_prompt) and _equip_prompt.is_visible_in_tree() and _equip_prompt.get_meta("gear_reward", false)
+	board_view.set_reward_hud_hidden(selection_visible or gear_reward_visible)
+
 func _clear_relic_choice_overlay() -> void:
 	if _relic_choice_bar != null and not _victory_reward_preparation.can_adopt(self):
 		_clear_children_now(_relic_choice_bar)
@@ -15625,6 +14178,7 @@ func _clear_relic_choice_overlay() -> void:
 		_relic_choice_overlay.visible = false
 
 func _show_run_end_recap(outcome: String) -> void:
+	if outcome == "defeat" and _hero_defeat.active() and not _hero_defeat.hold_complete(): return
 	if _opening_boon_flow.intercept_recap(self, outcome): return
 	if _run_end_recap == null:
 		return
@@ -15636,9 +14190,23 @@ func _show_run_end_recap(outcome: String) -> void:
 	var window_center: Vector2 = RunEndRecapOverlay.DEFEAT_WINDOW_CENTER_NORMALIZED
 	_run_end_recap.present(model, window_center)
 	if outcome == "defeat":
+		if _hero_defeat.active():
+			_hero_defeat.reset()
+			call_deferred("_release_run_end_hero_pose")
 		_sync_run_end_glow_site()
 		_begin_run_end_board_reframe()
 		call_deferred("_sync_run_end_death_site")
+
+func _defeat_board_available() -> bool:
+	return is_instance_valid(board_view) and board_view.is_inside_tree() and not board_view.is_queued_for_deletion()
+
+func _release_run_end_hero_pose() -> void:
+	if not _defeat_board_available(): return
+	# The opening-boon handoff can open the recap outside a stage refresh.
+	for unit: Dictionary in board_view.presentation.get("death_animation_units", []):
+		if bool(unit.get("hero_defeat_pose", false)):
+			_refresh_stage_view()
+			return
 
 func _sync_run_end_death_site() -> void:
 	await get_tree().process_frame
@@ -15654,7 +14222,7 @@ func _sync_run_end_glow_site() -> void:
 	_run_end_recap.set_glow_site_normalized(_run_end_death_site_normalized())
 
 func _begin_run_end_board_reframe() -> void:
-	if _run_end_board_reframe_active or board_view == null or _run_end_recap == null:
+	if _run_end_board_reframe_active or not _defeat_board_available() or _run_end_recap == null:
 		return
 	var death_tile: Vector2i = _run_end_death_tile()
 	if death_tile.x < 0:
@@ -15688,7 +14256,7 @@ func _retarget_run_end_board_reframe() -> void:
 		_begin_run_end_board_reframe()
 		return
 	var death_tile: Vector2i = _run_end_death_tile()
-	if death_tile.x < 0 or board_view == null or _run_end_recap == null:
+	if death_tile.x < 0 or not _defeat_board_available() or _run_end_recap == null:
 		return
 	var board_point: Vector2 = board_view.call("world_position_for_tile", death_tile) as Vector2
 	var tile_global: Vector2 = board_view.get_global_transform() * board_point
@@ -15706,7 +14274,7 @@ func _seek_run_end_board_reframe(progress: float) -> void:
 
 func _apply_run_end_board_reframe_progress(progress: float) -> void:
 	_run_end_board_reframe_progress = clampf(progress, 0.0, 1.0)
-	if board_view != null and _run_end_board_reframe_active:
+	if _defeat_board_available() and _run_end_board_reframe_active:
 		board_view.position = _run_end_board_reframe_start.lerp(_run_end_board_reframe_target, _run_end_board_reframe_progress)
 		_sync_run_end_glow_site()
 
@@ -15718,7 +14286,7 @@ func _reset_run_end_board_reframe() -> void:
 	_run_end_board_reframe_progress = 0.0
 	_run_end_board_reframe_start = Vector2.ZERO
 	_run_end_board_reframe_target = Vector2.ZERO
-	if board_view != null and board_view.is_inside_tree():
+	if is_instance_valid(board_view) and board_view.is_inside_tree():
 		_sync_board_view_rect()
 
 func run_end_board_reframe_progress() -> float:
@@ -15729,7 +14297,7 @@ func _run_end_death_tile() -> Vector2i:
 	return layout.get("player_start", Vector2i(-1, -1))
 
 func _run_end_death_site_normalized() -> Vector2:
-	if board_view == null or _run_end_recap == null:
+	if not _defeat_board_available() or _run_end_recap == null:
 		return RunEndRecapOverlay.DEFEAT_WINDOW_CENTER_NORMALIZED
 	var death_tile: Vector2i = _run_end_death_tile()
 	if death_tile.x < 0:
@@ -15755,7 +14323,19 @@ func _reward_intro_pending() -> bool:
 	var reward_state: Dictionary = _run_state.get("pending_reward", {}) as Dictionary
 	return bool(reward_state.get("intro_pending", false)) and not (reward_state.get("board_state", {}) as Dictionary).is_empty()
 
-func _play_post_combat_victory(board_state: Dictionary, reward_state: Dictionary = {}) -> bool:
+func _run_generation_is_current(run_generation: int) -> bool:
+	return run_generation == _run_load_generation and is_inside_tree() and not _leaving_tree
+
+func _reward_intro_can_continue(run_generation: int) -> bool:
+	if run_generation != _run_load_generation: return false
+	# Save & Quit temporarily owns the scene. The original intro can settle
+	# only if departure returns control to the same run.
+	if await _combat_departure_interrupts(): return false
+	return _run_generation_is_current(run_generation)
+
+func _play_post_combat_victory(board_state: Dictionary, reward_state: Dictionary = {}, run_generation: int = -1) -> bool:
+	if run_generation < 0: run_generation = _run_load_generation
+	if not _run_generation_is_current(run_generation): return false
 	if board_state.is_empty() or _post_combat_victory_overlay == null:
 		return true
 	board_view.set_tooltips_enabled(false)
@@ -15779,10 +14359,13 @@ func _play_post_combat_victory(board_state: Dictionary, reward_state: Dictionary
 	var completed: bool = await PostCombatRewardSequence.play_victory(
 		_post_combat_victory_overlay,
 		_reduced_motion_enabled(),
-		_equip_prompt_dim.begin_victory.bind(self, _post_combat_victory_overlay) if _equip_prompt_dim != null else Callable()
+		_equip_prompt_dim.begin_victory.bind(self, _post_combat_victory_overlay) if _equip_prompt_dim != null else Callable(),
+		_run_generation_is_current.bind(run_generation)
 	)
-	if is_instance_valid(board_view): board_view.plate_visibility.release_aim(completed)
-	return completed
+	if not await _reward_intro_can_continue(run_generation): return false
+	if not completed: PostCombatRewardSequence.hide_victory(_post_combat_victory_overlay)
+	if is_instance_valid(board_view): board_view.plate_visibility.release_aim(true)
+	return true
 
 func _fight_hud_controls() -> Array[Control]:
 	var controls: Array[Control]
@@ -15794,29 +14377,33 @@ func _fight_hud_controls() -> Array[Control]:
 		controls.append(control)
 	return controls
 
-func _play_loaded_reward_intro() -> void:
+func _play_loaded_reward_intro(run_generation: int = -1) -> void:
+	if run_generation < 0: run_generation = _run_load_generation
+	if not _run_generation_is_current(run_generation): return
 	if _reward_intro_in_progress or not _reward_intro_pending():
 		return
 	_reward_intro_in_progress = true
 	_reward_intro_suppressed = true
 	_animation_lock = true
 	_refresh_animation_lock_ui()
-	if not await _play_post_combat_victory(_post_combat_board_state()): return
+	if not await _play_post_combat_victory(_post_combat_board_state(), {}, run_generation): return
+	if not _run_generation_is_current(run_generation): return
 	if not _reward_intro_pending():
-		_finish_reward_intro()
+		_finish_reward_intro(run_generation)
 		return
-	await _play_reward_reveal()
+	await _play_reward_reveal(run_generation)
 
-func _play_reward_reveal() -> void:
+func _play_reward_reveal(run_generation: int) -> void:
+	if not _run_generation_is_current(run_generation): return
 	if not _reward_intro_pending():
-		_finish_reward_intro()
+		_finish_reward_intro(run_generation)
 		return
 	_reward_intro_in_progress = true
 	_reward_intro_suppressed = false
 	_reward_reveal_pending = true
 	_animation_lock = true
-	await _refresh_ui(true)
-	if await _combat_departure_interrupts(): return
+	await _refresh_ui_for_run(run_generation, true)
+	if not await _reward_intro_can_continue(run_generation): return
 	var card_slots: Array[Control]
 	var card_row: HBoxContainer = _relic_choice_bar.find_child("RewardCardRow", true, false) as HBoxContainer
 	if card_row != null:
@@ -15824,19 +14411,23 @@ func _play_reward_reveal() -> void:
 			if child is Control:
 				card_slots.append(child as Control)
 	var secondary_actions: Control = _relic_choice_bar.find_child("RewardSecondaryActions", true, false) as Control
-	await PostCombatRewardSequence.play_reward_reveal(
+	var settled: bool = await PostCombatRewardSequence.play_reward_reveal(
 		stage_root,
 		_relic_choice_banner,
 		_relic_choice_title,
 		card_slots,
 		secondary_actions,
 		_reduced_motion_enabled(),
-		Callable(self, "_play_reward_card_flip_sfx")
+		Callable(self, "_play_reward_card_flip_sfx"),
+		_run_generation_is_current.bind(run_generation)
 	)
-	if await _combat_departure_interrupts(): return
-	_finish_reward_intro()
+	if not await _reward_intro_can_continue(run_generation): return
+	if not settled:
+		PostCombatRewardSequence.settle_reward(_relic_choice_banner, _relic_choice_title, card_slots, secondary_actions)
+	_finish_reward_intro(run_generation)
 
-func _finish_reward_intro() -> void:
+func _finish_reward_intro(run_generation: int) -> void:
+	if not _run_generation_is_current(run_generation): return
 	_reward_intro_suppressed = false
 	_reward_reveal_pending = false
 	_reward_intro_in_progress = false
@@ -15850,7 +14441,6 @@ func _finish_reward_intro() -> void:
 	_run_state["pending_reward"] = reward_state
 	_persist_committed_boundary("reward_intro_complete")
 	if _controller_is_active(): _schedule_controller_modal_refresh()
-	call_deferred("_prepare_reward_reroll_choices")
 
 func _add_dragon_reward_stack() -> void:
 	if _relic_choice_bar == null: return
@@ -16107,7 +14697,6 @@ func _add_reward_choice_stack(reward_jobs: Variant = null) -> void:
 	if _relic_choice_bar == null:
 		return
 	if _victory_reward_preparation.adopt(self, _relic_choice_bar): return
-	if _reward_reroll_preparation.adopt(self, _relic_choice_bar): return
 	_build_reward_choice_stack(_relic_choice_bar, _run_state, reward_jobs)
 
 func _build_reward_choice_stack(destination: Control, choice_state: Dictionary, reward_jobs: Variant = null, definitions: Dictionary = {}) -> VBoxContainer:
@@ -16175,8 +14764,7 @@ func _add_reward_choice_card(card_row: HBoxContainer, card_id: String, reward_ca
 func _finish_reward_choice_stack(stack: VBoxContainer, heal_amount: int, focusable_cards: Array[Control], action_buttons: Array[Control], choice_state: Dictionary = {}) -> void:
 	var action_state: Dictionary = _run_state if choice_state.is_empty() else choice_state
 	var event_reward: bool = str(action_state.get("pending_reward", {}).get("kind", "")) == "event"
-	var has_reroll: bool = not event_reward and _run_engine.run_skill_is_ready(action_state, "discerning_eye")
-	if heal_amount <= 0 and not has_reroll and not event_reward:
+	if heal_amount <= 0 and not event_reward:
 		_configure_reward_choice_focus(focusable_cards, action_buttons)
 		return
 	var action_center := CenterContainer.new()
@@ -16188,16 +14776,6 @@ func _finish_reward_choice_stack(stack: VBoxContainer, heal_amount: int, focusab
 	action_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	action_row.add_theme_constant_override("separation", 14)
 	action_center.add_child(action_row)
-	if has_reroll:
-		var reroll_button: UiTooltipButton = _reward_secondary_button(
-			"RewardRerollButton",
-			"REROLL",
-			_on_reward_reroll_pressed,
-			SkillTreeLibrary.description("discerning_eye"),
-			REWARD_REROLL_BUTTON_MIN_WIDTH
-		)
-		action_row.add_child(reroll_button)
-		action_buttons.append(reroll_button)
 	if event_reward:
 		var skip_button: UiTooltipButton = _reward_secondary_button("RewardSkipButton", "SKIP", _on_skip_reward_pressed, "", REWARD_REROLL_BUTTON_MIN_WIDTH)
 		action_row.add_child(skip_button)
@@ -16226,20 +14804,20 @@ func _configure_reward_choice_focus(cards: Array[Control], actions: Array[Contro
 	var action_target: Control = actions[actions.size() - 1] if not actions.is_empty() else null
 	for index: int in range(cards.size()):
 		var card: Control = cards[index]
-		_set_skill_status_focus_neighbor(card, "left", cards[posmod(index - 1, cards.size())])
-		_set_skill_status_focus_neighbor(card, "right", cards[(index + 1) % cards.size()])
+		_set_choice_focus_neighbor(card, "left", cards[posmod(index - 1, cards.size())])
+		_set_choice_focus_neighbor(card, "right", cards[(index + 1) % cards.size()])
 		if action_target != null:
-			_set_skill_status_focus_neighbor(card, "up", action_target)
-			_set_skill_status_focus_neighbor(card, "down", action_target)
+			_set_choice_focus_neighbor(card, "up", action_target)
+			_set_choice_focus_neighbor(card, "down", action_target)
 	if actions.is_empty():
 		return
 	var middle_card: Control = cards[floori(float(cards.size()) * 0.5)]
 	for index: int in range(actions.size()):
 		var action: Control = actions[index]
-		_set_skill_status_focus_neighbor(action, "left", actions[posmod(index - 1, actions.size())])
-		_set_skill_status_focus_neighbor(action, "right", actions[(index + 1) % actions.size()])
-		_set_skill_status_focus_neighbor(action, "up", middle_card)
-		_set_skill_status_focus_neighbor(action, "down", middle_card)
+		_set_choice_focus_neighbor(action, "left", actions[posmod(index - 1, actions.size())])
+		_set_choice_focus_neighbor(action, "right", actions[(index + 1) % actions.size()])
+		_set_choice_focus_neighbor(action, "up", middle_card)
+		_set_choice_focus_neighbor(action, "down", middle_card)
 
 func _reward_choice_card_size(card_count: int, has_secondary_action: bool) -> Vector2:
 	var viewport_size: Vector2 = get_viewport_rect().size
@@ -16286,9 +14864,7 @@ func _reward_recover_button(heal_amount: int, choice_state: Dictionary = {}) -> 
 	var wasted_heal: int = maxi(0, heal_amount - effective_heal)
 	var fully_wasted: bool = heal_amount > 0 and effective_heal == 0
 	var tooltip: String = "Leave every offered card behind and recover %d Health." % effective_heal
-	if _run_engine.has_run_skill(action_state, "deferred_choice"):
-		tooltip = "Choose whether one offered card follows you to the next reward. Health is already full." if fully_wasted else "Recover %d Health and choose whether one offered card follows you to the next reward." % effective_heal
-	elif fully_wasted:
+	if fully_wasted:
 		tooltip = "Leave every offered card behind. Health is already full."
 	var button: UiTooltipButton = _reward_secondary_button(
 		"RewardRecoverButton",
@@ -16494,8 +15070,8 @@ func _configure_relic_choice_focus() -> void:
 		return
 	for index: int in range(choices.size()):
 		var choice: Control = choices[index]
-		_set_skill_status_focus_neighbor(choice, "left", choices[posmod(index - 1, choices.size())])
-		_set_skill_status_focus_neighbor(choice, "right", choices[(index + 1) % choices.size()])
+		_set_choice_focus_neighbor(choice, "left", choices[posmod(index - 1, choices.size())])
+		_set_choice_focus_neighbor(choice, "right", choices[(index + 1) % choices.size()])
 
 func _add_relic_choice_sparkles(panel: PanelContainer, accent: Color) -> void:
 	if panel == null:
@@ -16588,7 +15164,8 @@ func _add_campfire_choice(choice_id: String, title: String, detail: String, icon
 	description.custom_minimum_size = Vector2(CAMPFIRE_CHOICE_PANEL_SIZE.x - 36.0, 28.0)
 	description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiTypography.set_label_size(description, UiTypography.SIZE_BODY)
-	description.add_theme_color_override("font_color", Color("dec9a7") if enabled else Color("d98f78"))
+	var show_action_caption: bool = choice_id == "strength" and detail == CAMPFIRE_CHOICE_STRENGTH_DESCRIPTION
+	description.add_theme_color_override("font_color", Color("dec9a7") if enabled or show_action_caption else Color("d98f78"))
 	description.add_theme_color_override("font_outline_color", Color("150c08"))
 	description.add_theme_constant_override("outline_size", 2)
 	vbox.add_child(description)
@@ -16753,12 +15330,7 @@ func _campfire_strength_description() -> String:
 	_sync_progression_from_run()
 	if ProgressionStore.is_max_level(_progression):
 		return "Maximum level"
-	var cost: int = ProgressionStore.next_level_cost(_progression)
-	if cost <= 0:
-		return CAMPFIRE_CHOICE_STRENGTH_DESCRIPTION
-	if ProgressionStore.can_level_up(_progression):
-		return CAMPFIRE_CHOICE_STRENGTH_DESCRIPTION
-	return "Need %d Embers" % cost
+	return CAMPFIRE_CHOICE_STRENGTH_DESCRIPTION
 
 func _set_relic_choice_hovered(panel: PanelContainer, relic: Dictionary, hovered: bool) -> void:
 	if panel == null:
@@ -17134,11 +15706,6 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 		hash(_hand_ready_wave_indices),
 		_combat_preview_revision
 	]
-	interaction_signature += "|skill_select:%s:%s:%d" % [
-		_combat_skill_card_selection_zone,
-		_combat_skill_card_selection_skill_id,
-		hash(_combat_skill_card_selection_indices),
-	]
 	interaction_signature += "|controller:%d" % int(_controller_is_active())
 	interaction_signature += "|empowered:%d:%d" % [1 if _selected_card_empowered() else 0, hash(_empower_charge.charged)]
 	var signature: String = "%s|%d|%.1f,%.1f" % [interaction_signature, int(_controller_hand_focused), hand_scroll.size.x, hand_scroll.size.y]
@@ -17151,7 +15718,6 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 	# interaction flags can stay when their inputs still match.
 	if (
 		focus_press and interactions_unchanged and mode == "combat" and not _animation_lock
-		and _combat_skill_card_selection_zone.is_empty() and _hand_ready_wave_indices.is_empty()
 		and _selected_card_index < 0
 		and _hovered_card_index < 0 and _drag_card_index < 0 and _animating_hand_card_index < 0
 	):
@@ -17166,20 +15732,16 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 		if mode == "combat"
 		else []
 	)
-	var hand_content_signature: String = "%s|hand:%d:%d|defs:%d:%d:%d|skill_select:%s:%s:%d" % [
+	var hand_content_signature: String = "%s|hand:%d:%d|defs:%d:%d:%d" % [
 		mode,
 		hash(signature_hand),
 		hash(hand_uids),
 		hash(_combat_state.get("relics", _run_state.get("relics", []))),
 		hash(_combat_state.get("card_mods", {})),
 		hash(_combat_state.get("card_upgrades", {})),
-		_combat_skill_card_selection_zone,
-		_combat_skill_card_selection_skill_id,
-		hash(_combat_skill_card_selection_indices),
 	]
 	var can_retain_hand_content: bool = (
 		mode == "combat"
-		and _combat_skill_card_selection_zone.is_empty()
 		and hand_content_signature == _hand_panel_content_signature
 	)
 	if can_retain_hand_content:
@@ -17199,7 +15761,7 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 	var cancel_close: Dictionary = _cancel_discard_close(hand_uids) if mode == "combat" else {}
 	_invalidate_hand_hover_rest()
 	var previous_hover_index: int = _hovered_card_index
-	if mode == "combat" and _combat_skill_card_selection_zone.is_empty():
+	if mode == "combat":
 		_queue_hand_pointer_resolve()
 	# A newer revision still owns initial-presentation and pointer-rest readiness.
 	var hand_layout_was_pending: bool = _hand_layout_pending_revision == _hand_layout_revision
@@ -17209,7 +15771,7 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 	# A play/draw usually changes only one slot. Keep matching plain hand cards
 	# in the live fan; pooled re-entry re-runs every descendant's layout/theme work.
 	# Skill selection owns different wrappers and retains the existing pool path.
-	var retained_entries: Dictionary = _retained_hand_entries(signature_hand, hand_uids, bool(handoff.get("adopt_faces", false))) if mode == "combat" and _combat_skill_card_selection_zone.is_empty() else {}
+	var retained_entries: Dictionary = _retained_hand_entries(signature_hand, hand_uids, bool(handoff.get("adopt_faces", false))) if mode == "combat" else {}
 	# Native ownership belongs to the retained widget, not its former array index.
 	var hovered_widget: CardWidget = _hand_card_control(_hovered_card_index) as CardWidget if _hovered_card_index >= 0 else null
 	if hovered_widget != null:
@@ -17231,8 +15793,6 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 		var hand: Array = (_combat_state.get("deck", {}) as Dictionary).get("hand", [])
 		if hand.is_empty():
 			_hand_layout_pending_revision = -1
-		var selecting_skill_card: bool = _combat_skill_card_selection_zone == "hand"
-		var skill_selection_buttons: Array[Button]
 		var active_hand_index: int = _selected_card_index
 		hand_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		hand_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -17242,7 +15802,6 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 		for index: int in range(hand.size()):
 			var options: Dictionary = _card_playability_for_index(index)
 			var display: Dictionary = _card_widget_display_for_index(index)
-			var valid_skill_target: bool = selecting_skill_card and _combat_skill_card_selection_indices.has(index)
 			var card_id: String = str(hand[index])
 			var pool_entry: Dictionary = retained_entries.get(index, {}) as Dictionary
 			var retain_hand_transform: bool = not pool_entry.is_empty() and not bool(pool_entry.get("rebound", false))
@@ -17251,12 +15810,12 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 			var card_slot: Control = pool_entry.get("slot", null) as Control
 			if widget == null or card_slot == null:
 				continue
-			var selected: bool = index == active_hand_index and not selecting_skill_card
-			var dimmed: bool = (not valid_skill_target if selecting_skill_card else active_hand_index >= 0 and active_hand_index != index) or _animation_lock
-			var usable: bool = (valid_skill_target if selecting_skill_card else bool(options.get("any_playable", false))) and not _animation_lock
+			var selected: bool = index == active_hand_index
+			var dimmed: bool = (active_hand_index >= 0 and active_hand_index != index) or _animation_lock
+			var usable: bool = bool(options.get("any_playable", false)) and not _animation_lock
 			var previewed: bool = _hovered_card_index == index and active_hand_index < 0 and _drag_card_index < 0
-			var interactive: bool = not _animation_lock and not selecting_skill_card
-			var printed_playable: bool = valid_skill_target if selecting_skill_card else bool(options.get("printed_playable", false))
+			var interactive: bool = not _animation_lock
+			var printed_playable: bool = bool(options.get("printed_playable", false))
 			var card_definition: Dictionary = definitions.get(card_id, {})
 			var definition_signature: int
 			if definitions.has(card_id):
@@ -17264,25 +15823,14 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 			else:
 				card_definition = _card_def(card_id, _combat_state)
 				definition_signature = hash(card_definition)
-			if selecting_skill_card:
-				var selection_button: Button = _build_skill_hand_selection_card(card_slot, index, card_size, valid_skill_target)
-				hand_box.add_child(selection_button)
-				# A pooled CardWidget subtree re-enters the scene tree here. Godot can
-				# preserve its former full-rect offsets across that transition, so
-				# restore native geometry only after the new tree ancestry is live.
-				_configure_scaled_card_slot_geometry(card_slot, card_size)
-				card_slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				if valid_skill_target:
-					skill_selection_buttons.append(selection_button)
+			if card_slot.get_parent() != hand_box:
+				hand_box.add_child(card_slot)
 			else:
-				if card_slot.get_parent() != hand_box:
-					hand_box.add_child(card_slot)
-				else:
-					# Restore the same post-pool interaction baseline without detaching.
-					widget.prepare_for_pool(true)
-					card_slot.visible = true
-				hand_box.move_child(card_slot, index)
-				_configure_scaled_card_slot_geometry(card_slot, card_size, retain_hand_transform)
+				# Restore the same post-pool interaction baseline without detaching.
+				widget.prepare_for_pool(true)
+				card_slot.visible = true
+			hand_box.move_child(card_slot, index)
+			_configure_scaled_card_slot_geometry(card_slot, card_size, retain_hand_transform)
 			widget.hand_uid = int(hand_uids[index])
 			# Apply interaction pose after the retained subtree's live geometry is
 			# restored so a selected/previewed card keeps its authored lift and scale.
@@ -17321,17 +15869,12 @@ func _refresh_hand_panel_content(focus_press: bool = false, handoff: Dictionary 
 		var emphasized_hand_index: int = (
 			_hovered_card_index
 			if active_hand_index < 0
-			and not selecting_skill_card
 			and _drag_card_index < 0
 			and _animating_hand_card_index < 0
 			else -1
 		)
 		_set_hand_emphasized_index(emphasized_hand_index, false)
 		_begin_hand_close_slide(cancel_close)
-		if selecting_skill_card:
-			_configure_skill_hand_selection_focus(skill_selection_buttons)
-			if not skill_selection_buttons.is_empty():
-				call_deferred("_focus_skill_hand_selection_card", skill_selection_buttons[0], _combat_focus_input_revision)
 		_consume_hand_ready_wave()
 		_schedule_action_tracker_prewarm(hand)
 	elif mode == "reward":
@@ -17378,7 +15921,6 @@ func _hand_close_slide_origins(previous_hand: Array, played_index: int) -> Dicti
 		_reduced_motion_enabled()
 		or not hand_box.is_visible_in_tree()
 		or not _draw_hand_transition_proxies.is_empty()
-		or not _combat_skill_card_selection_zone.is_empty()
 		or played_index < 0
 		or played_index >= previous_hand.size()
 		or hand_box.get_child_count() != previous_hand.size()
@@ -17962,13 +16504,11 @@ func _refresh_hand_gui_hover() -> void:
 
 func _hand_pointer_hover_allowed() -> bool:
 	return not (
-		_surface_aim.active()
-		or _hand_relayout_hover_pending
+		_hand_relayout_hover_pending
 		or _animation_lock
 		or _player_movement_selected
 		or _selected_card_index >= 0
 		or _drag_card_index >= 0
-		or not _combat_skill_card_selection_zone.is_empty()
 		or str(_run_state.get("mode", "room")) != "combat"
 	)
 
@@ -17986,52 +16526,6 @@ func _hand_index_under_pointer(ignore_ready_wave: bool = false) -> int:
 
 func _hand_card_slot(widget: Control, card_size: Vector2) -> Control:
 	return _scaled_card_slot(widget, card_size)
-
-func _build_skill_hand_selection_card(card_slot: Control, hand_index: int, card_size: Vector2, valid_target: bool) -> Button:
-	var button := Button.new()
-	button.name = "SkillHandSelectionCard_%d" % hand_index
-	button.custom_minimum_size = card_size
-	button.size = card_size
-	button.text = ""
-	button.disabled = not valid_target
-	button.focus_mode = Control.FOCUS_ALL if valid_target else Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if valid_target else Control.CURSOR_ARROW
-	button.set_meta("hand_index", hand_index)
-	button.add_theme_stylebox_override("normal", _skill_card_selection_frame_style(Color("74538e"), false))
-	button.add_theme_stylebox_override("disabled", _skill_card_selection_frame_style(Color(0.0, 0.0, 0.0, 0.0), false))
-	for style_name: String in ["hover", "pressed", "focus"]:
-		button.add_theme_stylebox_override(style_name, _skill_card_selection_frame_style(Color("d6a7ff"), true))
-	card_slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.add_child(card_slot)
-	_set_mouse_filter_recursive(card_slot, Control.MOUSE_FILTER_IGNORE)
-	if valid_target:
-		button.pressed.connect(_on_combat_skill_hand_card_selected.bind(hand_index))
-		button.focus_entered.connect(_ensure_skill_hand_selection_card_visible.bind(button))
-		button.mouse_entered.connect(_set_skill_hand_selection_emphasis.bind(button, hand_index, "pointer", true))
-		button.mouse_exited.connect(_set_skill_hand_selection_emphasis.bind(button, hand_index, "pointer", false))
-		button.focus_entered.connect(_set_skill_hand_selection_emphasis.bind(button, hand_index, "focus", true))
-		button.focus_exited.connect(_set_skill_hand_selection_emphasis.bind(button, hand_index, "focus", false))
-	else:
-		button.modulate = Color(1.0, 1.0, 1.0, 0.42)
-	return button
-
-func _set_skill_hand_selection_emphasis(
-	button: Button,
-	hand_index: int,
-	source: String,
-	active: bool
-) -> void:
-	if button == null:
-		return
-	button.set_meta("hand_emphasis_%s" % source, active)
-	var emphasized: bool = (
-		bool(button.get_meta("hand_emphasis_pointer", false))
-		or bool(button.get_meta("hand_emphasis_focus", false))
-	)
-	if emphasized:
-		_set_hand_emphasized_index(hand_index)
-	elif hand_box != null and hand_box.emphasized_index() == hand_index:
-		_set_hand_emphasized_index(-1)
 
 func _set_hand_emphasized_index(index: int, animated: bool = true) -> void:
 	_apply_hand_emphasis(index, animated, true)
@@ -18085,7 +16579,7 @@ func _show_card_focus_tooltips(index: int) -> void:
 		return
 	var started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	var card: Dictionary = _card_def(card_id, _combat_state)
-	var display: Dictionary = _card_widget_display_for_index(index)
+	var display: Dictionary = _card_widget_display_for_index(index, true)
 	var leading_icons: Array = []
 	if ActionIcons.card_is_rite(card):
 		leading_icons.append("rite")
@@ -18107,46 +16601,6 @@ func _card_focus_hand_bounds() -> Array[Rect2]:
 		if card != null and card.is_visible_in_tree():
 			bounds.append(CardFocusTooltipStack._visual_global_rect(card))
 	return bounds
-
-func _skill_card_selection_frame_style(accent: Color, emphasized: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.025, 0.05, 0.08 if emphasized else 0.0)
-	style.border_color = accent
-	style.set_border_width_all(4 if emphasized else 2)
-	style.set_corner_radius_all(10)
-	style.set_expand_margin_all(5.0 if emphasized else 3.0)
-	style.shadow_color = Color(accent.r, accent.g, accent.b, 0.38 if emphasized else 0.12)
-	style.shadow_size = 10 if emphasized else 4
-	return style
-
-func _configure_skill_hand_selection_focus(buttons: Array[Button]) -> void:
-	if buttons.is_empty():
-		return
-	_controller_dpad.mark_region(buttons, &"skill_hand_cards", Vector2.AXIS_X)
-	for index: int in range(buttons.size()):
-		var button: Button = buttons[index]
-		_set_skill_status_focus_neighbor(button, "left", buttons[posmod(index - 1, buttons.size())])
-		_set_skill_status_focus_neighbor(button, "right", buttons[(index + 1) % buttons.size()])
-		if _combat_skill_card_selection_cancel_button != null:
-			_set_skill_status_focus_neighbor(button, "up", _combat_skill_card_selection_cancel_button)
-			_set_skill_status_focus_neighbor(button, "down", _combat_skill_card_selection_cancel_button)
-	if _combat_skill_card_selection_cancel_button != null:
-		_set_skill_status_focus_neighbor(_combat_skill_card_selection_cancel_button, "left", buttons[buttons.size() - 1])
-		_set_skill_status_focus_neighbor(_combat_skill_card_selection_cancel_button, "right", buttons[0])
-		_set_skill_status_focus_neighbor(_combat_skill_card_selection_cancel_button, "up", buttons[buttons.size() - 1])
-		_set_skill_status_focus_neighbor(_combat_skill_card_selection_cancel_button, "down", buttons[0])
-
-func _focus_skill_hand_selection_card(button: Button, input_revision: int) -> void:
-	if _combat_skill_card_selection_zone != "hand": return
-	if not _can_restore_gui_focus_after_input(button, input_revision):
-		_ensure_controller_focus_endpoint()
-		return
-	button.grab_focus()
-	_ensure_skill_hand_selection_card_visible(button)
-
-func _ensure_skill_hand_selection_card_visible(button: Button) -> void:
-	if hand_scroll != null and button != null and button.is_inside_tree():
-		hand_scroll.ensure_control_visible(button)
 
 func _reward_card_choice_slot(widget: Control, card_id: String, card_size: Vector2, choice_state: Dictionary = {}) -> Control:
 	var slot: Control = _hand_card_slot(widget, card_size)
@@ -18336,6 +16790,9 @@ func _refresh_stage_view() -> void:
 	_refresh_stage_view_with_state()
 
 func _refresh_stage_view_with_state(accepted_display_state: Dictionary = {}, handoff: Dictionary = {}, focus_refresh: bool = false) -> void:
+	# Layout refreshes can arrive while the resolver still exposes the pre-hit
+	# combat state. Keep the most recent playback submission until takeover.
+	if _hero_defeat.active() or not _defeat_board_available(): return
 	_selected_pass_work.paid(self, "stage")
 	var performance_total_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	var performance_phase_started: int = performance_total_started
@@ -18586,11 +17043,12 @@ func _refresh_stage_view_with_state(accepted_display_state: Dictionary = {}, han
 		exit_icons = _objective_exit_icon_ids_for_board(display_state, selected_escape_door)
 	if _hero_playback != null and _hero_playback.ready and not _hero_playback.finishing:
 		_hero_playback.stage = {
-			"state": display_state, "move": move_tiles, "attack": attack_tiles,
+			"state": display_state, "visibility_state": visibility_state, "move": move_tiles, "attack": attack_tiles,
 			"label": _board_status_label(preview), "detail": _board_status_detail(preview),
 			"exit_labels": exit_labels, "exit_icons": exit_icons, "presentation": presentation.duplicate(false),
 		}
 		presentation.merge(_hero_playback.board_over(_board_targeting_active()), true)
+	_submit_death_reward_popups(display_state, visibility_state)
 	board_view.set_combat_state(
 		display_state,
 		move_tiles,
@@ -19324,10 +17782,6 @@ func _sanitize_preview_for_umbra_information(source_preview: Dictionary, informa
 	return preview
 
 func _active_card_preview() -> Dictionary:
-	if _surface_aim.active():
-		return {"state": _combat_state, "action": _surface_aim.action(), "target_tiles": _surface_skill_tiles, "complete": false, "playable": true, "skill_aim": true}
-	if _combat_skill_card_selection_zone == "hand":
-		return {}
 	if _player_movement_selected:
 		return {
 			"card_id": "",
@@ -19633,19 +18087,23 @@ func _adopt_committed_hand_queries() -> void:
 		_committed_hand_query_diagnostics["rejected_batches"] = int(_committed_hand_query_diagnostics.get("rejected_batches", 0)) + 1
 	_cancel_committed_hand_queries()
 
-func _card_widget_display_for_index(index: int) -> Dictionary:
+func _card_widget_display_for_index(index: int, for_keyword_popup: bool = false) -> Dictionary:
 	var hand: Array = (_combat_state.get("deck", {}) as Dictionary).get("hand", [])
 	if index < 0 or index >= hand.size():
 		return {}
 	# Every charged hand copy shows its Empower bonus before selection.
 	var empowered_display: bool = _hand_card_empowered(index)
 	var cache_key: String = _card_preview_cache_key(index, "display_empowered" if empowered_display else "display")
+	var aimed_fire: bool = for_keyword_popup and index == _selected_card_index and _pending_target_tiles.has(_hovered_board_tile) and BoardSurfaceRules.element_at(_combat_state, _hovered_board_tile) == "fire"
+	if aimed_fire: cache_key += ":fire:%s" % _hovered_board_tile
 	if _card_widget_display_cache.has(cache_key):
 		return _card_widget_display_cache.get(cache_key, {}) as Dictionary
 	var display_state: Dictionary = _combat_state
-	if empowered_display:
+	if empowered_display or aimed_fire:
 		display_state = _combat_state.duplicate(false)
+	if empowered_display:
 		CardKeywordRules.stamp_card_start(display_state, str(hand[index]), _card_def(str(hand[index]), _combat_state), true)
+	if aimed_fire: display_state[CardDisplay.FIRE_CONDITION_TILE] = _hovered_board_tile
 	var display: Dictionary = _card_widget_display(str(hand[index]), display_state)
 	_card_widget_display_cache[cache_key] = display
 	return display
@@ -19776,7 +18234,6 @@ func _pass_preview_key(target_tile: Variant = null, default_approach: bool = fal
 		entry.x, entry.y
 	]
 
-	if _surface_aim.active(): result += "|surface:%s:%s:%s" % [_surface_aim.skill_id, _surface_aim.kind, str(_surface_aim.origin)]
 	if _pass_preview_drag_play_active(): result += "|drag_play:%d" % _drag_card_index
 	return result
 
@@ -19930,6 +18387,8 @@ func _card_preview_from_state(
 	playability_only: bool = false,
 	information_override: Variant = null
 ) -> Dictionary:
+	if action_index == 0 and _combat_engine.player_card_blocked_by_shock(combat_state, actions):
+		return {"card_id": card_id, "state": combat_state, "actions": actions, "playable": false, "reason": "shocked"}
 	var working_state: Dictionary = combat_state
 	var cursor: int = action_index
 	var effect_seen: bool = has_effect or action_index > 0
@@ -21871,15 +20330,10 @@ func _on_card_pressed(index: int, defer_forecast: bool = false, record_input: bo
 	else:
 		_flush_hand_hover_before_action()
 	_clear_focused_enemy_intent(false)
-	if _surface_aim.active():
-		return
 	if _animation_lock or str(_run_state.get("mode", "room")) != "combat":
 		return
 	if not _guided_tutorial_card_allowed(index):
 		_guided_tutorial_reject("Choose one of the highlighted cards.")
-		return
-	if _combat_skill_card_selection_zone == "hand":
-		_on_combat_skill_hand_card_selected(index)
 		return
 	if not _combat_engine.hand_card_has_play_budget(_combat_state, index):
 		_ensure_sfx_bank()
@@ -21922,15 +20376,12 @@ func _on_card_pressed(index: int, defer_forecast: bool = false, record_input: bo
 func _on_card_drag_started(index: int, pointer_position: Vector2 = Vector2(-1.0, -1.0)) -> void:
 	_flush_hand_hover_before_action()
 	_clear_focused_enemy_intent(false)
-	if _surface_aim.active():
-		return
 	if _animation_lock or str(_run_state.get("mode", "room")) != "combat":
 		return
 	if _guided_tutorial_hard_gate_active():
 		var wording: Dictionary = preload("res://scripts/input_wording.gd").FIRST_CARD_PREVIEW
 		_guided_tutorial_reject(wording["pointer_text"], wording["controller_text"])
 		return
-	if not _combat_skill_card_selection_zone.is_empty():
 		return
 	if not _combat_engine.hand_card_has_play_budget(_combat_state, index):
 		_ensure_sfx_bank()
@@ -22101,8 +20552,6 @@ func _on_confirm_card_play_pressed() -> void:
 	)
 
 func _on_card_hover_started(index: int, pointer_hover: bool = true, play_hover_cue: bool = true) -> void:
-	if _surface_aim.active():
-		return
 	if _animation_lock or _player_movement_selected or _selected_card_index >= 0 or _drag_card_index >= 0 or str(_run_state.get("mode", "room")) != "combat":
 		return
 	if _pointer_hand_tucked and not _controller_is_active():
@@ -22206,7 +20655,7 @@ func _refresh_hand_hover_presentation() -> bool:
 # Native window exit calls the same path; controller focus owns no pointer exit.
 func _clear_pointer_board_preview() -> void:
 	if _controller_is_active() or _hovered_board_tile.x < 0: return
-	if _selected_card_index < 0 and not _player_movement_selected and not _surface_aim.active(): return
+	if _selected_card_index < 0 and not _player_movement_selected: return
 	board_view.call("_clear_hover_for_navigation")
 	if _hovered_board_tile.x >= 0: _on_board_tile_hovered(INVALID_TARGET_TILE)
 
@@ -22270,14 +20719,16 @@ func _refresh_board_hover_presentation() -> void:
 	var performance_phase_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	if str(_run_state.get("mode", "room")) in ["combat", "room"]:
 		var stage_refresh_needed: bool = _board_hover_stage_refresh_needed(presented_tile)
-		var action_context_can_change: bool = _pass_preview_hover_can_change() or _player_movement_selected or _surface_aim.active()
+		var action_context_can_change: bool = _pass_preview_hover_can_change() or _player_movement_selected
 		if stage_refresh_needed and not hand_refreshed:
 			var passive_focus: bool = (
 				str(_run_state.get("mode", "room")) == "combat" and _selected_card_index < 0
 				and _hovered_card_index < 0 and _preview_combat_state.is_empty()
-				and not _player_movement_selected and not _surface_aim.active()
+				and not _player_movement_selected
 			)
 			_refresh_stage_view_with_state({}, {}, passive_focus)
+		if _selected_card_index >= 0 and _card_focus_tooltip_stack != null and _card_focus_tooltip_stack.visible and _card_focus_tooltip_stack._follow_target == _hand_card_control(_selected_card_index):
+			_show_card_focus_tooltips(_selected_card_index)
 		if _selected_card_index >= 0 or _player_movement_selected:
 			var turn_order_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 			_refresh_turn_order_bar() # Stagger targets preview their delayed slot.
@@ -22307,7 +20758,7 @@ func _board_hover_stage_refresh_needed(tile: Vector2i) -> bool:
 	if mode != "combat":
 		_board_hover_threat_active = false
 		return false
-	if _surface_aim.active() or _player_movement_selected or _selected_card_index >= 0 or _hovered_card_index >= 0 or _drag_card_index >= 0:
+	if _player_movement_selected or _selected_card_index >= 0 or _hovered_card_index >= 0 or _drag_card_index >= 0:
 		_board_hover_threat_active = false
 		return true
 	var threat_active: bool = _hovered_tile_has_visible_enemy(tile) or not preload("res://scripts/board_threat_isolation.gd").tile_keys(board_view, tile).is_empty() or not preload("res://scripts/board_threat_isolation.gd").marked_keys(self, _combat_state, tile).is_empty()
@@ -22410,9 +20861,6 @@ func _on_board_tile_clicked(tile: Vector2i) -> void:
 		return
 	if preload("res://scripts/movement_target_keyboard.gd").active(self):
 		_note_combat_focus_input()
-	if _surface_aim.active():
-		_commit_surface_skill_tile(tile)
-		return
 	if not _guided_tutorial_board_tile_allowed(tile):
 		_guided_tutorial_reject()
 		return
@@ -22511,15 +20959,12 @@ func _on_board_cancel_requested() -> void:
 	# Right-click/B on the board is contextual cancellation, never a pause-menu
 	# shortcut. Escape and the dedicated menu action remain the explicit ways to
 	# open/close pause UI.
-	if _surface_aim.active() or _player_movement_selected or _drag_card_index >= 0 or _selected_card_index >= 0:
+	if _player_movement_selected or _drag_card_index >= 0 or _selected_card_index >= 0:
 		await _on_cancel_requested()
 
 func _on_cancel_requested(allow_menu: bool = true) -> void:
 	if _focused_intent_enemy_id >= 0:
 		_clear_focused_enemy_intent()
-		return
-	if _surface_aim.active():
-		_cancel_surface_skill_selection()
 		return
 	if _dialogue_active:
 		_advance_dialogue()
@@ -22533,7 +20978,7 @@ func _on_cancel_requested(allow_menu: bool = true) -> void:
 		if not _controller_magic_source_kind.is_empty():
 			_clear_controller_magic_selection()
 			return
-		_close_skill_reset_confirmation() if _skill_reset_confirmation_scrim != null else _close_card_upgrade_overlay()
+		_close_skill_reset_confirmation() if _skill_reset_confirmation_open() else _close_card_upgrade_overlay()
 		return
 	if _pre_battle_scrim != null and _pre_battle_scrim.visible:
 		return
@@ -22797,15 +21242,12 @@ func _cancel_card_selection(resume_pointer_hover: bool = false, refresh_preview:
 
 func _begin_player_movement_selection() -> void:
 	_clear_focused_enemy_intent(false)
-	if _surface_aim.active():
-		return
 	if (
 		_animation_lock
 		or str(_run_state.get("mode", "room")) != "combat"
 		or not _combat_engine.is_player_turn(_combat_state)
 		or _selected_card_index >= 0
 		or _drag_card_index >= 0
-		or not _combat_skill_card_selection_zone.is_empty()
 	):
 		return
 	var action: Dictionary = _combat_engine.player_movement_action(_combat_state)
@@ -23131,6 +21573,7 @@ func _finish_hero_playback_naturally(playback: HeroActionPlayback) -> void:
 	_retire_hero_playback(playback)
 
 func _commit_player_movement(target_tile: Vector2i) -> void:
+	var run_generation: int = _run_load_generation
 	if (
 		_animation_lock
 		or not _player_movement_selected
@@ -23138,6 +21581,7 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 		or not _combat_engine.is_player_turn(_combat_state)
 	):
 		return
+	var defeat_generation: int = _hero_defeat.generation
 	var input_revision: int = _combat_focus_input_revision
 	_finish_hero_trailing_beats()
 	# Retain the pre-movement mode and loadout (the transition observer and the
@@ -23172,11 +21616,14 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 		_adopt_hero_movement.bind(previous_run_state, previous_combat_state, previous_tracker, committed_run_state, committed_combat_state, transition_combat_state, previous_position, committed_position, input_revision))
 	if playback != null:
 		playback.final_step = _enemy_loss_feedback_presentation_between_states(previous_combat_state, committed_combat_state, ElementData.NONE).is_empty()
+	_settled_playback_combat_state = committed_combat_state
 	if action.has("_illusion_id"):
 		var movement_path: Array[Vector2i] = _vector2i_array((committed_combat_state.get("last_illusion_movement",{}) as Dictionary).get("path",[]))
 		await _animate_actor_along_path(previous_combat_state,"illusion_%d" % int(action["_illusion_id"]),movement_path,{"path_tiles":movement_path,"path_color":ENEMY_PATH_PREVIEW_COLOR})
+		if run_generation != _run_load_generation: return
 	elif not utility:
 		await _animate_player_action_step(previous_combat_state, committed_combat_state, "", action, target_tile, [], movement_result)
+		if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	if playback != null: playback.final_step = true
 	await _animate_enemy_loss_feedback_between_states(
@@ -23184,34 +21631,48 @@ func _commit_player_movement(target_tile: Vector2i) -> void:
 		committed_combat_state,
 		ElementData.NONE
 	)
+	if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	if playback != null: playback.arm()
 	var post_combat_board_state: Dictionary = _combat_engine.post_combat_board_state(committed_combat_state) if outcome == "victory" else {}
 	await _animate_defeats_and_terrain_destruction(previous_combat_state, committed_combat_state)
+	if run_generation != _run_load_generation: return
+	_flush_death_reward_popups(committed_combat_state)
+	if is_same(_settled_playback_combat_state, committed_combat_state): _settled_playback_combat_state = {}
+	if outcome == "defeat":
+		if not await _hero_defeat.wait_for_hold(self, defeat_generation): return
+		if run_generation != _run_load_generation: return
+		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 	if outcome == "victory":
 		if post_combat_board_state != committed_combat_state:
 			await _animate_defeats_and_terrain_destruction(committed_combat_state, post_combat_board_state)
+			if run_generation != _run_load_generation: return
 		if _reach_exit_victory_preserves_board(committed_combat_state):
 			transition_combat_state = _combat_engine.resolve_missed_equipment_after_victory(post_combat_board_state)
 		else:
 			transition_combat_state = await _animate_missed_equipment_resolution(post_combat_board_state, _salvaged_equipment_ids(committed_run_state))
+			if run_generation != _run_load_generation: return
 		if str(committed_run_state.get("mode", "room")) == "reward":
 			_combat_pacing.restore_time_scale()
-			if not await _play_post_combat_victory(transition_combat_state, committed_run_state): return
+			if not await _play_post_combat_victory(transition_combat_state, committed_run_state, run_generation): return
+			if run_generation != _run_load_generation: return
 	if playback != null and not playback.ready:
 		playback.make_ready()
 	if playback != null:
 		await _finish_hero_playback_naturally(playback)
+		if run_generation != _run_load_generation: return
 	else:
 		_board_presentation.clear()
 		_set_action_banner("")
 		_adopt_hero_movement(previous_run_state, previous_combat_state, previous_tracker, committed_run_state, committed_combat_state, transition_combat_state, previous_position, committed_position, input_revision)
-		if _reward_intro_pending(): await _play_reward_reveal()
+		if _reward_intro_pending(): await _play_reward_reveal(run_generation)
+		if run_generation != _run_load_generation: return
 	if playback == null or not playback.finishing:
 		await _maybe_auto_pass_exhausted_player_turn()
 
 func _adopt_hero_movement(previous_run_state: Dictionary, previous_combat_state: Dictionary, previous_tracker: Dictionary, committed_run_state: Dictionary, committed_combat_state: Dictionary, transition_combat_state: Dictionary, previous_position: Vector2i, committed_position: Vector2i, input_revision: int) -> void:
-	board_view.plate_visibility.release_aim(committed_run_state.get("mode") == "combat")
+	if is_instance_valid(board_view): board_view.plate_visibility.release_aim(committed_run_state.get("mode") == "combat")
 	_run_state = committed_run_state
 	_sync_combat_state_from_run()
 	_adopt_committed_hand_queries()
@@ -23237,6 +21698,8 @@ func _adopt_hero_movement(previous_run_state: Dictionary, previous_combat_state:
 		_refresh_ui()
 
 func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Array, selected_targets: Array[Vector2i]) -> void:
+	var run_generation: int = _run_load_generation
+	var defeat_generation: int = _hero_defeat.generation
 	var input_revision: int = _combat_focus_input_revision
 	board_view.plate_visibility.commit_aim()
 	_finish_hero_trailing_beats()
@@ -23294,6 +21757,7 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	_begin_card_play_meter_spend_preview(plays_spent)
 	_refresh_animation_lock_ui()
 	await _begin_locked_hand_render_cache()
+	if run_generation != _run_load_generation: return
 	if _leaving_tree or str(_run_state.get("mode", "")) != "combat":
 		if is_instance_valid(board_view): board_view.plate_visibility.release_aim(false)
 		return
@@ -23315,6 +21779,7 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 		_adopt_hero_card.bind(hand_index, card_id, guided_commit_phase, previous_run_state, previous_combat_state, previous_tracker, committed_run_state, transition_combat_state, input_revision))
 	_play_card_play_sfx()
 	var staged_card_proxy: Control = await _animate_card_play_fx(card_id, source_rect, card_size, _hand_card_control(hand_index) as CardWidget)
+	if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	# The center beat confirms the committed card. Its flight to the pile is
 	# bookkeeping that can finish alongside the first visible board consequence.
@@ -23324,6 +21789,7 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	# before the board consequence begins; the rest of its flight overlaps.
 	if not bool(pile_completion.get("done", false)):
 		await _hero_presentation_wait(get_tree().create_timer(0.04 if _reduced_motion_enabled() else 0.08).timeout)
+		if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	# atk-08: a card's own costs (Health, Empower) are paid as it finishes, after
 	# its effects and echoes (which their own beats already showed). Show that
@@ -23334,11 +21800,15 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	if playback != null: playback.final_step = not cost_loss and not extra_enemy_loss
 	_settled_playback_combat_state = committed_combat_state
 	await _animate_player_card_resolution(previous_combat_state, card_id, actions, selected_targets)
+	if run_generation != _run_load_generation: return
 	_settled_playback_combat_state = {}
 	if await _combat_departure_interrupts(): return
+	if run_generation != _run_load_generation: return
 	while not bool(pile_completion.get("done", false)) and (playback == null or not playback.finishing):
 		await _hero_presentation_wait(get_tree().process_frame)
+		if run_generation != _run_load_generation: return
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	_consume_pending_card_draw_sfx(committed_combat_state)
 	if playback != null: playback.final_step = not extra_enemy_loss
@@ -23348,6 +21818,7 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 			"floating_texts": _player_loss_floating_texts(cost_before_state, committed_combat_state),
 			"impact_actor_keys": ["player"]
 		}))
+		if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	if playback != null: playback.final_step = true
 	await _animate_enemy_loss_feedback_between_states(
@@ -23355,33 +21826,47 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 		committed_combat_state,
 		GameData.card_element(card_id)
 	)
+	if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	if playback != null: playback.arm()
 	var post_combat_board_state: Dictionary = _combat_engine.post_combat_board_state(committed_combat_state) if outcome == "victory" else {}
 	await _animate_turn_order_alongside_defeats(pre_commit_combat_state, committed_combat_state, {}, false, _turn_order_state_before_card_stagger(previous_combat_state, pre_commit_combat_state))
+	if run_generation != _run_load_generation: return
+	_flush_death_reward_popups(committed_combat_state)
+	if outcome == "defeat":
+		if not await _hero_defeat.wait_for_hold(self, defeat_generation): return
+		if run_generation != _run_load_generation: return
+		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 	if outcome == "victory":
 		if post_combat_board_state != committed_combat_state:
 			await _animate_defeats_and_terrain_destruction(committed_combat_state, post_combat_board_state)
+			if run_generation != _run_load_generation: return
 		if _reach_exit_victory_preserves_board(committed_combat_state):
 			transition_combat_state = _combat_engine.resolve_missed_equipment_after_victory(post_combat_board_state)
 		else:
 			transition_combat_state = await _animate_missed_equipment_resolution(post_combat_board_state, _salvaged_equipment_ids(committed_run_state))
+			if run_generation != _run_load_generation: return
 		if str(committed_run_state.get("mode", "room")) == "reward":
 			_combat_pacing.restore_time_scale()
-			if not await _play_post_combat_victory(transition_combat_state, committed_run_state): return
+			if not await _play_post_combat_victory(transition_combat_state, committed_run_state, run_generation): return
+			if run_generation != _run_load_generation: return
 	if playback != null and not playback.ready:
 		playback.make_ready()
 	if playback != null:
 		if not playback.finishing and hand_box != null: hand_box.resume_close_slide()
 		await _finish_hero_playback_naturally(playback)
+		if run_generation != _run_load_generation: return
 	else:
 		_board_presentation.clear()
 		_set_action_banner("")
 		_adopt_hero_card(hand_index, card_id, guided_commit_phase, previous_run_state, previous_combat_state, previous_tracker, committed_run_state, transition_combat_state, input_revision)
-		if _reward_intro_pending(): await _play_reward_reveal()
+		if _reward_intro_pending(): await _play_reward_reveal(run_generation)
+		if run_generation != _run_load_generation: return
 	if playback != null and playback.finishing:
 		return
 	await _maybe_auto_pass_exhausted_player_turn()
+	if run_generation != _run_load_generation: return
 	if _leaving_tree: return
 	# The resolution pipeline performs several animation-lock refreshes before the
 	# authored post-card lesson exists. Re-assert the final phase after all card
@@ -23390,7 +21875,7 @@ func _play_player_card(hand_index: int, resolved_state: Dictionary, actions: Arr
 	call_deferred("_refresh_contextual_combat_tutorial")
 
 func _adopt_hero_card(hand_index: int, card_id: String, guided_commit_phase: String, previous_run_state: Dictionary, previous_combat_state: Dictionary, previous_tracker: Dictionary, committed_run_state: Dictionary, transition_combat_state: Dictionary, input_revision: int) -> void:
-	board_view.plate_visibility.release_aim(committed_run_state.get("mode") == "combat")
+	if is_instance_valid(board_view): board_view.plate_visibility.release_aim(committed_run_state.get("mode") == "combat")
 	var card_finish_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	_run_state = committed_run_state
 	_sync_combat_state_from_run()
@@ -23988,6 +22473,99 @@ func _death_rewards_between_states(before_state: Dictionary, after_state: Dictio
 			result.append((after_rewards[index] as Dictionary).duplicate(true))
 	return result
 
+func _queue_death_reward_popup(reward: Dictionary, visibility_state: Dictionary) -> void:
+	var amount: int = int(reward.get("card_plays", 0))
+	var tile: Variant = reward.get("tile")
+	if amount <= 0 or not tile is Vector2i: return
+	var entry: Dictionary = FloatingCombatText.resource_entry("card_play", tile, amount, {"offset": -6.0})
+	entry["reaction_actor_key"] = reward.get("actor_key", "")
+	if visibility_state.has("umbra") and not _floating_text_is_visible(visibility_state, entry, false): return
+	# RunScene's own _process is disabled between dialogue and tutorial beats.
+	# Subscribe only while the board has a reward animation to advance.
+	if _player_popup_companion_groups.is_empty():
+		get_tree().process_frame.connect(_tick_death_reward_popups)
+	_player_popup_companion_groups.append(FloatingCombatText.timeline_group([entry], _combat_pacing.presentation_usec() / 1000000.0))
+
+
+func _death_reward_journal(state: Dictionary) -> Array:
+	return state.get("death_rewards", EMPTY_DEATH_REWARDS)
+
+
+func _read_death_reward_journal() -> void:
+	var live: Array = _death_reward_journal(_combat_state)
+	var settled: Array = _death_reward_journal(_settled_playback_combat_state)
+	var journal: Array = settled if settled.size() >= live.size() else live
+	while _death_reward_cursor < journal.size():
+		var reward: Variant = journal[_death_reward_cursor]
+		if reward is Dictionary and int(reward.get("card_plays", 0)) > 0:
+			_pending_death_play_rewards[_death_reward_cursor] = {"reward": reward, "seen": false}
+		_death_reward_cursor += 1
+
+
+func _present_pending_death_rewards(display_state: Dictionary, visibility_state: Dictionary, resolved: bool = false) -> void:
+	if _pending_death_play_rewards.is_empty(): return
+	var displayed_receipts: int = _death_reward_journal(display_state).size()
+	for receipt: int in _pending_death_play_rewards.keys():
+		if resolved and receipt >= displayed_receipts: continue
+		var pending: Dictionary = _pending_death_play_rewards[receipt]
+		var reward: Dictionary = pending["reward"]
+		var index: int = _combat_engine._enemy_index_for_id(display_state, reward["enemy_id"])
+		if index >= 0:
+			pending["seen"] = true
+			if int(display_state["enemies"][index].get("hp", 0)) > 0: continue
+		elif not pending["seen"] and receipt >= displayed_receipts: continue
+		if not resolved and receipt >= _death_reward_meter_range.x and receipt < _death_reward_meter_range.y: continue
+		_pending_death_play_rewards.erase(receipt)
+		_queue_death_reward_popup(reward, visibility_state)
+
+
+func _flush_death_reward_popups(state: Dictionary) -> void:
+	_read_death_reward_journal()
+	_present_pending_death_rewards(state, state, true)
+
+
+func _submit_death_reward_popups(display_state: Dictionary, visibility_state: Dictionary) -> void:
+	_read_death_reward_journal()
+	_present_pending_death_rewards(display_state, visibility_state)
+	if _player_popup_companion_groups.is_empty(): return
+	# Enemy playback can mutate a snapshot in place before submitting it again.
+	# Retain the submitted visibility decisions across those intervening frames.
+	_death_reward_visible_tiles.clear()
+	for group: Dictionary in _player_popup_companion_groups:
+		var entry: Dictionary = group["entries"][0]
+		_death_reward_visible_tiles[entry["tile"]] = not visibility_state.has("umbra") or _floating_text_is_visible(visibility_state, entry, false)
+	_update_death_reward_popups()
+
+
+func _update_death_reward_popups() -> void:
+	if _player_popup_companion_groups.is_empty(): return
+	var now: float = _combat_pacing.presentation_usec() / 1000000.0
+	while not _player_popup_companion_groups.is_empty() and now >= float(_player_popup_companion_groups[0]["start_seconds"]) + FloatingCombatText.ANIMATION_DURATION_SECONDS:
+		_player_popup_companion_groups.pop_front()
+	var texts: Array[Dictionary] = FloatingCombatText.animate_timeline(_player_popup_companion_groups, now, _reduced_motion_enabled())
+	for index: int in range(texts.size() - 1, -1, -1):
+		if not _death_reward_visible_tiles.get(texts[index]["tile"], false): texts.remove_at(index)
+	board_view.set_death_reward_floating_texts(texts)
+	if _player_popup_companion_groups.is_empty(): _disconnect_death_reward_clock()
+
+func _tick_death_reward_popups() -> void:
+	if not get_tree().paused: _update_death_reward_popups()
+
+func _disconnect_death_reward_clock() -> void:
+	if is_inside_tree() and get_tree().process_frame.is_connected(_tick_death_reward_popups):
+		get_tree().process_frame.disconnect(_tick_death_reward_popups)
+
+
+func _clear_death_reward_popups() -> void:
+	_disconnect_death_reward_clock()
+	_player_popup_companion_groups.clear()
+	_pending_death_play_rewards.clear()
+	_death_reward_visible_tiles.clear()
+	_death_reward_meter_range = Vector2i.ZERO
+	_death_reward_cursor = 0
+	if is_instance_valid(board_view): board_view.clear_death_reward_floating_texts()
+
+
 func _animate_death_rewards(before_state: Dictionary, after_state: Dictionary) -> void:
 	var rewards: Array[Dictionary] = _death_rewards_between_states(before_state, after_state)
 	if rewards.is_empty():
@@ -23998,7 +22576,9 @@ func _animate_death_rewards(before_state: Dictionary, after_state: Dictionary) -
 	_set_ember_reward_display_count(displayed_embers)
 	var gained_card_plays: int = 0
 	for reward: Dictionary in rewards:
-		gained_card_plays += maxi(0, int(reward.get("card_plays", 0)))
+		var amount: int = int(reward.get("card_plays", 0))
+		if amount <= 0: continue
+		gained_card_plays += amount
 	# One impact can defeat several enemies. Show its entire reward immediately
 	# and let the two independent counters answer together, with one pulse each.
 	var card_play_completion: Dictionary = {"done": true}
@@ -24134,8 +22714,7 @@ func _player_popup_timeline_elapsed_seconds() -> float:
 
 
 func _queue_player_popup_group(base_texts: Array, initial_elapsed_seconds: float = 0.0) -> void:
-	if not _player_popup_timeline_active or base_texts.is_empty():
-		return
+	if not _player_popup_timeline_active or base_texts.is_empty(): return
 	_player_popup_timeline_groups.append(FloatingCombatText.timeline_group(
 		base_texts,
 		maxf(0.0, _player_popup_timeline_elapsed_seconds() - maxf(0.0, initial_elapsed_seconds))
@@ -24150,6 +22729,7 @@ func _player_popup_companions_finished() -> bool:
 
 
 func _finish_player_popup_timeline(display_state: Dictionary) -> void:
+	var run_generation: int = _run_load_generation
 	if not _player_popup_timeline_active:
 		return
 	var duration_seconds: float = FloatingCombatText.timeline_duration(_player_popup_timeline_groups)
@@ -24159,6 +22739,7 @@ func _finish_player_popup_timeline(display_state: Dictionary) -> void:
 	):
 		_render_board_state(display_state, {})
 		await _hero_presentation_wait(get_tree().process_frame)
+		if run_generation != _run_load_generation: return
 	_clear_player_popup_timeline()
 
 func _clear_player_popup_timeline() -> void:
@@ -24176,6 +22757,7 @@ func _animate_floating_text_presentation(
 	companion_completion: Dictionary = {},
 	on_contact: Callable = Callable()
 ) -> void:
+	var run_generation: int = _run_load_generation
 	if _hero_playback_abandoned(): return
 	# Numbers first drawn after contact inside an attack's frame steps keep their
 	# full life: their clock starts at that first drawn frame (atk-10). The rest
@@ -24225,6 +22807,7 @@ func _animate_floating_text_presentation(
 	if _combat_pacing.enemies_active:
 		var visible_texts: Array = _visible_umbra_floating_texts(display_state, base_texts) if display_state.has("umbra") else base_texts
 		await _combat_pacing.wait_for_number_contact(_combat_pacing.number_contact_deadline(visible_texts, display_state))
+		if run_generation != _run_load_generation: return
 	var started_usec: int = _combat_pacing.presentation_usec()
 	var state_validated_for_animation: bool = false
 	while _hero_playback == null or not _hero_playback.finishing:
@@ -24261,6 +22844,7 @@ func _animate_floating_text_presentation(
 		if elapsed_seconds >= duration_seconds and companion_finished:
 			break
 		await _hero_presentation_wait(get_tree().process_frame)
+		if run_generation != _run_load_generation: return
 
 func _trap_effects_for_elapsed(trap_effects: Array, elapsed_seconds: float, reduced_motion: bool) -> Array[Dictionary]:
 	var animated_traps: Array[Dictionary]
@@ -24410,6 +22994,7 @@ func _play_timed_animation_frames(frame_count: int, frame_seconds: float, render
 	await _play_sampled_animation_frames(frame_count, frame_seconds, render_frame, cue, strike)
 
 func _play_sampled_animation_frames(frame_count: int, frame_seconds: float, render_frame: Callable, sample_clock: Callable, strike: TileBurstFx.StrikeCue = null) -> void:
+	var run_generation: int = _run_load_generation
 	var number_contact: Dictionary = _combat_pacing.take_sampled_number_contact() if _combat_pacing.enemies_active else {}
 	var safe_frame_count: int = maxi(0, frame_count)
 	if safe_frame_count == 0 or not render_frame.is_valid():
@@ -24420,10 +23005,12 @@ func _play_sampled_animation_frames(frame_count: int, frame_seconds: float, rend
 	var rendered_frames: int = 0
 	if frame_seconds <= 0.0:
 		if not number_contact.is_empty(): await _combat_pacing.wait_for_number_contact(int(number_contact["deadline"]))
+		if run_generation != _run_load_generation: return
 		if sample_clock.is_valid(): sample_clock.call(0.0)
 		render_frame.call(safe_frame_count)
 		rendered_frames = 1
 		await _hero_presentation_wait(get_tree().process_frame)
+		if run_generation != _run_load_generation: return
 		_record_runtime_animation_clock(
 			safe_frame_count,
 			rendered_frames,
@@ -24442,6 +23029,7 @@ func _play_sampled_animation_frames(frame_count: int, frame_seconds: float, rend
 			var held_at: int = _combat_pacing.presentation_usec()
 			if int(number_contact["deadline"]) > held_at:
 				await _combat_pacing.wait_for_number_contact(int(number_contact["deadline"]))
+				if run_generation != _run_load_generation: return
 				presentation_started_usec += _combat_pacing.presentation_usec() - held_at
 			number_contact = {}
 		var resubmit: bool = sample_clock.is_valid() and sample_clock.call(float(elapsed_usec) / 1000000.0) == true
@@ -24453,6 +23041,7 @@ func _play_sampled_animation_frames(frame_count: int, frame_seconds: float, rend
 		if elapsed_usec >= authored_duration_usec or (_hero_playback != null and _hero_playback.finishing):
 			break
 		await _hero_presentation_wait(get_tree().process_frame)
+		if run_generation != _run_load_generation: return
 	_record_runtime_animation_clock(
 		safe_frame_count,
 		rendered_frames,
@@ -24466,9 +23055,20 @@ func _animate_defeats_and_terrain_destruction(
 	base_presentation: Dictionary = {},
 	skip_terrain_destruction: bool = false
 ) -> void:
+	await _animate_defeats_for_run(_run_load_generation, before_state, after_state, base_presentation, skip_terrain_destruction)
+
+func _animate_defeats_for_run(
+	run_generation: int,
+	before_state: Dictionary,
+	after_state: Dictionary,
+	base_presentation: Dictionary = {},
+	skip_terrain_destruction: bool = false
+) -> void:
+	if run_generation != _run_load_generation: return
 	if _hero_playback != null and _hero_playback.finishing:
 		return
 	await preload("res://scripts/warband_view.gd").animate_break(self, before_state, after_state, base_presentation)
+	if run_generation != _run_load_generation: return
 	if _hero_playback != null and base_presentation.is_empty() and _combat_pacing.overlap_defeats(before_state, after_state, skip_terrain_destruction, true):
 		# Keep the authored shared death frames. The retained overlay makes the
 		# dissolve available to both in-flight playback and interactive refreshes.
@@ -24476,6 +23076,7 @@ func _animate_defeats_and_terrain_destruction(
 			_render_board_state(after_state, {}, true)
 			if _combat_pacing.has_retained_deaths():
 				await _hero_presentation_wait(get_tree().process_frame)
+				if run_generation != _run_load_generation: return
 		if _hero_playback_abandoned(): return
 		_render_board_state(after_state, {}, true)
 		await _hero_presentation_wait(get_tree().create_timer(0.04).timeout)
@@ -24500,12 +23101,14 @@ func _animate_defeats_and_terrain_destruction(
 		frame_count = maxi(frame_count, terrain_frame_count)
 		frame_seconds = minf(frame_seconds, _terrain_destruction_frame_seconds_for_unit(terrain))
 	frame_count = maxi(1, frame_count)
-	var burst_clock: Dictionary = preload("res://scripts/enemy_mechanics/death_burst_view.gd").timing(before_state, after_state, frame_count, frame_seconds, self, death_units)
+	var landing_tiles: PackedStringArray = _enemy_impact_ground.tiles_for_dissolve(before_state)
+	var burst_clock: Dictionary = preload("res://scripts/enemy_mechanics/death_burst_view.gd").timing(before_state, after_state, frame_count, frame_seconds, self, death_units, landing_tiles)
 	preload("res://scripts/maquette_cutout_runtime/death_sequence.gd").configure(burst_clock, self, death_units)
 	frame_count = int(burst_clock["frames"])
 	frame_seconds = float(burst_clock["frame_seconds"])
 	var state_validated_for_animation: bool = false
 	var render_death_frame: Callable = func(progress: float) -> void:
+		if run_generation != _run_load_generation: return
 		if _hero_playback != null and _hero_playback.finishing:
 			return
 		var animated_units: Array[Dictionary]
@@ -24536,15 +23139,19 @@ func _animate_defeats_and_terrain_destruction(
 		state_validated_for_animation = true
 	if burst_clock.has("unit_clocks") or int(burst_clock["burst_count"]) > 0:
 		await _play_death_sequence(burst_clock, render_death_frame)
+		if run_generation != _run_load_generation: return
 	else:
 		await _play_timed_animation_frames(frame_count, frame_seconds, func(frame_number: int) -> void:
 			render_death_frame.call(1.0 if frame_count == 1 else float(frame_number - 1) / float(frame_count - 1))
 		)
+		if run_generation != _run_load_generation: return
+	if has_burst and not landing_tiles.is_empty(): _enemy_impact_ground.finish_burst()
 	if _hero_playback_abandoned(): return
 	_render_board_state(after_state, {}, state_validated_for_animation)
 	var settle := get_tree().create_timer(0.04)
 	if terminal_defeat:
 		await preload("res://scripts/run_end_preparation.gd").prepare_during_defeat(self, after_state, _encounter_preparation_generation)
+		if run_generation != _run_load_generation: return
 	if settle.time_left > 0.0: await _hero_presentation_wait(settle.timeout)
 
 func _play_death_sequence(clock: Dictionary, render: Callable) -> void:
@@ -24698,7 +23305,8 @@ func _fatigue_damage_presentation_for_progress(display_state: Dictionary, fatigu
 		clampf(progress, 0.0, 1.0) * FloatingCombatText.ANIMATION_DURATION_SECONDS
 	)
 
-func _animate_fatigue_damage(display_state: Dictionary, fatigue_events: Array[Dictionary]) -> void:
+func _animate_fatigue_damage(display_state: Dictionary, fatigue_events: Array[Dictionary], before_state: Dictionary = {}) -> void:
+	var run_generation: int = _run_load_generation
 	if fatigue_events.is_empty():
 		return
 	var base_texts: Array[Dictionary] = _fatigue_floating_texts_for_events(display_state, fatigue_events)
@@ -24707,17 +23315,17 @@ func _animate_fatigue_damage(display_state: Dictionary, fatigue_events: Array[Di
 	var state_validated_for_animation: bool = false
 	while true:
 		var elapsed_seconds: float = float(_combat_pacing.presentation_usec() - started_usec) / 1000000.0
-		_render_board_state(
-			display_state,
-			_fatigue_damage_presentation_for_elapsed(display_state, fatigue_events, elapsed_seconds),
-			state_validated_for_animation
-		)
+		var presentation: Dictionary = _fatigue_damage_presentation_for_elapsed(display_state, fatigue_events, elapsed_seconds)
+		if not before_state.is_empty():
+			presentation = _death_hold_presentation(before_state, display_state, presentation)
+		_render_board_state(display_state, presentation, state_validated_for_animation)
 		state_validated_for_animation = true
 		if elapsed_seconds >= duration_seconds:
 			break
 		await _hero_presentation_wait(get_tree().process_frame)
+		if run_generation != _run_load_generation: return
 		if _hero_playback_abandoned(): return
-	_render_board_state(display_state, {}, state_validated_for_animation)
+	_render_board_state(display_state, _death_hold_presentation(before_state, display_state), state_validated_for_animation)
 
 # Fire under the hero burns as their turn begins. An enemy's turn-start burn is
 # its own beat; the hero's showed only as a silent drop of the bar.
@@ -24732,6 +23340,7 @@ func _turn_start_fire_burn(before_state: Dictionary, after_state: Dictionary) ->
 	return {}
 
 func _animate_turn_start_fire(display_state: Dictionary, burn: Dictionary) -> void:
+	var run_generation: int = _run_load_generation
 	var lost: int = int(burn.get("health_lost", 0))
 	# The bar drops with this beat. The router hears that loss as the burning
 	# ground, so the sound lands on the first frame that shows it.
@@ -24763,9 +23372,11 @@ func _animate_turn_start_fire(display_state: Dictionary, burn: Dictionary) -> vo
 		if elapsed_seconds >= duration_seconds:
 			break
 		await get_tree().process_frame
+		if run_generation != _run_load_generation: return
 	_render_board_state(display_state, {}, validated)
 
 func _animate_player_card_resolution(animated_state: Dictionary, card_id: String, actions: Array, selected_targets: Array[Vector2i]) -> void:
+	var run_generation: int = _run_load_generation
 	_begin_player_popup_timeline()
 	var playback: HeroActionPlayback = _hero_playback
 	var may_arm: bool = playback != null and playback.final_step
@@ -24783,22 +23394,28 @@ func _animate_player_card_resolution(animated_state: Dictionary, card_id: String
 		if playback != null:
 			playback.final_step = may_arm and echoes.is_empty() and not _hero_has_later_player_step(beat["state"], actions, action_index + 1, selected_targets, target_index)
 		await _animate_player_action_step(beat["before"], beat["state"], card_id, beat["action"], beat["target"], beat["chain_hits"], beat["movement_bump"], steps["context"])
+		if run_generation != _run_load_generation: return
 		if _hero_playback_abandoned(): return
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 		if playback == null or not playback.ready: _battlefield_rule_switch.refresh(self, beat["state"])
 	for index: int in range(echoes.size()):
 		var echo: Dictionary = echoes[index]
 		if playback != null: playback.final_step = may_arm and index == echoes.size() - 1
 		var choice: Dictionary = echo["choice"]
 		await _animate_player_action_step(echo["before"], echo["state"], card_id, choice["action"], choice["target"], echo["chain_hits"], {}, steps["context"])
+		if run_generation != _run_load_generation: return
 		if _hero_playback_abandoned(): return
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 	animated_state = steps["state"]
 	if playback == null or not playback.ready: _set_action_step_resolution_index(actions.size())
 	if may_arm: playback.arm()
 	await _finish_player_popup_timeline(animated_state)
+	if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	if await _combat_departure_interrupts(): return
+	if run_generation != _run_load_generation: return
 	_render_board_state(animated_state, {})
 	if not _is_last_kill_victory(_combat_state, animated_state) or _committed_run_state_override.get("mode") != "reward":
 		await _hero_presentation_wait(get_tree().create_timer(0.04).timeout)
@@ -25201,14 +23818,18 @@ func _reflected_shot_descriptor(before_state: Dictionary, action: Dictionary, ta
 	return shot
 
 func _animate_player_action_step(before_state: Dictionary, after_state: Dictionary, card_id: String, action: Dictionary, target_tile: Vector2i, chain_hits: Array = [], movement_bump: Dictionary = {}, caption_action: Dictionary = {}) -> void:
+	var run_generation: int = _run_load_generation
 	if caption_action.is_empty():
 		caption_action = CaptionPlacement.new_action()
 		CaptionPlacement.append_player_step(self, caption_action, before_state, after_state, action, target_tile, chain_hits)
 	action_banner.set_meta("player_caption_action", caption_action)
 	await _play_player_action_step(before_state, after_state, card_id, action, target_tile, chain_hits, movement_bump)
+	if run_generation != _run_load_generation: return
+	_death_reward_meter_range = Vector2i.ZERO
 	action_banner.remove_meta("player_caption_action")
 
 func _play_player_action_step(before_state: Dictionary, after_state: Dictionary, card_id: String, action: Dictionary, target_tile: Vector2i, chain_hits: Array, movement_bump: Dictionary) -> void:
+	var run_generation: int = _run_load_generation
 	_resolved_contact_bursts.begin(before_state, {}, not _has_electrical_trace(chain_hits))
 	_burst_playback.prepare(before_state, after_state)
 	action = SurfaceRelicRules.resolve_action(before_state, action)
@@ -25221,8 +23842,12 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 	_sfx_router.begin_player_action(before_state, action, _sfx_router.weapon_for_card(card_id, _run_state))
 	if _hero_playback != null: _hero_playback.arm_on_feedback = _hero_step_can_arm()
 	var reflected: bool = await preload("res://scripts/enemy_mechanics/reflect_view.gd").animate_player(self, before_state, after_state, action, target_tile, card_id)
+	if run_generation != _run_load_generation: return
 	if _hero_playback != null: _hero_playback.arm_on_feedback = false
 	if reflected: return
+	# Ordinary actions hold the defeated bodies until the existing reward beat.
+	# Defer just their receipts so the meter and the chip still start together.
+	_death_reward_meter_range = Vector2i(_death_reward_journal(before_state).size(), _death_reward_journal(after_state).size())
 	var action_type: String = str(action.get("type", ""))
 	var split_push_contact: bool = _combat_engine._action_has_forced_movement(action) and _combat_engine._forced_movement_pushes(action)
 	if action_type in ["push", "pull", "force_area"]: _sfx_router.push()
@@ -25264,17 +23889,21 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			movement_presentation["focus_color"] = Color(0.42, 0.84, 0.93, 0.24)
 			movement_presentation["path_tiles"] = move_path
 			await _animate_player_move_path(before_state, after_state, move_path, movement_presentation)
+			if run_generation != _run_load_generation: return
 			if _hero_playback_abandoned(): return
 			if movement_bump.has("blocked_tile"):
 				var collision: Dictionary = await preload("res://scripts/umbra_movement_view.gd").animate(self, before_state, player_after_tile, movement_bump["blocked_tile"], movement_presentation)
+				if run_generation != _run_load_generation: return
 				if _hero_playback_abandoned(): return
 				base_presentation.merge(collision, true)
 			_render_board_state(primary_display_state, _death_hold_presentation(before_state, primary_display_state, base_presentation))
 			if _hero_step_can_arm() and not _hero_feedback_has_number(_player_action_floating_texts(before_state, after_state, split_push_contact)) and secondary_enemy_loss_presentation.is_empty():
 				_hero_playback.arm()
 			await _hero_presentation_wait(get_tree().create_timer(0.06).timeout)
+			if run_generation != _run_load_generation: return
 			if _hero_playback_abandoned(): return
 			movement_ground_feedback_presented = await _animate_player_ground_result(after_state, before_state, triggered_traps, base_presentation)
+			if run_generation != _run_load_generation: return
 		"blink", "illusion_swap":
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			var blink_effect: Dictionary = _player_blink_effect(player_before_tile, player_after_tile, _illusion_exchange_event(before_state, after_state))
@@ -25294,6 +23923,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 					"effect_progress": t
 				}, true)
 			, cue)
+			if run_generation != _run_load_generation: return
 			if _hero_playback_abandoned(): return
 			_render_board_state(primary_display_state, _death_hold_presentation(before_state, primary_display_state, {
 				"focus_actor_keys": ["player"],
@@ -25307,6 +23937,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			if _hero_step_can_arm() and not _hero_feedback_has_number(_player_action_floating_texts(before_state, after_state, split_push_contact)) and secondary_enemy_loss_presentation.is_empty():
 				_hero_playback.arm()
 			await _hero_presentation_wait(get_tree().create_timer(0.14).timeout)
+			if run_generation != _run_load_generation: return
 			if _hero_playback_abandoned(): return
 			movement_ground_feedback_presented = await _animate_player_ground_result(after_state, before_state, triggered_traps, {
 				"focus_actor_keys": ["player"],
@@ -25314,6 +23945,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"focus_tiles": [player_after_tile],
 				"focus_color": Color(0.53, 0.48, 0.92, 0.24)
 			})
+			if run_generation != _run_load_generation: return
 		"illusion":
 			var created: Array[Vector2i] = _created_illusion_tiles(before_state, after_state)
 			var focus_tiles: Array[Vector2i] = _vector2i_array([target_tile]) if created.is_empty() else _vector2i_array(created.filter(
@@ -25330,6 +23962,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 					"focus_color": Color(0.40, 0.86, 0.94, 0.18 + 0.12 * t)
 				}, true)
 			, cue)
+			if run_generation != _run_load_generation: return
 			await _animate_floating_text_presentation(primary_display_state, _death_hold_presentation(before_state, primary_display_state, {
 				"focus_actor_keys": ["player"],
 				"focus_actor_color": PLAYER_PREVIEW_FOCUS,
@@ -25337,8 +23970,10 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"focus_color": Color(0.40, 0.86, 0.94, 0.26),
 				FloatingCombatText.HOLD_EFFECT_BEAT_KEY: true
 			}), 0.0, true)
+			if run_generation != _run_load_generation: return
 		"illuminate":
 			await _animate_light_creation(primary_display_state, card_id, action, before_state, target_tile, int(action.get("radius", action.get("amount", 1))))
+			if run_generation != _run_load_generation: return
 		"vision":
 			_sfx_router.light()
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -25352,10 +23987,12 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 					"offset": -8.0
 				}]
 			}, 0.0, true)
+			if run_generation != _run_load_generation: return
 		"surface", "consume_surface", "outcrop", "surface_adjacent_enemies", "convert_surface", "discharge", "meteor_marks":
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			await _animate_surface_change(before_state, after_state, base_presentation, Callable(), false,
 				_hero_step_can_arm() and secondary_enemy_loss_presentation.is_empty())
+			if run_generation != _run_load_generation: return
 		"all_enemies":
 			# Losses follow as the secondary enemy-loss beat for every struck foe.
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -25381,8 +24018,10 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 					if action_type == "destroy_illusion" and int(action.get("illuminate_radius", 0)) > 0:
 						# Shattered Reflection without an illusion: only its Light.
 						await _animate_light_creation(primary_display_state, card_id, action, before_state, target_tile, int(action.get("illuminate_radius", 1)))
+						if run_generation != _run_load_generation: return
 						return
 					await _animate_surface_change(before_state, after_state, base_presentation)
+					if run_generation != _run_load_generation: return
 					return
 				if action_type != "detonate" and burst_center.x >= 0: effect_target_tile = burst_center
 				if effect_target_tile.x < 0: effect_target_tile = burst_center if burst_center.x >= 0 else focus_tiles[0]
@@ -25413,11 +24052,13 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				effect["tiles"] = []
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			await preload("res://scripts/protagonist_cutout/ranged_action.gd").prepare(self, before_state, effect, base_presentation)
+			if run_generation != _run_load_generation: return
 			if _hero_playback_abandoned(): return
 			var primary_sound: Dictionary = AttackSfxLibrary.entry_for_player_action(_card_def(card_id, before_state), action)
 
 			if _has_electrical_trace(chain_hits):
 				await ChainAttackFeedback.play(self, before_state, after_state, effect, chain_hits, _reduced_motion_enabled(), split_push_contact)
+				if run_generation != _run_load_generation: return
 				_chain_contact_before = {}
 			else:
 				var attack_frame_count: int = AttackFxLibrary.animation_frame_count(effect, ATTACK_FRAMES, _reduced_motion_enabled())
@@ -25509,6 +24150,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 						burst_started[0] = true
 						burst_contact.call()
 				)
+				if run_generation != _run_load_generation: return
 				if _hero_playback_abandoned(): return
 				var final_feedback_elapsed_seconds: float = _attack_feedback_elapsed_seconds(
 					effect,
@@ -25525,6 +24167,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				}
 				if trap_detonation_follows:
 					await _animate_player_ground_result(after_state, before_state, triggered_traps, impact_presentation, effect, OutcomeFeedback.sound_element(primary_sound), burst_specs, split_push_contact)
+					if run_generation != _run_load_generation: return
 				else:
 					impact_presentation["effect"] = effect
 					impact_presentation["effect_progress"] = 1.0
@@ -25544,6 +24187,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 						{},
 						Callable() if burst_started[0] else burst_contact
 					)
+					if run_generation != _run_load_generation: return
 		"force_area", "swap":
 			# Area forces and swaps resolve through the shared mover; the surface
 			# beat flashes collisions and floats their damage on the result.
@@ -25551,6 +24195,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			await _animate_surface_change(before_state, after_state, base_presentation, func() -> void:
 				if action_type == "swap": _sfx_router.blink()
 			, split_push_contact, _hero_step_can_arm() and secondary_enemy_loss_presentation.is_empty())
+			if run_generation != _run_load_generation: return
 		"self_flag", "cleanse", "convert_block_to_stoneskin", "mantle", "stagger":
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			var maneuver_tile: Vector2i = player_after_tile
@@ -25561,10 +24206,12 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"focus_actor_color": PLAYER_PREVIEW_FOCUS,
 				"floating_texts": [ManeuverRules.presentation_entry(before_state, after_state, action, maneuver_tile)]
 			}), 0.0, true)
+			if run_generation != _run_load_generation: return
 		"retaliate", "quicken", "next_attack":
 			_set_action_banner(_player_action_label(card_id, action, before_state))
 			var buff_presentation: Dictionary = preload("res://scripts/card_buff_playback.gd").presentation(before_state, after_state, action, PLAYER_PREVIEW_FOCUS)
 			await _animate_floating_text_presentation(primary_display_state, _death_hold_presentation(before_state, primary_display_state, buff_presentation), 0.0, true)
+			if run_generation != _run_load_generation: return
 		"block":
 			var block_gain: int = int(player_after.get("block", 0)) - int(player_before.get("block", 0))
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -25575,6 +24222,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"effect": {"kind": "block", "tile": player_after_tile},
 				"floating_texts": [FloatingCombatText.resource_entry("block", player_after_tile, block_gain, {"offset": -6.0})]
 			}), 0.0, true)
+			if run_generation != _run_load_generation: return
 		"stoneskin":
 			var skin_gain: int = int(player_after.get("stoneskin", 0)) - int(player_before.get("stoneskin", 0))
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -25584,6 +24232,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"effect": {"kind": "stoneskin", "tile": player_after_tile},
 				"floating_texts": [FloatingCombatText.resource_entry("stoneskin", player_after_tile, skin_gain, {"offset": -6.0})]
 			}), 0.0, true)
+			if run_generation != _run_load_generation: return
 		"heal":
 			var heal_amount: int = int(player_after.get("hp", 0)) - int(player_before.get("hp", 0))
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -25593,6 +24242,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"effect": {"kind": "heal", "tile": player_after_tile},
 				"floating_texts": [FloatingCombatText.resource_entry("heal", player_after_tile, heal_amount, {"offset": -6.0})]
 			}), 0.0, true)
+			if run_generation != _run_load_generation: return
 		"draw":
 			# atk-08: a draw that reshuffles the deck pays Fatigue mid-turn. Present
 			# it with the turn-start Fatigue beat (number and words on the hero),
@@ -25600,6 +24250,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			var draw_fatigue_events: Array[Dictionary] = _fatigue_damage_events_between_states(before_state, after_state)
 			if not draw_fatigue_events.is_empty():
 				await _animate_fatigue_damage(primary_display_state, draw_fatigue_events)
+				if run_generation != _run_load_generation: return
 				if _hero_playback_abandoned(): return
 			var draw_amount: int = int(((after_state.get("deck", {}) as Dictionary).get("hand", []) as Array).size()) - int(((before_state.get("deck", {}) as Dictionary).get("hand", []) as Array).size())
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -25620,6 +24271,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"focus_actor_color": PLAYER_PREVIEW_FOCUS,
 				"floating_texts": [FloatingCombatText.resource_entry("draw", player_after_tile, maxi(1, draw_amount), {"offset": -6.0})]
 			}), 0.0, true)
+			if run_generation != _run_load_generation: return
 		"card_play":
 			var card_plays_gained: int = maxi(0, _card_play_count_for_resolution_state(after_state) - _card_play_count_for_resolution_state(before_state))
 			_set_action_banner(_player_action_label(card_id, action, before_state))
@@ -25631,6 +24283,7 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 				"focus_actor_color": PLAYER_PREVIEW_FOCUS,
 				"floating_texts": [FloatingCombatText.resource_entry("card_play", player_after_tile, maxi(1, card_plays_gained), {"offset": -6.0})]
 			}), 0.0, true, card_play_reward_completion)
+			if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	if action_type in ["move", "blink"] and not movement_ground_feedback_presented and _player_took_loss(before_state, after_state):
 		# Surface/trap contact already presents the whole action outcome. Pure
@@ -25643,33 +24296,43 @@ func _play_player_action_step(before_state: Dictionary, after_state: Dictionary,
 			after_state,
 			_death_hold_presentation(before_state, after_state, movement_loss_presentation)
 		)
+		if run_generation != _run_load_generation: return
 	if not movement_ground_feedback_presented and not secondary_enemy_loss_presentation.is_empty():
 		if _hero_step_can_arm(): _hero_playback.arm_for_new_numbers()
 		await _animate_floating_text_presentation(
 			after_state,
 			_death_hold_presentation(before_state, after_state, secondary_enemy_loss_presentation)
 		)
+		if run_generation != _run_load_generation: return
 	var terrain_destruction_presented_inline: bool = (
 		action_type in ["melee", "ranged", "aoe", "push", "pull", "detonate", "destroy_illusion", "burst_terrain"]
 		or not triggered_traps.is_empty()
 	)
 	# Defeat silhouettes and turn-clock cleanup already explain the kill. Reward
 	# counters can settle during that same beat without delaying the next action.
+	_death_reward_meter_range = Vector2i.ZERO
 	var death_reward_completion: Dictionary = {"done": false}
 	if _hero_playback == null or not _hero_playback.finishing:
 		_animate_death_rewards_and_complete(before_state, after_state, death_reward_completion)
 	if _hero_step_can_arm(): _hero_playback.arm()
 	await _animate_turn_order_alongside_defeats(before_state, after_state, {}, terrain_destruction_presented_inline)
+	if run_generation != _run_load_generation: return
 	if await _combat_departure_interrupts(): return
+	if run_generation != _run_load_generation: return
 	while not bool(death_reward_completion.get("done", false)) and (_hero_playback == null or not _hero_playback.finishing):
 		await _hero_presentation_wait(get_tree().process_frame)
+		if run_generation != _run_load_generation: return
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 	if _hero_playback_abandoned(): return
 	if _hero_playback == null or not _hero_playback.finishing:
 		await _animate_board_pickup_acquisitions(before_state, after_state)
+		if run_generation != _run_load_generation: return
 	_consume_pending_card_draw_sfx(after_state)
 
 func _resolve_enemy_round(end_reason: String = "auto") -> void:
+	var run_generation: int = _run_load_generation
+	var defeat_generation: int = _hero_defeat.generation
 	var _hitch_continuation: RefCounted
 	_invalidate_hand_hover_rest()
 	preload("res://scripts/run_persistence.gd").mark_resolution_frame()
@@ -25706,7 +24369,7 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 	_settled_playback_combat_state = scheduled_state
 	for beat: Dictionary in rule_steps:
 		await preload("res://scripts/battlefield_rules/playback.gd").animate(self, rule_display, beat)
-	_settled_playback_combat_state = {}
+		if run_generation != _run_load_generation: return
 	if _combat_engine.enemy_acts_before_next_player_turn(scheduled_state):
 		_combat_pacing.begin_enemies()
 		_show_turn_banner(false)
@@ -25715,22 +24378,27 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 	if end_reason == "pass" and rule_steps.is_empty():
 		if _hitch_trace_enabled: _hitch_continuation = null
 		await RenderingServer.frame_post_draw
+		if run_generation != _run_load_generation: return
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 		if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:enemy_round_lock_ui")
 	# The lock refresh must use the last played beat, including its defeats.
 	_refresh_enemy_round_lock_ui(rule_display if not rule_steps.is_empty() else {})
 	performance_lock_started = _record_runtime_performance_phase("enemy_round_lock_ui_total", performance_lock_started)
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await _begin_locked_hand_render_cache()
+	if run_generation != _run_load_generation: return
 	performance_lock_started = _record_runtime_performance_phase("enemy_round_lock_cache_capture_wall_total", performance_lock_started)
 	# Some retained-hand states need no cache rebuild and return immediately.
 	# Still submit the locked feedback before checkpoint preparation or enemy AI.
 	preload("res://scripts/run_persistence.gd").expect_resolution_after_draw(self)
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await RenderingServer.frame_post_draw
+	if run_generation != _run_load_generation: return
 	if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:_resolve_enemy_round:3")
 	preload("res://scripts/run_persistence.gd").resume_resolution_after_draw(self)
 	if await _combat_departure_interrupts(): return
+	if run_generation != _run_load_generation: return
 	_record_runtime_performance_phase("enemy_round_lock_post_draw_wall_total", performance_lock_started)
 	_record_runtime_performance_phase("enemy_round_lock_and_cache_wall_total", performance_total_started)
 	var performance_phase_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
@@ -25747,9 +24415,11 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 	preload("res://scripts/run_persistence.gd").expect_resolution_after_draw(self)
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await RenderingServer.frame_post_draw
+	if run_generation != _run_load_generation: return
 	if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:enemy_round_checkpoint_submit")
 	preload("res://scripts/run_persistence.gd").resume_resolution_after_draw(self)
 	if await _combat_departure_interrupts(): return
+	if run_generation != _run_load_generation: return
 	performance_phase_started = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	var previous_run_state: Dictionary = PlayerTurnAnalytics.stage_prepared(_run_state, _progression, turn_receipt)
 	_hold_player_turn_ended_receipts(previous_run_state)
@@ -25761,16 +24431,20 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 	if str(checkpoint_base_run_state.get("mode", "")) == "combat":
 		queued_checkpoint_state[COMBAT_CONTINUATION_KEY] = [_enemy_phase_continuation_checkpoint()]
 	performance_phase_started = _record_runtime_performance_phase("enemy_round_initial_checkpoint_queue_total", performance_phase_started)
-	_hold_committed_run_state(queued_checkpoint_state, "player_activation_finished")
+	var activation_checkpoint: Dictionary = _hold_committed_run_state(queued_checkpoint_state, "player_activation_finished")
+	if activation_checkpoint.get("mode") == "defeat":
+		checkpoint_base_run_state = activation_checkpoint
 	_record_runtime_performance_phase("enemy_round_initial_checkpoint_persist_total", performance_phase_started)
 	# The first enemy presentation can submit a new board. Give it a fresh frame
 	# after the checkpoint hold instead of adding it to the save preparation.
 	preload("res://scripts/run_persistence.gd").expect_resolution_after_draw(self)
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await RenderingServer.frame_post_draw
+	if run_generation != _run_load_generation: return
 	if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:enemy_round_first_simulation")
 	preload("res://scripts/run_persistence.gd").resume_resolution_after_draw(self)
 	if await _combat_departure_interrupts(): return
+	if run_generation != _run_load_generation: return
 	var first_activation: Dictionary = {}
 	if end_reason == "pass" and _combat_engine.combat_outcome(scheduled_state).is_empty():
 		var first_slice_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
@@ -25779,18 +24453,25 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 		preload("res://scripts/run_persistence.gd").expect_resolution_after_draw(self)
 		if _hitch_trace_enabled: _hitch_continuation = null
 		await RenderingServer.frame_post_draw
+		if run_generation != _run_load_generation: return
 		preload("res://scripts/run_persistence.gd").resume_resolution_after_draw(self)
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 	if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:enemy_round_first_playback")
 	_burst_playback.prepare(rule_display, scheduled_state)
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await _animate_enemy_loss_feedback_between_states(rule_display, scheduled_state)
+	if run_generation != _run_load_generation: return
 	# The rule playback owns its own losses. These are the remaining effects
 	# of ending the player activation after the last presented rule beat.
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await preload("res://scripts/hero_loss_playback.gd").present(self, rule_display, scheduled_state)
+	if run_generation != _run_load_generation: return
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await _animate_defeats_and_terrain_destruction(rule_display, scheduled_state)
+	if run_generation != _run_load_generation: return
+	_flush_death_reward_popups(scheduled_state)
+	_settled_playback_combat_state = {}
 	if not _is_last_kill_victory(previous_combat_state, scheduled_state):
 		_combat_pacing.present_initial_order(rule_display, scheduled_state)
 	_combat_state = scheduled_state.duplicate(true)
@@ -25820,6 +24501,7 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 			preload("res://scripts/run_persistence.gd").expect_resolution_after_draw(self)
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await RenderingServer.frame_post_draw
+			if run_generation != _run_load_generation: return
 			if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:_resolve_enemy_round:6")
 			preload("res://scripts/run_persistence.gd").resume_resolution_after_draw(self)
 			current_frame = Engine.get_process_frames()
@@ -25853,7 +24535,10 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 		_enemy_round_initiative = _enemy_activation_initiative(phase_state, slice_result.get("state", phase_state) as Dictionary)
 		_settled_playback_combat_state = slice_result.get("state", phase_state)
 		await _animate_enemy_phase_steps(animated_state, slice_steps, _settled_playback_combat_state, slice_player_turn_before_state)
+		if run_generation != _run_load_generation: return
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
+		_flush_death_reward_popups(_settled_playback_combat_state)
 		_settled_playback_combat_state = {}
 		_enemy_round_initiative = _turn_order_initiative_fields(slice_result.get("state", phase_state) as Dictionary)
 		var draw_sfx_state: Dictionary = (
@@ -25866,8 +24551,10 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 	_enemy_round_initiative = {}
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await _combat_pacing.finish_enemies()
+	if run_generation != _run_load_generation: return
 	if await _combat_departure_interrupts(): return
-	board_view.release_waiting_crawler_rigs()
+	if run_generation != _run_load_generation: return
+	if is_instance_valid(board_view): board_view.release_waiting_crawler_rigs()
 	if phase_slice_safety >= 100:
 		push_error("Enemy phase slice safety limit reached before player activation.")
 	var phase_result: Dictionary = {
@@ -25881,9 +24568,11 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 	# presentation boundary as player actions after the final slice settles.
 	if _hitch_trace_enabled: _hitch_continuation = null
 	await _animate_board_pickup_acquisitions(previous_combat_state, final_combat_state)
+	if run_generation != _run_load_generation: return
+	var outcome: String = _combat_engine.combat_outcome(final_combat_state)
+	if outcome == "defeat" and defeat_generation != _hero_defeat.generation: return
 	_log_item_pickups(previous_combat_state, final_combat_state)
 	var final_run_state: Dictionary = _run_state_for_combat_checkpoint(checkpoint_base_run_state, final_combat_state)
-	var outcome: String = _combat_engine.combat_outcome(final_combat_state)
 	var transition_combat_state: Dictionary = final_combat_state.duplicate(true)
 	_record_runtime_performance_phase("enemy_round_final_checkpoint_total", finalization_phase_started)
 	if outcome == "victory":
@@ -25891,28 +24580,40 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 		if post_combat_board_state != final_combat_state:
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await _animate_defeats_and_terrain_destruction(final_combat_state, post_combat_board_state)
+			if run_generation != _run_load_generation: return
 		if _reach_exit_victory_preserves_board(final_combat_state):
 			transition_combat_state = _combat_engine.resolve_missed_equipment_after_victory(post_combat_board_state)
 		else:
 			if _hitch_trace_enabled: _hitch_continuation = null
 			transition_combat_state = await _animate_missed_equipment_resolution(post_combat_board_state, _salvaged_equipment_ids(final_run_state))
+			if run_generation != _run_load_generation: return
 		if str(final_run_state.get("mode", "room")) == "reward":
 			if _hitch_trace_enabled: _hitch_continuation = null
-			if not await _play_post_combat_victory(transition_combat_state, final_run_state): return
+			if not await _play_post_combat_victory(transition_combat_state, final_run_state, run_generation): return
+			if run_generation != _run_load_generation: return
 	_board_presentation.clear()
 	_set_action_banner("")
 	finalization_phase_started = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	if await _combat_departure_interrupts(): return
-	if _committed_run_state_override.is_empty() or _committed_run_state_override != final_run_state:
+	if run_generation != _run_load_generation: return
+	if not _committed_run_state_override_saved or _committed_run_state_override != final_run_state:
 		if final_run_state.get("mode") == "reward" and has_installed_run():
-			var checkpoint: Dictionary = await preload("res://scripts/run_persistence.gd").persist_reward_in_tree(self, final_run_state, "enemy_round_complete", true)
+			var checkpoint: Dictionary = await preload("res://scripts/run_persistence.gd").persist_reward_in_tree(self, final_run_state, "enemy_round_complete", run_generation, true)
+			if run_generation != _run_load_generation: return
 			final_run_state = checkpoint["state"]
 			if await _combat_departure_interrupts(): return
+			if run_generation != _run_load_generation: return
 			finalization_phase_started = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 		else:
 			final_run_state = _hold_committed_run_state(final_run_state, "enemy_round_complete")
 	else:
 		final_run_state = _committed_run_state_override.duplicate(true)
+	# Last Door adopts a living room and clears the old combat controller.
+	if outcome == "defeat" and final_run_state.get("mode") != "defeat":
+		if not await _hero_defeat.wait_for_hold(self, defeat_generation): return
+		if run_generation != _run_load_generation: return
+		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 	_run_state = final_run_state
 	_sync_combat_state_from_run()
 	_adopt_committed_hand_queries()
@@ -25942,9 +24643,11 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 		if not fire_burn.is_empty():
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await _animate_turn_start_fire(_combat_state, fire_burn)
+			if run_generation != _run_load_generation: return
 		if not fatigue_events.is_empty():
 			if _hitch_trace_enabled: _hitch_continuation = null
 			await _animate_fatigue_damage(_combat_state, fatigue_events)
+			if run_generation != _run_load_generation: return
 		var draw_transition: Dictionary = _draw_hand_transition_between_states(before_draw_state, _combat_state)
 		# Keep retained faces dim through the deal. The unlock tint begins when
 		# the live hand takes over, using the colors the proxies just rendered.
@@ -25956,8 +24659,10 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 			_take_pending_card_draw_sfx_count(_combat_state),
 			draw_transition
 		)
+		if run_generation != _run_load_generation: return
 		outcome = _combat_engine.combat_outcome(_combat_state)
 		if await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
 	finalization_phase_started = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	_equip_prompt_queue.record_fight(previous_run_state, _run_state)
 	_analytics_log_combat_transition(previous_run_state, "enemy_round", transition_combat_state)
@@ -25967,12 +24672,19 @@ func _resolve_enemy_round(end_reason: String = "auto") -> void:
 	_record_runtime_performance_phase("enemy_round_end_hand_cache", finalization_phase_started)
 	if _reward_intro_pending():
 		if _hitch_trace_enabled: _hitch_continuation = null
-		await _play_reward_reveal()
+		await _play_reward_reveal(run_generation)
+		if run_generation != _run_load_generation: return
 	elif outcome.is_empty():
 		_finish_enemy_round_player_handoff()
 	else:
+		if outcome == "defeat" and _run_state.get("mode") == "defeat":
+			if not await _hero_defeat.wait_for_hold(self, defeat_generation): return
+			if run_generation != _run_load_generation: return
+			if await _combat_departure_interrupts(): return
+			if run_generation != _run_load_generation: return
 		if _hitch_trace_enabled: _hitch_continuation = null
-		await _refresh_ui(false, true)
+		await _refresh_ui_for_run(run_generation, false, true)
+		if run_generation != _run_load_generation: return
 		_record_runtime_performance_phase("enemy_round_final_refresh_ui_wall_total", finalization_phase_started)
 
 func _combat_departure_interrupts() -> bool:
@@ -26002,8 +24714,10 @@ func _draw_hand_card_ids() -> Array[String]:
 	return result
 
 func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolved_state: Dictionary = {}, player_turn_before_state: Dictionary = {}) -> void:
+	var run_generation: int = _run_load_generation
 	if steps.is_empty():
-		await _burst_playback.finish_resolved_slice(self, animated_state, resolved_state)
+		await _burst_playback.finish_resolved_slice(self, animated_state, resolved_state, run_generation)
+		if run_generation != _run_load_generation: return
 		return
 	steps = preload("res://scripts/enemy_mechanics/burst_playback.gd").steps_for_playback(_combat_engine, animated_state, steps, resolved_state)
 	for burst_step: Dictionary in steps:
@@ -26034,10 +24748,12 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 			step["enemy_type"] = dragon_actor["type"]
 			if not step.has("intent_id"): step["intent_id"] = dragon_actor.get("intent",{}).get("id","")
 		_resolved_contact_bursts.begin(animated_state, step, not bool(step.get("hidden_by_umbra", false)) or step.get("kind", "") in ["burrow", "erupt"])
+		_enemy_impact_ground.prepare(self, animated_state, step)
 		if str(step.get("kind", "")) == "commit":
 			continue
 		if turn_completion != null and is_same(step_var, turn_completion):
 			await preload("res://scripts/hero_loss_playback.gd").present(self, animated_state, resolved_state)
+			if run_generation != _run_load_generation: return
 		if step.has("trace_state_after") and str(step.get("kind", "")) != "intent_refresh":
 			_apply_animation_step(animated_state, step)
 			if str(step.get("kind", "")) == "trace_state":
@@ -26052,20 +24768,29 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 		if bool(step.get("cascade_bookkeeping", false)):
 			# State-only ownership has no dependency wait, action clock or cue.
 			await preload("res://scripts/enemy_mechanics/deferred_death_view.gd").animate(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			continue
 		if str(step.get("kind", "")) == "intent_callout":
 			if bool(step.get("hidden_by_umbra", false)): continue
 			await _combat_pacing.before_step(step, steps)
+			if run_generation != _run_load_generation: return
 			await IntentCallouts.play(self, animated_state, step)
+			if run_generation != _run_load_generation: return
+			continue
+		if step.get("kind") == "skill_turn_start":
+			await _skill_playback.animate_turn_start(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			continue
 		if bool(step.get("battlefield_rule_step", false)):
 			if _combat_pacing.enemies_active: _combat_pacing.begin_number_action()
 			var transits: Array[Dictionary] = _queue_shadowstep_transits(step)
 			await preload("res://scripts/battlefield_rules/playback.gd").animate(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			for transit: Dictionary in transits: _blink_transits.erase(transit)
 			continue
 		_ensure_sfx_bank()
 		await _combat_pacing.before_step(step, steps)
+		if run_generation != _run_load_generation: return
 		# Preparation can wait for a banner or a visual dependency. Start cues on
 		# the action's first presentation frame, after that wait (sfx-04).
 		_sfx_router.begin_enemy_action(animated_state, step, dragon_actor)
@@ -26075,14 +24800,19 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 			# Hidden presentation owns completion, including recursively rendered
 			# visible spans. The outer dispatch must not settle the same hit again.
 			await _animate_hidden_umbra_enemy_step(animated_state, step)
+			if run_generation != _run_load_generation: return
 			continue
 		if bool(step.get("traced_charge", false)):
 			await preload("res://scripts/enemy_mechanics/traced_status_view.gd").animate(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		if step.has("cascade") or (bool(step.get("traced_arrival", false)) and str(step.get("kind", "")) != "move"):
 			await preload("res://scripts/enemy_mechanics/deferred_death_view.gd").animate(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		var case_actor: Dictionary = _animation_actor_unit(animated_state, str(step.get("source_actor_key", step.get("actor_key", ""))))
 		var case_actions: Script = MaquetteAction.playback_adapter(step, case_actor)
@@ -26095,24 +24825,34 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 			_prepare_summon_adapter_clock(animated_state, step, case_actor)
 			var transit: Dictionary = _queue_stalker_transit(step, case_actor, true)
 			await case_actions.animate(self, animated_state, step, case_actor)
+			if run_generation != _run_load_generation: return
 			_blink_transits.erase(transit)
 			_summon_adapter_clock.clear()
 			_tile_burst_adapter_contact.clear()
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		if step.has("en05_after"):
 			await MirrorFx.animate_beam(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		if step.has("en04_mechanic"):
-			if str(step["en04_mechanic"]).begins_with("lob"): await preload("res://scripts/enemy_mechanics/lob_view.gd").animate(self, animated_state, step)
-			else: await preload("res://scripts/enemy_mechanics/bramble_view.gd").animate(self, animated_state, step)
+			if str(step["en04_mechanic"]).begins_with("lob"):
+				await preload("res://scripts/enemy_mechanics/lob_view.gd").animate(self, animated_state, step)
+			else:
+				await preload("res://scripts/enemy_mechanics/bramble_view.gd").animate(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		if str(step.get("action_type", "")) == "chain_discharge":
 			var capacitor_actor: Dictionary = MaquetteAction.actor_for(animated_state, str(step.get("actor_key", "")))
 			await preload("res://scripts/enemy_mechanics/capacitor_view.gd").animate(self, animated_state, step, capacitor_actor)
+			if run_generation != _run_load_generation: return
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		if step.has("en02_mechanic"):
 			if step.get("en02_mechanic") == "icefall_land":
@@ -26121,28 +24861,39 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 			if preload("res://assets/units/hoarfrost_seer_cutout/actions.gd").handles(step, rr07_actor):
 				_icefall_cutout_strike = preload("res://scripts/enemy_mechanics/icefall_view.gd").cutout_strike(step, animated_state, rr07_actor, _reduced_motion_enabled())
 				await preload("res://assets/units/hoarfrost_seer_cutout/actions.gd").animate(self, animated_state, step, rr07_actor)
+				if run_generation != _run_load_generation: return
 				_icefall_cutout_strike.clear()
 				await _combat_pacing.after_step(step)
+				if run_generation != _run_load_generation: return
 				continue
-			if str(step["en02_mechanic"]).begins_with("icefall"): await preload("res://scripts/enemy_mechanics/icefall_view.gd").animate(self, animated_state, step)
-			else: await preload("res://scripts/enemy_mechanics/wind_view.gd").animate(self, animated_state, step)
+			if str(step["en02_mechanic"]).begins_with("icefall"):
+				await preload("res://scripts/enemy_mechanics/icefall_view.gd").animate(self, animated_state, step)
+			else:
+				await preload("res://scripts/enemy_mechanics/wind_view.gd").animate(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		if bool(step.get("en03_veil", false)):
 			var transit: Dictionary = _queue_stalker_transit(step, _animation_actor_unit(animated_state, str(step["actor_key"])), false)
 			await preload("res://scripts/enemy_mechanics/stalker_view.gd").animate(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			_blink_transits.erase(transit)
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		if str(step.get("kind", "")) in ["burrow", "erupt"]:
 			await preload("res://scripts/enemy_mechanics/burrow_view.gd").animate(self, animated_state, step)
+			if run_generation != _run_load_generation: return
 			await _combat_pacing.after_step(step)
+			if run_generation != _run_load_generation: return
 			continue
 		var step_actor_key: String = str(step.get("actor_key", ""))
 		var step_actor_tile: Vector2i = step.get("tile", step.get("from", Vector2i(-1, -1)))
 		match str(step.get("kind", "")):
 			"reinforcement_spawn":
 				await _animate_reinforcement_spawn(animated_state, step)
+				if run_generation != _run_load_generation: return
 			"turn_order":
 				# Past its reschedule, a slice's rail projects its resolved initiative.
 				if str(step.get("label", "")) == "reschedule" and not resolved_state.is_empty() and not _enemy_round_initiative.is_empty():
@@ -26167,72 +24918,99 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 				if not relit_texts.is_empty():
 					_set_action_banner("Braziers relit")
 					await _animate_floating_text_presentation(animated_state,{"floating_texts":relit_texts})
+					if run_generation != _run_load_generation: return
 				_render_board_state(animated_state, {})
 			"move":
 				await _animate_move_step(animated_state, step)
+				if run_generation != _run_load_generation: return
 			"summon":
 				if step.has("guardian_board_after"):
 					await _animate_guardian_utility(animated_state,step,step_actor_key)
+					if run_generation != _run_load_generation: return
 					_apply_animation_step(animated_state,step)
 					_render_board_state(animated_state,{})
 					await preload("res://scripts/summon_card_play_rules.gd").present(self, animated_state, step)
+					if run_generation != _run_load_generation: return
 					await _combat_pacing.after_step(step)
+					if run_generation != _run_load_generation: return
 					continue
 				var showed_prelude: bool = false
 				if (step.get("spawned_enemies", []) as Array).is_empty(): continue
 				if not preload("res://scripts/dragon_presentation.gd").profile(step).is_empty():
 					await _animate_dragon_utility(animated_state, step)
+					if run_generation != _run_load_generation: return
 				else:
 					showed_prelude = await _summon_prelude(animated_state, step)
+					if run_generation != _run_load_generation: return
 				_apply_animation_step(animated_state, step)
 				if showed_prelude and not bool(step.get("granted_card_play", false)):
 					_render_board_state(animated_state, {})
 				await preload("res://scripts/summon_card_play_rules.gd").present(self, animated_state, step)
+				if run_generation != _run_load_generation: return
 			"surface":
 				if step.has("guardian_board_after"):
 					await _animate_guardian_utility(animated_state,step,step_actor_key)
+					if run_generation != _run_load_generation: return
 					_apply_animation_step(animated_state,step)
 					_render_board_state(animated_state,{})
 					await _combat_pacing.after_step(step)
+					if run_generation != _run_load_generation: return
 					continue
 				var before_ground: Dictionary = animated_state.duplicate(true)
 				_apply_animation_step(animated_state, step)
 				_set_action_banner("%s: %s" % [str(step.get("actor_name", "Enemy")), str(step.get("label", "Ground"))])
 				await _animate_surface_change(before_ground, animated_state, {"surface_feedback_events": step.get("surface_events", []), "focus_actor_keys": [step_actor_key]})
+				if run_generation != _run_load_generation: return
 			"worldspine_pulse":
 				await preload("res://scripts/worldspine_pulse_view.gd").animate(self, animated_state, step)
+				if run_generation != _run_load_generation: return
 			"block", "heal", "stoneskin", "status", "status_damage":
 				if preload("res://scripts/meteorfall_landing_view.gd").handles(step):
-					await preload("res://scripts/meteorfall_landing_view.gd").animate(self, animated_state, step)
+					await preload("res://scripts/meteorfall_landing_view.gd").animate(self, animated_state, step, run_generation)
+					if run_generation != _run_load_generation: return
 					await _combat_pacing.after_step(step)
+					if run_generation != _run_load_generation: return
 					continue
 				var rr07_actor: Dictionary = MaquetteAction.actor_for(animated_state, step_actor_key)
 				if preload("res://assets/units/storm_capacitor_cutout/actions.gd").handles(step, rr07_actor):
 					await preload("res://assets/units/storm_capacitor_cutout/actions.gd").animate(self, animated_state, step, rr07_actor)
+					if run_generation != _run_load_generation: return
 					await _combat_pacing.after_step(step)
+					if run_generation != _run_load_generation: return
 					continue
 				if preload("res://assets/units/hoarfrost_seer_cutout/actions.gd").handles(step, rr07_actor):
 					await preload("res://assets/units/hoarfrost_seer_cutout/actions.gd").animate(self, animated_state, step, rr07_actor)
+					if run_generation != _run_load_generation: return
 					await _combat_pacing.after_step(step)
+					if run_generation != _run_load_generation: return
 					continue
 				if preload("res://assets/units/burrow_grub_cutout/actions.gd").handles(step, rr07_actor):
 					await preload("res://assets/units/burrow_grub_cutout/actions.gd").animate(self, animated_state, step, rr07_actor)
+					if run_generation != _run_load_generation: return
 					await _combat_pacing.after_step(step)
+					if run_generation != _run_load_generation: return
 					continue
 				await MaquetteAction.play_utility(self, animated_state, step)
+				if run_generation != _run_load_generation: return
 				if GuardianCutout.handles(str(_animation_actor_unit(animated_state,step_actor_key).get("type",""))) and str(step["kind"]) in ["block","stoneskin"]:
 					await _animate_guardian_utility(animated_state,step,step_actor_key)
+					if run_generation != _run_load_generation: return
 				if str(preload("res://scripts/dragon_presentation.gd").profile(step).get("geometry","")) == "utility":
 					await _animate_dragon_utility(animated_state, step)
+					if run_generation != _run_load_generation: return
 					await _combat_pacing.after_step(step)
+					if run_generation != _run_load_generation: return
 					continue
 				var before_status_step_state: Dictionary = animated_state.duplicate(true)
 				_apply_animation_step(animated_state, step)
 				_set_action_banner("%s: %s" % [str(step.get("actor_name", "Enemy")), ActionIcons.enemy_step_label(step)])
 				if str(step.get("kind", "")) == "status_damage" and not (step.get("surface_events",[]) as Array).is_empty():
 					await _animate_surface_change(before_status_step_state,animated_state,{"surface_feedback_events":step["surface_events"]})
+					if run_generation != _run_load_generation: return
 					await _animate_turn_order_alongside_defeats(before_status_step_state,animated_state)
+					if run_generation != _run_load_generation: return
 					await _combat_pacing.after_step(step)
+					if run_generation != _run_load_generation: return
 					continue
 				await _animate_floating_text_presentation(
 					animated_state,
@@ -26242,7 +25020,9 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 						_enemy_phase_status_presentation(step)
 					)
 				)
+				if run_generation != _run_load_generation: return
 				await _animate_turn_order_alongside_defeats(before_status_step_state, animated_state)
+				if run_generation != _run_load_generation: return
 			"melee", "ranged", "aoe", "push", "pull", "lightning_strikes":
 				var focus_tiles: Array[Vector2i] = _vector2i_array([step.get("to", Vector2i(-1, -1))])
 				if str(step.get("kind", "")) in ["aoe", "lightning_strikes"]:
@@ -26251,7 +25031,9 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 				var harrier_attack: bool = HarrierCutout.uses_attack(step, _animation_actor_unit(animated_state, step_actor_key))
 				if harrier_attack:
 					await HarrierAction.prepare(self, animated_state, step)
+					if run_generation != _run_load_generation: return
 				if not preload("res://scripts/dragon_presentation.gd").area_fx(step): await IskaldraAction.prepare(self, animated_state, step)
+				if run_generation != _run_load_generation: return
 				var from_point: Vector2 = board_view.world_position_for_tile(step.get("from", Vector2i.ZERO))
 				var to_point: Vector2 = board_view.world_position_for_tile(step.get("to", Vector2i.ZERO))
 				var wisp_attack: bool = LightningWispCutout.uses_attack(step, _animation_actor_unit(animated_state, step_actor_key))
@@ -26404,6 +25186,7 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 						burst_started[0] = true
 						burst_contact.call()
 				, strike)
+				if run_generation != _run_load_generation: return
 				var final_feedback_elapsed_seconds: float = _attack_feedback_elapsed_seconds(
 					step,
 					1.0,
@@ -26433,6 +25216,7 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 						0.0, false, {},
 						_tile_burst_contact(burst_specs, before_attack_step_state, animated_state)
 					)
+					if run_generation != _run_load_generation: return
 				else:
 					impact_presentation["effect"] = step
 					impact_presentation["effect_progress"] = 1.0
@@ -26449,13 +25233,18 @@ func _animate_enemy_phase_steps(animated_state: Dictionary, steps: Array, resolv
 						final_feedback_elapsed_seconds, false, {},
 						Callable() if burst_started[0] else burst_contact
 					)
+					if run_generation != _run_load_generation: return
 				await _animate_turn_order_alongside_defeats(before_attack_step_state, animated_state, {}, true)
+				if run_generation != _run_load_generation: return
 		await _combat_pacing.after_step(step)
+		if run_generation != _run_load_generation: return
 	_hero_facing.enemy_step = {}
+	_enemy_impact_ground.finish_burst()
 	# A beat that ends the fight leaves no intent refresh or reschedule after it.
 	if turn_completion == null and not resolved_state.is_empty() and _combat_engine.combat_outcome(resolved_state) != "":
 		await preload("res://scripts/hero_loss_playback.gd").present(self, animated_state, resolved_state)
-	await _burst_playback.finish_resolved_slice(self, animated_state, resolved_state)
+		if run_generation != _run_load_generation: return
+	await _burst_playback.finish_resolved_slice(self, animated_state, resolved_state, run_generation)
 
 func _tharokh_action_direction(effect: Dictionary, actor: Dictionary) -> Vector2i:
 	# Double coordinates retain the exact half-tile center of this 2x2 boss.
@@ -26769,15 +25558,18 @@ func _visible_umbra_floating_texts(state: Dictionary, values: Array, require_vis
 		if typeof(value) != TYPE_DICTIONARY:
 			continue
 		var entry: Dictionary = value
-		var tile: Vector2i = entry.get("tile", Vector2i(-1, -1))
-		var key: String = str(entry.get("reaction_actor_key", ""))
-		if require_visible_enemy and key.begins_with("enemy_"):
-			var enemy: Dictionary = _combat_engine._surface_actor(state, "enemy", int(key.trim_prefix("enemy_")))
-			if _combat_engine.is_enemy_visible_to_player(state, enemy):
-				visible.append(entry.duplicate(true))
-		elif tile.x >= 0 and _umbra_information_tile_visible(state, tile):
+		if _floating_text_is_visible(state, entry, require_visible_enemy):
 			visible.append(entry.duplicate(true))
 	return visible
+
+
+func _floating_text_is_visible(state: Dictionary, entry: Dictionary, require_visible_enemy: bool) -> bool:
+	var key: String = str(entry.get("reaction_actor_key", ""))
+	if require_visible_enemy and key.begins_with("enemy_"):
+		var enemy: Dictionary = _combat_engine._surface_actor(state, "enemy", int(key.trim_prefix("enemy_")))
+		return _combat_engine.is_enemy_visible_to_player(state, enemy)
+	var tile: Vector2i = entry.get("tile", INVALID_TARGET_TILE)
+	return tile.x >= 0 and _umbra_information_tile_visible(state, tile)
 
 # Turn-start hits can kill actors in the dark. Their resolved state and Burst
 # journal still advance, but only previously visible bodies enter the dissolve.
@@ -27543,12 +26335,10 @@ func _start_terminal_defeat_music_if_needed(
 			break
 	if not player_died:
 		return false
-	var terminal_mode: String = str(_committed_run_state().get("mode", ""))
-	if terminal_mode != "defeat" and not after_combat_state.is_empty():
-		if _combat_engine.combat_outcome(after_combat_state) != "defeat":
-			return false
-		terminal_mode = str(_run_engine.finish_combat(_run_state, after_combat_state).get("mode", ""))
-	if terminal_mode != "defeat":
+	var committed: Dictionary = _committed_run_state_override if not _committed_run_state_override.is_empty() else _run_state
+	if committed.get("mode") != "defeat" and (
+		after_combat_state.is_empty() or not _run_engine.is_terminal_combat_defeat(committed, after_combat_state)
+	):
 		return false
 	_transition_music(
 		MusicLibrary.entry(MusicLibrary.CHOPIN_DEATH_TRACK_ID),
@@ -27667,8 +26457,14 @@ func _apply_guardian_props(display_state: Dictionary, target_presentation: Dicti
 
 func _render_board_state(display_state: Dictionary, presentation: Dictionary, state_stable_since_last_submission: bool = false) -> void:
 	var playback: HeroActionPlayback = _hero_playback
-	if _leaving_tree or (playback != null and playback.finishing):
+	if _leaving_tree or (playback != null and playback.finishing) or (_hero_defeat.active() and not _defeat_board_available()):
 		return
+	if is_instance_valid(_enemy_impact_ground.leaving_floor) or (
+		presentation.has("effect") and presentation["effect"].has(_enemy_impact_ground.BREAKS)
+	):
+		_enemy_impact_ground.present(self, presentation)
+	if not _opening_skill_steps.is_empty():
+		display_state = _opening_skill_steps[0]["before"]
 	var resolved_state: Dictionary = display_state
 	var adapter_burst: Callable
 	if not _tile_burst_adapter_contact.is_empty() and is_same(presentation.get("effect"), _tile_burst_adapter_contact["step"]):
@@ -27681,6 +26477,8 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 		adapter_burst = _tile_burst_contact(adapter_specs, adapter_before, display_state)
 		_tile_burst_adapter_contact.clear()
 	display_state = _burst_playback.display_state(display_state, presentation)
+	if not _enemy_impact_ground.burst_landing_tiles.is_empty():
+		display_state = _enemy_impact_ground.before_burst(display_state, presentation)
 	presentation = _burst_playback.hold_pending_deaths(display_state, presentation)
 	_ensure_sfx_bank()
 	var sound_state: Dictionary = display_state
@@ -27904,7 +26702,8 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 				"tile": death_tile,
 				"amount": _defeat_lost_amount,
 			}
-	_apply_umbra_board_presentation(display_state, rendered_presentation)
+	var submitted_visibility_state: Dictionary = display_state
+	_apply_umbra_board_presentation(submitted_visibility_state, rendered_presentation)
 	_sfx_router.enemy_arrivals(display_state, rendered_presentation)
 	var hidden_arrivals: Dictionary = rendered_presentation.get("self_burst_hide_arrivals", {})
 	if not hidden_arrivals.is_empty():
@@ -27945,14 +26744,20 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 		rendered_presentation["floating_texts"] = texts
 		rendered_presentation.erase("burst_floating_texts")
 	_combat_pacing.decorate(display_state, rendered_presentation)
+	if _animation_lock or playback != null or is_same(display_state, _combat_state):
+		_skill_playback.decorate(self, display_state, rendered_presentation)
 	if rendered_presentation.has("burst_floating_texts"):
 		var burst_texts: Array = (rendered_presentation.get("floating_texts", []) as Array).duplicate()
 		var new_burst_texts: Array = rendered_presentation["burst_floating_texts"]
 		burst_texts.append_array(_visible_umbra_floating_texts(display_state, new_burst_texts) if display_state.has("umbra") else new_burst_texts)
 		rendered_presentation["floating_texts"] = burst_texts
 		rendered_presentation.erase("burst_floating_texts")
+	if _hero_defeat.active():
+		display_state = _hero_defeat.retain_player(display_state)
 	preload("res://scripts/cutout_context.gd").apply_to_presentation(display_state, rendered_presentation)
 	_hero_facing.decorate(display_state, rendered_presentation, presentation)
+	if run_mode == "combat":
+		_hero_defeat.present(board_view, display_state.get("player", {}), rendered_presentation)
 	GustShrikeAction.decorate(display_state, rendered_presentation)
 	MaquetteAction.decorate(display_state, rendered_presentation)
 	rendered_presentation["equipped_equipment"] = _equipped_equipment_for_board()
@@ -27976,12 +26781,14 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 	if _hitch_trace_enabled: board_view._begin_stage_submission_detail()
 	if playback != null and playback.ready and not playback.stage.is_empty():
 		var stage: Dictionary = playback.stage
+		_submit_death_reward_popups(stage["state"], stage.get("visibility_state", stage["state"]))
 		var interactive: Dictionary = (stage["presentation"] as Dictionary).duplicate(false)
 		interactive.merge(playback.board_over(_board_targeting_active()), true)
 		hud_presentation = interactive
 		board_view.set_combat_state(stage["state"], stage["move"], stage["attack"], _combat_state["player"]["pos"],
 			stage["label"], stage["detail"], stage["exit_labels"], stage["exit_icons"], interactive, true)
 	else:
+		_submit_death_reward_popups(display_state, submitted_visibility_state)
 		board_view.set_combat_state(
 			display_state,
 			[],
@@ -28007,7 +26814,7 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 	_refresh_boss_health_overlay(hud_state, hud_presentation)
 	_refresh_combat_objective_hud(hud_state, hud_presentation)
 	if playback != null and not playback.ready:
-		playback.observe(rendered_presentation.get("floating_texts", []), int(rendered_presentation.get("burst_playback_count", 0)))
+		playback.observe(rendered_presentation["floating_texts"], int(rendered_presentation.get("burst_playback_count", 0)))
 
 func _objective_leader_tile(display_state: Dictionary, objective: Dictionary) -> Vector2i:
 	var leader_id: int = int(objective.get("leader_id", -1))
@@ -28090,6 +26897,9 @@ func _apply_animation_step(animated_state: Dictionary, step: Dictionary) -> void
 	# so the next submission must validate assets, geometry and HUD inputs before
 	# later samples may use the stable-reference fast path again.
 	_animation_step_requires_submission_validation = true
+	if step.has("skill_events_after"):
+		animated_state["skill_events"] = step["skill_events_after"]
+		animated_state["skill_event_revision"] = step["skill_event_revision"]
 	if step.has("death_burst_events_after"):
 		_burst_playback.prepare(animated_state, {"death_burst_events": step["death_burst_events_after"]})
 		animated_state["death_burst_events"] = (step["death_burst_events_after"] as Array).duplicate(true)
@@ -28802,9 +27612,10 @@ func _set_action_banner(text: String) -> void:
 	var resize: Callable = _layout_action_banner.bind(true)
 	if not get_viewport().size_changed.is_connected(resize):
 		get_viewport().size_changed.connect(resize, CONNECT_DEFERRED)
-	if not board_view.navigation_changed.is_connected(_queue_caption_navigation_layout):
-		board_view.navigation_changed.connect(_queue_caption_navigation_layout)
-	_layout_action_banner(reposition)
+	if is_instance_valid(board_view):
+		if not board_view.navigation_changed.is_connected(_queue_caption_navigation_layout):
+			board_view.navigation_changed.connect(_queue_caption_navigation_layout)
+		_layout_action_banner(reposition)
 
 func _queue_caption_navigation_layout() -> void:
 	if not action_banner.is_visible_in_tree(): return
@@ -28916,7 +27727,7 @@ func _board_framing_safe_global_rect() -> Rect2:
 	)
 
 func _board_status_label(preview: Dictionary) -> String:
-	if _dialogue_active or _surface_aim.active(): return ""
+	if _dialogue_active: return ""
 	var mode: String = str(_run_state.get("mode", "room"))
 	if _animation_lock:
 		return ""
@@ -28937,7 +27748,6 @@ func _board_status_label(preview: Dictionary) -> String:
 	return ""
 
 func _board_status_detail(preview: Dictionary) -> String:
-	if _surface_aim.active(): return ""
 	var mode: String = str(_run_state.get("mode", "room"))
 	if _animation_lock:
 		return ""
@@ -28977,8 +27787,10 @@ func _action_prompt(action: Dictionary) -> String:
 			return "Resolve"
 
 func _player_action_label(card_id: String, _action: Dictionary, _state: Dictionary = _combat_state) -> String:
+	if _action.has("_skill_id"):
+		return SkillTreeLibrary.display_name(str(_action["_skill_id"]))
 	if bool(_action.get("_movement_pool", false)):
-		return "Ghost Stride" if str(_action.get("type", "")) == "blink" else "Movement"
+		return "Movement"
 	return str(_card_def(card_id, _state).get("name", card_id))
 
 func _player_action_floating_texts(before_state: Dictionary, after_state: Dictionary, split_push_contact: bool = false) -> Array[Dictionary]:
@@ -29258,9 +28070,7 @@ func _focus_pre_battle_entry() -> void:
 	if not _controller_is_active() or not _visible_control(_pre_battle_scrim) or _controller_focus_scope() != _pre_battle_scrim:
 		return
 	if _focus_is_in_scope(get_viewport().gui_get_focus_owner(), _pre_battle_scrim): return
-	var target: Control = _pre_battle_panel.find_child("TrueBearingButton", true, false) as Control
-	if target == null:
-		target = _pre_battle_panel.find_child("PreBattleEquipButton", true, false) as Control
+	var target: Control = _pre_battle_panel.find_child("PreBattleEquipButton", true, false) as Control
 	_grab_preferred_gui_focus(target)
 
 func _refresh_pre_battle_preview_if_visible() -> void:
@@ -29372,6 +28182,11 @@ func _on_pre_battle_start_pressed() -> void:
 		_close_pinned_tooltip()
 	# Start still commits before any suspension, including a quit during the
 	# panel fade. Renderer preparation follows once the panel is off screen.
+	var ranks: Dictionary = (_run_state.get("progression", {}) as Dictionary).get("skill_ranks", {})
+	if int(ranks.get("stormwall", 0)) > 0 or int(ranks.get("thunderhead", 0)) > 0:
+		if not _run_engine.prepared_pre_battle_matches_input(_prepared_pre_battle_factory, _run_state):
+			_prepared_pre_battle_factory = _run_engine.prepare_pre_battle_combat(_run_state)
+		_opening_skill_steps = _prepared_pre_battle_factory.get("opening_skill_steps", [])
 	_run_state = _run_engine.begin_pre_battle_combat(_run_state, _prepared_pre_battle_factory)
 	phase_started = _record_runtime_performance_phase("pre_battle_start_engine", phase_started)
 	_sync_progression_from_run()
@@ -29438,6 +28253,16 @@ func _present_opening_hand_after_combat_entry() -> void:
 	if not _room_entry_current(generation): return
 	if _card_fx_can_continue_combat(): await preload("res://scripts/dragon_arrival.gd").play(self)
 	else: preload("res://scripts/dragon_arrival.gd").finish(self)
+	if not _opening_skill_steps.is_empty():
+		var steps: Array = _opening_skill_steps
+		_opening_skill_steps = []
+		var skill_board: Dictionary = steps[0]["before"].duplicate(true)
+		for step: Dictionary in steps:
+			await _skill_playback.animate_turn_start(self, skill_board, step)
+			if not _room_entry_current(generation): return
+		if not _combat_engine.combat_outcome(_combat_state).is_empty():
+			await _resolve_enemy_round()
+			return
 	if _card_fx_can_continue_combat(): preload("res://scripts/event_scene_feedback.gd").combat_start(self)
 	if _card_fx_can_continue_combat():
 		var dock_revision: int = _combat_objective_dock_revision
@@ -29748,39 +28573,15 @@ func _on_skip_reward_pressed() -> void:
 	if _guided_tutorial_hard_gate_active() and _guided_tutorial_phase_id != ContextualCombatTutorial.PHASE_CHOOSE_REWARD:
 		_guided_tutorial_reject()
 		return
-	var offered_cards: Array = ((_run_state.get("pending_reward", {}) as Dictionary).get("cards", []) as Array)
-	if _run_engine.has_run_skill(_run_state, "deferred_choice") and not offered_cards.is_empty():
-		var event_reward: bool = str(_run_state.get("pending_reward", {}).get("kind", "")) == "event"
-		var heals: bool = not event_reward and int(_run_state.get("player_hp", 0)) < int(_run_state.get("player_max_hp", 0))
-		var options: Array = [{
-			"text": "Heal without saving a card" if heals else "Leave every card behind",
-			"detail": "Save nothing." if event_reward else ("Take the healing reward and leave every offered card behind." if heals else "Save nothing. Health is already full."),
-			"callback": _commit_reward_heal.bind("")
-		}]
-		for card_id_var: Variant in offered_cards:
-			var card_id: String = str(card_id_var)
-			var card: Dictionary = GameData.card_def(card_id)
-			options.append({
-				"text": ("Heal & save %s" if heals else "Save %s") % str(card.get("name", card_id)),
-				"detail": SkillTreeLibrary.description("deferred_choice"),
-				"callback": _commit_reward_heal.bind(card_id)
-			})
-		_open_skill_choice_dialog(
-			SkillTreeLibrary.display_name("deferred_choice"),
-			"Choose whether one offered card should follow you to the next reward.",
-			options,
-			true
-		)
-		return
-	_commit_reward_heal("")
+	_commit_reward_heal()
 
-func _commit_reward_heal(deferred_card_id: String) -> void:
+func _commit_reward_heal() -> void:
 	if str(_run_state.get("mode", "room")) != "reward":
 		return
 	var reward_state: Dictionary = (_run_state.get("pending_reward", {}) as Dictionary).duplicate(true)
 	var player_hp_before: int = int(_run_state.get("player_hp", 0))
 	var rules_started: int = _choice_phase_start()
-	_run_state = _run_engine.skip_reward_for_heal(_run_state, deferred_card_id)
+	_run_state = _run_engine.skip_reward_for_heal(_run_state)
 	_record_runtime_performance_phase("choice_reward_heal_rules", rules_started)
 	_sync_progression_from_run()
 	_sync_combat_state_from_run()
@@ -29795,23 +28596,6 @@ func _commit_reward_heal(deferred_card_id: String) -> void:
 	_refresh_choice_result_ui()
 	await _continue_pending_escape_after_reward()
 	if _equip_prompt_dim != null: _equip_prompt_dim.finish_selection()
-
-func _on_reward_reroll_pressed() -> void:
-	if _animation_lock or str(_run_state.get("mode", "room")) != "reward":
-		return
-	if _guided_tutorial_hard_gate_active():
-		_guided_tutorial_reject("Choose a reward before rerolling on the guided run.")
-		return
-	var source_was_ready: bool = _reward_reroll_preparation.ready and _reward_reroll_preparation.matches_source(self)
-	var before_state: Dictionary = _run_state.duplicate(true)
-	var rules_started: int = _choice_phase_start()
-	_run_state = _run_engine.reroll_card_reward(_run_state)
-	_record_runtime_performance_phase("choice_reward_reroll_rules", rules_started)
-	if _run_state == before_state:
-		return
-	_reward_reroll_preparation.authorize_result(self, _run_state, source_was_ready)
-	_persist_committed_boundary("reward_rerolled")
-	_refresh_choice_result_ui()
 
 func _on_campfire_sit_pressed() -> void:
 	_on_campfire_embrace_pressed()
@@ -29834,6 +28618,7 @@ func _on_campfire_embrace_pressed(present_feedback: bool = false) -> void:
 	committed_progression = ProgressionStore.record_run_completion(withdrawal["progression"], withdrawal)
 	ProgressionStore.merge_run_completion_ids(committed_progression, disk)
 	committed_progression = OpeningBoonRecovery.retain_pending_events(self, withdrawal, committed_progression)
+	committed_progression = ProgressionStore.carry_undelivered_moltshard(committed_progression, withdrawal)
 	withdrawal["progression"] = committed_progression
 	withdrawal["embrace_settlement"] = true
 	started = _record_runtime_performance_phase("choice_campfire_embrace_rules", started)
@@ -29843,7 +28628,7 @@ func _on_campfire_embrace_pressed(present_feedback: bool = false) -> void:
 		push_error("Failed to persist the campfire withdrawal checkpoint.")
 		return
 	started = _record_runtime_performance_phase("choice_campfire_embrace_checkpoint", started)
-	if not ProgressionStore.save_data(committed_progression):
+	if not ProgressionStore.save_data(committed_progression, withdrawal):
 		ProgressionStore.save_run_state(_run_state)
 		push_error("Failed to persist campfire Embrace; the run remains resumable.")
 		return
@@ -30020,31 +28805,9 @@ func _on_relic_pressed(relic_id: String, source_rect: Rect2 = Rect2()) -> void:
 	var pending_relics: Array = (_run_state.get("pending_relics", []) as Array).duplicate()
 	if not pending_relics.has(relic_id):
 		return
-	if _run_engine.has_run_skill(_run_state, "curators_patience") and pending_relics.size() > 1:
-		var options: Array = [{
-			"text": "Choose without saving another relic",
-			"detail": "Take this relic and leave the remaining choices behind.",
-			"callback": _claim_relic_with_deferred.bind(relic_id, "", source_rect)
-		}]
-		for deferred_id_var: Variant in pending_relics:
-			var deferred_id: String = str(deferred_id_var)
-			if deferred_id == relic_id or (_run_state.get("relics", []) as Array).has(deferred_id):
-				continue
-			var deferred_relic: Dictionary = GameData.relic_def(deferred_id)
-			options.append({
-				"text": "Save %s" % str(deferred_relic.get("name", deferred_id)),
-				"detail": "This relic will appear in your next Relic room.",
-				"callback": _claim_relic_with_deferred.bind(relic_id, deferred_id, source_rect)
-			})
-		_open_skill_choice_dialog(
-			SkillTreeLibrary.display_name("curators_patience"),
-			"After taking %s, choose one unclaimed relic to carry forward." % str(GameData.relic_def(relic_id).get("name", relic_id)),
-			options
-		)
-		return
-	await _claim_relic_with_deferred(relic_id, "", source_rect)
+	await _claim_relic(relic_id, source_rect)
 
-func _claim_relic_with_deferred(relic_id: String, deferred_relic_id: String, source_rect: Rect2) -> void:
+func _claim_relic(relic_id: String, source_rect: Rect2) -> void:
 	if _treasure_presentation_busy():
 		return
 	var pending_relics: Array = (_run_state.get("pending_relics", []) as Array).duplicate()
@@ -30066,7 +28829,7 @@ func _claim_relic_with_deferred(relic_id: String, deferred_relic_id: String, sou
 		launch_burst = _acquisition_bursts.relic_launch(icon, str(relic.get("accent", "")))
 	var rules_started: int = _choice_phase_start()
 	var before_claim: Dictionary = _run_state
-	_run_state = _run_engine.claim_relic(_run_state, relic_id, deferred_relic_id)
+	_run_state = _run_engine.claim_relic(_run_state, relic_id)
 	_equip_prompt_queue.record(before_claim, _run_state, "treasure")
 	_record_runtime_performance_phase("choice_relic_rules", rules_started)
 	_sync_progression_from_run()
@@ -30238,6 +29001,7 @@ func _animate_magic_reward_acquisition_flair(card_id: String, source_rect: Rect2
 	_release_card_proxy(proxy)
 
 func _animate_board_pickup_acquisitions(before_state: Dictionary, after_state: Dictionary) -> void:
+	var run_generation: int = _run_load_generation
 	var picked_loot: Array = _movement_picked_loot_between(before_state, after_state)
 	var hand_destination_indices: Dictionary = _pickup_hand_destination_indices(picked_loot, before_state, after_state)
 	for loot: Dictionary in picked_loot:
@@ -30250,6 +29014,7 @@ func _animate_board_pickup_acquisitions(before_state: Dictionary, after_state: D
 			loot, loot.get("pos", INVALID_TARGET_TILE), after_state,
 			int(hand_destination_indices.get(_movement_loot_key(loot), -1))
 		)
+		if run_generation != _run_load_generation: return
 
 func _animate_pickup_acquisition_flair(loot: Dictionary, tile: Vector2i, post_pickup_state: Dictionary = {}, hand_destination_index: int = -1) -> void:
 	var is_item: bool = str(loot.get("kind", "")) == "item"
@@ -30675,7 +29440,7 @@ func _on_back_to_menu_pressed() -> void:
 	var tree := get_tree()
 	if not Shutdown.begin_save_to_title(tree): return
 	if not _is_debug_boss_run():
-		if not ProgressionStore.save_data(_progression) or not ProgressionStore.clear_saved_run():
+		if not ProgressionStore.save_data(_progression, _run_state) or not ProgressionStore.clear_saved_run():
 			if Shutdown.cancel_save_to_title(tree):
 				_run_state["notice"] = "Could not save. Try again before leaving."
 				_refresh_ui()
@@ -30737,6 +29502,7 @@ func _on_controller_pass() -> void:
 	_ensure_controller_focus_endpoint()
 
 func _on_pass_turn_pressed(record_input: bool = true) -> void:
+	var run_generation: int = _run_load_generation
 	if _animation_lock or _pending_umbra_commit_locked or str(_run_state.get("mode", "room")) != "combat":
 		return
 	if not _combat_engine.is_player_turn(_combat_state):
@@ -30754,6 +29520,7 @@ func _on_pass_turn_pressed(record_input: bool = true) -> void:
 		_cancel_card_selection(false, false)
 	_guided_tutorial_pass_pending = _guided_tutorial_is_active() and _guided_tutorial_phase_id == ContextualCombatTutorial.PHASE_PASS_TURN
 	await _resolve_enemy_round("pass")
+	if run_generation != _run_load_generation: return
 	if _guided_tutorial_pass_pending:
 		_guided_tutorial_pass_pending = false
 		# Save & Quit can interrupt a committed pass; keep its credit so Continue never asks again.
@@ -30933,6 +29700,10 @@ func _combat_checkpoint_with_shared_map_events(run_state: Dictionary, combat_sta
 	return state
 
 func _run_state_for_combat_checkpoint(base_run_state: Dictionary, combat_state: Dictionary, reason: String = "enemy_round") -> Dictionary:
+	# A lethal activation may have already saved this result before playback.
+	# Reuse the terminal checkpoint for a retry.
+	if base_run_state.get("mode") == "defeat":
+		return SectionMapGraph.checkpoint_copy(base_run_state)
 	var performance_total_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	var performance_phase_started: int = performance_total_started
 	# These temporary shells only replace top-level fields. Analytics staging
@@ -30953,18 +29724,23 @@ func _run_state_for_combat_checkpoint(base_run_state: Dictionary, combat_state: 
 		if (
 			base_analytics.has(COMBAT_SKILL_EVENT_STAGED_REVISION_KEY)
 			or base_analytics.has(COMBAT_DEFIANCE_EVENT_STAGED_REVISION_KEY)
+			or base_analytics.has(RankedSkillAnalytics.CURSOR)
 		):
 			checkpoint_analytics = checkpoint_analytics.duplicate(false)
 		if base_analytics.has(COMBAT_SKILL_EVENT_STAGED_REVISION_KEY):
 			checkpoint_analytics[COMBAT_SKILL_EVENT_STAGED_REVISION_KEY] = int(base_analytics.get(COMBAT_SKILL_EVENT_STAGED_REVISION_KEY, 0))
 		if base_analytics.has(COMBAT_DEFIANCE_EVENT_STAGED_REVISION_KEY):
 			checkpoint_analytics[COMBAT_DEFIANCE_EVENT_STAGED_REVISION_KEY] = int(base_analytics.get(COMBAT_DEFIANCE_EVENT_STAGED_REVISION_KEY, 0))
+		if base_analytics.has(RankedSkillAnalytics.CURSOR):
+			checkpoint_analytics[RankedSkillAnalytics.CURSOR] = int(base_analytics[RankedSkillAnalytics.CURSOR])
 		checkpoint_combat_state["analytics"] = checkpoint_analytics
+	var combat_finished: bool = not _combat_engine.combat_outcome(checkpoint_combat_state).is_empty()
+	RankedSkillAnalytics.stage(self, base_state, checkpoint_combat_state)
 	var staged_result: Dictionary = _stage_combat_skill_event_analytics_for_state(base_state, checkpoint_combat_state)
 	performance_phase_started = _record_runtime_performance_phase("combat_checkpoint_analytics", performance_phase_started)
 	base_state = staged_result.get("run_state", base_state) as Dictionary
 	checkpoint_combat_state = staged_result.get("combat_state", checkpoint_combat_state) as Dictionary
-	if _combat_engine.combat_outcome(checkpoint_combat_state).is_empty():
+	if not combat_finished:
 		var active_state: Dictionary = _combat_checkpoint_with_shared_map_events(base_state, checkpoint_combat_state)
 		_record_runtime_performance_phase("combat_checkpoint_set_combat", performance_phase_started)
 		_record_runtime_performance_phase("combat_checkpoint_total", performance_total_started)
@@ -30973,14 +29749,17 @@ func _run_state_for_combat_checkpoint(base_run_state: Dictionary, combat_state: 
 	if finished_state.get("mode") == "defeat" and not bool(finished_state.get("debug_boss_run", false)):
 		Snapshots.stage_defeat(_combat_engine, _run_engine, finished_state, checkpoint_combat_state, reason)
 	var finished_progression: Dictionary = (finished_state.get("progression", {}) as Dictionary).duplicate(true)
+	var award_key := ProgressionStore.UNDELIVERED_MOLTSHARD_AWARD_KEY
+	var award_id: String = str(finished_state.get(award_key, ""))
+	var before_progression: Dictionary = base_state.get("progression", {})
+	var newly_awarded := ProgressionStore.has_moltshard_award(finished_progression, award_id) and not ProgressionStore.has_moltshard_award(before_progression, award_id)
 	if (
 		not bool(base_state.get("debug_boss_run", false))
-		and int(finished_progression.get("progression_revision", 0)) > int(_progression.get("progression_revision", 0))
+		and (newly_awarded or int(finished_progression.get("progression_revision", 0)) > int(_progression.get("progression_revision", 0)))
 	):
-		var moltshards_before: int = ProgressionStore.moltshard_count(_progression)
-		var moltshards_after: int = ProgressionStore.moltshard_count(finished_progression)
-		if moltshards_after > moltshards_before:
-			var award_id: String = "%s:first_boss_moltshard" % RunEngineScript.legacy_result_id(finished_state)
+		if newly_awarded:
+			var moltshards_before := ProgressionStore.moltshard_count(before_progression)
+			var moltshards_after := ProgressionStore.moltshard_count(finished_progression)
 			var payload: Dictionary = {
 				"amount": moltshards_after - moltshards_before,
 				"source": "first_boss_victory",
@@ -30990,13 +29769,17 @@ func _run_state_for_combat_checkpoint(base_run_state: Dictionary, combat_state: 
 			finished_progression = ProgressionStore.queue_progression_analytics_event(
 				finished_progression,
 				MOLTSHARD_GAIN_EVENT_TYPE,
-				_moltshard_gain_idempotency_key(award_id),
+				ProgressionStore.moltshard_gain_key(award_id),
 				_analytics_context_from_states(finished_state, checkpoint_combat_state),
 				payload
 			)
+		ProgressionStore.merge_moltshard_progression(finished_progression, _progression)
 		_progression = ProgressionStore.normalized_data(finished_progression)
 		finished_state["progression"] = _progression.duplicate(true)
-		if not ProgressionStore.save_data(_authoritative_profile_progression()):
+		var profile := _authoritative_profile_progression()
+		if ProgressionStore.save_data(profile, finished_state):
+			ProgressionStore.merge_moltshard_progression(_progression, profile)
+		else:
 			push_error("Failed to persist Moltshard award analytics outbox.")
 		finished_state["progression"] = _progression.duplicate(true)
 	finished_progression = ProgressionStore.merge_progression_analytics_outbox(
@@ -31040,13 +29823,6 @@ func _enemy_phase_continuation_checkpoint() -> Dictionary:
 		"resume_enemy_phase": true
 	}
 
-func _remaining_combat_checkpoints(checkpoints: Array, start_index: int) -> Array:
-	var remaining: Array = []
-	for index: int in range(maxi(0, start_index), checkpoints.size()):
-		if typeof(checkpoints[index]) == TYPE_DICTIONARY:
-			remaining.append((checkpoints[index] as Dictionary).duplicate(true))
-	return remaining
-
 func _run_state_with_combat_checkpoints(run_state: Dictionary, checkpoints: Array) -> Dictionary:
 	var performance_total_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	# Discard the old continuation before deep-copying retained fields. The new
@@ -31061,26 +29837,19 @@ func _run_state_with_combat_checkpoints(run_state: Dictionary, checkpoints: Arra
 	_record_runtime_performance_phase("combat_checkpoint_queue_total", performance_total_started)
 	return state
 
-func _pending_combat_checkpoints() -> Array:
-	var stored: Variant = _run_state.get(COMBAT_CONTINUATION_KEY, [])
-	if typeof(stored) != TYPE_ARRAY:
-		return []
-	var checkpoints: Array = []
-	var stored_array: Array = stored as Array
-	for checkpoint_var: Variant in stored_array:
-		if typeof(checkpoint_var) != TYPE_DICTIONARY:
-			continue
-		var checkpoint: Dictionary = checkpoint_var as Dictionary
-		if bool(checkpoint.get("resume_enemy_phase", false)):
-			checkpoints.append(checkpoint.duplicate(true))
-			continue
-		if typeof(checkpoint.get("state", null)) != TYPE_DICTIONARY:
-			continue
-		checkpoints.append(checkpoint.duplicate(true))
-	return checkpoints
+func _is_combat_checkpoint(value: Variant) -> bool:
+	return value is Dictionary and (bool(value.get("resume_enemy_phase", false)) or value.get("state") is Dictionary)
+
+# Inspection only. Taking ownership stays with the checkpoint consumer.
+func _peek_pending_combat_checkpoint() -> Dictionary:
+	var stored: Variant = _run_state.get(COMBAT_CONTINUATION_KEY)
+	if not stored is Array: return {}
+	for value: Variant in stored:
+		if _is_combat_checkpoint(value): return value
+	return {}
 
 func _has_pending_combat_checkpoints() -> bool:
-	return str(_run_state.get("mode", "")) == "combat" and not _pending_combat_checkpoints().is_empty()
+	return str(_run_state.get("mode", "")) == "combat" and not _peek_pending_combat_checkpoint().is_empty()
 
 func _repair_legacy_empty_actor_transition() -> bool:
 	if str(_run_state.get("mode", "")) != "combat" or _has_pending_combat_checkpoints():
@@ -31111,8 +29880,13 @@ func _repair_legacy_empty_actor_transition() -> bool:
 func _consume_next_pending_combat_checkpoint(resumed_phase: Dictionary = {}) -> bool:
 	if not _has_pending_combat_checkpoints():
 		return false
-	var checkpoints: Array = _pending_combat_checkpoints()
-	var checkpoint: Dictionary = checkpoints[0] as Dictionary
+	# The loaded run already owns its queue. Move its unplayed tail into the
+	# next live checkpoint; only persistence needs an independent snapshot.
+	var checkpoints: Array = _run_state[COMBAT_CONTINUATION_KEY]
+	var entry: Variant = checkpoints.pop_front()
+	while not _is_combat_checkpoint(entry):
+		entry = checkpoints.pop_front()
+	var checkpoint: Dictionary = entry
 	var before: Dictionary = _run_state
 	if bool(checkpoint.get("resume_enemy_phase", false)):
 		preload("res://scripts/run_persistence.gd").mark_resolution_frame()
@@ -31130,6 +29904,12 @@ func _consume_next_pending_combat_checkpoint(resumed_phase: Dictionary = {}) -> 
 			if phase_complete:
 				resumed_phase["state"] = slice_state
 				resumed_phase["player_turn_before_state"] = slice_result.get("player_turn_before_state", {})
+			if _combat_engine.combat_outcome(slice_state) == "defeat":
+				resumed_phase["lethal_before"] = _combat_state
+				resumed_phase["lethal_steps"] = slice_steps
+				resumed_phase["lethal_after"] = slice_state
+				if continuation_checkpoints.is_empty():
+					continuation_checkpoints.append({"state": slice_state, "boundary": "enemy_phase_resumed"})
 		# A malformed/stale actor can advance the owned initiative snapshot without
 		# producing a commit presentation. Preserve that progress before requeueing
 		# the compact marker; otherwise Continue would replay the same actor forever.
@@ -31154,24 +29934,29 @@ func _consume_next_pending_combat_checkpoint(resumed_phase: Dictionary = {}) -> 
 		_sync_combat_state_from_run()
 		_equip_prompt_queue.record_fight(before, _run_state)
 		return true
-	var combat_state: Dictionary = (checkpoint.get("state", {}) as Dictionary).duplicate(true)
+	var combat_state: Dictionary = checkpoint.get("state", {})
 	if combat_state.is_empty():
-		_run_state = _run_state_with_combat_checkpoints(_run_state, _remaining_combat_checkpoints(checkpoints, 1))
+		if checkpoints.is_empty(): _run_state.erase(COMBAT_CONTINUATION_KEY)
 		return true
-	var next_run_state: Dictionary = _run_state_with_combat_checkpoints(
-		_run_state_for_combat_checkpoint(_run_state, combat_state),
-		_remaining_combat_checkpoints(checkpoints, 1)
-	)
+	var next_run_state: Dictionary = _run_state_for_combat_checkpoint(_run_state, combat_state)
+	if not checkpoints.is_empty() and next_run_state.get("mode") == "combat":
+		next_run_state[COMBAT_CONTINUATION_KEY] = checkpoints
 	next_run_state = _hold_committed_run_state(next_run_state, str(checkpoint.get("boundary", "resumed_enemy_checkpoint")))
 	_run_state = next_run_state
+	# Combat normalization copies retained run fields. Transfer the tail
+	# around that synchronous copy as well as across the persistence boundary.
+	var has_tail: bool = _run_state.erase(COMBAT_CONTINUATION_KEY)
 	_sync_combat_state_from_run()
+	if has_tail: _run_state[COMBAT_CONTINUATION_KEY] = checkpoints
 	_equip_prompt_queue.record_fight(before, _run_state)
 	return true
 
 func _resume_pending_combat_checkpoints() -> void:
+	var run_generation: int = _run_load_generation
 	var _hitch_continuation: RefCounted
 	if not _has_pending_combat_checkpoints() or _animation_lock:
 		return
+	var defeat_generation: int = _hero_defeat.generation
 	var combat_id: String = _combat_state.get("analytics", {}).get("combat_id", "")
 	_animation_lock = true
 	var resume_safety: int = 0
@@ -31180,7 +29965,16 @@ func _resume_pending_combat_checkpoints() -> void:
 		resume_safety += 1
 		if _hitch_trace_enabled: _hitch_continuation = null
 		await RenderingServer.frame_post_draw
+		if run_generation != _run_load_generation: return
 		if _hitch_trace_enabled: _hitch_continuation = _hitch_sink().hitch_phase("post_draw:run_scene:_resume_pending_combat_checkpoints:1")
+		if _hero_defeat.generation != defeat_generation or await _combat_departure_interrupts(): return
+		if run_generation != _run_load_generation: return
+		var checkpoint: Dictionary = _peek_pending_combat_checkpoint()
+		if checkpoint.is_empty(): break
+		var next_combat: Dictionary = checkpoint.get("state", {})
+		if not next_combat.is_empty() and _combat_engine.combat_outcome(next_combat) == "defeat":
+			if not await preload("res://scripts/hero_loss_playback.gd").present_checkpoint(self, next_combat, resumed_phase, defeat_generation): return
+			if run_generation != _run_load_generation: return
 		if not _consume_next_pending_combat_checkpoint(resumed_phase):
 			break
 		if str(_run_state.get("mode", "")) != "combat":
@@ -31201,10 +29995,11 @@ func _resume_pending_combat_checkpoints() -> void:
 	if _reward_intro_pending():
 		_reward_intro_suppressed = true
 		_refresh_ui()
-		call_deferred("_play_loaded_reward_intro")
+		call_deferred("_play_loaded_reward_intro", _run_load_generation)
 		return
 	_animation_lock = false
 	_refresh_ui()
+
 
 func _recover_stalled_enemy_phase_continuation() -> void:
 	var recovered_combat_state: Dictionary = _combat_engine.recover_player_turn_after_stalled_initiative(_combat_state)
@@ -31226,6 +30021,13 @@ func _persist_committed_boundary(boundary: String = "") -> bool:
 	# base helper; restoring the previous reference also supports nested saves.
 	var previous_owned: Dictionary = _owned_boundary_snapshot
 	var snapshot: Dictionary = _committed_run_state()
+	var award_key := ProgressionStore.UNDELIVERED_MOLTSHARD_AWARD_KEY
+	if snapshot.has(award_key):
+		var award_id: String = snapshot[award_key]
+		var profile := ProgressionStore.load_data()
+		ProgressionStore.merge_moltshard_progression(snapshot.get("progression", {}), profile)
+		ProgressionStore.acknowledge_moltshard_delivery(snapshot, profile)
+		if not snapshot.has(award_key) and _run_state.get(award_key) == award_id: _run_state.erase(award_key)
 	_owned_boundary_snapshot = snapshot
 	var result: Dictionary = _persist_run_state_snapshot(snapshot, false, boundary)
 	_owned_boundary_snapshot = previous_owned
@@ -31235,7 +30037,9 @@ func _hold_committed_run_state(run_state: Dictionary, boundary: String = "") -> 
 	var performance_total_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	if _run_state.get("mode") == "combat":
 		_track_reward_checkpoint(run_state)
-	var persisted_state: Dictionary = _persist_run_state_snapshot(run_state, true, boundary).get("state", run_state) as Dictionary
+	var receipt: Dictionary = _persist_run_state_snapshot(run_state, true, boundary)
+	_committed_run_state_override_saved = bool(receipt.get("saved", false))
+	var persisted_state: Dictionary = receipt.get("state", run_state) as Dictionary
 	_record_runtime_performance_phase("combat_checkpoint_hold_persist_total", performance_total_started)
 	_record_runtime_performance_phase("combat_checkpoint_hold_total", performance_total_started)
 	# Persistence returns an owned snapshot and separately owns the held override.
@@ -31244,6 +30048,7 @@ func _hold_committed_run_state(run_state: Dictionary, boundary: String = "") -> 
 
 func _release_committed_run_state() -> void:
 	_committed_run_state_override.clear()
+	_committed_run_state_override_saved = false
 
 func _persist_run_state_snapshot(run_state: Dictionary, hold_for_animation: bool, boundary: String) -> Dictionary:
 	# A live or staged scene may only save after installation. A detached
@@ -31317,7 +30122,17 @@ func _prepare_terminal_settlement(run_state: Dictionary, commit_heirloom_choice:
 		ProgressionStore.merge_run_completion_ids(profile, disk)
 		profile = ProgressionStore.record_run_completion(profile, state)
 		profile = OpeningBoonRecovery.retain_pending_events(self, state, profile)
+	ProgressionStore.merge_moltshard_progression(profile, run_state.get("progression", {}))
+	ProgressionStore.merge_moltshard_progression(profile, disk)
 	state = _run_engine.clear_held_embers(state)
+	if not commit_heirloom_choice:
+		# The profile completion write can make the previous combat save stale.
+		# Carry any receipts that the still-unwritten terminal save owns.
+		var ranked: Array[Dictionary] = RankedSkillAnalytics.records(state).filter(func(entry: Dictionary) -> bool:
+			return not _analytics_store.has_idempotency_key(entry["idempotency_key"]))
+		if not ranked.is_empty():
+			profile = ProgressionStore.merge_progression_analytics_outbox(profile, {
+				ProgressionStore.PROGRESSION_ANALYTICS_OUTBOX_KEY: ranked})
 	state["progression"] = profile.duplicate(true)
 	if completed:
 		var recorded: Dictionary = ProgressionStore.run_result_for_id(disk, ChronicleRules.record_id(state))
@@ -31353,10 +30168,11 @@ func _save_run_progress() -> void:
 	if not preload("res://scripts/run_persistence.gd").has_checkpoint(committed_state): return
 	const Persistence = preload("res://scripts/run_persistence.gd")
 	var disk := ProgressionStore.load_data()
+	var award_run := committed_state
 	committed_state = Persistence.terminal_state_for_departure(committed_state, disk)
 	var mode: String = str(committed_state.get("mode", ""))
 	if OpeningBoonRules.heirloom_prompt_pending(committed_state):
-		if not _committed_run_state_override.is_empty() and not OpeningBoonRecovery.persist_held_prompt_before_quit(self, committed_state):
+		if not _committed_run_state_override.is_empty() and not Persistence.persist_held_prompt_before_quit(self, committed_state, award_run):
 			return
 		_persist_committed_boundary("heirloom_prompt_resume")
 		return
@@ -31367,10 +30183,11 @@ func _save_run_progress() -> void:
 		var settlement := Persistence.prepare_terminal_departure(self, committed_state, disk)
 		var terminal: Dictionary = settlement["state"]
 		var retained: Dictionary = OpeningBoonRecovery.retaining_events(self, committed_state, terminal["progression"])
-		if ProgressionStore.save_data(retained):
+		if ProgressionStore.save_data(retained, award_run):
 			terminal["progression"] = retained
 			_apply_terminal_settlement(settlement)
-			ProgressionStore.clear_saved_run()
+			if RankedSkillAnalytics.deliver(_analytics_store, terminal):
+				ProgressionStore.clear_saved_run()
 		else:
 			push_error("Failed to persist terminal progression; the resumable fallback remains intact.")
 		return
@@ -31381,7 +30198,10 @@ func _save_run_progress() -> void:
 	var saved_progression: Dictionary = _progression.duplicate(true)
 	var run_progression: Dictionary = (committed_state.get("progression", {}) as Dictionary).duplicate(true)
 	saved_progression = Persistence.active_departure_profile(saved_progression, ProgressionStore.load_data(), run_progression)
-	ProgressionStore.save_data(saved_progression)
+	if ProgressionStore.save_data(saved_progression, committed_state):
+		ProgressionStore.merge_moltshard_progression(_progression, saved_progression)
+		ProgressionStore.merge_moltshard_progression(_run_state.get("progression", {}), saved_progression)
+		ProgressionStore.acknowledge_moltshard_delivery(_run_state, saved_progression)
 	_persist_committed_boundary("explicit_save")
 	preload("res://scripts/run_persistence.gd").flush(self)
 
@@ -31450,6 +30270,7 @@ func _on_abandon_run_pressed() -> void:
 	else:
 		var disk: Dictionary = ProgressionStore.load_data()
 		var completed: bool = ProgressionStore.has_completed_run(disk, _run_state)
+		var pending_award: bool = _run_state.has(ProgressionStore.UNDELIVERED_MOLTSHARD_AWARD_KEY)
 		var candidate: Dictionary = disk
 		var receipt: Dictionary = {}
 		if not completed:
@@ -31469,7 +30290,7 @@ func _on_abandon_run_pressed() -> void:
 			ProgressionStore.merge_run_completion_ids(candidate, disk)
 			candidate = ProgressionStore.record_run_completion(candidate, _run_state)
 			candidate = Snapshots.stage_receipt(candidate, receipt)
-			if not ProgressionStore.save_data(candidate):
+			if not ProgressionStore.save_data(candidate, _run_state):
 				preload("res://scripts/run_persistence.gd").stage_unsettled_abandon(self, receipt)
 				_run_state["notice"] = "Could not save the completed run. Try again."
 				_refresh_ui()
@@ -31481,6 +30302,7 @@ func _on_abandon_run_pressed() -> void:
 		terminal["mode"] = "abandoned"
 		terminal.erase(preload("res://scripts/run_persistence.gd").PENDING_ABANDON_RECEIPT)
 		terminal["progression"] = _progression.duplicate(true)
+		ProgressionStore.acknowledge_moltshard_delivery(terminal, candidate)
 		_run_state = terminal
 		_combat_state = {}
 		_release_committed_run_state()
@@ -31488,9 +30310,10 @@ func _on_abandon_run_pressed() -> void:
 		if not receipt.is_empty() and _analytics_store.write_events_durable([receipt]):
 			# The row is durable. Acknowledge it so the title has nothing to replay.
 			var acknowledged: Dictionary = ProgressionStore.acknowledge_progression_analytics_event(_progression, str(receipt["idempotency_key"]))
-			if ProgressionStore.save_data(acknowledged):
+			if ProgressionStore.save_data(acknowledged, _run_state):
 				_progression = acknowledged
 				_run_state["progression"] = acknowledged.duplicate(true)
+		if pending_award: _reconcile_progression_analytics_outbox()
 	# No Continue follows: teardown keeps none of this run's encounter art.
 	_run_abandoned = true
 	_change_scene_to_file("res://scenes/main_menu.tscn")
@@ -31593,7 +30416,6 @@ func _append_pile_dialog_card_pool_entry(card_id: String) -> Dictionary:
 	root_button.text = ""
 	for style_name: String in ["normal", "disabled", "hover", "pressed", "focus"]:
 		root_button.add_theme_stylebox_override(style_name, _pile_dialog_empty_button_style)
-	root_button.pressed.connect(_on_pooled_pile_selection_pressed.bind(root_button))
 	var widget := CardWidgetScene.instantiate() as CardWidget
 	var card_definition: Dictionary = _card_def(card_id, _combat_state)
 	var definition_signature: Dictionary = card_definition.duplicate(true)
@@ -31633,37 +30455,11 @@ func _pile_dialog_pool_has_cards(cards: Array) -> bool:
 func _pile_dialog_definition_signature(cards: Array) -> Dictionary:
 	return CardDisplay.definition_signature(cards, _card_display_state())
 
-func _pile_dialog_selection_style(style_name: String) -> StyleBox:
-	if _pile_dialog_selection_styles.has(style_name):
-		return _pile_dialog_selection_styles[style_name] as StyleBox
-	var style: StyleBoxFlat
-	match style_name:
-		"normal":
-			style = _skill_card_selection_frame_style(Color("74538e"), false)
-		"disabled":
-			style = _skill_card_selection_frame_style(Color(0.0, 0.0, 0.0, 0.0), false)
-		_:
-			style = _skill_card_selection_frame_style(Color("d6a7ff"), true)
-	_pile_dialog_selection_styles[style_name] = style
-	return style
-
-func _configure_pooled_pile_button(button: Button, selecting: bool, valid_selection: bool, source_card_index: int) -> void:
-	button.set_meta("source_card_index", source_card_index if selecting else -1)
-	button.disabled = selecting and not valid_selection
-	button.focus_mode = Control.FOCUS_ALL if selecting else Control.FOCUS_NONE
-	button.mouse_filter = Control.MOUSE_FILTER_STOP if selecting else Control.MOUSE_FILTER_IGNORE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if selecting and valid_selection else Control.CURSOR_ARROW
-	button.modulate = Color.WHITE if not selecting or valid_selection else Color(1.0, 1.0, 1.0, 0.42)
+func _configure_pooled_pile_button(button: Button) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for style_name: String in ["normal", "disabled", "hover", "pressed", "focus"]:
-		button.add_theme_stylebox_override(
-			style_name,
-			_pile_dialog_selection_style(style_name) if selecting else _pile_dialog_empty_button_style
-		)
-
-func _on_pooled_pile_selection_pressed(button: Button) -> void:
-	var source_card_index: int = int(button.get_meta("source_card_index", -1))
-	if source_card_index >= 0:
-		_on_combat_skill_discard_card_selected(source_card_index)
+		button.add_theme_stylebox_override(style_name, _pile_dialog_empty_button_style)
 
 func _open_pile_view(pile_kind: String) -> void:
 	if is_instance_valid(_magic_purge_overlay): return
@@ -31679,20 +30475,12 @@ func _open_pile_view(pile_kind: String) -> void:
 	var cards: Array = _cards_for_pile(pile_kind)
 	var pile_empty: bool = cards.is_empty()
 	_active_pile_kind = pile_kind
-	var selecting_discard_card: bool = pile_kind == "discard" and _combat_skill_card_selection_zone == "discard"
 	var content_source: Dictionary = {
 		"pile_kind": pile_kind,
 		"cards": cards.duplicate(),
 		"definition_signature": _pile_dialog_definition_signature(cards),
-		"selecting_discard_card": selecting_discard_card,
-		"selection_skill_id": _combat_skill_card_selection_skill_id if selecting_discard_card else "",
-		"selection_indices": _combat_skill_card_selection_indices.duplicate() if selecting_discard_card else [],
 	}
-	_pile_dialog_title.text = (
-		"%s · Choose a Card to Return" % SkillTreeLibrary.display_name(_combat_skill_card_selection_skill_id)
-		if selecting_discard_card
-		else "%s Pile" % _pile_display_name(pile_kind)
-	)
+	_pile_dialog_title.text = "%s Pile" % _pile_display_name(pile_kind)
 	performance_phase_started = _record_runtime_performance_phase("pile_prepare_total", performance_phase_started)
 	if content_source == _pile_dialog_content_source and _pile_dialog_pool_has_cards(cards):
 		if _pile_dialog_scroll != null:
@@ -31715,37 +30503,25 @@ func _open_pile_view(pile_kind: String) -> void:
 		if ordered_button != null:
 			_pile_dialog_cards.move_child(ordered_button, card_index)
 	performance_phase_started = _record_runtime_performance_phase("pile_clear", performance_phase_started)
-	var first_selection_button: Button = null
-	var selection_buttons: Array[Button]
 	for card_index: int in range(cards.size()):
 		var card_id: String = str(cards[card_index])
-		var source_card_index: int = cards.size() - 1 - card_index if selecting_discard_card else card_index
 		var entry: Dictionary = pile_entries[card_index]
 		var selection_button: Button = entry.get("button", null) as Button
 		var widget: CardWidget = entry.get("widget", null) as CardWidget
 		selection_button.visible = true
 		performance_phase_started = _record_runtime_performance_phase("pile_card_instantiate", performance_phase_started)
-		var valid_selection: bool = not selecting_discard_card or _combat_skill_card_selection_indices.has(source_card_index)
 		var card_definition: Dictionary = _card_def(card_id, _combat_state)
 		var definition_signature: Dictionary = card_definition.duplicate(true)
 		if entry.get("definition_signature", {}) != definition_signature:
-			widget.configure(card_id, false, not valid_selection, valid_selection, false, false, valid_selection, card_definition)
+			widget.configure(card_id, false, false, true, false, false, true, card_definition)
 			entry["definition_signature"] = definition_signature
 		else:
-			widget.set_interaction_state(false, not valid_selection, valid_selection, false, false, valid_selection)
+			widget.set_interaction_state(false, false, true, false, false, true)
 		CardDisplay.bind(widget, _card_display_state())
 		performance_phase_started = _record_runtime_performance_phase("pile_card_configure", performance_phase_started)
 		widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_configure_pooled_pile_button(selection_button, selecting_discard_card, valid_selection, source_card_index)
+		_configure_pooled_pile_button(selection_button)
 		performance_phase_started = _record_runtime_performance_phase("pile_card_slot", performance_phase_started)
-		if not selecting_discard_card:
-			performance_phase_started = _record_runtime_performance_phase("pile_card_add", performance_phase_started)
-			continue
-		if valid_selection:
-			selection_buttons.append(selection_button)
-			if first_selection_button == null:
-				first_selection_button = selection_button
-		performance_phase_started = _record_runtime_performance_phase("pile_card_add", performance_phase_started)
 	if _pile_dialog_scroll != null:
 		_pile_dialog_scroll.visible = not pile_empty
 	_pile_dialog_empty.text = "No cards in this pile." if pile_empty else ""
@@ -31754,11 +30530,7 @@ func _open_pile_view(pile_kind: String) -> void:
 	_pile_scrim.visible = true
 	_update_performance_telemetry_context()
 	_schedule_controller_modal_refresh()
-	_configure_discard_selection_focus(selection_buttons)
 	_record_runtime_performance_phase("pile_finish", performance_phase_started)
-	if first_selection_button != null:
-		call_deferred("_grab_preferred_gui_focus", first_selection_button, null, _combat_focus_input_revision)
-
 func _pile_dialog_size_for_count(card_count: int) -> Vector2:
 	if card_count <= 0:
 		return UiTypography.modal_size(_pile_dialog, PILE_DIALOG_EMPTY_SIZE, Vector2(320.0, 220.0), 16.0)
@@ -31768,38 +30540,12 @@ func _pile_dialog_size_for_count(card_count: int) -> Vector2:
 	var preferred := Vector2(clampf(content_width, PILE_DIALOG_MIN_CARD_WIDTH, target_size.x), target_size.y)
 	return UiTypography.modal_size(_pile_dialog, preferred, Vector2(320.0, 360.0), 16.0)
 
-func _configure_discard_selection_focus(buttons: Array[Button]) -> void:
-	if buttons.is_empty() or _pile_dialog == null:
-		return
-	_controller_dpad.mark_region(buttons, &"discard_selection_cards", Vector2.AXIS_X)
-	var close_button := _pile_dialog.find_child("CloseButton", true, false) as Button
-	for index: int in range(buttons.size()):
-		var button: Button = buttons[index]
-		_set_skill_status_focus_neighbor(button, "left", buttons[posmod(index - 1, buttons.size())])
-		_set_skill_status_focus_neighbor(button, "right", buttons[(index + 1) % buttons.size()])
-		if close_button != null:
-			_set_skill_status_focus_neighbor(button, "up", close_button)
-			_set_skill_status_focus_neighbor(button, "down", close_button)
-	if close_button != null:
-		_set_skill_status_focus_neighbor(close_button, "left", buttons[buttons.size() - 1])
-		_set_skill_status_focus_neighbor(close_button, "right", buttons[0])
-		_set_skill_status_focus_neighbor(close_button, "up", buttons[buttons.size() - 1])
-		_set_skill_status_focus_neighbor(close_button, "down", buttons[0])
-
 func _close_pile_view() -> void:
-	if _combat_skill_card_selection_zone == "discard":
-		_cancel_combat_skill_card_selection()
-		return
 	if _pile_scrim != null:
 		_pile_scrim.visible = false
 	_active_pile_kind = ""
 	_update_performance_telemetry_context()
 	_schedule_controller_modal_refresh()
-
-func _on_combat_skill_discard_card_selected(discard_index: int) -> void:
-	if _combat_skill_card_selection_zone != "discard" or not _combat_skill_card_selection_indices.has(discard_index):
-		return
-	_commit_encore(_combat_skill_card_selection_skill_id, discard_index)
 
 func _open_card_upgrade_overlay() -> void:
 	_open_character_overlay("skills")
@@ -31811,7 +30557,7 @@ func _on_character_pressed() -> void:
 	_open_character_overlay("equipment")
 
 func _open_character_overlay(mode: String = "equipment") -> void:
-	if is_instance_valid(_magic_purge_overlay): return
+	if is_instance_valid(_magic_purge_overlay) or _skill_reset_confirmation_open(): return
 	_character_row_preparation_revision += 1
 	if _upgrade_scrim == null or _pending_umbra_commit_locked:
 		return
@@ -31820,6 +30566,7 @@ func _open_character_overlay(mode: String = "equipment") -> void:
 	_reset_card_resolution()
 	_close_pile_view()
 	_close_menu_overlay()
+	var new_visit: bool = not _upgrade_scrim.visible or _progression_overlay_mode != "skills"
 	_progression_overlay_mode = mode if mode in ["equipment", "magic", "skills"] else "equipment"
 	_progression_overlay_notice = ""
 	_progression_overlay_notice_is_error = false
@@ -31833,6 +30580,7 @@ func _open_character_overlay(mode: String = "equipment") -> void:
 		and _upgrade_dialog.get_child_count() > 0
 	):
 		_upgrade_scrim.visible = true
+		if new_visit: _begin_skill_tree_visit()
 		_update_performance_telemetry_context()
 		_sync_pre_battle_overlay_layering()
 		if is_instance_valid(_skill_tree_view):
@@ -31843,6 +30591,7 @@ func _open_character_overlay(mode: String = "equipment") -> void:
 		return
 	_rebuild_progression_overlay()
 	_upgrade_scrim.visible = true
+	if new_visit: _begin_skill_tree_visit()
 	_update_performance_telemetry_context()
 	_sync_pre_battle_overlay_layering()
 	_schedule_controller_modal_refresh()
@@ -31907,23 +30656,14 @@ func _show_emaciated_services(notice: String = "") -> void:
 
 func _exchange_moltshard_at_entrance() -> void:
 	if _molt_exchange_feedback.active or not _run_engine.can_use_emaciated_services(_run_state): return
-	_sync_progression_from_run()
-	var before: Dictionary = _progression.duplicate(true)
-	var candidate: Dictionary = ProgressionStore.transact_run_wallet(before, RunEngineScript.legacy_result_id(_run_state), int(_run_state.get("wallet_transaction_sequence", 0)) + 1, "moltshard_exchange", "emaciated_man")
-	if candidate == before:
-		_show_emaciated_services("Bring me a Moltshard from a dragon, and I can trade it for Embers.")
-		return
-	candidate = _queue_wallet_transaction_analytics(before, candidate)
-	if not ProgressionStore.save_data(candidate):
+	var commit := _commit_run_wallet("moltshard_exchange", "emaciated_man")
+	if not commit["saved"]:
 		_show_emaciated_services("The trade could not be saved. Nothing was spent; try again.")
 		return
-	_progression = candidate
-	_run_state = _run_engine.apply_run_wallet_receipt(_run_state, candidate)
-	_persist_committed_boundary("moltshard_exchange")
-	_reconcile_progression_analytics_outbox()
-	# UI refresh reads the embedded run; persist its acknowledged outbox first.
-	_sync_progression_analytics_outbox_to_run()
-	_persist_committed_boundary("moltshard_exchange_ack")
+	if not commit.has("after"):
+		_show_emaciated_services("Bring me a Moltshard from a dragon, and I can trade it for Embers.")
+		return
+	_apply_committed_run_wallet(commit["after"], "moltshard_exchange")
 	_refresh_ui()
 	# The profile purchase is durable even when analytics acknowledgment retries.
 	# Reserve before rebuilding buttons to reject duplicate pointer/controller input.
@@ -31937,10 +30677,33 @@ func _exchange_moltshard_at_entrance() -> void:
 				child.disabled = ProgressionStore.moltshard_count(_progression)<=0
 		_schedule_controller_modal_refresh()
 
+func _commit_run_wallet(kind: String, source: String, quoted_cost: int = 0) -> Dictionary:
+	var commit: Dictionary = {}
+	var queue_analytics := _wallet_transaction_analytics.bind(_run_engine, _run_state)
+	commit["saved"] = ProgressionStore.save_profile_fields({}, "", ProgressionStore.run_wallet_profile_fields.bind(
+		RunEngineScript.legacy_result_id(_run_state), int(_run_state.get("wallet_transaction_sequence", 0)) + 1,
+		kind, source, _run_engine.held_embers(_run_state), quoted_cost,
+		ProgressionStore.undelivered_moltshard_id(_run_state),
+		queue_analytics, commit
+	), _run_state)
+	return commit
+
+func _apply_committed_run_wallet(profile: Dictionary, boundary: String) -> void:
+	_run_state = _run_engine.apply_run_wallet_receipt(_run_state, profile)
+	_sync_progression_from_run()
+	_persist_committed_boundary(boundary)
+	_reconcile_progression_analytics_outbox(true)
+	# UI refresh reads the embedded run; persist its acknowledged outbox first.
+	_sync_progression_analytics_outbox_to_run()
+	_persist_committed_boundary(boundary + "_ack")
+
 func _queue_wallet_transaction_analytics(before: Dictionary, after: Dictionary) -> Dictionary:
-	var receipt: Dictionary = ProgressionStore.latest_run_wallet_receipt(after, RunEngineScript.legacy_result_id(_run_state))
+	return _wallet_transaction_analytics(before, after, _run_engine, _run_state)
+
+static func _wallet_transaction_analytics(before: Dictionary, after: Dictionary, engine: RefCounted, run: Dictionary) -> Dictionary:
+	var receipt: Dictionary = ProgressionStore.latest_run_wallet_receipt(after, RunEngineScript.legacy_result_id(run))
 	var kind: String = str(receipt.get("kind", ""))
-	var payload: Dictionary = {"source":receipt.get("source", ""), "transaction_id":receipt.get("id", ""), "held_embers_before":int(before.get("embers", 0)), "held_embers_after":int(after.get("embers", 0)), "room":_run_state.get("current_room", Vector2i.ZERO)}
+	var payload: Dictionary = {"source":receipt.get("source", ""), "transaction_id":receipt.get("id", ""), "held_embers_before":int(before.get("embers", 0)), "held_embers_after":int(receipt["balance"]), "room":run.get("current_room", Vector2i.ZERO)}
 	if kind == "level_up":
 		payload.merge({"level_before":int(before.get("level", 1)), "level_after":int(after.get("level", 1)), "cost":ProgressionStore.next_level_cost(before), "skill_ids":ProgressionStore.selected_skill_ids(after), "unspent_skill_points_before":ProgressionStore.unspent_skill_points(before), "unspent_skill_points_after":ProgressionStore.unspent_skill_points(after)})
 	else:
@@ -31948,8 +30711,10 @@ func _queue_wallet_transaction_analytics(before: Dictionary, after: Dictionary) 
 	# The durable event describes the committed result, including newly gained
 	# Defiance. These purchases occur outside combat; an old combat snapshot must
 	# not override the receipt's progression or run resources.
-	var resulting_run: Dictionary = _run_engine.apply_run_wallet_receipt(_run_state, after)
-	return ProgressionStore.queue_progression_analytics_event(after, "progression_%s" % kind, str(receipt.get("id", "")), _analytics_context_from_states(resulting_run), payload)
+	var resulting_run: Dictionary = engine.apply_run_wallet_receipt(run, after)
+	var context: Dictionary = Snapshots.context(null, engine, after, resulting_run)
+	var pending := ProgressionStore.merge_progression_analytics_outbox(after, run.get("progression", {}))
+	return ProgressionStore.queue_progression_analytics_event(pending, "progression_%s" % kind, str(receipt.get("id", "")), context, payload)
 
 func _open_level_up_overlay(source: String = "campfire", present_feedback: bool = false) -> void:
 	var at_source: bool = _run_engine.can_use_emaciated_services(_run_state) if source == "emaciated_man" else str(_run_state.get("mode", "")) == "campfire"
@@ -31960,31 +30725,31 @@ func _open_level_up_overlay(source: String = "campfire", present_feedback: bool 
 	_close_pile_view()
 	_close_menu_overlay()
 	var started: int = _choice_phase_start() if source == "campfire" else 0
-	var before_progression: Dictionary = _progression.duplicate(true)
-	var candidate: Dictionary = ProgressionStore.transact_run_wallet(_progression, RunEngineScript.legacy_result_id(_run_state), int(_run_state.get("wallet_transaction_sequence", 0)) + 1, "level_up", source)
-	if candidate == before_progression:
-		return
-	candidate = _queue_wallet_transaction_analytics(before_progression, candidate)
+	var quoted_cost := ProgressionStore.next_level_cost(_progression)
 	if source == "campfire": started = _record_runtime_performance_phase("choice_campfire_strength_rules", started)
-	var profile_saved: bool = ProgressionStore.save_data(candidate)
+	var commit := _commit_run_wallet("level_up", source, quoted_cost)
 	if source == "campfire": _record_runtime_performance_phase("choice_campfire_strength_profile", started)
-	if not profile_saved:
+	if not commit["saved"] or commit.has("changed_quote_profile"):
+		if commit["saved"] and commit.has("changed_quote_profile"):
+			# A synced level can change the displayed price. Keep the choice
+			# available at its updated cost, with no purchase for the stale quote.
+			var profile: Dictionary = ProgressionStore.merge_progression_analytics_outbox(commit["changed_quote_profile"], _progression)
+			_run_state = _run_engine.apply_progression_update(_run_state, profile)
+			_sync_progression_from_run()
 		_return_to_emaciated_service = source == "emaciated_man"
 		_progression_overlay_mode = "skills"
 		_progression_overlay_notice = "The level could not be saved. No Embers were spent; try again."
 		_progression_overlay_notice_is_error = true
 		_rebuild_progression_overlay()
 		_upgrade_scrim.visible = true
+		_begin_skill_tree_visit()
 		_update_performance_telemetry_context()
 		_sync_pre_battle_overlay_layering()
 		return
-	_progression = candidate
-	_run_state = _run_engine.apply_run_wallet_receipt(_run_state, _progression)
+	if not commit.has("after"): return
+	var before_progression: Dictionary = commit["before"]
 	_return_to_emaciated_service = source == "emaciated_man"
-	_persist_committed_boundary("level_up")
-	_reconcile_progression_analytics_outbox()
-	_sync_progression_analytics_outbox_to_run()
-	_persist_committed_boundary("level_up_ack")
+	_apply_committed_run_wallet(commit["after"], "level_up")
 	_play_sfx(RunSfxLibrary.entry(RunSfxLibrary.STINGER_LEVEL_UP_ID))
 	if present_feedback:
 		var token: int = _campfire_presentation.generation
@@ -31996,18 +30761,13 @@ func _open_level_up_overlay(source: String = "campfire", present_feedback: bool 
 	if source == "campfire": _refresh_choice_result_ui()
 	else: _refresh_ui()
 	_progression_overlay_mode = "skills"
-	var defiance_gained: int = (
-		ProgressionStore.defiance_capacity_for_level(int(_progression.get("level", 1)))
-		- ProgressionStore.defiance_capacity_for_level(int(before_progression.get("level", 1)))
-	)
-	_progression_overlay_notice = (
-		"Skill point gained. Defiance +%d. Spend the point now or save it for later." % defiance_gained
-		if defiance_gained > 0
-		else "Skill point gained. Spend it now or save it for later."
-	)
+	# Campfire already presents the gain on the hearth. Skills uses the live
+	# resource chips for the result, leaving the mockup's body height intact.
+	_progression_overlay_notice = ""
 	_progression_overlay_notice_is_error = false
 	_rebuild_progression_overlay()
 	_upgrade_scrim.visible = true
+	_begin_skill_tree_visit()
 	_update_performance_telemetry_context()
 	_sync_pre_battle_overlay_layering()
 
@@ -32019,10 +30779,10 @@ func _close_card_upgrade_overlay() -> void:
 	if (
 		(_upgrade_scrim == null or not _upgrade_scrim.visible)
 		and _progression_overlay_mode.is_empty()
-		and _skill_reset_confirmation_scrim == null
 	):
 		return
-	_close_skill_reset_confirmation()
+	if is_instance_valid(_skill_tree_view) and _skill_tree_view.end_visit() and not _skill_migration_notice_acknowledged:
+		_consume_skill_migration_notice()
 	if _upgrade_scrim != null:
 		_upgrade_scrim.visible = false
 	_progression_overlay_mode = ""
@@ -32033,9 +30793,6 @@ func _close_card_upgrade_overlay() -> void:
 	_clear_item_drag_state(true)
 	_clear_controller_magic_selection(false)
 	_clear_controller_loadout_tooltip()
-	if _skill_hud_refresh_pending:
-		_skill_hud_refresh_pending = false
-		_refresh_relic_bar()
 	_sync_pre_battle_overlay_layering()
 	if _pre_battle_scrim != null and _pre_battle_scrim.visible:
 		_rebuild_pre_battle_overlay()
@@ -32267,6 +31024,9 @@ func _layout_progression_dialog() -> void:
 	_upgrade_dialog.size = dialog_size
 
 func _on_progression_overlay_close_pressed() -> void:
+	if _skill_reset_confirmation_open():
+		_close_skill_reset_confirmation()
+		return
 	_close_card_upgrade_overlay()
 	_resume_emaciated_services()
 
@@ -32286,7 +31046,10 @@ func _refresh_progression_resource_summary() -> void:
 	if is_instance_valid(_progression_level_label):
 		_progression_level_label.text = "THE REAVER · LEVEL %d" % int(_progression.get("level", 1))
 	if is_instance_valid(_progression_skill_points_label):
-		Menu.refresh_stat(_progression_skill_points_label, str(ProgressionStore.unspent_skill_points(_progression)), "SKILL POINTS")
+		var points: int = ProgressionStore.unspent_skill_points(_progression)
+		if _progression_overlay_mode == "skills" and is_instance_valid(_skill_tree_view):
+			points = _skill_tree_view.displayed_skill_points(points)
+		Menu.refresh_stat(_progression_skill_points_label, str(points), "SKILL POINTS")
 	if is_instance_valid(_progression_moltshards_label):
 		Menu.refresh_stat(_progression_moltshards_label, str(ProgressionStore.moltshard_count(_progression)), "MOLTSHARDS")
 	if is_instance_valid(_progression_defiance_label):
@@ -32356,6 +31119,7 @@ func _add_loadout_tab_badge(button: Button, mode: String, unread_count: int) -> 
 	button.add_child(badge)
 
 func _switch_character_overlay_mode(mode: String) -> void:
+	if _skill_reset_confirmation_open(): return
 	if not (mode in ["equipment", "magic", "skills"]):
 		return
 	_clear_controller_magic_selection(false)
@@ -32364,6 +31128,7 @@ func _switch_character_overlay_mode(mode: String) -> void:
 	_progression_overlay_notice_is_error = false
 	_clear_open_loadout_tab_unread(mode)
 	_rebuild_progression_overlay()
+	_begin_skill_tree_visit(false)
 	_update_performance_telemetry_context()
 	_schedule_controller_modal_refresh()
 	_play_character_menu_arrival(_upgrade_dialog.find_child("CharacterBodyFrame", true, false) as Control, 0.12)
@@ -32492,10 +31257,12 @@ func _ensure_skill_tree_view() -> void:
 	_skill_tree_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_skill_tree_view.skill_focused.connect(_on_skill_tree_focused)
 	_skill_tree_view.learn_requested.connect(_on_skill_learn_requested)
-
-func _prepare_initial_skill_tree_geometry() -> void:
-	_ensure_skill_tree_view()
-	_skill_tree_view._rebuild_link_geometry()
+	_skill_tree_view.learn_presentation_finished.connect(_refresh_progression_resource_summary)
+	_skill_tree_view.reset_requested.connect(_open_skill_reset_confirmation)
+	_skill_tree_view.reset_confirmed.connect(_confirm_skill_reset)
+	_skill_tree_view.reset_kept.connect(_play_skill_confirmation_sound)
+	_skill_tree_view.confirmation_changed.connect(_set_skill_confirmation_modal)
+	_skill_tree_view.reset_count_changed.connect(_present_skill_reset_counts)
 
 func _prepare_initial_skill_tree_view() -> void:
 	_ensure_skill_tree_view()
@@ -32506,66 +31273,49 @@ func _prepare_initial_skill_tree_view() -> void:
 		_retained_skill_tree_host.visible = false
 		_retained_skill_tree_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_retained_skill_tree_host)
-	_skill_tree_view.configure({
-		"mode": SkillTreeView.MODE_VIEW,
-		"owned_ids": ProgressionStore.selected_skill_ids(_progression),
-		"required_count": ProgressionStore.skill_points_for_level(int(_progression.get("level", 1))),
-		"unspent_points": ProgressionStore.unspent_skill_points(_progression),
-		"editing_enabled": _skill_editing_can_edit(),
-		"focused_id": _progression_focused_skill_id,
-	})
+	_skill_tree_view.configure(_skill_view_options())
 	_retained_skill_tree_host.add_child(_skill_tree_view)
 
 func _build_skill_tree_overlay_body() -> Control:
 	var column := VBoxContainer.new()
 	column.name = "SkillTreeOverlayBody"
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", UiTypography.SPACE_SMALL)
-
-	var owned_ids: Array[String] = ProgressionStore.selected_skill_ids(_progression)
-	var earned_points: int = ProgressionStore.skill_points_for_level(int(_progression.get("level", 1)))
-	var unspent_points: int = ProgressionStore.unspent_skill_points(_progression)
-
-	var retained_tree: bool = is_instance_valid(_skill_tree_view)
 	_ensure_skill_tree_view()
-	_skill_tree_view.configure({
-		"mode": SkillTreeView.MODE_VIEW,
-		"owned_ids": owned_ids,
-		"required_count": earned_points,
-		"unspent_points": unspent_points,
-		"editing_enabled": _skill_editing_can_edit(),
-		"focused_id": _progression_focused_skill_id,
-	})
-	if retained_tree:
+	_skill_tree_view.configure(_skill_view_options())
+	if _skill_tree_view.get_parent() != null:
 		_skill_tree_view.reparent(column, false)
 	else:
 		column.add_child(_skill_tree_view)
+	_skill_reset_button = _skill_tree_view.plate.reset
+	_skill_tree_view.set_external_focus_targets(_upgrade_dialog.find_child("CharacterSkillsTab", true, false) as Control)
 	call_deferred("_focus_character_skill_tree_after_input", _combat_focus_input_revision)
-	var skills_tab := _upgrade_dialog.find_child("CharacterSkillsTab", true, false) as Button
-
-	var command_row := HBoxContainer.new()
-	command_row.name = "SkillTreeViewCommands"
-	command_row.alignment = BoxContainer.ALIGNMENT_END
-	command_row.add_theme_constant_override("separation", UiTypography.SPACE_MEDIUM)
-	var unavailable_reason: String = _skill_reset_unavailable_reason()
-	var command_spacer := Control.new()
-	command_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	command_row.add_child(command_spacer)
-	var reset_button := Button.new()
-	reset_button.name = "ResetSkills"
-	reset_button.text = _skill_reset_button_text()
-	reset_button.custom_minimum_size = Vector2(232.0, 44.0)
-	reset_button.disabled = not _skill_reset_can_apply()
-	reset_button.tooltip_text = unavailable_reason
-	_apply_progression_command_button_style(reset_button)
-	UiTypography.apply_button_role(reset_button, UiTypography.ROLE_BODY)
-	reset_button.pressed.connect(_open_skill_reset_confirmation)
-	command_row.add_child(reset_button)
-	_skill_reset_button = reset_button
-	column.add_child(command_row)
-	_skill_tree_view.set_external_focus_targets(skills_tab, reset_button)
 	return _fixed_character_body_frame(column)
+
+func _begin_skill_tree_visit(clear_notice_history: bool = true) -> void:
+	if _progression_overlay_mode != "skills" or not is_instance_valid(_skill_tree_view): return
+	_progression_focused_skill_id = ""
+	_refresh_skill_progression_surface()
+	_skill_tree_view.begin_visit(clear_notice_history)
+	_watch_skill_notice_paint()
+	call_deferred("_focus_character_skill_tree_after_input", _combat_focus_input_revision)
+
+func _skill_view_options(focused_id: String = "") -> Dictionary:
+	var embers: int = int(_progression.get("embers", 0))
+	if not _run_state.is_empty() and _run_state.get("mode") not in ["victory", "abandoned", "defeat"]:
+		embers = _run_engine.held_embers(_run_state)
+	return {
+		"skill_ranks": ProgressionStore.skill_ranks(_progression),
+		"level": int(_progression.get("level", 1)),
+		"embers": embers,
+		"level_cost": ProgressionStore.next_level_cost(_progression),
+		"editing_enabled": _skill_editing_can_edit(),
+		"focused_id": focused_id,
+		"can_reset": _skill_reset_can_apply(),
+		"reset_reason": _skill_reset_unavailable_reason(),
+		"migration_notice": _progression_overlay_mode == "skills" and not _is_debug_boss_run() and not _skill_migration_notice_acknowledged and ProgressionStore.load_data().get(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY, false),
+		"reduced_motion": _reduced_motion_enabled(),
+		"points": ProgressionStore.unspent_skill_points(_progression),
+		"moltshards": ProgressionStore.moltshard_count(_progression),
+	}
 
 func _on_skill_tree_focused(skill_id: String) -> void:
 	_progression_focused_skill_id = skill_id
@@ -32575,6 +31325,7 @@ func _on_skill_learn_requested(skill_id: String) -> void:
 		return
 	_reset_card_resolution()
 	var persisted_profile: Dictionary = _authoritative_profile_progression()
+	persisted_profile.erase(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY)
 	if not ProgressionStore.can_learn_skill(persisted_profile, skill_id):
 		_progression = persisted_profile
 		_run_state = _run_engine.apply_progression_update(_run_state, _progression)
@@ -32586,7 +31337,7 @@ func _on_skill_learn_requested(skill_id: String) -> void:
 		return
 	var previous_progression: Dictionary = persisted_profile.duplicate(true)
 	var candidate: Dictionary = ProgressionStore.learn_skill(persisted_profile, skill_id)
-	if not ProgressionStore.save_data(candidate):
+	if not ProgressionStore.save_data(candidate, _run_state):
 		_progression_overlay_notice = "The skill could not be saved. Your point was not spent; try again."
 		_progression_overlay_notice_is_error = true
 		_rebuild_progression_overlay()
@@ -32601,95 +31352,75 @@ func _on_skill_learn_requested(skill_id: String) -> void:
 	var prior_notice := _upgrade_dialog.find_child("ProgressionOverlayNotice", true, false) if _upgrade_dialog != null else null
 	if prior_notice != null:
 		_queue_free_node_now(prior_notice)
+	# The active revision may be newer than disk. The ticket is owned by disk.
+	if not _skill_migration_notice_acknowledged and ProgressionStore.load_data().get(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY, false):
+		_consume_skill_migration_notice()
+	if is_instance_valid(_skill_tree_view) and _skill_tree_view.is_visible_in_tree():
+		_skill_tree_view.start_learn(skill_id, ProgressionStore.skill_ranks(previous_progression))
+		_play_skill_confirmation_sound()
 	_refresh_skill_progression_surface(skill_id)
-	if is_instance_valid(_skill_tree_view):
-		_skill_tree_view.play_learned_confirmation(skill_id, _reduced_motion_enabled())
-	_skill_hud_refresh_pending = true
 
 func _refresh_skill_progression_surface(focused_id: String = "") -> void:
-	_refresh_progression_resource_summary()
-	if is_instance_valid(_skill_tree_view):
-		var next_focus: String = focused_id if SkillTreeLibrary.has_definition(focused_id) else _progression_focused_skill_id
-		_skill_tree_view.configure({
-			"mode": SkillTreeView.MODE_VIEW,
-			"owned_ids": ProgressionStore.selected_skill_ids(_progression),
-			"required_count": ProgressionStore.skill_points_for_level(int(_progression.get("level", 1))),
-			"unspent_points": ProgressionStore.unspent_skill_points(_progression),
-			"editing_enabled": _skill_editing_can_edit(),
-			"focused_id": next_focus,
-		})
-		_progression_focused_skill_id = _skill_tree_view.focused_skill_id()
-	if _skill_reset_button != null:
-		var unavailable_reason: String = _skill_reset_unavailable_reason()
-		_skill_reset_button.disabled = not _skill_reset_can_apply()
-		_skill_reset_button.text = _skill_reset_button_text()
-		_skill_reset_button.tooltip_text = unavailable_reason
-		_apply_progression_command_button_style(_skill_reset_button)
+	if not is_instance_valid(_skill_tree_view) or not _skill_tree_view.is_reset_animating():
+		_refresh_progression_resource_summary()
+	if not is_instance_valid(_skill_tree_view): return
+	var next_focus: String = focused_id if SkillTreeLibrary.has_definition(focused_id) else _progression_focused_skill_id
+	_skill_tree_view.configure(_skill_view_options(next_focus))
+	_skill_reset_button = _skill_tree_view.plate.reset
+	var tab: Control = _upgrade_dialog.find_child("CharacterSkillsTab", true, false) as Control if _upgrade_dialog != null else null
+	_skill_tree_view.set_external_focus_targets(tab)
+	_watch_skill_notice_paint()
 
 func _open_skill_reset_confirmation() -> void:
-	if not _skill_reset_can_apply() or _upgrade_scrim == null or _skill_reset_confirmation_scrim != null:
-		return
+	if not _skill_reset_can_apply() or not _visible_control(_upgrade_scrim) or _progression_overlay_mode != "skills": return
 	_invalidate_hand_hover_rest()
-	var learned_count: int = ProgressionStore.selected_skill_ids(_progression).size()
-	var earned_points: int = ProgressionStore.skill_points_for_level(int(_progression.get("level", 1)))
-	_skill_reset_confirmation_scrim = ColorRect.new()
-	_skill_reset_confirmation_scrim.name = "SkillResetConfirmationScrim"
-	_skill_reset_confirmation_scrim.color = Color(0.01, 0.008, 0.012, 0.78)
-	_skill_reset_confirmation_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_skill_reset_confirmation_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_skill_reset_confirmation_scrim.z_index = 20
-	_upgrade_scrim.add_child(_skill_reset_confirmation_scrim)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_skill_reset_confirmation_scrim.add_child(center)
-	var panel := PanelContainer.new()
-	panel.name = "SkillResetConfirmationPanel"
-	panel.custom_minimum_size = Vector2(560.0, 0.0)
-	panel.add_theme_stylebox_override("panel", _skill_reset_panel_style(Color("8c6f49")))
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_top", 24)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_bottom", 24)
-	panel.add_child(margin)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", UiTypography.SPACE_LARGE)
-	margin.add_child(column)
-	var title := Label.new()
-	title.text = "Reset Skills?"
-	UiTypography.apply_label_role(title, UiTypography.ROLE_TITLE)
-	title.add_theme_color_override("font_color", Color("f0e6d2"))
-	column.add_child(title)
-	var message := Label.new()
-	message.name = "SkillResetConfirmationMessage"
-	message.text = "Are you sure you want to clear all %d learned skills?\nAll %d earned skill points will be restored. This costs 1 Moltshard." % [learned_count, earned_points]
-	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UiTypography.apply_label_role(message, UiTypography.ROLE_BODY)
-	message.add_theme_color_override("font_color", Color("d9cdbb"))
-	column.add_child(message)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_END
-	buttons.add_theme_constant_override("separation", UiTypography.SPACE_MEDIUM)
-	column.add_child(buttons)
-	var cancel_button := Button.new()
-	cancel_button.name = "CancelSkillReset"
-	cancel_button.text = "Cancel"
-	cancel_button.custom_minimum_size = Vector2(124.0, 44.0)
-	_apply_progression_command_button_style(cancel_button)
-	cancel_button.pressed.connect(_close_skill_reset_confirmation)
-	buttons.add_child(cancel_button)
-	var confirm_button := Button.new()
-	confirm_button.name = "ConfirmSkillReset"
-	confirm_button.text = "Reset Skills"
-	confirm_button.custom_minimum_size = Vector2(164.0, 44.0)
-	_ui_skin.apply_button_stylebox_overrides(confirm_button, UiSkin.VARIANT_SELECTED)
-	_apply_progression_button_text(confirm_button, UiTypography.SIZE_SMALL)
-	confirm_button.pressed.connect(_confirm_skill_reset)
-	buttons.add_child(confirm_button)
-	cancel_button.focus_neighbor_right = cancel_button.get_path_to(confirm_button)
-	confirm_button.focus_neighbor_left = confirm_button.get_path_to(cancel_button)
-	call_deferred("_grab_preferred_gui_focus", cancel_button, null, _combat_focus_input_revision)
+	_skill_tree_view.open_confirmation(
+		ProgressionStore.skill_points_for_level(int(_progression.get("level", 1))),
+		ProgressionStore.moltshard_count(_progression)
+	)
+	if _skill_reset_confirmation_open(): _play_skill_confirmation_sound()
+
+func _skill_reset_animating() -> bool:
+	return _visible_control(_upgrade_scrim) and is_instance_valid(_skill_tree_view) and _skill_tree_view.is_reset_animating()
+
+func _skill_controller_navigation_available() -> bool:
+	return _controller_uses_gui_focus() and not _skill_reset_animating()
+
+func _skill_reset_confirmation_open() -> bool:
+	return _visible_control(_upgrade_scrim) and is_instance_valid(_skill_tree_view) and _skill_tree_view.confirmation_open()
+
+func _set_skill_confirmation_modal(open: bool) -> void:
+	# Keep the full-screen scrim's pointer stop. Only the confirmation scroll
+	# overrides the inherited focus and pointer gates.
+	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if open else Control.FOCUS_BEHAVIOR_INHERITED
+	_upgrade_scrim.focus_behavior_recursive = focus_behavior_recursive
+	_upgrade_center.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if open else Control.MOUSE_BEHAVIOR_INHERITED
+	_present_skill_moltshard_glow(1.0 if open else 0.0)
+
+func _present_skill_reset_counts(points: int, shards: int, glow: float) -> void:
+	const Menu = preload("res://scripts/character_menu_view.gd")
+	if is_instance_valid(_progression_skill_points_label) and _progression_skill_points_label.text != str(points):
+		Menu.refresh_stat(_progression_skill_points_label, str(points), "SKILL POINTS")
+	if is_instance_valid(_progression_moltshards_label) and _progression_moltshards_label.text != str(shards):
+		Menu.refresh_stat(_progression_moltshards_label, str(shards), "MOLTSHARDS")
+	_present_skill_moltshard_glow(glow)
+
+func _present_skill_moltshard_glow(strength: float) -> void:
+	if not is_instance_valid(_progression_moltshards_label): return
+	const Glow = preload("res://scripts/skill_tree_chip_glow.gd")
+	var chip: Control = _progression_moltshards_label.get_parent()
+	var ring: Control = chip.get_node_or_null("SkillResetChipGlow")
+	if ring == null:
+		if strength <= 0.0: return
+		ring = Glow.new()
+		ring.name = "SkillResetChipGlow"
+		chip.add_child(ring)
+		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.present(strength)
+
+func _play_skill_confirmation_sound() -> void:
+	var feedback: Node = get_node_or_null("/root/CursorFeedback")
+	if feedback != null: feedback.call("play_action_confirmation", true)
 
 func _focus_character_skill_tree_after_input(input_revision: int) -> void:
 	if not is_inside_tree() or _leaving_tree: return
@@ -32702,18 +31433,15 @@ func _focus_character_skill_tree_after_input(input_revision: int) -> void:
 	_ensure_controller_focus_endpoint()
 
 func _close_skill_reset_confirmation() -> void:
-	if _skill_reset_confirmation_scrim == null:
-		return
-	_queue_free_node_now(_skill_reset_confirmation_scrim)
-	_skill_reset_confirmation_scrim = null
-	if is_instance_valid(_skill_tree_view):
-		call_deferred("_focus_character_skill_tree_after_input", _combat_focus_input_revision)
+	if is_instance_valid(_skill_tree_view): _skill_tree_view.close_confirmation()
 
 func _confirm_skill_reset() -> void:
+	if not _skill_reset_confirmation_open(): return
 	if not _skill_reset_can_apply():
 		_close_skill_reset_confirmation()
 		return
-	var persisted_profile: Dictionary = _authoritative_profile_progression()
+	var persisted_profile: Dictionary = ProgressionStore.carry_undelivered_moltshard(_authoritative_profile_progression(), _run_state)
+	persisted_profile.erase(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY)
 	if not ProgressionStore.can_reset_skills(persisted_profile):
 		_close_skill_reset_confirmation()
 		_progression = persisted_profile
@@ -32726,13 +31454,13 @@ func _confirm_skill_reset() -> void:
 		return
 	var previous_progression: Dictionary = persisted_profile.duplicate(true)
 	var candidate: Dictionary = ProgressionStore.reset_skills(persisted_profile)
-	if not ProgressionStore.save_data(candidate):
+	if not ProgressionStore.save_data(candidate, _run_state):
 		_close_skill_reset_confirmation()
 		_progression_overlay_notice = "Skills could not be reset. Nothing changed and no Moltshard was spent."
 		_progression_overlay_notice_is_error = true
 		_rebuild_progression_overlay()
 		return
-	_close_skill_reset_confirmation()
+	_skill_tree_view.start_reset(ProgressionStore.skill_ranks(previous_progression))
 	_reset_card_resolution()
 	_progression = candidate
 	_run_state = _run_engine.apply_progression_update(_run_state, _progression)
@@ -32743,7 +31471,8 @@ func _confirm_skill_reset() -> void:
 	_progression_overlay_notice = ""
 	_progression_overlay_notice_is_error = false
 	_refresh_skill_progression_surface()
-	_skill_hud_refresh_pending = true
+	_skill_tree_view.initialize_feedback()
+	_play_skill_confirmation_sound()
 
 func _skill_editing_can_edit() -> bool:
 	if _run_state.is_empty() or _animation_lock or _pending_umbra_commit_locked or _loadout_acquisition_in_progress or _relic_claim_in_progress:
@@ -32757,9 +31486,9 @@ func _skill_reset_unavailable_reason() -> String:
 	if _run_state.is_empty():
 		return "Start a run before resetting your skills."
 	if ProgressionStore.selected_skill_ids(_progression).is_empty():
-		return "Learn a skill before resetting the tree."
+		return "Learn a skill before resetting."
 	if ProgressionStore.moltshard_count(_progression) <= 0:
-		return "Defeat the first boss of a run to earn one."
+		return "Defeat the first boss of a run to earn a Moltshard."
 	var mode: String = str(_run_state.get("mode", "room"))
 	if mode == "combat":
 		return "Reset is unavailable during combat."
@@ -32769,37 +31498,38 @@ func _skill_reset_unavailable_reason() -> String:
 		return "Finish the current action before resetting your skills."
 	return ""
 
-func _skill_reset_button_text() -> String:
-	if _skill_reset_can_apply():
-		return "Reset Skills · 1 Moltshard"
-	if _run_state.is_empty():
-		return "Reset Skills · Start a Run"
-	if ProgressionStore.selected_skill_ids(_progression).is_empty():
-		return "Reset Skills · No Skills Learned"
-	if ProgressionStore.moltshard_count(_progression) <= 0:
-		return "Reset Skills · Need 1 Moltshard"
-	var mode: String = str(_run_state.get("mode", "room"))
-	if mode == "combat":
-		return "Reset Skills · Unavailable in Combat"
-	if mode in ["victory", "defeat"]:
-		return "Reset Skills · Run Complete"
-	return "Reset Skills · Finish Current Action"
+func _save_guided_tutorial_receipt(update: Callable) -> bool:
+	var revision_change: Dictionary = {}
+	var saved: bool = _save_live_profile_fields({}, "", _guided_tutorial_fields.bind(update, revision_change))
+	_progression = _update_room_tutorial(_progression, update, revision_change if saved else {})
+	if not _run_state.is_empty():
+		var embedded: Dictionary = _run_state.get("progression", {})
+		_run_state["progression"] = _update_room_tutorial(embedded, update, revision_change if saved else {})
+	return saved
 
-func _skill_reset_panel_style(accent: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("171219")
-	style.border_color = accent
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.62)
-	style.shadow_size = 18
-	style.shadow_offset = Vector2(0.0, 7.0)
-	return style
+static func _guided_tutorial_fields(profile: Dictionary, update: Callable, revision_change: Dictionary) -> Dictionary:
+	var updated: Dictionary = update.call(profile)
+	if updated == profile: return {}
+	revision_change["before"] = int(profile.get("progression_revision", 0))
+	revision_change["after"] = int(updated.get("progression_revision", 0))
+	return {
+		ContextualCombatTutorial.PROGRESSION_KEY: ContextualCombatTutorial.state_from_progression(updated),
+		"progression_revision": revision_change["after"],
+	}
+
+static func _update_room_tutorial(profile: Dictionary, update: Callable, revision_change: Dictionary) -> Dictionary:
+	var updated: Dictionary = update.call(profile)
+	if updated == profile: return profile
+	# A tutorial receipt must not lend the room authority over a newer profile.
+	var before: int = int(profile.get("progression_revision", 0))
+	updated["progression_revision"] = revision_change["after"] if revision_change.get("before", -1) == before else before
+	return updated
 
 func _authoritative_profile_progression() -> Dictionary:
 	var persisted_profile: Dictionary = ProgressionStore.load_data()
 	var active_progression: Dictionary = ProgressionStore.normalized_data(_progression)
 	var disk: Dictionary = persisted_profile.duplicate(false)
+	ProgressionStore.merge_moltshard_progression(active_progression, _run_state.get("progression", {}))
 	ProgressionStore.reconcile_descent_reservation(active_progression, disk, _run_state)
 	ProgressionStore.reconcile_descent_reservation(persisted_profile, disk, _run_state)
 	ProgressionStore.merge_depth_progress(active_progression, disk)
@@ -32808,6 +31538,7 @@ func _authoritative_profile_progression() -> Dictionary:
 	persisted_profile["run_counter"] = maxi(int(persisted_profile.get("run_counter", 0)), int(active_progression.get("run_counter", 0)))
 	if int(active_progression.get("progression_revision", 0)) <= int(persisted_profile.get("progression_revision", 0)):
 		ProgressionStore.merge_run_completion_ids(persisted_profile, active_progression)
+		ProgressionStore.merge_moltshard_progression(persisted_profile, active_progression)
 		return ProgressionStore.merge_combat_win_receipts(persisted_profile, active_progression)
 	ProgressionStore.merge_run_completion_ids(active_progression, persisted_profile)
 	# A terminal receipt and its settled wallet must be repaired together.
@@ -32820,13 +31551,22 @@ func _authoritative_profile_progression() -> Dictionary:
 	active_progression = ProgressionStore.set_embers(active_progression, int(persisted_profile.get("embers", 0)))
 	return ProgressionStore.normalized_data(active_progression)
 
+func _save_live_profile_fields(fields: Dictionary, erase_key: String = "", derive_fields: Variant = null) -> bool:
+	if not ProgressionStore.save_profile_fields(fields, erase_key, derive_fields, _run_state): return false
+	ProgressionStore.merge_moltshard_progression(_progression, _run_state.get("progression", {}))
+	return true
+
 func _repair_profile_progression_from_run() -> void:
 	if _run_state.is_empty() or bool(_run_state.get("debug_boss_run", false)):
 		return
 	var persisted_profile: Dictionary = ProgressionStore.load_data()
-	var repaired_profile: Dictionary = _authoritative_profile_progression()
-	if repaired_profile == persisted_profile: return
-	if not ProgressionStore.save_data(repaired_profile):
+	var repaired_profile := ProgressionStore.carry_undelivered_moltshard(_authoritative_profile_progression(), _run_state)
+	if repaired_profile == persisted_profile:
+		ProgressionStore.acknowledge_moltshard_delivery(_run_state, repaired_profile)
+		return
+	if ProgressionStore.save_data(repaired_profile, _run_state):
+		ProgressionStore.merge_moltshard_progression(_progression, repaired_profile)
+	else:
 		push_error("Failed to repair profile progression from the newer saved run snapshot.")
 
 func _fixed_character_body_frame(content: Control) -> Control:
@@ -32982,7 +31722,7 @@ func _build_equipment_inventory_column(keep_parent: bool = false) -> Control:
 	_finish_character_rows(gear_rows, current_gear)
 	_item_inventory_drop_panel = item_rows
 	var current_items: Array[Control]
-	if item_ids.is_empty(): current_items.append(_character_empty_row(item_rows, "No consumables"))
+	if item_ids.is_empty(): current_items.append(_character_empty_row(item_rows, "No items"))
 	else:
 		for index: int in range(item_ids.size()): current_items.append(_build_item_card_tile(str(item_ids[index]), "inventory", index, "item/inventory/%d" % index))
 	for index: int in range(current_items.size()): _place_character_row(item_rows, current_items[index], index)
@@ -33560,7 +32300,7 @@ func _equipment_slot_accepts_drag(slot: String, equipment_id: String) -> bool:
 	var native_slot: String = GameData.equipment_slot(equipment_id)
 	if native_slot == slot:
 		return true
-	return slot == "trinket" and not native_slot.is_empty() and _run_engine.has_run_skill(_run_state, "open_arsenal")
+	return false
 
 func _equipment_slot_at(mouse_position: Vector2) -> String:
 	for slot_var: Variant in _equipment_slot_panels.keys():
@@ -34541,9 +33281,11 @@ func _on_upgrade_element_selected(element: Dictionary) -> void:
 	_refresh_card_upgrade_overlay()
 
 func _on_card_mod_upgrade_pressed(mod: Dictionary) -> void:
-	_progression = ProgressionStore.purchase_card_mod(_progression, _upgrade_selected_card_id, mod)
-	ProgressionStore.save_data(_progression)
-	_run_state["progression"] = _progression.duplicate(true)
+	var profile := _authoritative_profile_progression()
+	var candidate := ProgressionStore.purchase_card_mod(profile, _upgrade_selected_card_id, mod)
+	if candidate == profile or not ProgressionStore.save_data(candidate, _run_state): return
+	_run_state["progression"] = candidate
+	_sync_progression_from_run()
 	if not _combat_state.is_empty():
 		_combat_state["card_upgrades"] = (_progression.get("card_upgrades", {}) as Dictionary).duplicate(true)
 		_combat_state["card_mods"] = (_progression.get("card_mods", {}) as Dictionary).duplicate(true)
@@ -34713,7 +33455,7 @@ func _card_id_for_hand_index(index: int) -> String:
 	return str(hand[index])
 
 func _card_def(card_id: String, state: Dictionary = {}) -> Dictionary:
-	if not state.is_empty() and (state.has(GameData.LEGACY_STARTER_CARDS_KEY) or state.has("card_upgrades") or state.has("card_mods") or state.has("skill_ids") or state.has("relics")):
+	if not state.is_empty() and (state.has(GameData.LEGACY_STARTER_CARDS_KEY) or state.has("card_upgrades") or state.has("card_mods") or state.has("skill_ranks") or state.has("relics")):
 		return GameData.card_def_for_progression(card_id, state)
 	if not _progression.is_empty():
 		return GameData.card_def_for_progression(card_id, _progression)
@@ -34810,10 +33552,7 @@ func _analytics_random_id(prefix: String) -> String:
 func _analytics_context_from_states(run_state: Dictionary, combat_state: Dictionary = {}, card_id: String = "", card_instance_id: String = "") -> Dictionary:
 	return Snapshots.context(_combat_engine, _run_engine, _progression, run_state, combat_state, card_id, card_instance_id)
 
-func _moltshard_gain_idempotency_key(award_id: String) -> String:
-	return "%s|%s" % [MOLTSHARD_GAIN_EVENT_TYPE, award_id]
-
-func _reconcile_progression_analytics_outbox() -> bool:
+func _reconcile_progression_analytics_outbox(wallet_commit: bool = false) -> bool:
 	if _leaving_tree: return false
 	var performance_total_started: int = Time.get_ticks_usec() if _runtime_performance_instrumentation_enabled else 0
 	var performance_phase_started: int = performance_total_started
@@ -34823,13 +33562,26 @@ func _reconcile_progression_analytics_outbox() -> bool:
 		_record_runtime_performance_phase("progression_outbox_total", performance_total_started)
 		return true
 	if outbox.any(func(receipt: Dictionary) -> bool:
-		return receipt["event_type"] == "run_ended" and receipt["payload"].get("outcome") == "abandoned"
+		return receipt["event_type"] in [MOLTSHARD_GAIN_EVENT_TYPE, "run_ended"]
 	):
-		outbox = ProgressionStore.deliverable_progression_receipts(outbox, ProgressionStore.load_data())
+		var disk := ProgressionStore.load_data()
+		if outbox.any(func(receipt: Dictionary) -> bool:
+			return receipt["event_type"] == MOLTSHARD_GAIN_EVENT_TYPE and not ProgressionStore.moltshard_gain_is_committed(receipt, disk)
+		):
+			# Publish recovered credits and gains together, keeping the disk bank.
+			var pending := disk.duplicate(false)
+			ProgressionStore.merge_moltshard_progression(pending, _progression)
+			if pending != disk:
+				if not ProgressionStore.save_data(pending, _run_state): return false
+				disk = ProgressionStore.load_data()
+		outbox = ProgressionStore.deliverable_progression_receipts(outbox, disk)
 		if outbox.is_empty(): return false
+		ProgressionStore.acknowledge_moltshard_delivery(_run_state, disk)
 	var events: Array[Dictionary]
 	var idempotency_keys: Array[String]
 	for entry: Dictionary in outbox:
+		if RankedSkillAnalytics.is_ranked(entry):
+			continue
 		idempotency_keys.append(str(entry.get("idempotency_key", "")))
 		events.append({
 			"event_type": str(entry.get("event_type", "")),
@@ -34838,6 +33590,8 @@ func _reconcile_progression_analytics_outbox() -> bool:
 			"idempotency_key": str(entry.get("idempotency_key", "")),
 		})
 	performance_phase_started = _record_runtime_performance_phase("progression_outbox_collect", performance_phase_started)
+	if events.is_empty():
+		return true
 	# Append the whole durable outbox in one file transaction. If the process
 	# stops before the acknowledgement save, idempotency keys make the full batch
 	# safe to replay; keeping one save per event only multiplied disk flushes.
@@ -34846,24 +33600,30 @@ func _reconcile_progression_analytics_outbox() -> bool:
 		_record_runtime_performance_phase("progression_outbox_total", performance_total_started)
 		return false
 	performance_phase_started = _record_runtime_performance_phase("progression_outbox_write", performance_phase_started)
-	var disk_candidate: Dictionary = ProgressionStore.merge_progression_analytics_outbox(
-		_authoritative_profile_progression(),
-		_progression
-	)
+	var disk_candidate: Dictionary = {}
+	if not wallet_commit:
+		disk_candidate = ProgressionStore.merge_progression_analytics_outbox(_authoritative_profile_progression(), _progression)
 	performance_phase_started = _record_runtime_performance_phase("progression_outbox_disk_merge", performance_phase_started)
-	disk_candidate = ProgressionStore.acknowledge_progression_analytics_events(disk_candidate, idempotency_keys)
+	if not wallet_commit:
+		disk_candidate = ProgressionStore.acknowledge_progression_analytics_events(disk_candidate, idempotency_keys)
 	performance_phase_started = _record_runtime_performance_phase("progression_outbox_disk_ack", performance_phase_started)
 	var active_candidate: Dictionary = ProgressionStore.acknowledge_progression_analytics_events(
 		_progression,
 		idempotency_keys
 	)
 	performance_phase_started = _record_runtime_performance_phase("progression_outbox_active_ack", performance_phase_started)
-	if not ProgressionStore.save_data(disk_candidate):
+	var saved: bool
+	if wallet_commit:
+		saved = ProgressionStore.save_profile_fields({}, "", ProgressionStore.wallet_outbox_ack_fields.bind(_progression, idempotency_keys, disk_candidate), _run_state)
+	else:
+		saved = ProgressionStore.save_data(disk_candidate, _run_state)
+	if not saved:
 		push_error("Failed to acknowledge progression analytics event batch.")
 		_record_runtime_performance_phase("progression_outbox_save_failed", performance_phase_started)
 		_record_runtime_performance_phase("progression_outbox_total", performance_total_started)
 		return false
 	performance_phase_started = _record_runtime_performance_phase("progression_outbox_save", performance_phase_started)
+	ProgressionStore.acknowledge_moltshard_delivery(_run_state, disk_candidate)
 	_progression = ProgressionStore.merge_progression_analytics_outbox(active_candidate, disk_candidate)
 	ProgressionStore.merge_run_completion_ids(_progression, disk_candidate)
 	_record_runtime_performance_phase("progression_outbox_active_merge", performance_phase_started)
@@ -34937,6 +33697,7 @@ func _analytics_log_skill_learned(
 ) -> void:
 	_analytics_store.write_event("progression_skill_learned", _analytics_context_from_states(_run_state, _combat_state), {
 		"skill_id": skill_id,
+		"rank": SkillTreeLibrary.rank(ProgressionStore.skill_ranks(after_progression), skill_id),
 		"skill_ids": ProgressionStore.selected_skill_ids(after_progression),
 		"unspent_skill_points_before": ProgressionStore.unspent_skill_points(before_progression),
 		"unspent_skill_points_after": ProgressionStore.unspent_skill_points(after_progression),
@@ -34949,7 +33710,7 @@ func _analytics_log_skill_reset(before_progression: Dictionary, after_progressio
 	_analytics_store.write_event("progression_skill_reset", _analytics_context_from_states(_run_state, _combat_state), {
 		"skill_ids_before": skill_ids_before,
 		"skill_ids_after": skill_ids_after,
-		"skill_points_refunded": skill_ids_before.size(),
+		"skill_points_refunded": SkillTreeLibrary.points_spent(ProgressionStore.skill_ranks(before_progression)),
 		"unspent_skill_points_after": ProgressionStore.unspent_skill_points(after_progression),
 		"moltshards_before": ProgressionStore.moltshard_count(before_progression),
 		"moltshards_after": ProgressionStore.moltshard_count(after_progression),
@@ -35013,15 +33774,19 @@ func _reconcile_skill_event_analytics() -> void:
 	_skill_analytics_flushing = false
 	_record_runtime_performance_phase("skill_analytics_total", started)
 
-func _reconcile_reward_skill_analytics_in_tree() -> void:
+func _reconcile_reward_skill_analytics_in_tree(run_generation: int) -> void:
 	const Persistence = preload("res://scripts/run_persistence.gd")
-	if _skill_analytics_flushing or _leaving_tree: return
+	if _skill_analytics_flushing or not _run_generation_is_current(run_generation): return
 	_skill_analytics_queue.cancel()
 	_skill_analytics_flushing = true
 	if _stage_skill_analytics_outbox():
-		var outbox: Dictionary = await Persistence.persist_reward_in_tree(self, _committed_run_state(), "combat_skill_event_outbox")
-		if not await _combat_departure_interrupts() and outbox["saved"] and _append_and_acknowledge_skill_analytics():
-			await Persistence.persist_reward_in_tree(self, _committed_run_state(), "combat_skill_event_ack")
+		var outbox: Dictionary = await Persistence.persist_reward_in_tree(self, _committed_run_state(), "combat_skill_event_outbox", run_generation)
+		if run_generation != _run_load_generation: return
+		var interrupted: bool = await _combat_departure_interrupts()
+		if run_generation != _run_load_generation: return
+		if not interrupted and outbox["saved"] and _append_and_acknowledge_skill_analytics():
+			await Persistence.persist_reward_in_tree(self, _committed_run_state(), "combat_skill_event_ack", run_generation)
+			if run_generation != _run_load_generation: return
 	_skill_analytics_flushing = false
 
 func _reconcile_skill_event_analytics_across_frames() -> void:
@@ -35100,6 +33865,14 @@ func _persist_skill_analytics_acknowledgment() -> bool:
 	_record_runtime_performance_phase("skill_analytics_persist_ack_total", started)
 	return saved
 
+func _first_ranked_skill_analytics_revision(state: Dictionary) -> int:
+	if state.has("ranked_skill_first_revision"):
+		return int(state["ranked_skill_first_revision"]) - 1
+	for event: Dictionary in state.get("skill_events", []):
+		if str(event.get("activation", "")) == "triggered":
+			return int(event["revision"]) - 1
+	return int(state.get("skill_event_revision", 0))
+
 func _stage_combat_skill_event_analytics_for_state(run_state: Dictionary, combat_state: Dictionary) -> Dictionary:
 	if combat_state.is_empty():
 		return {"run_state": run_state, "combat_state": combat_state, "changed": false, "staged": false}
@@ -35107,7 +33880,7 @@ func _stage_combat_skill_event_analytics_for_state(run_state: Dictionary, combat
 	if (
 		source_analytics.has(COMBAT_SKILL_EVENT_STAGED_REVISION_KEY)
 		and source_analytics.has(COMBAT_DEFIANCE_EVENT_STAGED_REVISION_KEY)
-		and int(source_analytics.get(COMBAT_SKILL_EVENT_STAGED_REVISION_KEY, 0)) >= int(combat_state.get("skill_event_revision", 0))
+		and int(source_analytics.get(COMBAT_SKILL_EVENT_STAGED_REVISION_KEY, 0)) >= _first_ranked_skill_analytics_revision(combat_state)
 		and int(source_analytics.get(COMBAT_DEFIANCE_EVENT_STAGED_REVISION_KEY, 0)) >= int(combat_state.get("defiance_event_revision", 0))
 	):
 		return {"run_state": run_state, "combat_state": combat_state, "changed": false, "staged": false}
@@ -35117,7 +33890,7 @@ func _stage_combat_skill_event_analytics_for_state(run_state: Dictionary, combat
 	var had_staged_cursor: bool = combat_analytics.has(COMBAT_SKILL_EVENT_STAGED_REVISION_KEY)
 	var staged_revision: int = int(combat_analytics.get(
 		COMBAT_SKILL_EVENT_STAGED_REVISION_KEY,
-		next_combat.get("skill_event_revision", 0)
+		_first_ranked_skill_analytics_revision(next_combat)
 	))
 	var latest_staged_revision: int = staged_revision
 	var had_defiance_staged_cursor: bool = combat_analytics.has(COMBAT_DEFIANCE_EVENT_STAGED_REVISION_KEY)
@@ -35131,6 +33904,8 @@ func _stage_combat_skill_event_analytics_for_state(run_state: Dictionary, combat
 		_progression
 	)
 	for event: Dictionary in _combat_engine.skill_events(next_combat):
+		if event.get("activation") == "triggered":
+			continue
 		var revision: int = int(event.get("revision", 0))
 		if revision <= staged_revision:
 			continue
@@ -35145,7 +33920,7 @@ func _stage_combat_skill_event_analytics_for_state(run_state: Dictionary, combat
 			_analytics_context_from_states(next_run, next_combat),
 			{
 				"skill_id": skill_id,
-				"activation": SkillTreeLibrary.activation_kind(skill_id),
+				"activation": str(event.get("activation", SkillTreeLibrary.legacy_event_activation(skill_id))),
 				"trigger_revision": revision,
 				"trigger_scope": "combat",
 				"turn": int(event.get("turn", next_combat.get("turn", 0))),
@@ -35228,7 +34003,7 @@ func _has_pending_combat_skill_event_analytics() -> bool:
 		var payload: Dictionary = entry.get("payload", {}) as Dictionary
 		if event_type == "player_turn_ended":
 			return true
-		if event_type in ["skill_triggered", "defiance_triggered"] and str(payload.get("trigger_scope", "")) == "combat":
+		if event_type in ["skill_triggered", "defiance_triggered"] and str(payload.get("trigger_scope", "")) == "combat" and not RankedSkillAnalytics.is_ranked(entry):
 			return true
 	return false
 
@@ -35381,7 +34156,7 @@ func _run_skill_receipts(state: Dictionary, combat_state: Dictionary) -> Array[D
 			context = (captured.get("context", {}) as Dictionary).duplicate(true)
 		receipts.append({"event_type": "skill_triggered", "context": context, "idempotency_key": idempotency_key, "payload": {
 			"skill_id": skill_id,
-			"activation": SkillTreeLibrary.activation_kind(skill_id),
+			"activation": SkillTreeLibrary.legacy_event_activation(skill_id),
 			"trigger_revision": revision,
 			"trigger_scope": "run",
 			"turn": int(context.get("turn", 0)),
@@ -35458,6 +34233,7 @@ func _analytics_log_combat_transition(previous_run_state: Dictionary, reason: St
 		# Surface sequences restart in each fight; Continue owns its saved baseline.
 		_battlefield_rule_switch.reset(self, {})
 		_card_draw_sfx_revision_seen = 0
+		_skill_playback.reset()
 		_run_state = _ensure_run_analytics_metadata(_run_state)
 		var analytics: Dictionary = (_run_state.get("analytics", {}) as Dictionary).duplicate(true)
 		analytics["combat_counter"] = int(analytics.get("combat_counter", 0)) + 1
@@ -35579,7 +34355,6 @@ func _sync_analytics_combat_tracker() -> void:
 func _reset_analytics_combat_tracker() -> void:
 	_analytics_combat_tracker = {}
 	_analytics_skill_event_revision = 0
-	_skill_event_revision_seen = 0
 
 func _analytics_initialize_combat_tracker(combat_state: Dictionary) -> void:
 	var tracker: Dictionary = {
@@ -35602,7 +34377,6 @@ func _analytics_initialize_combat_tracker(combat_state: Dictionary) -> void:
 		COMBAT_SKILL_EVENT_STAGED_REVISION_KEY,
 		combat_state.get("skill_event_revision", 0)
 	))
-	_skill_event_revision_seen = int(combat_state.get("skill_event_revision", 0))
 
 func _analytics_snapshot_combat_tracker() -> Dictionary:
 	return _analytics_combat_tracker.duplicate(true)
@@ -36102,14 +34876,23 @@ func _analytics_log_enemy_phase_events(phase_result: Dictionary) -> void:
 	_analytics_store.write_events(events)
 
 func _sync_combat_state_from_run() -> void:
-	if _hero_playback != null and (str(_run_state.get("mode", "")) != "combat" or _run_state.get("combat_state", {}).get("room_coord") != _combat_state.get("room_coord")):
-		_abandon_hero_playback(false)
+	var room_changed: bool = _run_state.get("combat_state", {}).get("room_coord") != _combat_state.get("room_coord")
+	if _run_state.get("mode") != "combat" or room_changed:
+		_clear_death_reward_popups()
+		if _hero_playback != null:
+			_abandon_hero_playback(false)
 	if str(_run_state.get("mode", "")) not in ["pre_battle", "combat", "reward"]: _combat_texture_scope = null
 	_invalidate_hand_hover_rest()
 	var entering_combat: bool = _combat_state.is_empty()
 	# Normalization already owns a deep snapshot; avoid making a throwaway copy
 	# immediately before it. Empty combat still receives an owned dictionary.
 	var source: Dictionary = _run_state.get("combat_state", {}) as Dictionary
+	if _hero_defeat.active():
+		var mode: String = str(_run_state.get("mode", ""))
+		var left_combat: bool = mode != "defeat" and (mode != "combat" or source.is_empty())
+		var changed_room: bool = mode == "combat" and source.get("room_coord") != _combat_state.get("room_coord")
+		var living_combat: bool = not _animation_lock and int(source.get("player", {}).get("hp", 0)) > 0
+		if left_combat or changed_room or living_combat: _hero_defeat.reset()
 	entering_combat = entering_combat or (not source.is_empty() and source.get("room_coord") != _combat_state.get("room_coord"))
 	if _staged_draw_fan != null:
 		var new_cards: Array[String] = _combat_hand_cards(source)
@@ -36118,6 +34901,7 @@ func _sync_combat_state_from_run() -> void:
 		):
 			_finish_draw_hand_transition_for_refresh(true)
 	_combat_state = _combat_engine.normalize_player_movement_pool(source) if not source.is_empty() else {}
+	if entering_combat or room_changed: _death_reward_cursor = _death_reward_journal(_combat_state).size()
 	if entering_combat or str(_run_state.get("mode", "")) != "combat":
 		_reset_combat_objective_dock()
 		_combat_hud_layout.clear()
@@ -36152,6 +34936,7 @@ func _sync_progression_from_run() -> void:
 		_progression = run_progression.duplicate(true)
 	else:
 		_progression = ProgressionStore.set_embers(run_progression, _run_engine.held_embers(_run_state))
+	_progression.erase(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY)
 
 func _sync_progression_analytics_outbox_to_run() -> void:
 	if _run_state.is_empty():
@@ -36159,9 +34944,10 @@ func _sync_progression_analytics_outbox_to_run() -> void:
 	var run_progression: Dictionary = (_run_state.get("progression", {}) as Dictionary).duplicate(true)
 	if run_progression.is_empty():
 		return
+	ProgressionStore.merge_moltshard_awards(run_progression, _progression)
 	run_progression[ProgressionStore.PROGRESSION_ANALYTICS_OUTBOX_KEY] = ProgressionStore.progression_analytics_outbox(_progression)
 	ProgressionStore.merge_run_completion_ids(run_progression, _progression)
-	_run_state["progression"] = ProgressionStore.normalized_data(run_progression)
+	_run_state["progression"] = ProgressionStore.carry_undelivered_moltshard(ProgressionStore.normalized_data(run_progression), _run_state)
 
 func _sync_umbra_warning_progression() -> void:
 	if _is_debug_boss_run() or _combat_state.is_empty():
@@ -36173,15 +34959,27 @@ func _sync_umbra_warning_progression() -> void:
 	var next_progression: Dictionary = ProgressionStore.record_first_umbra_reach(_progression, int(_run_state.get("run_index", 0)))
 	if int(next_progression.get(ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY, 0)) == previous_available_run:
 		return
+	var key: String = ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY
+	var run_index: int = int(_run_state.get("run_index", 0))
+	if not _save_live_profile_fields({}, "", _first_umbra_fields.bind(run_index)): return
+	ProgressionStore.merge_moltshard_progression(next_progression, _progression)
 	_progression = next_progression
 	_run_state["progression"] = _progression.duplicate(true)
-	ProgressionStore.save_data(_progression)
 	_persist_committed_boundary("umbra_first_reached")
+
+static func _first_umbra_fields(profile: Dictionary, run_index: int) -> Dictionary:
+	var key := ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY
+	return {key: ProgressionStore.record_first_umbra_reach(profile, run_index)[key]}
 
 func _persist_grimoire_progression_from_run() -> void:
 	_sync_progression_from_run()
 	if not _progression.is_empty():
-		ProgressionStore.save_data(_progression)
+		# Continue can discover entries during covered startup. These fields are
+		# profile-owned, and the scene's Ember count is still the run's wallet.
+		var fields: Dictionary = {}
+		for field: String in [GrimoireLibrary.UNLOCKED_KEY, GrimoireLibrary.UNREAD_KEY]:
+			fields[field] = _progression.get(field, [])
+		_save_live_profile_fields(fields)
 	if not _run_state.is_empty():
 		_persist_committed_boundary("grimoire_progress")
 
@@ -36344,6 +35142,10 @@ func _process_victory_carry() -> void:
 		return
 	_process_terminal_wallet()
 
+func _settle_defeat_loss_if_needed() -> void:
+	if _run_state.get("mode") == "defeat" and not _defeat_loss_processed:
+		_process_defeat_loss()
+
 func _process_defeat_loss() -> void:
 	if _is_debug_boss_run():
 		_defeat_lost_amount = _run_engine.held_embers(_run_state)
@@ -36356,9 +35158,10 @@ func _process_terminal_wallet() -> void:
 		return
 	var settlement := _prepare_terminal_settlement(_run_state)
 	var settled: Dictionary = settlement["state"]
-	if not ProgressionStore.save_data(settled["progression"]):
+	if not ProgressionStore.save_data(settled["progression"], _run_state):
 		push_error("Failed to persist terminal progression; the resumable fallback remains intact.")
 		return
+	ProgressionStore.acknowledge_moltshard_delivery(settled, settled["progression"])
 	_apply_terminal_settlement(settlement)
 	# The UI fallback has only written the profile. The checkpoint's marker
 	# belongs to the heirloom transaction and its run-first recovery path.
@@ -36437,91 +35240,6 @@ func _terrain_key(terrain: Dictionary) -> String:
 	if terrain_id.is_empty():
 		return ""
 	return "terrain_%s" % terrain_id
-
-func _begin_surface_skill_selection(skill_id: String) -> void:
-	_cancel_drag_play()
-	_reset_card_resolution()
-	_surface_aim.begin(skill_id, SkillTreeLibrary.effect_type(skill_id) == "surface_relocate")
-	_refresh_surface_skill_selection()
-	if _controller_is_active():
-		_controller_enter_board(true)
-
-func _refresh_surface_skill_selection() -> void:
-	_surface_skill_tiles = _surface_aim.targets(_combat_engine, _combat_state)
-	_surface_preview_cache_key = ""
-	_mark_preview_selection_changed()
-	if _combat_skill_card_selection_label != null:
-		_combat_skill_card_selection_label.text = _surface_aim.instruction()
-	if _combat_skill_card_selection_prompt != null:
-		_combat_skill_card_selection_prompt.visible = _surface_aim.active()
-	_refresh_choice_bar()
-	_refresh_stage_view()
-	_layout_combat_skill_card_selection_prompt()
-
-func _add_surface_skill_choices() -> void:
-	if _surface_skill_choice_row == null: return
-	_clear_children_now(_surface_skill_choice_row)
-	_surface_skill_choice_row.visible = _surface_aim.active()
-	var choices: Array[String]
-	if _surface_aim.relocating:
-		choices.assign(["elemental", "rubble"])
-	else:
-		choices.assign(["fire", "ice", "electrified", "rubble"])
-	for kind: String in choices:
-		var title: String = "Elemental layer" if kind == "elemental" else BoardSurfacePresentation.title_for(kind)
-		var button := UiTooltipButton.new()
-		button.name = "SurfaceChoice%s" % kind.capitalize()
-		button.text = title
-		button.tooltip_text = "Choose %s, then select a highlighted tile." % title
-		button.custom_minimum_size = Vector2(140, 40)
-		_ui_skin.apply_button_stylebox_overrides(button, UiSkin.VARIANT_SELECTED if _surface_aim.kind == kind else UiSkin.VARIANT_COMPACT)
-		_ui_skin.apply_button_text_overrides(button)
-		UiTypography.apply_button_role(button, UiTypography.ROLE_BODY)
-		button.pressed.connect(_choose_surface_skill_kind.bind(kind))
-		_surface_skill_choice_row.add_child(button)
-
-func _choose_surface_skill_kind(kind: String) -> void:
-	_surface_aim.choose(kind)
-	_refresh_surface_skill_selection()
-	if _controller_is_active(): _controller_enter_board(true)
-
-func _cancel_surface_skill_selection() -> void:
-	_surface_aim.cancel()
-	_surface_skill_tiles.clear()
-	if _surface_skill_choice_row != null: _surface_skill_choice_row.visible = false
-	if _combat_skill_card_selection_prompt != null:
-		_combat_skill_card_selection_prompt.visible = false
-	_surface_preview_cache_key = ""
-	_refresh_ui()
-	call_deferred("_grab_preferred_gui_focus", _skill_sigil, null, _combat_focus_input_revision)
-
-func _commit_surface_skill_tile(tile: Vector2i) -> void:
-	var result: Dictionary = _surface_aim.pick(_combat_engine, _combat_state, tile)
-	if result.is_empty():
-		_reject_target_click(tile, _combat_state, _surface_aim.action())
-		return
-	if bool(result.get("selecting", false)):
-		_refresh_surface_skill_selection()
-		return
-	var input_revision: int = _combat_focus_input_revision
-	var skill_id: String = str(result.get("skill_id", ""))
-	_finish_hero_trailing_beats()
-	var next: Dictionary = result.get("state", {}) as Dictionary
-	var before: Dictionary = _combat_state.duplicate(true)
-	_surface_aim.cancel()
-	_surface_skill_tiles.clear()
-	if _surface_skill_choice_row != null: _surface_skill_choice_row.visible = false
-	if _combat_skill_card_selection_prompt != null:
-		_combat_skill_card_selection_prompt.visible = false
-	_animation_lock = true
-	# The future state is already known during the authored surface animation.
-	# Prepare read-only hand/forecast queries across those existing frames;
-	# commit and persistence still occur at their original post-animation point.
-	_schedule_committed_hand_queries(next)
-	_resolved_contact_bursts.begin(before)
-	await _animate_surface_change(before, next)
-	_animation_lock = false
-	_commit_combat_skill_state(next, skill_id, true, input_revision)
 
 # ---------------------------------------------------------------- Card keywords
 # Empower is an optional extra cost chosen before the card's first board decision
@@ -36744,42 +35462,37 @@ func _append_surface_action_preview(result: Dictionary, preview: Dictionary) -> 
 					break
 		_append_followup_fatigue_preview(result, state)
 		return
-	var cache_key: String = "%d:%d:%d:%d:%s:%d:%d:%s" % [_combat_preview_revision, _preview_selection_revision, hash(state), hash(action), str(tile), hash(actions), action_index, str(preview.get("skill_aim", false))]
+	var cache_key: String = "%d:%d:%d:%d:%s:%d:%d" % [_combat_preview_revision, _preview_selection_revision, hash(state), hash(action), str(tile), hash(actions), action_index]
 	if _surface_preview_cache_key != cache_key:
 		_surface_preview_cache_key = cache_key
-		if bool(preview.get("skill_aim", false)):
-			state = _surface_preview_information_state(state, null, false, _pass_phase_uses_force(state))
-			_surface_preview_cache = {"state": _surface_aim.resolved(_combat_engine, state, tile), "chain_hits": []}
-		else:
-			var retain_board: bool = source.automatic_followup_uses_force(_combat_engine, actions, action_index)
-			var resolved: Dictionary = _surface_resolution_for_preview(state, action, tile, retain_board)
-			state = resolved["before"]
-			# Follow-ups must not change the shared single-action result used for risk.
-			_surface_preview_cache = (resolved["known"] as Dictionary).duplicate(false)
-			# The single-action preview already ran an immediate Empower repeat.
-			# Continue through automatic follow-ups and reused targets.
-			var cursor: int = action_index + 1
-			var followup: Dictionary = _surface_preview_cache.get("state", state) as Dictionary
-			if bool(action.get("_empower_repeat_available", false)) and cursor < actions.size() and bool(actions[cursor].get("_empower_repeat_first", false)):
-				cursor += 1
-			while cursor < actions.size():
-				var next_action: Dictionary = actions[cursor] as Dictionary
-				var next_target: Vector2i = INVALID_TARGET_TILE
-				if _combat_engine.player_action_needs_target(next_action):
-					if not bool(next_action.get("reuse_previous_target", false)): break
-					next_target = followup.get("last_action_target", tile)
-				if _combat_engine.player_action_can_resolve(followup, next_action):
-					followup = _combat_engine.apply_player_action(followup, next_action, next_target)
-				cursor += 1
-			var echo_trace: Dictionary = {"echoes": []}
-			if followup.has(IllusionRelicRules.PENDING):
-				followup = IllusionRelicRules.finish_echoes(_combat_engine, followup.duplicate(true), echo_trace)
-			_surface_preview_cache["state"] = followup
-			_surface_preview_cache["echoes"] = echo_trace["echoes"]
+		var retain_board: bool = source.automatic_followup_uses_force(_combat_engine, actions, action_index)
+		var resolved: Dictionary = _surface_resolution_for_preview(state, action, tile, retain_board)
+		state = resolved["before"]
+		# Follow-ups must not change the shared single-action result used for risk.
+		_surface_preview_cache = (resolved["known"] as Dictionary).duplicate(false)
+		# The single-action preview already ran an immediate Empower repeat.
+		# Continue through automatic follow-ups and reused targets.
+		var cursor: int = action_index + 1
+		var followup: Dictionary = _surface_preview_cache.get("state", state) as Dictionary
+		if bool(action.get("_empower_repeat_available", false)) and cursor < actions.size() and bool(actions[cursor].get("_empower_repeat_first", false)):
+			cursor += 1
+		while cursor < actions.size():
+			var next_action: Dictionary = actions[cursor] as Dictionary
+			var next_target: Vector2i = INVALID_TARGET_TILE
+			if _combat_engine.player_action_needs_target(next_action):
+				if not bool(next_action.get("reuse_previous_target", false)): break
+				next_target = followup.get("last_action_target", tile)
+			if _combat_engine.player_action_can_resolve(followup, next_action):
+				followup = _combat_engine.apply_player_action(followup, next_action, next_target)
+			cursor += 1
+		var echo_trace: Dictionary = {"echoes": []}
+		if followup.has(IllusionRelicRules.PENDING):
+			followup = IllusionRelicRules.finish_echoes(_combat_engine, followup.duplicate(true), echo_trace)
+		_surface_preview_cache["state"] = followup
+		_surface_preview_cache["echoes"] = echo_trace["echoes"]
 		_surface_preview_cache["before"] = state
 	state = _surface_preview_cache.get("before", state) as Dictionary
 	var after: Dictionary = _surface_preview_cache.get("state", state) as Dictionary
-	if bool(preview.get("skill_aim", false)): _surface_preview_cache["forecast_key"] = _pass_preview_key(tile)
 	var hidden: Dictionary = source.hidden_actor_keys(self, state)
 	result["surface_preview_events"] = source.disclose_surface_events(self, state, _surface_events_between(state, after))
 	var arcs: Array[Dictionary]
@@ -36880,6 +35593,11 @@ func _append_forced_displacement_preview(result: Dictionary, before: Dictionary,
 					"tooltip_override": str(event.get("tooltip_override", "")),
 					"blocker_kind": str(event.get("blocker_kind", ""))
 				})
+				var delays: Dictionary = event.get("stagger_delays", {})
+				if not delays.is_empty():
+					markers.back()["stagger_delays"] = delays.duplicate()
+					for key: String in hidden:
+						markers.back()["stagger_delays"].erase(key)
 	var after_by_key: Dictionary = {}
 	for enemy_var: Variant in after.get("enemies", []):
 		if typeof(enemy_var) == TYPE_DICTIONARY:
@@ -37204,7 +35922,7 @@ func _analytics_flush_map_events(state: Dictionary) -> void:
 	_record_runtime_performance_phase("room_map_analytics_flush", started)
 
 func _begin_guardian_utility_selection(command: String, illusion_id: int = -1) -> void:
-	if _animation_lock or _selected_card_index >= 0 or _drag_card_index >= 0 or _surface_aim.active() or str(_run_state.get("mode","")) != "combat": return
+	if _animation_lock or _selected_card_index >= 0 or _drag_card_index >= 0 or str(_run_state.get("mode","")) != "combat": return
 	var action: Dictionary = {"type":command,"_movement_pool":true,"range":2}
 	if illusion_id >= 0:
 		action["_illusion_id"] = illusion_id

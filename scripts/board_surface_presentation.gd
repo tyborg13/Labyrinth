@@ -53,7 +53,9 @@ static func tooltip_entries(state: Dictionary, tile: Vector2i) -> Array[Dictiona
 	var lines := PackedStringArray()
 	var kind: String = Rules.element_at(state, tile)
 	if not kind.is_empty():
-		lines.append(Glossary.definition("surface_" + kind))
+		var source: Dictionary = Rules.surface_at(state, tile).get("elemental_source", {})
+		var fireproof: bool = kind == "fire" and preload("res://scripts/maneuver_rules.gd").player_fire_immune(state)
+		lines.append(Glossary.combat_definition("surface_" + kind, state, source, fireproof))
 		if kind == "fire" and Rules.is_conductive(state, tile, true):
 			lines.append("Stormcoal: Your Lightning cards conduct through Fire and remove that Fire.")
 		if kind == "electrified":
@@ -586,6 +588,48 @@ static func leaving_alpha(tile: Vector2i, kind: String, events: Array, progress:
 	return 0.0
 
 const CONTACT_REPLACED: String = "contact_burst_replaced"
+
+## Preserve the outgoing pixel floor's material and atlas until the existing
+## ground break fades. This sits below the full-strength incoming field.
+static func retain_leaving_pixel_ground(board: Control, events: Array, tile_visible: Callable) -> CanvasGroup:
+	var ground: Node2D = board.get("_pixel_ground")
+	if not is_instance_valid(ground) or not ground.is_visible_in_tree(): return null
+	var floor_rect: ColorRect = ground.get("_floor")
+	if not is_instance_valid(floor_rect) or not floor_rect.visible: return null
+	var field: RefCounted = ground.field
+	if field.image == null: return null
+	var selected: Dictionary = {}
+	for event: Dictionary in events:
+		var tile: Vector2i = event["tile"]
+		var kind: int = int(field.ELEMENT_IDS.get(event["break_surface"], 0))
+		if kind != 0 and (int(field.tiles.get(tile, 0)) & 3) == kind and tile_visible.call(tile):
+			selected[tile] = true
+	if selected.is_empty(): return null
+	# Keep the old connected-edge masks and atlas transforms. Clear only the
+	# material flags for tiles that aren't part of this break.
+	var data: Image = field.image.duplicate()
+	for tile: Vector2i in field.tiles:
+		if selected.has(tile): continue
+		var address: Vector2i = field.address_of(tile)
+		data.set_pixelv(address, Color.TRANSPARENT)
+	var material: ShaderMaterial = floor_rect.material.duplicate()
+	material.set_shader_parameter("tile_data", ImageTexture.create_from_image(data))
+	var half_tile := Vector2(board._tile_width() * 0.5, board._tile_height() * 0.5)
+	var bounds := Rect2(board._tile_center(selected.keys()[0]) - half_tile, half_tile * 2.0)
+	for tile: Vector2i in selected:
+		bounds = bounds.merge(Rect2(board._tile_center(tile) - half_tile, half_tile * 2.0))
+	material.set_shader_parameter("floor_origin", bounds.position)
+	var old_floor := ColorRect.new()
+	old_floor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	old_floor.position = bounds.position
+	old_floor.size = bounds.size
+	old_floor.material = material
+	var fade := CanvasGroup.new()
+	fade.name = "LeavingSurface"
+	fade.add_child(old_floor)
+	ground.add_child(fade)
+	ground.move_child(fade, floor_rect.get_index())
+	return fade
 
 static func draw_feedback(canvas: CanvasItem, tile: Vector2i, center: Vector2, width: float, events: Array, progress: float, reduced: bool = false) -> void:
 	if progress >= 1.0 and not reduced: return

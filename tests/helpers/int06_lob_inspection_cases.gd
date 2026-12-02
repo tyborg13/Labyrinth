@@ -8,6 +8,8 @@ const Board = preload("res://scripts/combat_board_view.gd")
 const Combat = preload("res://scripts/combat_engine.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Lob = preload("res://scripts/enemy_mechanics/marked_strike.gd")
+const Patterns = preload("res://scripts/pattern_text.gd")
+const RowText = preload("res://tests/helpers/pre_battle_row_text.gd")
 const TEST_DEPTHS = [6, 18] # Existing enc-03 scaling bands, not tuning.
 
 static func run(expect: Callable) -> void:
@@ -50,13 +52,15 @@ static func _check_panel(engine: RefCounted, state: Dictionary, aimed: Dictionar
 		var resolved: Dictionary = Lob.presentation_action(engine, board.combat_state, enemy, enemy["intent"]["actions"][0])
 		expect.call(int(resolved["center_damage"]) == center and int(resolved["arm_damage"]) == arm, "Inspection fixture uses resolved centre/arm damage")
 		expect.call(int(resolved["lob_cross_count"]) == count, "Inspection fixture exercises the requested cross count")
-		var effect: Label = moves.get_child(index).find_child("PreBattleMoveEffect", true, false) as Label
+		var effect: Node = moves.get_child(index).find_child("PreBattleMoveEffect", true, false)
 		var expected: String = Icons.lob_text(resolved)
-		var expected_display: String = preload("res://scripts/pattern_text.gd").strip(Icons.lob_diagram_text(resolved))
+		var summary: String = Icons.lob_diagram_text(resolved)
+		var expected_display: String = Patterns.strip(summary)
 		var move_rule: String = Icons.marked_move_text(resolved)
 		expect.call(board.enemy_intent_tooltip("enemy_%d" % int(enemy["id"])) == move_rule, "Board tooltip keeps exact Lob copy without the separate captain order")
 		expect.call(moves.get_child(index).tooltip_text == move_rule, "Known move tooltip reflects the forecasted Lob rule")
-		expect.call(effect != null and effect.text == expected_display, "Known %s shows the board's exact %d-cross centre/arm copy" % [id, count])
+		expect.call(effect != null and RowText.visible_text(effect) == expected_display, "Known %s shows the board's exact %d-cross centre/arm copy" % [id, count])
+		expect.call(RowText.inline_image_count(effect) == Patterns.matches(summary).size(), "Known %s shows one image for each of its %d Lob patterns" % [id, count])
 		var rows: Array = board.call("_intent_rows_for_unit", enemy, enemy["intent"])
 		if id == "lob_slag":
 			expect.call(rows[0].slice(0, count).all(func(token: Dictionary) -> bool: return token["kind"] == "aoe_pattern") and rows[0].slice(count).map(func(token: Dictionary) -> String: return token["icon"]) == ["marked", "ranged", "surface_fire"] and Icons.token_value_text(rows[0][count + 1]) == str(center), "On-board Lob uses ordered tokens and resolved centre damage")

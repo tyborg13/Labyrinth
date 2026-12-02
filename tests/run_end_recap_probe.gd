@@ -6,7 +6,6 @@ const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
 const Score = preload("res://scripts/run_score_rules.gd")
 const Overlay = preload("res://scripts/run_end_recap_overlay.gd")
-const CutoutContext = preload("res://scripts/cutout_context.gd")
 const RUN_SCENE = preload("res://scenes/run_scene.tscn")
 const SettingsStore = preload("res://scripts/settings_store.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
@@ -20,6 +19,9 @@ const ESCAPE_FIXTURE_EMBERS: int = 1200
 const ESCAPE_FIXTURE_ROOMS: int = 66
 const ESCAPE_FIXTURE_BEST_SCORE: int = 1000000
 const REPEAT_ESCAPE_RUN_OFFSET: int = 1
+const DEATH_POSE_TIMEOUT_MS: int = 2000
+const MIN_INTERIOR_DEATH_SAMPLES: int = 2
+const MAX_DEATH_SAMPLE_GAP: float = 0.35
 
 var _failed: bool = false
 var _resolution: Vector2i = Vector2i(1920, 1080)
@@ -341,30 +343,63 @@ func _capture_player_death_transition(instance: Node, terminal_state: Dictionary
 		var native_rect := Rect2(Vector2(120.0, 80.0), Vector2(255.0, 255.0))
 		if not (board.call("_death_animation_render_rect", death_unit, native_rect) as Rect2).is_equal_approx(native_rect):
 			_fail("Cutout death proof should bypass procedural squash/stretch")
+		instance.call("_render_board_state", after_combat, death_presentation)
+		var deadline: int = Time.get_ticks_msec() + DEATH_POSE_TIMEOUT_MS
+		var headless: bool = DisplayServer.get_name() == "headless"
+		if headless and OS.get_cmdline_user_args().has("--force-death-pose-jump"):
+			process_frame.connect(board.present_hero_defeat_phase.bind({"clip": "death", "phase": 1.0}), CONNECT_ONE_SHOT)
+		var last_draw: Dictionary = {}
+		var remember_draw: Callable = func() -> void:
+			last_draw["cutout"] = board.protagonist_animation_snapshot()
+		if not headless: RenderingServer.frame_post_draw.connect(remember_draw)
+		# The renderer receives the impact pose synchronously, before its first draw.
+		var submitted: Dictionary = board.protagonist_animation_snapshot()
+		if submitted.get("clip") != "death" or submitted.get("phase") != 0.0 or int(submitted.get("texture_id", 0)) == 0:
+			_fail("Player cutout should submit the death pose at phase zero")
+		var previous_phase: float = 0.0
+		var shown_phase: float = 0.0
+		var interior_samples: int = 0
+		var max_gap: float = 0.0
+		var fall_images: Dictionary = {}
 		for frame_spec: Dictionary in [
-			{"frame": 3, "progress": 0.20, "file": "defeat_player_death_early.png"},
-			{"frame": 9, "progress": 0.60, "file": "defeat_player_death_mid.png"},
-			{"frame": 15, "progress": 1.0, "file": "defeat_player_death_final.png"},
+			{"phase": 0.20, "file": "defeat_player_death_early.png"},
+			{"phase": 0.60, "file": "defeat_player_death_mid.png"},
+			{"phase": 1.0, "file": "defeat_player_death_final.png"},
 		]:
-			var frame_unit: Dictionary = death_unit.duplicate(true)
-			frame_unit["death_frame"] = int(frame_spec.get("frame", 0))
-			frame_unit["death_progress"] = float(frame_spec.get("progress", 0.0))
-			var frame_presentation: Dictionary = death_presentation.duplicate(true)
-			frame_presentation["death_animation_units"] = [frame_unit]
-			instance.call("_render_board_state", after_combat, frame_presentation)
-			await process_frame
-			await process_frame
-			var cutout: Dictionary = board.call("protagonist_animation_snapshot") as Dictionary
-			var expected_phase: float = clampf(float(frame_spec["progress"]) / CutoutContext.DEATH_SETTLE_PROGRESS, 0, 1)
-			print("RECAP PLAYER DEATH progress=%.2f expected_phase=%.4f snapshot=%s" % [float(frame_spec["progress"]), expected_phase, cutout])
-			if str(cutout.get("clip", "")) != "death" or not is_equal_approx(float(cutout.get("phase", -1)), expected_phase) or int(cutout.get("texture_id", 0)) == 0:
-				_fail("Player cutout should render its death clip at the requested phase with approved art")
+			var target_phase: float = float(frame_spec["phase"])
+			# Retain the pair across targets in case one frame crosses both.
+			while shown_phase < target_phase and Time.get_ticks_msec() < deadline:
+				await process_frame
+				var cutout: Dictionary = board.protagonist_animation_snapshot() if headless else last_draw.get("cutout", {})
+				if cutout.get("clip") != "death" or int(cutout.get("texture_id", 0)) == 0: continue
+				var sampled_phase: float = float(cutout.get("phase", -1.0))
+				if sampled_phase == shown_phase: continue
+				if not (sampled_phase > shown_phase and sampled_phase <= 1.0):
+					_fail("Player cutout death samples should advance in order")
+					continue
+				previous_phase = shown_phase
+				shown_phase = sampled_phase
+				max_gap = maxf(max_gap, shown_phase - previous_phase)
+				if shown_phase < 1.0: interior_samples += 1
+			var bracketed: bool = previous_phase <= target_phase and target_phase <= shown_phase
+			var phase_ok: bool = shown_phase == 1.0 if target_phase == 1.0 else bracketed
+			print("RECAP PLAYER DEATH target_phase=%.2f previous_phase=%.4f shown_phase=%.4f" % [target_phase, previous_phase, shown_phase])
+			if not phase_ok:
+				_fail("Player cutout should bracket the requested death phase and reach the exact final pose")
 			var rendered_death_units: Array = board.call("_death_animation_units_from_presentation") as Array
 			if rendered_death_units.size() != 1 or str((rendered_death_units[0] as Dictionary).get("role", "")) != "player":
 				_fail("CombatBoard should render the lethal player through its cutout collapse path")
 			elif (rendered_death_units[0] as Dictionary).get("pos", Vector2i(-1, -1)) != death_tile:
 				_fail("Rendered player death frame should not drift from the eventual ember tile")
-			await _capture(str(frame_spec.get("file", "defeat_player_death.png")))
+			await _capture(str(frame_spec["file"]), true, fall_images)
+		if not headless: RenderingServer.frame_post_draw.disconnect(remember_draw)
+		var continuous: bool = interior_samples >= MIN_INTERIOR_DEATH_SAMPLES and max_gap <= MAX_DEATH_SAMPLE_GAP
+		print("RECAP PLAYER FALL %s interior_samples=%d max_gap=%.4f" % ["PASS" if continuous else "FAIL", interior_samples, max_gap])
+		if not continuous:
+			_fail("Player cutout fall should show at least two interior samples with no sample gap greater than 0.35")
+		# Keep resize and PNG encoding off the live fall's frame clock.
+		for filename: String in fall_images:
+			_save_capture(filename, fall_images[filename])
 
 func _validate_glow_tracks_death_site(instance: Node, recap: Control, stage: String) -> void:
 	if recap == null:
@@ -516,9 +551,10 @@ func _configure_window(resolution: Vector2i) -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(resolution)
 
-func _capture(filename: String) -> void:
-	await process_frame
-	await process_frame
+func _capture(filename: String, current_frame: bool = false, deferred_images: Variant = null) -> void:
+	if not current_frame:
+		await process_frame
+		await process_frame
 	var instance: Node = root.get_node_or_null("RunScene")
 	var recap: Control = instance.get("_run_end_recap") as Control if instance != null else null
 	if recap != null and recap.visible and not _depth_unlock_only:
@@ -528,6 +564,12 @@ func _capture(filename: String) -> void:
 	if _depth_unlock_only:
 		await RenderingServer.frame_post_draw
 	var image: Image = root.get_viewport().get_texture().get_image()
+	if deferred_images is Dictionary:
+		deferred_images[filename] = image
+		return
+	_save_capture(filename, image)
+
+func _save_capture(filename: String, image: Image) -> void:
 	if image.get_width() != _resolution.x or image.get_height() != _resolution.y:
 		# macOS exposes the Retina backing texture even though content_scale_size is
 		# the requested logical proof viewport. Preserve that Metal render and

@@ -4,6 +4,7 @@ const Bursts = preload("res://scripts/tile_burst_fx.gd")
 const Ownership = preload("res://scripts/enemy_mechanics/reaction_loss_ownership.gd")
 
 static func animate(scene: Control, state: Dictionary, step: Dictionary) -> void:
+	var run_generation: int = scene._run_load_generation
 	var before: Dictionary = state.duplicate(true)
 	scene._apply_animation_step(state, step)
 	if bool(step.get("cascade_bookkeeping", false)):
@@ -16,7 +17,7 @@ static func animate(scene: Control, state: Dictionary, step: Dictionary) -> void
 		presentation["en01_burst_progress"] = 0.0
 		scene._play_sfx(preload("res://scripts/attack_sfx_library.gd").entry_for_enemy_action({"type": "aoe", "element": "fire"}))
 	await scene._animate_floating_text_presentation(state, scene._death_hold_presentation(before, state, presentation))
-	await scene._animate_turn_order_alongside_defeats(before, state)
+	await scene._animate_turn_order_and_defeats_for_run(run_generation, before, state)
 
 # Keep the board's anonymous feedback receipt for the existing clock. The
 # private contact callback carries the real centre for the Ground schedule.

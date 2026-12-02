@@ -117,10 +117,6 @@ static func run(expect: Callable) -> void:
 	removed.erase("rng_state")
 	expect.call(Rules.changed_fields(before, removed).has("rng_state"), "Removing a state field also fails closed")
 
-	var blink_before: Dictionary = Fixture._state(engine, [], ["ghost_stride"])
-	blink_before = engine.arm_ghost_stride(blink_before)
-	var blink_after: Dictionary = engine.apply_player_movement(blink_before, FIRST_TILE)
-	expect.call(not bool(blink_after["last_player_movement"]["undo_report"]["reversible"]), "Ghost Stride and its skill consequence are never classified as free walks")
 	print("MOVEMENT UNDO RULES: completed")
 
 static func _path() -> Array[Vector2i]:

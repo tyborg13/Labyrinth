@@ -2,6 +2,7 @@ extends RefCounted
 
 ## One snapshot feeds the native mouse popup and controller detail builder.
 ## Like CardFocusTooltipStack, each entry owns a shared UiTooltipPanel in a VBox.
+const ShockRules = preload("res://scripts/shock_rules.gd")
 const Panels = preload("res://scripts/ui_tooltip_panel.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
 const Surface = preload("res://scripts/board_surface_presentation.gd")
@@ -121,7 +122,7 @@ static func mark_entries(view: Control) -> Dictionary:
 	for enemy: Dictionary in state.get("enemies", []):
 		if int(enemy.get("hp", 0)) <= 0: continue
 		var key: String = _enemy_key(int(enemy.get("id", -1)))
-		var pending: Array[Vector2i] = BossAreas.pending_wall_tiles(enemy)
+		var pending: Array[Vector2i] = BossAreas.pending_wall_tiles(state, enemy)
 		for group: Dictionary in BossMarks.groups(view, enemy):
 			for tile: Vector2i in group["tiles"]:
 				var record: Dictionary = fixed_marks.get(tile, {"sources": {}})
@@ -146,7 +147,9 @@ static func _standing_line(tile: Vector2i, player_tile: Vector2i) -> String:
 static func meteorfall_areas(state: Dictionary) -> Dictionary:
 	var tiles: Dictionary = {}
 	var areas: Array[Dictionary]
-	for value: Variant in state.get("meteor_marks", []):
+	var marks: Array = state.get("meteor_marks", [])
+	if marks.is_empty() or not ShockRules.hero_landing_allowed(state): return {"tiles": tiles, "areas": areas}
+	for value: Variant in marks:
 		if not value is Dictionary: continue
 		var mark: Dictionary = value
 		var area: Dictionary = {}

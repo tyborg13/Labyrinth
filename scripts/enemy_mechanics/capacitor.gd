@@ -86,9 +86,10 @@ static func chain(engine: RefCounted, state: Dictionary, index: int, action: Dic
 			if target["kind"] == "enemy":
 				state = engine._damage_enemy_hit(state, engine._enemy_index_for_id(state, int(target["id"])), damage, false, false)
 			else:
+				var living_rock_at_hit: int = preload("res://scripts/combat_skill_rules.gd").living_rock(state) if damage > 0 else 0
 				state = engine._damage_actor_target(state, target, damage, false, action)
 				state = preload("res://scripts/common_relic_rules.gd").blocked_attack(engine, state, int(state["enemies"][index]["id"]), maxi(0, int(before["player"]["hp"]) - int(state["player"]["hp"])), maxi(0, int(before["player"]["block"]) - int(state["player"]["block"])))
-				state = preload("res://scripts/retaliate_rules.gd").after_enemy_hit(engine, state, int(state["enemies"][index]["id"]), action, target["pos"])
+				state = preload("res://scripts/retaliate_rules.gd").after_enemy_hit(engine, state, int(state["enemies"][index]["id"]), action, target["pos"], {}, living_rock_at_hit)
 		var losses: Array[Dictionary] = engine._actor_target_losses(before, state)
 		losses.append_array(engine._enemy_target_losses(before, state))
 		hits.append({"from": target["from"], "to": target["pos"], "target_key": target["key"], "damage": damage, "target_losses": losses, "state": state.duplicate(true)})

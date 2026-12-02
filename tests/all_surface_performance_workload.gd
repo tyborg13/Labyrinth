@@ -1,6 +1,5 @@
 extends "res://tests/ui_flow_performance_workload.gd"
 
-const GameData = preload("res://scripts/game_data.gd")
 const Library = preload("res://scripts/grimoire_library.gd")
 const Search = preload("res://scripts/grimoire_search.gd")
 var _engine := RunEngine.new()
@@ -22,12 +21,12 @@ func run(probe: SceneTree, instance: Node, sampler: Node) -> Dictionary:
 	else:
 		await _character_tabs()
 		await _skills_navigation_and_actions()
-		await _reward_skill_choices()
+		await _reward_heal()
 		await _grimoire()
 		await _grimoire_unlock_invalidation()
 		for kind: String in ["scavenger", "campfire", "treasure", "combat"]:
 			await _travel(kind)
-	return {"schema_version": 1, "workload_id": "routed_grimoire_typing_v1" if grimoire_only else "routed_pre_battle_travel_equipment_start_v1" if pre_battle_only else "routed_character_grimoire_travel_campfire_treasure_v1", "route_room_type": pre_battle_kind if pre_battle_only else "mixed", "route_seed": OS.get_environment("LABYRINTH_RUNTIME_PERF_ROUTE_SEED"), "viewport": "1920x1080", "ui_scale": 1.0, "cpu_profile": OS.get_environment("LABYRINTH_PERF_CPU_PROFILE"), "renderer": RenderingServer.get_video_adapter_name(), "rendering_method": RenderingServer.get_current_rendering_method(), "sample_boundary": "RenderingServer.frame_post_draw", "phases": _phases, "observed_behavior_gaps": _observed_behavior_gaps, "orphan_nodes": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), "static_memory_bytes": int(Performance.get_monitor(Performance.MEMORY_STATIC)), "focus_observations": probe.get("_focus_observation_count"), "unfocused_observations": probe.get("_unfocused_observation_count")}
+	return {"schema_version": 1, "workload_id": "routed_grimoire_typing_v1" if grimoire_only else "routed_pre_battle_travel_equipment_start_v1" if pre_battle_only else "routed_character_grimoire_travel_campfire_treasure_v2", "route_room_type": pre_battle_kind if pre_battle_only else "mixed", "route_seed": OS.get_environment("LABYRINTH_RUNTIME_PERF_ROUTE_SEED"), "viewport": "1920x1080", "ui_scale": 1.0, "cpu_profile": OS.get_environment("LABYRINTH_PERF_CPU_PROFILE"), "renderer": RenderingServer.get_video_adapter_name(), "rendering_method": RenderingServer.get_current_rendering_method(), "sample_boundary": "RenderingServer.frame_post_draw", "phases": _phases, "observed_behavior_gaps": _observed_behavior_gaps, "orphan_nodes": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), "static_memory_bytes": int(Performance.get_monitor(Performance.MEMORY_STATIC)), "focus_observations": probe.get("_focus_observation_count"), "unfocused_observations": probe.get("_unfocused_observation_count")}
 
 func _install(state: Dictionary) -> void:
 	var progression: Dictionary = Tutorial.complete_tutorial(state.get("progression", ProgressionStore.default_data()))
@@ -75,14 +74,13 @@ func _character_tabs() -> void:
 	for cycle: int in range(3):
 		for mode: String in ["skills", "equipment", "magic", "skills"]:
 			var name: String = "character/%d/%s_%d" % [cycle, mode, _phases.size()]
-			var phase: Dictionary = await _measure(name, func() -> void: _click(_instance.find_child("Character%sTab" % mode.capitalize(), true, false)))
+			await _measure(name, func() -> void: _click(_instance.find_child("Character%sTab" % mode.capitalize(), true, false)))
 			_check(str(_instance.get("_progression_overlay_mode")) == mode, name + " must activate the requested tab")
 			var tab: Button = _instance.find_child("Character%sTab" % mode.capitalize(), true, false) as Button
 			_check(tab != null and tab.button_pressed, name + " must keep its tab visibly selected")
 			if mode == "skills":
 				var tree: Control = _instance.get("_skill_tree_view") as Control
-				_check(tree != null and tree.is_visible_in_tree(), "Skills must show its live graph")
-				phase["skill_tree_profile"] = tree.call("performance_metrics")
+				_check(tree != null and tree.is_visible_in_tree(), "Skills must show its ranked rows")
 			nodes.append(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
 		if cycle == 0: await _probe.call("_save_root_screenshot", "all_surface_skills.png")
 		await _measure("character/%d/close" % cycle, func() -> void: _click(_instance.find_child("CloseCharacterOverlay", true, false)), 12)
@@ -95,101 +93,61 @@ func _character_tabs() -> void:
 func _skills_navigation_and_actions() -> void:
 	var profile: Dictionary = Tutorial.complete_tutorial(ProgressionStore.default_data())
 	profile["level"] = 2
-	profile["skill_ids"] = []
 	profile["moltshards"] = 1
-	await _install(_engine.create_new_run(84217, profile))
-	await _measure("skills_actions/open", func() -> void: _click(_instance.get("loadout_button")))
-	await _measure("skills_actions/skills", func() -> void: _click(_instance.find_child("CharacterSkillsTab", true, false)))
-	var first_tree_id: int = (_instance.get("_skill_tree_view") as Control).get_instance_id()
+	await _install(_engine.create_new_run(84217, profile, false))
+	await _measure("skills_actions/open", func() -> void: _instance.call("_open_character_overlay", "skills"))
+	var first_tree: Control = _instance.get("_skill_tree_view")
+	_check(first_tree != null and first_tree.is_visible_in_tree(), "Character opens directly to the Skills sigil")
+	if first_tree == null: return
+	var first_tree_id: int = first_tree.get_instance_id()
 	await _measure("skills_actions/gear", func() -> void: _click(_instance.find_child("CharacterEquipmentTab", true, false)))
 	await _measure("skills_actions/return", func() -> void: _click(_instance.find_child("CharacterSkillsTab", true, false)))
 	var tree: Control = _instance.get("_skill_tree_view")
 	_phases["skills_actions/return"]["retained_tree"] = first_tree_id == tree.get_instance_id()
-	var topology: Dictionary = {}
-	for id: String in (tree.get("_node_buttons") as Dictionary):
-		for direction: String in ["left", "right", "up", "down"]:
-			topology[id + "/" + direction] = tree.call("navigation_neighbor", id, direction)
-	_phases["skills_actions/return"]["navigation_topology"] = topology
-	var quick: Control = tree.call("node_for_skill", "quick_wits")
-	await _measure("skills_actions/select", func() -> void: _click(quick), 12)
+	_check(first_tree_id == tree.get_instance_id(), "Skills retains its socket controls across tabs")
+	var tab: Button = _instance.find_child("CharacterSkillsTab", true, false) as Button
+	var learn: Button = tree.find_child("Learn_reavers_edge", true, false) as Button
+	var reset: Button = _instance.find_child("ResetSkills", true, false) as Button
+	_check(learn != null and not learn.disabled and reset != null and reset.disabled, "One point enables Learn before Reset")
+	if learn == null or reset == null:
+		return
+	learn.grab_focus()
 	await _measure("skills_actions/up_to_tab", func() -> void: _key(KEY_UP), 6)
-	_check(_probe.root.gui_get_focus_owner() == _instance.find_child("CharacterSkillsTab", true, false), "Retained graph Up must reach the current Skills tab")
+	_check(_probe.root.gui_get_focus_owner() == tab, "First Learn row Up reaches the Skills tab")
 	await _measure("skills_actions/down_from_tab", func() -> void: _key(KEY_DOWN), 6)
-	_check(_probe.root.gui_get_focus_owner() == quick, "Skills tab Down must return to the selected graph node")
-	var before: Dictionary = (_instance.get("_progression") as Dictionary).duplicate(true)
-	var expected: Dictionary = ProgressionStore.learn_skill(before, "quick_wits")
-	var learn: Button = _instance.find_child("SkillDetailAction", true, false) as Button
-	_check(learn != null and not learn.disabled, "First skill must expose enabled Learn")
+	var edge: Button = tree.find_child("Skill_reavers_edge", true, false) as Button
+	_check(_probe.root.gui_get_focus_owner() == edge, "Skills tab Down returns to the Edge socket")
+	var before: Dictionary = ProgressionStore.load_data()
+	var expected: Dictionary = ProgressionStore.learn_skill(before, "reavers_edge")
 	await _measure("skills_actions/learn", func() -> void: _click(learn), 36)
 	_assert_skill_profile(expected, "Learn")
-	tree = _instance.get("_skill_tree_view")
-	var edge: String = ""
-	for id: String in (tree.get("_node_buttons") as Dictionary):
-		if str(tree.call("navigation_neighbor", id, "right")).is_empty():
-			edge = id
-			break
-	_check(not edge.is_empty(), "Skills graph must have a right edge")
-	var refresh_before: int = int((tree.call("performance_metrics") as Dictionary).get("focus_render_refresh_count", 0))
-	await _measure("skills_actions/right_edge_select", func() -> void: _click(tree.call("node_for_skill", edge)), 12)
-	_phases["skills_actions/right_edge_select"]["node_refresh_count"] = int((tree.call("performance_metrics") as Dictionary).get("focus_render_refresh_count", 0)) - refresh_before
-	await _measure("skills_actions/right_to_reset", func() -> void: _key(KEY_RIGHT), 6)
-	_check(_probe.root.gui_get_focus_owner() == _instance.find_child("ResetSkills", true, false), "Retained graph Right must reach current Reset")
-	await _measure("skills_actions/reset_dialog", func() -> void: _key(KEY_ENTER), 12)
+	_check(learn.disabled and not reset.disabled and _probe.root.gui_get_focus_owner() == edge, "Spending the last point returns focus to the socket")
+	await _measure("skills_actions/reset_dialog", func() -> void: _click(reset), 12)
 	var confirm: Button = _instance.find_child("ConfirmSkillReset", true, false) as Button
-	_check(confirm != null and confirm.is_visible_in_tree(), "Reset must open its live confirmation")
-	before = (_instance.get("_progression") as Dictionary).duplicate(true)
-	expected = ProgressionStore.reset_skills(before)
-	await _measure("skills_actions/reset_confirm", func() -> void: _click(confirm), 36)
+	_check(confirm != null and confirm.is_visible_in_tree(), "Reset opens its live confirmation")
+	if confirm == null:
+		return
+	expected = ProgressionStore.reset_skills(ProgressionStore.load_data())
+	await _measure("skills_actions/reset_confirm", func() -> void: _click(confirm), 54)
 	_assert_skill_profile(expected, "Reset")
-	tree = _instance.get("_skill_tree_view")
-	var reset_after: Button = _instance.find_child("ResetSkills", true, false) as Button
-	_check(reset_after != null and reset_after.disabled, "Spent Moltshard must disable Reset")
-	await _measure("skills_actions/reset_disabled_edge", func() -> void: _click(tree.call("node_for_skill", edge)), 12)
-	await _measure("skills_actions/reset_disabled_right", func() -> void: _key(KEY_RIGHT), 6)
-	var focused_after: Control = _probe.root.gui_get_focus_owner()
-	_check(focused_after != null and focused_after.is_visible_in_tree() and focused_after != reset_after, "After reset graph navigation must avoid the disabled command")
-	for id: String in tree.get("_node_buttons"):
-		var node: Control = tree.call("node_for_skill", id)
-		for side: Side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
-			var neighbor: NodePath = node.get_focus_neighbor(side)
-			_check(neighbor.is_empty() or node.get_node_or_null(neighbor) != null, "Every graph focus path must resolve after Reset")
+	_check(reset.disabled and not learn.disabled, "Reset spends the shard and restores the Learn row")
+	tab.grab_focus()
+	await _measure("skills_actions/down_after_reset", func() -> void: _key(KEY_DOWN), 6)
+	_check(_probe.root.gui_get_focus_owner() == edge, "After Reset, Down reaches the default socket")
 	await _measure("skills_actions/close", func() -> void: _click(_instance.find_child("CloseCharacterOverlay", true, false)), 12)
 
 func _assert_skill_profile(expected: Dictionary, label: String) -> void:
 	var actual: Dictionary = _instance.get("_progression")
-	for field: String in ["level", "skill_ids", "moltshards"]:
+	for field: String in ["level", "skill_ranks", "moltshards"]:
 		_check(actual.get(field) == expected.get(field), label + " must match profile oracle: " + field)
 	_check(ProgressionStore.unspent_skill_points(actual) == ProgressionStore.unspent_skill_points(expected), label + " must preserve unspent points")
 
-func _reward_skill_choices() -> void:
-	var reward: Dictionary = _reward_state()
-	reward["progression"]["level"] = 3
-	reward["progression"]["skill_ids"] = ["discerning_eye", "deferred_choice"]
-	reward = _engine.apply_progression_update(reward, reward["progression"])
-	await _install(reward)
+func _reward_heal() -> void:
+	await _install(_reward_state())
 	var before: Dictionary = (_instance.get("_run_state") as Dictionary).duplicate(true)
-	var expected: Dictionary = _engine.reroll_card_reward(before)
-	var reroll: Button = _instance.find_child("RewardRerollButton", true, false) as Button
-	_check(reroll != null and not reroll.disabled, "Discerning Eye must enable reroll")
-	var phase: Dictionary = await _measure("reward_skill/reroll", func() -> void: _click(reroll), 45)
-	_assert_state_fields(expected, phase, ["pending_reward", "skill_state"])
-	before = (_instance.get("_run_state") as Dictionary).duplicate(true)
-	var offered: Array = (before.get("pending_reward") as Dictionary).get("cards", [])
-	_check(not offered.is_empty(), "Rerolled reward must expose cards")
-	if offered.is_empty(): return
-	var chosen: String = str(offered[0])
-	expected = _engine.skip_reward_for_heal(before, chosen)
-	await _measure("reward_skill/defer_dialog", func() -> void: _click(_instance.find_child("RewardRecoverButton", true, false)), 18)
-	var option: Button = _choice_button("Heal & save " + str(GameData.card_def(chosen).get("name", chosen)))
-	_check(option != null, "Deferred Choice must expose the offered card")
-	phase = await _measure("reward_skill/heal_and_save", func() -> void: _click(option), 45)
-	_assert_state_fields(expected, phase, ["pending_reward", "player_hp", "skill_state"])
-
-func _choice_button(text: String) -> Button:
-	var list: Control = _instance.get("_skill_choice_list")
-	for child: Node in list.get_children():
-		if child is Button and (child as Button).text == text: return child as Button
-	return null
+	var expected: Dictionary = _engine.skip_reward_for_heal(before)
+	var phase: Dictionary = await _measure("reward/heal", func() -> void: _click(_instance.find_child("RewardRecoverButton", true, false)), 45)
+	_assert_state_fields(expected, phase, ["mode", "pending_reward", "player_hp", "magic_inventory"])
 
 func _grimoire() -> void:
 	var state: Dictionary = _engine.create_new_run(84217, Tutorial.complete_tutorial(ProgressionStore.default_data()))

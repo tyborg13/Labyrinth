@@ -3,7 +3,6 @@ extends RefCounted
 const GameData = preload("res://scripts/game_data.gd")
 const UiPalette = preload("res://scripts/ui_palette.gd")
 
-const Prepared = preload("res://scripts/prepared_reward_choices.gd")
 var _reward_inputs: Dictionary = {}
 var _reward_children: Array = []
 
@@ -44,9 +43,6 @@ func refresh(scene: Control, reward_jobs: Variant = null, prepared_pass: Diction
 		"graftwright":
 			scene._graftwright_view.configure(scene._run_state, scene._reduced_motion_enabled())
 			scene._graftwright_view.present()
-		"combat":
-			if scene._surface_aim.active():
-				scene._add_surface_skill_choices()
 		"room":
 			if not merchant_kind.is_empty():
 				if show_shop:
@@ -160,7 +156,4 @@ func remember_reward(scene: Control) -> void:
 		_reward_children = scene._relic_choice_bar.get_children()
 
 static func reward_inputs(scene: Control) -> Dictionary:
-	var inputs: Dictionary = Prepared.new()._render_inputs(scene, scene._run_state)
-	# Reveal preparation belongs to a new tree, not the completed retained one.
-	inputs.erase("reveal")
-	return inputs
+	return preload("res://scripts/prepared_victory_reward.gd").inputs_for(scene, scene._run_state)

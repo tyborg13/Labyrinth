@@ -162,6 +162,7 @@ static func damage_line(engine: RefCounted, state: Dictionary, index: int, actio
 	state["_surface_damage_batch"] = true
 	var hero_before: Dictionary = state["player"].duplicate(true)
 	var struck_player: bool = false
+	var living_rock_at_hit: int = 0
 	var struck_illusions: Dictionary = {}
 	for actor: Dictionary in engine._surface_actor_records(state):
 		if not engine._surface_unit_intersects(actor["unit"], tiles): continue
@@ -183,7 +184,10 @@ static func damage_line(engine: RefCounted, state: Dictionary, index: int, actio
 			state = engine._apply_action_keywords_to_enemy(state, target_index, hit_action, origin, false)
 			engine._apply_stagger_to_enemy(state, int(actor["id"]), int(hit_action.get("stagger", 0)))
 		else:
-			if str(actor["kind"]) == "player": struck_player = true
+			if str(actor["kind"]) == "player":
+				struck_player = true
+				if int(hit_action["damage"]) > 0:
+					living_rock_at_hit = preload("res://scripts/combat_skill_rules.gd").living_rock(state)
 			elif str(actor["kind"]) == "illusion": preload("res://scripts/illusion_card_rules.gd").note_enemy_hit(engine, state, struck_illusions, actor, hit_action)
 			state = engine._damage_actor_target(state, actor, int(hit_action["damage"]), engine._action_pierces_defense(hit_action), hit_action)
 			state = engine._apply_action_keywords_to_target(state, actor, hit_action, origin)
@@ -191,7 +195,7 @@ static func damage_line(engine: RefCounted, state: Dictionary, index: int, actio
 		state = preload("res://scripts/common_relic_rules.gd").blocked_attack(engine, state, int(state["enemies"][index]["id"]), maxi(0, int(hero_before["hp"]) - int(state["player"]["hp"])), maxi(0, int(hero_before["block"]) - int(state["player"]["block"])))
 		var hit_action: Dictionary = action.duplicate(true)
 		hit_action["_origin_tile"] = origin
-		state = preload("res://scripts/retaliate_rules.gd").after_enemy_hit(engine, state, int(state["enemies"][index]["id"]), hit_action, hero_before["pos"])
+		state = preload("res://scripts/retaliate_rules.gd").after_enemy_hit(engine, state, int(state["enemies"][index]["id"]), hit_action, hero_before["pos"], {}, living_rock_at_hit)
 	if not struck_illusions.is_empty(): state = preload("res://scripts/illusion_card_rules.gd").after_enemy_hit(engine, state, int(state["enemies"][index]["id"]), struck_illusions)
 	state["_surface_damage_batch"] = previous_batch
 	if not previous_batch: state = engine._flush_surface_deaths(state)

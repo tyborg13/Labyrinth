@@ -143,13 +143,7 @@ static func _test_modals(tree: SceneTree, scene: Node, fixture: Dictionary, inst
 	await install.call(tree, scene, fixture.duplicate(true))
 	await hover.call(tree, scene, 1)
 	var strip: Control = scene.get("_turn_order_landing_strip") as Control
-	var temporary_confirmation: ColorRect
-	if scene.get("_skill_reset_confirmation_scrim") == null:
-		temporary_confirmation = ColorRect.new()
-		temporary_confirmation.visible = false
-		(scene.get("ui_root") as Control).add_child(temporary_confirmation)
-		scene.set("_skill_reset_confirmation_scrim", temporary_confirmation)
-	for property: String in ["_menu_scrim", "_grimoire_scrim", "_upgrade_scrim", "_pinned_tooltip_scrim", "_pre_battle_scrim", "_run_end_recap", "_skill_choice_scrim", "_skill_status_scrim", "_skill_reset_confirmation_scrim"]:
+	for property: String in ["_menu_scrim", "_grimoire_scrim", "_upgrade_scrim", "_pinned_tooltip_scrim", "_pre_battle_scrim", "_run_end_recap"]:
 		var blocker: Control = scene.get(property) as Control
 		expect.call(blocker != null, "Modal visibility fixture exists: %s" % property)
 		if blocker == null:
@@ -163,9 +157,6 @@ static func _test_modals(tree: SceneTree, scene: Node, fixture: Dictionary, inst
 		expect.call(strip == null and not bool(scene.call("_turn_order_landing_strip_allowed")), "Disabled strip stays unbuilt during modal guard %s" % property)
 		scene.set(property, false)
 		scene.call("_refresh_turn_order_bar")
-	if temporary_confirmation != null:
-		scene.set("_skill_reset_confirmation_scrim", null)
-		temporary_confirmation.queue_free()
 
 static func _test_tutorial(tree: SceneTree, scene: Node, fixture: Dictionary, install: Callable, hover: Callable, expect: Callable, capture: Callable) -> void:
 	await install.call(tree, scene, fixture.duplicate(true))

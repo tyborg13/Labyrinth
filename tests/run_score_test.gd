@@ -7,6 +7,7 @@ const Suite = preload("res://tests/suites/run_score_suite.gd")
 const Overlay = preload("res://scripts/run_end_recap_overlay.gd")
 const CLOCK_PROOF_FRAMES: int = 3
 const POOL_WARM_PROOF_FRAME_BUDGET: int = 120
+const DEATH_POSE_TIMEOUT_MS: int = 2000
 var _failures: Array[String]
 
 func _initialize() -> void:
@@ -134,14 +135,21 @@ func _test_cutout_death(scene: Control, engine: RefCounted, run_state: Dictionar
 	after["player"]["hp"] = 0
 	var death: Dictionary = scene.call("_death_hold_presentation", before, after, {})
 	var board: Control = scene.get_node("BoardUnderlay/CombatBoard")
-	for progress: float in [0.20, 0.60, 1.0]:
-		death["death_animation_units"][0]["death_progress"] = progress
-		scene.call("_render_board_state", after, death)
-		await process_frame
-		await process_frame
-		var snapshot: Dictionary = board.call("protagonist_animation_snapshot")
-		var expected: float = clampf(progress / preload("res://scripts/cutout_context.gd").DEATH_SETTLE_PROGRESS, 0, 1)
-		_assert(snapshot.get("clip") == "death" and is_equal_approx(float(snapshot.get("phase", -1)), expected) and int(snapshot.get("texture_id", 0)) != 0, "Probe death phases use the current cutout clip and approved texture")
+	# fel-71 drives the cutout on its own clock. The shared death descriptor
+	# now controls the Health bar fade, so sample the renderer's actual phase.
+	scene.call("_render_board_state", after, death)
+	var snapshot: Dictionary = board.call("protagonist_animation_snapshot")
+	_assert(snapshot.get("phase") == 0.0, "The killing submission starts the cutout fall at phase zero")
+	var deadline: int = Time.get_ticks_msec() + DEATH_POSE_TIMEOUT_MS
+	var previous_phase: float = 0.0
+	for target_phase: float in [0.20, 0.60, 1.0]:
+		while float(snapshot.get("phase", -1.0)) < target_phase and Time.get_ticks_msec() < deadline:
+			await process_frame
+			snapshot = board.call("protagonist_animation_snapshot")
+		var phase: float = float(snapshot.get("phase", -1.0))
+		var reached_pose: bool = phase >= target_phase and phase > previous_phase and (phase < 1.0 or target_phase == 1.0)
+		_assert(snapshot.get("clip") == "death" and reached_pose and phase <= 1.0 and int(snapshot.get("texture_id", 0)) != 0, "Probe death phase %.2f uses the current cutout clip and approved texture" % target_phase)
+		previous_phase = phase
 
 func _test_ledger_layout(overlay: Control) -> void:
 	var state: Dictionary = {"run_stats": {"rooms_explored": 29, "enemies_slain": 61, "guardians_slain": 6, "guardians_unscathed": ["craghide", "rimejaw"], "dragons_slain": ["tharokh", "vyraketh", "vaeloryx", "iskaldra", "zekarion", "noctyrax"], "dragons_flawless": ["tharokh", "vyraketh", "vaeloryx", "iskaldra", "zekarion", "noctyrax"], "max_single_hit": 22, "max_kills_one_card": 3, "mystery_rooms_entered": 10, "events_resolved": 8, "max_held_embers": 1200, "defiance_spent": 1, "run_seconds": 2699}}

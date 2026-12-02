@@ -92,7 +92,7 @@ func _test_recap_model_values() -> void:
 		"defeat",
 		0
 	)
-	_assert(str(zero_defeat.get("recovery_status", "")) == "No marker · no Embers left behind", "Zero-ember defeat should not promise a recovery marker")
+	_assert(str(zero_defeat.get("recovery_status", "")) == "No Embers lost.", "Zero-ember defeat should not promise a recovery marker")
 	var victory: Dictionary = RunEndRecapOverlay.build_model(run_state, ProgressionStore.default_data(), "victory", 0)
 	_assert(str(victory.get("ember_label", "")) == "EMBERS BANKED" and int(victory.get("ember_amount", -1)) == 0, "Zero-ember victory should explicitly show a zero banked result")
 	_assert(str(victory.get("boss_result", "")) == "Final boss defeated", "Victory recap should report the final boss result")
