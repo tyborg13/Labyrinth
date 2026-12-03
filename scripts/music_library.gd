@@ -2,24 +2,24 @@ extends RefCounted
 class_name MusicLibrary
 
 const GameData = preload("res://scripts/game_data.gd")
-const ElementData = preload("res://scripts/element_data.gd")
 
-const GENERIC_COMBAT_TRACK_ID: String = "combat.generic"
-const FIRE_COMBAT_TRACK_ID: String = "combat.fire"
-const ICE_COMBAT_TRACK_ID: String = "combat.ice"
-const LIGHTNING_COMBAT_TRACK_ID: String = "combat.lightning"
-const AIR_COMBAT_TRACK_ID: String = "combat.air"
-const EARTH_COMBAT_TRACK_ID: String = "combat.earth"
 const SCHUBERT_COMBAT_TRACK_ID: String = "combat.schubert_d810_movement_ii"
 const OLD_CASTLE_MENU_TRACK_ID: String = "menu.mussorgsky_old_castle"
 const CHOPIN_DEATH_TRACK_ID: String = "death.chopin_op35_funeral_march"
-const ZEKARION_BOSS_TRACK_ID: String = "boss.zekarion"
-const RELIC_ROOM_TRACK_ID: String = "room.relic"
 const PRE_BATTLE_MODE: String = "pre_battle"
 const LANTERNS_TRACK_ID: String = "quiet.lanterns_below"
 const TURNING_KEY_TRACK_ID: String = "planning.the_turning_key"
 const ASHEN_PURSUIT_TRACK_ID: String = "combat.ashen_pursuit"
 const THORNS_TRACK_ID: String = "combat.thorns_in_the_dark"
+
+const BIOME_COMBAT_TRACK_IDS: Dictionary = {
+	"tharokh": "combat.under_the_worldspine",
+	"iskaldra": "combat.rime_across_the_floor",
+	"vyraketh": "combat.embers_underfoot",
+	"vaeloryx": "combat.the_long_draught",
+	"zekarion": "combat.charged_stone",
+	"noctyrax": "combat.the_last_mile_down",
+}
 
 # Each dragon boss has its own theme in the Thorns string-ensemble family.
 # Guardians and other boss-bar enemies keep Thorns in the Dark.
@@ -58,29 +58,35 @@ const TRACKS: Dictionary = {
 		"volume_db": -5.5,
 		"loop": true
 	},
-	GENERIC_COMBAT_TRACK_ID: {
-		"path": "res://assets/audio/music/generic_combat.wav",
-		"volume_db": -12.0
+	"combat.under_the_worldspine": {
+		"path": "res://assets/audio/music/biome_combat/under_the_worldspine_v01.ogg",
+		"volume_db": -5.5,
+		"loop": true
 	},
-	FIRE_COMBAT_TRACK_ID: {
-		"path": "res://assets/audio/music/fire_combat.wav",
-		"volume_db": -12.0
+	"combat.rime_across_the_floor": {
+		"path": "res://assets/audio/music/biome_combat/rime_across_the_floor_v01.ogg",
+		"volume_db": -5.5,
+		"loop": true
 	},
-	ICE_COMBAT_TRACK_ID: {
-		"path": "res://assets/audio/music/ice_combat.wav",
-		"volume_db": -12.0
+	"combat.embers_underfoot": {
+		"path": "res://assets/audio/music/biome_combat/embers_underfoot_v01.ogg",
+		"volume_db": -5.5,
+		"loop": true
 	},
-	LIGHTNING_COMBAT_TRACK_ID: {
-		"path": "res://assets/audio/music/lightning_combat.wav",
-		"volume_db": -12.0
+	"combat.the_long_draught": {
+		"path": "res://assets/audio/music/biome_combat/the_long_draught_v01.ogg",
+		"volume_db": -5.5,
+		"loop": true
 	},
-	AIR_COMBAT_TRACK_ID: {
-		"path": "res://assets/audio/music/air_combat.wav",
-		"volume_db": -12.0
+	"combat.charged_stone": {
+		"path": "res://assets/audio/music/biome_combat/charged_stone_v01.ogg",
+		"volume_db": -5.5,
+		"loop": true
 	},
-	EARTH_COMBAT_TRACK_ID: {
-		"path": "res://assets/audio/music/earth_combat.wav",
-		"volume_db": -12.0
+	"combat.the_last_mile_down": {
+		"path": "res://assets/audio/music/biome_combat/the_last_mile_down_v01.ogg",
+		"volume_db": -5.5,
+		"loop": true
 	},
 	SCHUBERT_COMBAT_TRACK_ID: {
 		"path": "res://assets/audio/music/schubert_d810_movement_ii_driving_loop.ogg",
@@ -96,14 +102,6 @@ const TRACKS: Dictionary = {
 		"path": "res://assets/audio/music/chopin_op35_funeral_march_death_loop.ogg",
 		"volume_db": -7.0,
 		"loop": true
-	},
-	ZEKARION_BOSS_TRACK_ID: {
-		"path": "res://assets/audio/music/zekarion_boss.wav",
-		"volume_db": -12.0
-	},
-	RELIC_ROOM_TRACK_ID: {
-		"path": "res://assets/audio/music/relic_room_loop.wav",
-		"volume_db": -13.0
 	}
 }
 
@@ -121,8 +119,8 @@ const MODE_TRACKS: Dictionary = {
 	PRE_BATTLE_MODE: TURNING_KEY_TRACK_ID
 }
 
-static func entry_for_context(mode: String, room: Dictionary, combat_state: Dictionary = {}, planning_open: bool = false) -> Dictionary:
-	var track_id: String = _track_id_for_context(mode, room, combat_state, planning_open)
+static func entry_for_context(mode: String, room: Dictionary, combat_state: Dictionary = {}, planning_open: bool = false, biome_id: String = "") -> Dictionary:
+	var track_id: String = _track_id_for_context(mode, room, combat_state, planning_open, biome_id)
 	if track_id.is_empty():
 		return {}
 	return entry(track_id)
@@ -153,7 +151,7 @@ static func dragon_in_fight(room: Dictionary, combat_state: Dictionary) -> Strin
 				return enemy_type
 	return ""
 
-static func _track_id_for_context(mode: String, room: Dictionary, combat_state: Dictionary, planning_open: bool) -> String:
+static func _track_id_for_context(mode: String, room: Dictionary, combat_state: Dictionary, planning_open: bool, biome_id: String) -> String:
 	# Terminal outcomes outrank a menu/map left open during the transition.
 	if mode in ["defeat", "victory"]:
 		return str(MODE_TRACKS[mode])
@@ -165,7 +163,9 @@ static func _track_id_for_context(mode: String, room: Dictionary, combat_state: 
 		var dragon_id: String = dragon_in_fight(room, combat_state)
 		if not dragon_id.is_empty():
 			return str(DRAGON_THEME_TRACK_IDS[dragon_id])
-		return THORNS_TRACK_ID if _is_intense_fight(room, combat_state) else ASHEN_PURSUIT_TRACK_ID
+		if _is_intense_fight(room, combat_state):
+			return THORNS_TRACK_ID
+		return str(BIOME_COMBAT_TRACK_IDS.get(biome_id, ASHEN_PURSUIT_TRACK_ID))
 	if mode == "room":
 		var room_type: String = str(room.get("type", ""))
 		if room_type in PLANNING_ROOMS:

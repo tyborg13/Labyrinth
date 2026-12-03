@@ -14,7 +14,8 @@ const MODELS: Dictionary = {
 	"zekarion": preload("res://scripts/zekarion_cutout/renderer.gd"),
 	"tharokh": preload("res://scripts/tharokh_cutout/renderer.gd"),
 	"vaeloryx": preload("res://scripts/vaeloryx_cutout/renderer.gd"),
-	"iskaldra": preload("res://scripts/iskaldra_cutout/renderer.gd")}
+	"iskaldra": preload("res://scripts/iskaldra_cutout/renderer.gd"),
+	"veilbound_acolyte": preload("res://scripts/veilbound_acolyte_cutout/renderer.gd")}
 const BESPOKE: Array = ["grave_surgeon", "cinder_droplet", "cinder_ooze", "vyraketh"]
 # Handless/sprite rigs anchor a synthetic arc at their existing source centre
 # (director decision, fx-10).
@@ -141,6 +142,8 @@ static func action_pose(enemy_type: String, effect: Dictionary, actor: Dictionar
 		"crawler": clip = model.attack_clip(effect)
 		"noctyrax", "zekarion", "tharokh": clip = "claw"
 		"vaeloryx": clip = "dive"
+		# RunScene passes effect progress directly to this rig's attack clip.
+		"veilbound_acolyte": return {"clip":clip, "phase":progress}
 	return {"clip":clip, "phase":model.attack_pose_phase(progress, contact)}
 
 static func has_claw_point(renderer: Node, settings_value: Dictionary, delta: Vector2i) -> bool:

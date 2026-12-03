@@ -60,7 +60,12 @@ func capture_departure(host: Node, state: Dictionary) -> void:
 		var id: String = str(dialogue.get("id", ""))
 		var line: int = host.get("_dialogue_line_index")
 		if not id.is_empty() and line >= 0:
-			state[DEPARTURE_PRESENTATION_KEY] = {"dialogue_id": id, "line_index": line}
+			var presentation: Dictionary = {"dialogue_id": id, "line_index": line}
+			var entry: String = str(dialogue.get("npc_line_pick", {}).get("id", ""))
+			if not entry.is_empty():
+				presentation["npc_line_id"] = entry
+				presentation["npc_line_recorded"] = host.get("_npc_greeting").dialogue_recorded
+			state[DEPARTURE_PRESENTATION_KEY] = presentation
 
 func load_departure(state: Dictionary) -> void:
 	var presentation: Variant = state.get(DEPARTURE_PRESENTATION_KEY)
@@ -72,8 +77,24 @@ func take_resume_presentation() -> Dictionary:
 	_resume_presentation = {}
 	return presentation
 
+func resume_entry(presentation: Dictionary, coord: Vector2i) -> String:
+	if presentation.has("npc_line_id"): return str(presentation["npc_line_id"])
+	var room_id: String = "room_%d_%d" % [coord.x, coord.y]
+	var released: String = str(presentation.get("dialogue_id", ""))
+	match released:
+		"emaciated_awakening": return "em_awakening"
+		"emaciated_first_meeting": return "em_first_meeting"
+	if released == room_id + "_emaciated_man": return "em_return"
+	if released == room_id + "_scavenger": return "scavenger_default"
+	if released == room_id + "_emaciated_man_umbra_warning": return "em_umbra_warning"
+	return ""
+
+func resumes_dialogue(presentation: Dictionary, dialogue: Dictionary) -> bool:
+	var entry: String = str(presentation.get("npc_line_id", ""))
+	return not entry.is_empty() and dialogue.get("npc_line_pick", {}).get("id") == entry
+
 func resumed_dialogue_line(presentation: Dictionary, dialogue: Dictionary) -> int:
-	if presentation.get("dialogue_id") != dialogue.get("id", ""): return 0
+	if not resumes_dialogue(presentation, dialogue): return 0
 	var line: Variant = presentation.get("line_index")
 	return line if line is int and line >= 0 and line < (dialogue.get("lines", []) as Array).size() else 0
 

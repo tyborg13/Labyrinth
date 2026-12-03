@@ -3,6 +3,7 @@ extends RefCounted
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const GrimoireLibrary = preload("res://scripts/grimoire_library.gd")
 const ContextualCombatTutorial = preload("res://scripts/contextual_combat_tutorial.gd")
+const NpcLineMemory = preload("res://scripts/npc_line_memory.gd")
 const Chronicle = preload("res://scripts/chronicle_rules.gd")
 
 # Loading merges only the embedded profile. Copy that branch, not the complete
@@ -16,6 +17,7 @@ static func merge_profile(next_run_state: Dictionary, _progression: Dictionary) 
 	if embedded_progression.is_empty():
 		embedded_progression = _progression.duplicate(true)
 	embedded_progression = ProgressionStore.merge_progression_analytics_outbox(embedded_progression, _progression)
+	NpcLineMemory.merge(embedded_progression, _progression)
 	for key: String in [GrimoireLibrary.UNLOCKED_KEY, GrimoireLibrary.UNREAD_KEY]:
 		var merged: Array[String]
 		for entry_id: String in GrimoireLibrary.normalize_entry_ids(embedded_progression.get(key, [])):

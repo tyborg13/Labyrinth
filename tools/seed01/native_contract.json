@@ -1,0 +1,12 @@
+{
+  "min_images": 6,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "*/1920x1080/new_descent_empty.png", "width": 1920, "height": 1080, "regions": [{"rect": [594, 838, 160, 40], "min_luma_range": 25}]},
+    {"pattern": "*/1920x1080/new_descent_typed.png", "width": 1920, "height": 1080, "regions": [{"rect": [594, 838, 160, 40], "min_luma_range": 25}]},
+    {"pattern": "*/1920x1080/new_descent_controller.png", "width": 1920, "height": 1080, "regions": [{"rect": [594, 838, 160, 40], "min_luma_range": 25}]},
+    {"pattern": "*/1920x1080/run_end_recap.png", "width": 1920, "height": 1080, "regions": [{"rect": [1010, 82, 780, 832], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "*/1920x1080/chronicle_seeded.png", "width": 1920, "height": 1080, "regions": [{"rect": [670, 240, 1140, 525], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "*/1920x1080/new_descent_typed_note.png", "width": 1920, "height": 1080, "regions": [{"rect": [594, 838, 160, 40], "min_luma_range": 25}, {"rect": [594, 766, 732, 52], "min_luma_range": 20, "min_luma_stdev": 3}]}
+  ]
+}

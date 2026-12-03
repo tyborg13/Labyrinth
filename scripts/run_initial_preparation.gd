@@ -17,6 +17,9 @@ static var _hitch_trace_enabled: bool = OS.get_environment("LABYRINTH_HITCH_TRAC
 static func owner_is_active(scene: Variant, still_active: Callable) -> bool:
 	return is_instance_valid(scene) and not scene.is_queued_for_deletion() and bool(still_active.call())
 
+static func _pre_battle_factory_is_active(scene: Variant, generation: int, still_active: Callable) -> bool:
+	return StateAssets.active(scene, generation) and owner_is_active(scene, still_active)
+
 static func _finish_boot(scene: Node, request: Dictionary, present: Callable, still_active: Callable) -> bool:
 	if not owner_is_active(scene, still_active): return false
 	if not request.is_empty():
@@ -56,6 +59,7 @@ static func _finish_new_run(scene: Node, request: Dictionary, present: Callable,
 	return false
 
 static func _update_requested_seed(root: Window, request: Dictionary) -> void:
+	if bool(request.get("seeded", false)): return
 	request["seed"] = InitialGraph.resolve_seed(root, request["automatic_seed"])
 
 static func prepare_ui_for(scene: Node, present_frame: Callable, still_active: Callable, fight_textures: Dictionary = {}, loaded_factory: Dictionary = {}) -> void:
@@ -66,8 +70,7 @@ static func prepare_ui_for(scene: Node, present_frame: Callable, still_active: C
 	var pre_battle: bool = str(scene._run_state.get("mode", "")) == "pre_battle"
 	if pre_battle:
 		var generation: int = scene._encounter_preparation_generation
-		var alive: Callable = func() -> bool:
-			return StateAssets.active(scene, generation) and owner_is_active(scene, still_active)
+		var alive: Callable = _pre_battle_factory_is_active.bind(scene, generation, still_active)
 		# The checkpoint's pre-boot build already named the maquette families.
 		# Reuse it under the ordinary exact-input guard; otherwise build as before.
 		var factory: Dictionary = loaded_factory

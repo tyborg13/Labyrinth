@@ -4,6 +4,7 @@ signal closed
 
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Rules = preload("res://scripts/chronicle_rules.gd")
+const SeedCode = preload("res://scripts/seed_code.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const Palette = preload("res://scripts/ui_palette.gd")
 const Frame = preload("res://scripts/ui_gilded_frame.gd")
@@ -21,6 +22,8 @@ const Analytics = preload("res://scripts/analytics_store.gd")
 const UiSkin = preload("res://scripts/ui_skin.gd")
 const RunSfx = preload("res://scripts/run_sfx_library.gd")
 const CardTile = preload("res://scripts/chronicle_card_tile.gd")
+const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
+const StarterDeckCaption = preload("res://scripts/starter_deck_caption.gd")
 const PreviewBuilders = preload("res://scripts/item_preview_builders.gd")
 const ScreenCrossfade = preload("res://scripts/screen_crossfade.gd")
 const Settings = preload("res://scripts/settings_store.gd")
@@ -225,24 +228,12 @@ func open(profile: Dictionary = {}, log_event: bool = true) -> void:
 	for key: String in ["runs", "escapes", "best_score", "dragons_slain", "deepest_depth"]:
 		if key == "deepest_depth" and not totals.has(key):
 			continue
-		var chip := PanelContainer.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("17120e")
-		style.border_color = Color("4a3a28")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(20)
-		style.content_margin_left = 14
-		style.content_margin_right = 14
-		style.content_margin_top = 7
-		style.content_margin_bottom = 7
-		chip.add_theme_stylebox_override("panel", style)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		var one: bool = int(totals[key]) == 1
 		row.add_child(_label(Rules.Score.grouped_number(int(totals[key])), 17, Palette.TEXT, Typography.ui_font()))
 		row.add_child(_label(str({"runs": "run" if one else "runs", "escapes": "escape" if one else "escapes", "best_score": "best score", "dragons_slain": "dragon slain" if one else "dragons slain", "deepest_depth": "deepest depth"}[key]), 17, Palette.TEXT_2))
-		chip.add_child(row)
-		_chips.add_child(chip)
+		_chips.add_child(_chip(row))
 	_chips.reset_size()
 	_chips.position = Vector2(PANEL_SIZE.x - 48 - _chips.get_combined_minimum_size().x, 70)
 	for index: int in range(records.size()):
@@ -384,6 +375,17 @@ func _build_detail(record: Dictionary) -> void:
 	score.name = "ChronicleScore"
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	score_stack.add_child(score)
+	var code: String = SeedCode.from_state(record)
+	if not code.is_empty():
+		var seed_label: Label = _label("Seed " + code, 17, Palette.TEXT_2)
+		seed_label.name = "ChronicleSeed"
+		seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		score_stack.add_child(seed_label)
+	if not code.is_empty() and bool(record.get("seeded", false)):
+		var seeded_chip: PanelContainer = _chip(_label("Seeded", 17, Palette.TEXT_2))
+		seeded_chip.name = "ChronicleSeeded"
+		seeded_chip.size_flags_horizontal = Control.SIZE_SHRINK_END
+		score_stack.add_child(seeded_chip)
 	title_row.add_child(score_stack)
 	_detail.add_child(title_row)
 	var subline := RichTextLabel.new()
@@ -398,7 +400,16 @@ func _build_detail(record: Dictionary) -> void:
 	var full: String = Rules.subline(record)
 	var where_part: String = full.get_slice(" · %d min" % floori(float(record["run_seconds"]) / 60), 0)
 	subline.text = "[color=#efe3c8]%s[/color]%s" % [_escape(where_part), _escape(full.substr(where_part.length()))]
-	_detail.add_child(subline)
+	var facts := HBoxContainer.new()
+	facts.name = "ChronicleRunFacts"
+	facts.add_theme_constant_override("separation", Typography.SPACE_MEDIUM)
+	_detail.add_child(facts)
+	subline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facts.add_child(subline)
+	var deck := StarterDeckCaption.new()
+	deck.name = "ChronicleStarterDeck"
+	facts.add_child(deck)
+	deck.setup(StarterDecks.run_deck(record))
 	var rule := Control.new()
 	rule.custom_minimum_size.y = 42
 	rule.draw.connect(func() -> void:
@@ -728,6 +739,21 @@ func _heading(text: String) -> Label:
 	var label := _label(text, 14, Palette.GOLD_DIM, Typography.ui_font(), Rect2(), 4)
 	label.custom_minimum_size.y = 28
 	return label
+
+func _chip(content: Control) -> PanelContainer:
+	var chip := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("17120e")
+	style.border_color = Color("4a3a28")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(20)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
+	chip.add_theme_stylebox_override("panel", style)
+	chip.add_child(content)
+	return chip
 
 func _label(text: String, font_size: int, color: Color, font: Font = null, rect: Rect2 = Rect2(), spacing: int = 0) -> Label:
 	var label := Label.new()

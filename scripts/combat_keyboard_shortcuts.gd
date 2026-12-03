@@ -53,7 +53,7 @@ static func _pass_clickable(scene: Control) -> bool:
 static func _hand_card_clickable(scene: Control, index: int) -> bool:
 	return (
 		str(scene._run_state.get("mode", "")) == "combat"
-		and not scene._animation_lock
+		and not scene._hero_input_blocked()
 		and scene._drag_card_index < 0
 		and not scene._controller_modal_visible()
 		and not scene._visible_control(scene._run_end_recap)

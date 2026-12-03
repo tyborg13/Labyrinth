@@ -4,6 +4,8 @@ const Throw = preload("res://scripts/displacement_throw.gd")
 const TeamOutlines = preload("res://scripts/board_unit_team_outlines.gd")
 const Alpha = preload("res://scripts/board_occlusion_alpha.gd")
 const Sources = preload("res://scripts/board_occlusion_sources.gd")
+const Feedback = preload("res://scripts/combat_outcome_feedback.gd")
+const Surfaces = preload("res://scripts/board_surface_rules.gd")
 const Palette = preload("res://scripts/ui_palette.gd")
 const Outline = preload("res://scripts/board_occlusion_silhouettes.gdshader")
 const Reveal = preload("res://scripts/board_occlusion_reveal.gd")
@@ -135,6 +137,10 @@ const CONTENT_FLOOR_FIELDS := ["_tile_textures", "_floor_texture_variants", "_bi
 const CONTENT_PAINT_FIELDS := ["_objective_exit_tiles_lookup_cache", "exit_tiles"]
 const PixelField = preload("res://scripts/board_pixel_surface_field.gd")
 
+# Board materials and prewarm samples share the generated program for each
+# source shader. The prewarm worker tracks completed draws per framebuffer.
+static var _content_shaders: Dictionary[Shader, Shader]
+
 
 class ContentStamp extends Node2D:
 	var bounds: Rect2
@@ -177,7 +183,6 @@ var _fill_atlas: ImageTexture
 var _fill_regions: Dictionary = {}
 var _fill_signature: Array
 var _fill_room: Variant
-var _content_shaders: Dictionary = {}
 var _attack_shader: Shader
 var _attack_prop_geometry: Array = []
 var _attack_coverage: Dictionary = {}
@@ -207,6 +212,7 @@ var hole_masks: Sources.HoleMasks
 var _rim_body_sources: Dictionary = {}
 var _rim_body_draws: Dictionary = {}
 var _body_pose_dirty: bool = false
+var _blocked_resting_actors: Array
 var _rim_candidates: Array[Dictionary]
 var _rim_units: Array[Dictionary]
 var _rim_targets: Array[int]
@@ -312,7 +318,7 @@ func _collect_sources() -> Array[Dictionary]:
 	sources_revision += 1
 	return latest_sources
 
-func submission_changed(structural: bool, changes: Dictionary, registrations: Dictionary) -> void:
+func submission_changed(structural: bool, changes: Dictionary, registrations: Dictionary, previous: Dictionary = {}) -> void:
 	if not tool_enabled:
 		coverage_dirty = true
 		_sources_changed()
@@ -347,10 +353,29 @@ func submission_changed(structural: bool, changes: Dictionary, registrations: Di
 			if is_instance_valid(painter) and not board._board_tile_is_visible_to_player(tile): painter.hide()
 		for sprite: Variant in _edge_sprites.values():
 			if is_instance_valid(sprite) and not board._board_tile_is_visible_to_player(sprite.get_meta("tile")): sprite.hide()
+	if not structural and changes.has("throw_surface_frames") and not changes.has("surface_feedback_events") \
+			and board.presentation.has("forced_slide_actors") and previous.has("forced_slide_actors"):
+		# The Collision receipt stays available to the feedback consumers.
+		# Coverage can skip it when no terrain painter reads its progress.
+		if _only_collision_progress_changed(previous.get("throw_surface_frames", {}), board.presentation.get("throw_surface_frames", {})):
+			changes = changes.duplicate(false)
+			changes.erase("throw_surface_frames")
 	if changes.has("unit_outline_alpha_multipliers"):
 		for key: String in entries: _refresh_ink(entries[key])
 		for key: String in team.entries: team.refresh_alpha(key)
 		if edge_mode == EDGE_WINDOW: _refresh_window_edges()
+	if changes.has("forced_blocked_resting_actors"):
+		var resting: Array = board.presentation.get("forced_blocked_resting_actors", [])
+		var returned: Dictionary
+		for key: String in resting:
+			if not _blocked_resting_actors.has(key): returned[key] = true
+		_blocked_resting_actors = resting
+		if not returned.is_empty():
+			# A bump can cross the x-ray turn-on threshold. Its hysteresis
+			# cannot own the standing pose, even for the first resting draw.
+			invalidate(structural or destruction_changed or _standing_inputs_changed(changes))
+			sync_coverage(false, returned)
+			return
 	if structural or destruction_changed or (door_changed and (edge_mode != EDGE_OFF or not _object_rim_bodies.is_empty())):
 		invalidate()
 		return
@@ -386,6 +411,36 @@ func submission_changed(structural: bool, changes: Dictionary, registrations: Di
 static func _standing_inputs_changed(changes: Dictionary) -> bool:
 	for field: String in OBJECT_STANDING_FIELDS:
 		if changes.has(field): return true
+	return false
+
+func _only_collision_progress_changed(previous: Dictionary, next: Dictionary) -> bool:
+	if previous.size() != next.size(): return false
+	for tile: Vector2i in next:
+		if not previous.has(tile): return false
+		if next[tile] == previous[tile]: continue
+		var events: Array = next[tile]["events"]
+		if events.is_empty() or events != previous[tile]["events"]: return false
+		for event: Dictionary in events:
+			if event.get("kind") != "force_collision": return false
+		if _terrain_rise_changed(tile, previous[tile], next[tile]): return false
+	return true
+
+func _terrain_rise_changed(tile: Vector2i, previous: Dictionary, next: Dictionary) -> bool:
+	var events: Array = board.presentation.get("surface_feedback_events", [])
+	if events.is_empty() or bool(board.presentation.get("reduced_motion", false)): return false
+	# The terrain painter matches creation events by terrain ID and reads
+	# progress from the tile's frame even when its events are only Collision.
+	var terrain_at_tile: Array = board._entries_for_tile(board._terrain_by_tile,
+		board.combat_state.get("terrain", []), "pos", tile)
+	var fallback: float = float(board.presentation.get("surface_feedback_progress", 1.0))
+	for terrain: Dictionary in terrain_at_tile:
+		if terrain.get("kind") not in ["crag_outcrop", "dragon_spire"] or not Surfaces.terrain_is_live(terrain): continue
+		if terrain.get("kind") == "crag_outcrop" and terrain.has("destruction_progress"): continue
+		if not board._board_tile_is_visible_to_player(tile): return false
+		var id: String = str(terrain.get("id", ""))
+		if Feedback.outcrop_progress(events, id, float(previous.get("progress", fallback)), false) \
+				!= Feedback.outcrop_progress(events, id, float(next.get("progress", fallback)), false):
+			return true
 	return false
 
 func invalidate_pose(tile: Vector2i, ground: bool = false) -> void:
@@ -427,7 +482,7 @@ static func team_color(entry: Dictionary) -> Color:
 	return Color(Palette.DANGER if str((entry["data"] as Dictionary).get("role", "")) == "enemy" else Palette.ALLY, UNIT_ALPHA)
 
 
-func sync_coverage(force_unit_attacks: bool = false) -> void:
+func sync_coverage(force_unit_attacks: bool = false, returned: Dictionary = {}) -> void:
 	coverage_dirty = false
 	coverage_builds += 1
 	var sources: Array[Dictionary] = _collect_sources()
@@ -440,9 +495,9 @@ func sync_coverage(force_unit_attacks: bool = false) -> void:
 	_sync_content(sources, masks, fill_grid)
 	_sync_unit_attacks(sources, fill_grid, force_unit_attacks)
 	_register_object_rims(sources, masks)
-	_sync_rims(sources, masks, fill_grid)
+	_sync_rims(sources, masks, fill_grid, null, returned)
 
-func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid: Vector4, action_stamps: Variant = null) -> void:
+func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid: Vector4, action_stamps: Variant = null, returned: Dictionary = {}) -> void:
 	rim_syncs += 1
 	var retained: Dictionary = {}
 	var previous_body_sources: Dictionary = _rim_body_sources
@@ -512,8 +567,9 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 					amount = _unit_coverage(source, coverage_source, index, sources, front, airborne, brazier_bounds)
 		else:
 			amount = alpha_masks.coverage_for(sources, index)
-		var on: bool = not dying and switched_on(amount, bool(previous.get("on", false)), checker)
-		if not on and previous.is_empty(): continue
+		var standing: bool = returned.has(key) and not dying
+		var on: bool = not dying and switched_on(amount, not standing and bool(previous.get("on", false)), checker)
+		if not on and (standing or previous.is_empty()): continue
 		var entry: Dictionary = previous
 		if entry.is_empty():
 			var sprite := Sprite2D.new()
@@ -524,6 +580,7 @@ func _sync_rims(sources: Array[Dictionary], masks: Array[Dictionary], fill_grid:
 			add_child(sprite)
 			entry = {"sprite": sprite, "alpha": 0.0}
 		entry.merge({"source": coverage_source if dying or object_xray else source, "coverage": amount, "on": on}, true)
+		if standing: _set_rim_alpha(entry, 1.0)
 		if object_xray: (entry["sprite"] as Sprite2D).show()
 		if checker:
 			entry["coverage_inputs"] = coverage_inputs
@@ -1709,20 +1766,23 @@ func _content_painter(parent: Control, tile: Vector2i, kind: String, label: Stri
 # Preserve each production shader's colour calculation. The sheet is the
 # only vertex stage that moves its quad, so the appended assignment sees
 # its snapped local geometry as well as the stamp's board-local origin.
+static func content_shader(source: Shader) -> Shader:
+	var cached: Shader = _content_shaders.get(source)
+	if cached != null: return cached
+	var code: String = source.code
+	code = code.replace("void vertex() {", CONTENT_MASK_CODE + "\nvoid vertex() {")
+	var vertex_end: int = code.find("\n}", code.find("void vertex() {")) + 1
+	code = code.insert(vertex_end, "\t" + CONTENT_VERTEX + "\n")
+	code = code.replace("void fragment() {", "void fragment() {" + CONTENT_FRAGMENT_START)
+	code = code.insert(code.rfind("}"), CONTENT_FRAGMENT_END)
+	var shader := Shader.new()
+	shader.code = code
+	_content_shaders[source] = shader
+	return shader
+
 func _content_material(source: ShaderMaterial) -> ShaderMaterial:
-	var shader: Shader = _content_shaders.get(source.shader)
-	if shader == null:
-		var code: String = source.shader.code
-		code = code.replace("void vertex() {", CONTENT_MASK_CODE + "\nvoid vertex() {")
-		var vertex_end: int = code.find("\n}", code.find("void vertex() {")) + 1
-		code = code.insert(vertex_end, "\t" + CONTENT_VERTEX + "\n")
-		code = code.replace("void fragment() {", "void fragment() {" + CONTENT_FRAGMENT_START)
-		code = code.insert(code.rfind("}"), CONTENT_FRAGMENT_END)
-		shader = Shader.new()
-		shader.code = code
-		_content_shaders[source.shader] = shader
 	var ink := ShaderMaterial.new()
-	ink.shader = shader
+	ink.shader = content_shader(source.shader)
 	return ink
 
 static func _copy_ink(source: ShaderMaterial, destination: ShaderMaterial) -> void:

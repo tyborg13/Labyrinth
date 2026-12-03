@@ -33,7 +33,10 @@ class Lifecycle extends Node:
 # A held card hides the panel, except while it previews an action that ends the
 # turn (atk-02 trigger c).
 static func allowed(scene: Node, allow_drag: bool = false) -> bool:
-	return not scene._animation_lock and not scene._dialogue_active and (allow_drag or scene._drag_card_index < 0) and str(scene._run_state.get("mode", "")) == "combat" and scene._combat_engine.is_player_turn(scene._combat_state) and scene._combat_engine.combat_outcome(scene._combat_state).is_empty()
+	return not scene._hero_input_blocked() and not scene._dialogue_active and (allow_drag or scene._drag_card_index < 0) and str(scene._run_state.get("mode", "")) == "combat" and scene._combat_engine.is_player_turn(scene._combat_state) and scene._combat_engine.combat_outcome(scene._combat_state).is_empty()
+
+static func _lifecycle_eligible(allow_drag: bool, scene: Variant) -> bool:
+	return is_instance_valid(scene) and allowed(scene, allow_drag)
 
 static func preview_active(scene: Node) -> bool:
 	return allowed(scene) and _previewed(scene)
@@ -75,7 +78,7 @@ static func refresh(scene: Node, chip: Button, summary: Dictionary) -> void:
 		lifecycle.name = "PassForecastLifecycle"
 		lifecycle.scene = scene
 		lifecycle.chip = chip
-		lifecycle.eligible = func(allow_drag: bool) -> bool: return allowed(scene, allow_drag)
+		lifecycle.eligible = _lifecycle_eligible.bind(scene)
 		chip.add_child(lifecycle)
 	chip.set_meta("pass_forecast_summary", summary)
 	var core: bool = allowed(scene, true) and _previewed(scene)

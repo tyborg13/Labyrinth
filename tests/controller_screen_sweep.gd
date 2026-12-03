@@ -60,7 +60,7 @@ const SEARCH_TEXT_ENTRY_SCOPE: String = "Search text entry is keyboard only and 
 
 class MenuFixture extends "res://scripts/main_menu.gd":
 	var requested_scene: String = ""
-	func _change_scene_to_file(path: String, _prepare: Callable = Callable()) -> void: requested_scene = path
+	func _change_scene_to_file(path: String, _prepare: Callable = Callable(), _typed_seed: Variant = null) -> void: requested_scene = path
 	func _on_quit_button_pressed() -> void: requested_scene = "quit"
 
 class RunFixture extends "res://scripts/run_scene.gd":

@@ -18,6 +18,7 @@
         "test_godot_task_runner",
         "test_ground_electrified_atlas",
         "test_icon_identity_policy",
+        "test_npc_lines_check",
         "test_owner_damage",
         "test_program_suite_runner",
         "test_python_suite_runner",

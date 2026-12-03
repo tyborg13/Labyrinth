@@ -1,0 +1,1392 @@
+{
+ "notation": "Bars are 1-based. Each bar is offset:pitch:duration tokens, zero-based beats within the bar. Chart labels use one chord per bar; 'X|Y' splits the bar 2+2. Ostinato degrees: R = chord root placed nearest the anchor, B = written bass (slash note, else root) nearest the anchor, R5 = R+7, R8 = R+12, B8 = B+12; in split bars each onset uses the chord sounding at that onset. Levels are music21 dynamics.",
+ "embers_underfoot": {
+  "title": "Embers Underfoot",
+  "biome": "fire",
+  "dragon": "Vyraketh",
+  "key": "G minor",
+  "bpm": 112,
+  "form": [
+   [
+    "Intro",
+    4
+   ],
+   [
+    "A",
+    8
+   ],
+   [
+    "A'",
+    8
+   ],
+   [
+    "B",
+    8
+   ],
+   [
+    "B'",
+    8
+   ],
+   [
+    "Bridge",
+    4
+   ],
+   [
+    "B''",
+    8
+   ],
+   [
+    "A''",
+    8
+   ],
+   [
+    "Turn",
+    4
+   ]
+  ],
+  "mood": "Warm, restless, driving underfoot; heat you plan around. The busiest of the six, still lower-key.",
+  "chart": {
+   "Intro": [
+    "Gm",
+    "Gm",
+    "Gm",
+    "Gm"
+   ],
+   "A": [
+    "Gm",
+    "Cm",
+    "D",
+    "Gm",
+    "Gm",
+    "Eb",
+    "Cm|D",
+    "Gm"
+   ],
+   "A'": [
+    "Gm",
+    "Cm",
+    "D",
+    "Gm",
+    "Gm",
+    "Eb",
+    "Cm|D",
+    "Gm"
+   ],
+   "B": [
+    "Eb",
+    "Bb",
+    "Cm",
+    "D",
+    "Eb",
+    "Bb/D",
+    "Cm",
+    "D"
+   ],
+   "B'": [
+    "Eb",
+    "Bb",
+    "Cm",
+    "D",
+    "Eb",
+    "Bb/D",
+    "Cm",
+    "D"
+   ],
+   "Bridge": [
+    "Gm",
+    "Eb",
+    "Gm",
+    "D"
+   ],
+   "B''": [
+    "Eb",
+    "Bb",
+    "Cm",
+    "D",
+    "Eb",
+    "Bb/D",
+    "Cm",
+    "D"
+   ],
+   "A''": [
+    "Gm",
+    "Cm",
+    "D",
+    "Gm",
+    "Gm",
+    "Eb",
+    "Cm|D",
+    "Gm"
+   ],
+   "Turn": [
+    "Cm",
+    "D",
+    "Cm",
+    "D"
+   ]
+  },
+  "parts": {
+   "Intro": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse"
+   },
+   "A": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "reed": "tune"
+   },
+   "A'": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "field_snare": "pulse",
+    "timpani": "pulse",
+    "violin_1": "tune",
+    "viola": "counter",
+    "muted_horn": "counter"
+   },
+   "B": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "field_snare": "pulse",
+    "timpani": "pulse",
+    "bowed_veil": "pad",
+    "violin_1": "tune"
+   },
+   "B'": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "field_snare": "pulse",
+    "timpani": "pulse",
+    "bowed_veil": "pad",
+    "reed": "tune",
+    "muted_horn": "counter"
+   },
+   "Bridge": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad"
+   },
+   "B''": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "field_snare": "pulse",
+    "timpani": "pulse",
+    "bowed_veil": "pad",
+    "violin_1": "tune",
+    "reed": "tune"
+   },
+   "A''": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "field_snare": "pulse",
+    "timpani": "pulse",
+    "bowed_veil": "pad",
+    "violin_1": "tune",
+    "viola": "double",
+    "muted_horn": "counter"
+   },
+   "Turn": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "field_snare": "pulse",
+    "timpani": "pulse"
+   }
+  },
+  "ostinato": {
+   "hollow_bass": {
+    "anchor": "E2",
+    "pattern": "0:B:1.5 1.5:B8:0.5 2:B:2"
+   },
+   "thread_pluck": {
+    "anchor": "D3",
+    "pattern": "0:R:0.5 0.5:R5:0.5 1:R8:0.5 1.5:R5:0.5 2:R:0.5 2.5:R5:0.5 3:R8:0.5 3.5:R5:0.5"
+   }
+  },
+  "pad": {
+   "part": "bowed_veil",
+   "anchor": "G3"
+  },
+  "percussion": {
+   "field_snare": {
+    "hits": [
+     [
+      1,
+      38,
+      "pp"
+     ],
+     [
+      3,
+      38,
+      "pp"
+     ]
+    ],
+    "articulation": "ghost",
+    "rolls": [
+     60
+    ],
+    "roll_levels": [
+     "ppp",
+     "p"
+    ]
+   },
+   "timpani": {
+    "pitches": [
+     "G2",
+     "D3"
+    ],
+    "stroke": "p",
+    "rolls": [
+     28,
+     48
+    ],
+    "roll_levels": [
+     "pp",
+     "p"
+    ]
+   }
+  },
+  "lines": [
+   {
+    "part": "reed",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "5": "0:G4:1.5 1.5:A4:0.5 2:Bb4:2",
+     "6": "0:C5:1 1:Bb4:1 2:G4:2",
+     "7": "0:A4:3 3:F#4:1",
+     "8": "0:G4:3",
+     "9": "0:Bb4:1.5 1.5:C5:0.5 2:D5:2",
+     "10": "0:Eb5:1 1:D5:1 2:Bb4:2",
+     "11": "0:C5:2 2:A4:1 3:F#4:1",
+     "12": "0:G4:3"
+    }
+   },
+   {
+    "part": "violin_1",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "13": "0:G4:1.5 1.5:A4:0.5 2:Bb4:2",
+     "14": "0:C5:1 1:Bb4:1 2:G4:2",
+     "15": "0:A4:3 3:F#4:1",
+     "16": "0:G4:3",
+     "17": "0:Bb4:1.5 1.5:C5:0.5 2:D5:2",
+     "18": "0:Eb5:1 1:D5:1 2:Bb4:2",
+     "19": "0:C5:2 2:A4:1 3:F#4:1",
+     "20": "0:G4:3"
+    }
+   },
+   {
+    "part": "viola",
+    "role": "counter",
+    "dynamic": "pp",
+    "bars": {
+     "13": "0:Bb3:4",
+     "14": "0:C4:4",
+     "15": "0:A3:4",
+     "16": "0:Bb3:4",
+     "17": "0:D4:4",
+     "18": "0:Eb4:4",
+     "19": "0:Eb4:2 2:D4:2",
+     "20": "0:D4:4"
+    }
+   },
+   {
+    "part": "muted_horn",
+    "role": "counter",
+    "dynamic": "p",
+    "bars": {
+     "19": "0:G3:2 2:F#3:2",
+     "20": "0:G3:4",
+     "35": "0:G3:4",
+     "36": "0:F#3:4"
+    }
+   },
+   {
+    "part": "violin_1",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "21": "0:G5:2 2:Eb5:1 3:F5:1",
+     "22": "0:D5:3 3:F5:1",
+     "23": "0:Eb5:2 2:C5:2",
+     "24": "0:D5:3",
+     "25": "0:G5:2 2:Bb5:1 3:G5:1",
+     "26": "0:F5:2 2:D5:2",
+     "27": "0:Eb5:1 1:D5:1 2:C5:2",
+     "28": "0:A4:3"
+    }
+   },
+   {
+    "part": "reed",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "29": "0:G4:2 2:Eb4:1 3:F4:1",
+     "30": "0:D4:3 3:F4:1",
+     "31": "0:Eb4:2 2:C4:2",
+     "32": "0:D4:3",
+     "33": "0:G4:2 2:Bb4:1 3:G4:1",
+     "34": "0:F4:2 2:D4:2",
+     "35": "0:Eb4:1 1:D4:1 2:C4:2",
+     "36": "0:A3:3"
+    }
+   },
+   {
+    "part": "violin_1",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "41": "0:G5:2 2:Eb5:1 3:F5:1",
+     "42": "0:D5:3 3:F5:1",
+     "43": "0:Eb5:2 2:C5:2",
+     "44": "0:D5:3"
+    }
+   },
+   {
+    "part": "reed",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "45": "0:Bb4:2 2:G4:1 3:Bb4:1",
+     "46": "0:D5:2 2:Bb4:2",
+     "47": "0:C5:1 1:Bb4:1 2:G4:2",
+     "48": "0:F#4:3"
+    }
+   },
+   {
+    "part": "violin_1",
+    "role": "tune",
+    "dynamic": "mf",
+    "bars": {
+     "49": "0:G4:1.5 1.5:A4:0.5 2:Bb4:2",
+     "50": "0:C5:1 1:Bb4:1 2:G4:2",
+     "51": "0:A4:3 3:F#4:1",
+     "52": "0:G4:3",
+     "53": "0:Bb4:1.5 1.5:C5:0.5 2:D5:2",
+     "54": "0:Eb5:1 1:D5:1 2:Bb4:2",
+     "55": "0:C5:2 2:A4:1 3:F#4:1",
+     "56": "0:G4:3"
+    }
+   },
+   {
+    "part": "viola",
+    "role": "double",
+    "dynamic": "mf",
+    "source": "violin_1",
+    "interval": -12,
+    "sections": [
+     "A''"
+    ]
+   },
+   {
+    "part": "muted_horn",
+    "role": "counter",
+    "dynamic": "mp",
+    "bars": {
+     "55": "0:G3:2 2:F#3:2",
+     "56": "0:G3:4"
+    }
+   }
+  ]
+ },
+ "the_long_draught": {
+  "title": "The Long Draught",
+  "biome": "air",
+  "dragon": "Vaeloryx",
+  "key": "B Dorian",
+  "bpm": 100,
+  "form": [
+   [
+    "Intro",
+    4
+   ],
+   [
+    "A",
+    8
+   ],
+   [
+    "A'",
+    8
+   ],
+   [
+    "B",
+    8
+   ],
+   [
+    "B'",
+    8
+   ],
+   [
+    "Bridge",
+    4
+   ],
+   [
+    "A''",
+    8
+   ],
+   [
+    "Turn",
+    4
+   ]
+  ],
+  "mood": "Open, high, moving air through stone; light on its feet, never bright or cheerful.",
+  "chart": {
+   "Intro": [
+    "Bm",
+    "Bm",
+    "Bm",
+    "Bm"
+   ],
+   "A": [
+    "Bm",
+    "E",
+    "Bm",
+    "A",
+    "D",
+    "E",
+    "F#m",
+    "Bm"
+   ],
+   "A'": [
+    "Bm",
+    "E",
+    "Bm",
+    "A",
+    "D",
+    "E",
+    "F#m",
+    "Bm"
+   ],
+   "B": [
+    "D",
+    "A",
+    "E",
+    "Bm",
+    "D",
+    "A",
+    "E",
+    "F#m"
+   ],
+   "B'": [
+    "D",
+    "A",
+    "E",
+    "Bm",
+    "D",
+    "A",
+    "E",
+    "E"
+   ],
+   "Bridge": [
+    "Bm",
+    "E",
+    "Bm",
+    "E"
+   ],
+   "A''": [
+    "Bm",
+    "E",
+    "Bm",
+    "A",
+    "D",
+    "E",
+    "F#m",
+    "Bm"
+   ],
+   "Turn": [
+    "D",
+    "E",
+    "D",
+    "E"
+   ]
+  },
+  "parts": {
+   "Intro": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse"
+   },
+   "A": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad",
+    "reed": "tune"
+   },
+   "A'": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad",
+    "drums": "pulse",
+    "reed": "tune",
+    "viola": "counter"
+   },
+   "B": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad",
+    "drums": "pulse",
+    "violin_1": "tune"
+   },
+   "B'": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad",
+    "drums": "pulse",
+    "violin_1": "tune",
+    "viola": "double"
+   },
+   "Bridge": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad"
+   },
+   "A''": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad",
+    "drums": "pulse",
+    "reed": "tune",
+    "viola": "double"
+   },
+   "Turn": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad",
+    "drums": "pulse"
+   }
+  },
+  "ostinato": {
+   "hollow_bass": {
+    "anchor": "F#2",
+    "pattern": "0:B:4"
+   },
+   "thread_pluck": {
+    "anchor": "F#3",
+    "pattern": "0:R:0.75 0.75:R5:0.25 1:R8:0.75 1.75:R5:0.25 2:R:0.75 2.75:R5:0.25 3:R8:0.75 3.75:R5:0.25"
+   }
+  },
+  "pad": {
+   "part": "bowed_veil",
+   "anchor": "F#3"
+  },
+  "percussion": {
+   "drums": {
+    "hits": [
+     [
+      0,
+      42,
+      "pp"
+     ],
+     [
+      1,
+      42,
+      "ppp"
+     ],
+     [
+      2,
+      42,
+      "pp"
+     ],
+     [
+      3,
+      42,
+      "ppp"
+     ]
+    ],
+    "articulation": "tick"
+   }
+  },
+  "lines": [
+   {
+    "part": "reed",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "5": "0:F#5:1.5 1.5:E5:0.5 2:D5:2",
+     "6": "0:E5:2 2:G#5:2",
+     "7": "0:F#5:3 3:D5:1",
+     "8": "0:C#5:2 2:A4:1",
+     "9": "0:F#5:1.5 1.5:G5:0.5 2:A5:2",
+     "10": "0:G#5:1 1:F#5:1 2:E5:2",
+     "11": "0:C#5:2 2:A4:1 3:C#5:1",
+     "12": "0:B4:3"
+    }
+   },
+   {
+    "part": "reed",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "13": "0:F#5:1.5 1.5:E5:0.5 2:D5:2",
+     "14": "0:E5:2 2:G#5:2",
+     "15": "0:F#5:3 3:D5:1",
+     "16": "0:C#5:2 2:A4:1",
+     "17": "0:F#5:1.5 1.5:G5:0.5 2:A5:2",
+     "18": "0:G#5:1 1:F#5:1 2:E5:2",
+     "19": "0:C#5:2 2:A4:1 3:C#5:1",
+     "20": "0:B4:3"
+    }
+   },
+   {
+    "part": "viola",
+    "role": "counter",
+    "dynamic": "pp",
+    "bars": {
+     "13": "0:D4:4",
+     "14": "0:E4:4",
+     "15": "0:D4:4",
+     "16": "0:C#4:4",
+     "17": "0:D4:4",
+     "18": "0:E4:4",
+     "19": "0:C#4:4",
+     "20": "0:B3:4"
+    }
+   },
+   {
+    "part": "violin_1",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "21": "0:A4:2 2:D5:2",
+     "22": "0:C#5:3 3:B4:1",
+     "23": "0:B4:2 2:G#4:2",
+     "24": "0:F#4:3",
+     "25": "0:A4:2 2:F#5:2",
+     "26": "0:E5:2 2:C#5:1 3:D5:1",
+     "27": "0:B4:2 2:E5:2",
+     "28": "0:C#5:3"
+    }
+   },
+   {
+    "part": "violin_1",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "29": "0:A4:2 2:D5:2",
+     "30": "0:C#5:3 3:B4:1",
+     "31": "0:B4:2 2:G#4:2",
+     "32": "0:F#4:3",
+     "33": "0:A4:2 2:F#5:2",
+     "34": "0:E5:2 2:C#5:1 3:D5:1",
+     "35": "0:B4:1 1:C#5:1 2:B4:2",
+     "36": "0:G#4:3"
+    }
+   },
+   {
+    "part": "viola",
+    "role": "double",
+    "dynamic": "mp",
+    "source": "violin_1",
+    "interval": -12,
+    "sections": [
+     "B'"
+    ]
+   },
+   {
+    "part": "reed",
+    "role": "tune",
+    "dynamic": "mf",
+    "bars": {
+     "41": "0:F#5:1.5 1.5:E5:0.5 2:D5:2",
+     "42": "0:E5:2 2:G#5:2",
+     "43": "0:F#5:3 3:D5:1",
+     "44": "0:C#5:2 2:A4:1",
+     "45": "0:F#5:1.5 1.5:G5:0.5 2:A5:2",
+     "46": "0:G#5:1 1:F#5:1 2:E5:2",
+     "47": "0:C#5:2 2:A4:1 3:C#5:1",
+     "48": "0:B4:3"
+    }
+   },
+   {
+    "part": "viola",
+    "role": "double",
+    "dynamic": "mf",
+    "source": "reed",
+    "interval": -12,
+    "sections": [
+     "A''"
+    ]
+   }
+  ]
+ },
+ "charged_stone": {
+  "title": "Charged Stone",
+  "biome": "lightning",
+  "dragon": "Zekarion",
+  "key": "C-sharp minor",
+  "bpm": 120,
+  "form": [
+   [
+    "Intro",
+    4
+   ],
+   [
+    "A",
+    8
+   ],
+   [
+    "A'",
+    8
+   ],
+   [
+    "B",
+    8
+   ],
+   [
+    "B'",
+    8
+   ],
+   [
+    "Bridge",
+    4
+   ],
+   [
+    "B''",
+    8
+   ],
+   [
+    "A''",
+    8
+   ],
+   [
+    "Turn",
+    4
+   ]
+  ],
+  "mood": "Tense, alert, static in the air before a strike; syncopated but steady, never frantic.",
+  "chart": {
+   "Intro": [
+    "C#m",
+    "C#m",
+    "C#m",
+    "C#m"
+   ],
+   "A": [
+    "C#m",
+    "A",
+    "F#m",
+    "G#",
+    "C#m",
+    "A",
+    "F#m|G#",
+    "C#m"
+   ],
+   "A'": [
+    "C#m",
+    "A",
+    "F#m",
+    "G#",
+    "C#m",
+    "A",
+    "F#m|G#",
+    "C#m"
+   ],
+   "B": [
+    "E",
+    "B",
+    "C#m",
+    "G#",
+    "A",
+    "E",
+    "F#m",
+    "G#"
+   ],
+   "B'": [
+    "E",
+    "B",
+    "C#m",
+    "G#",
+    "A",
+    "E",
+    "F#m",
+    "G#"
+   ],
+   "Bridge": [
+    "C#m",
+    "A",
+    "C#m",
+    "G#"
+   ],
+   "B''": [
+    "E",
+    "B",
+    "C#m",
+    "G#",
+    "A",
+    "E",
+    "F#m",
+    "G#"
+   ],
+   "A''": [
+    "C#m",
+    "A",
+    "F#m",
+    "G#",
+    "C#m",
+    "A",
+    "F#m|G#",
+    "C#m"
+   ],
+   "Turn": [
+    "A",
+    "G#",
+    "A",
+    "G#"
+   ]
+  },
+  "parts": {
+   "Intro": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse"
+   },
+   "A": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "drums": "pulse",
+    "muted_horn": "tune"
+   },
+   "A'": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "drums": "pulse",
+    "bowed_veil": "pad",
+    "muted_horn": "tune"
+   },
+   "B": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "drums": "pulse",
+    "bowed_veil": "pad",
+    "violin_1": "tune"
+   },
+   "B'": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "drums": "pulse",
+    "bowed_veil": "pad",
+    "violin_1": "tune"
+   },
+   "Bridge": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "bowed_veil": "pad"
+   },
+   "B''": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "drums": "pulse",
+    "bowed_veil": "pad",
+    "muted_horn": "tune"
+   },
+   "A''": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "drums": "pulse",
+    "bowed_veil": "pad",
+    "timpani": "pulse",
+    "muted_horn": "tune",
+    "viola": "double"
+   },
+   "Turn": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "drums": "pulse",
+    "field_snare": "pulse"
+   }
+  },
+  "patch_overrides": {
+   "bowed_veil": {
+    "tremolo_division": 4,
+    "tremolo_depth": 0.62,
+    "attack_seconds": 0.035
+   }
+  },
+  "ostinato": {
+   "hollow_bass": {
+    "anchor": "E2",
+    "pattern": "0:B:1 2:B:1"
+   },
+   "thread_pluck": {
+    "anchor": "C#3",
+    "pattern": "0:R:0.5 0.5:R5:0.5 1.5:R8:0.5 2:R:0.5 2.5:R5:0.5 3.5:R8:0.5"
+   }
+  },
+  "pad": {
+   "part": "bowed_veil",
+   "anchor": "E3"
+  },
+  "percussion": {
+   "drums": {
+    "hits": [
+     [
+      1.5,
+      42,
+      "ppp"
+     ],
+     [
+      3.5,
+      42,
+      "ppp"
+     ]
+    ],
+    "articulation": "tick",
+    "extra": {
+     "A''": [
+      [
+       0,
+       36,
+       "p"
+      ],
+      [
+       2,
+       36,
+       "p"
+      ]
+     ]
+    }
+   },
+   "timpani": {
+    "pitches": [
+     "C#3",
+     "G#2"
+    ],
+    "stroke": "pp",
+    "rolls": [],
+    "roll_levels": [
+     "pp",
+     "p"
+    ]
+   },
+   "field_snare": {
+    "hits": [],
+    "rolls": [
+     60
+    ],
+    "roll_levels": [
+     "ppp",
+     "p"
+    ]
+   }
+  },
+  "lines": [
+   {
+    "part": "muted_horn",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "5": "0:C#4:1 1:C#4:1 2:E4:2",
+     "6": "0:E4:2 2:C#4:2",
+     "7": "0:A4:1 1:A4:1 2:C#5:2",
+     "8": "0:C5:2 2:G#4:1",
+     "9": "0:C#4:1 1:C#4:1 2:E4:2",
+     "10": "0:A4:2 2:E4:2",
+     "11": "0:F#4:2 2:G#4:2",
+     "12": "0:C#4:3"
+    }
+   },
+   {
+    "part": "muted_horn",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "13": "0:C#4:1 1:C#4:1 2:E4:2",
+     "14": "0:E4:2 2:C#4:2",
+     "15": "0:A4:1 1:A4:1 2:C#5:2",
+     "16": "0:C5:2 2:G#4:1",
+     "17": "0:C#4:1 1:C#4:1 2:E4:2",
+     "18": "0:A4:2 2:E4:2",
+     "19": "0:F#4:2 2:G#4:2",
+     "20": "0:C#4:3"
+    }
+   },
+   {
+    "part": "violin_1",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "21": "0:B4:2 2:E5:2",
+     "22": "0:D#5:3 3:C#5:1",
+     "23": "0:E5:2 2:G#5:2",
+     "24": "0:D#5:3",
+     "25": "0:C#5:2 2:E5:1 3:A5:1",
+     "26": "0:G#5:3 3:F#5:1",
+     "27": "0:F#5:2 2:C#5:2",
+     "28": "0:C5:3"
+    }
+   },
+   {
+    "part": "violin_1",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "29": "0:B4:2 2:E5:2",
+     "30": "0:D#5:3 3:C#5:1",
+     "31": "0:E5:2 2:G#5:2",
+     "32": "0:D#5:3",
+     "33": "0:C#5:2 2:E5:1 3:A5:1",
+     "34": "0:G#5:3 3:F#5:1",
+     "35": "0:A5:2 2:F#5:2",
+     "36": "0:G#5:3"
+    }
+   },
+   {
+    "part": "muted_horn",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "41": "0:B3:2 2:E4:2",
+     "42": "0:D#4:3 3:C#4:1",
+     "43": "0:E4:2 2:G#4:2",
+     "44": "0:D#4:3",
+     "45": "0:C#4:2 2:E4:1 3:A4:1",
+     "46": "0:G#4:3 3:F#4:1",
+     "47": "0:F#4:2 2:C#4:2",
+     "48": "0:C4:3"
+    }
+   },
+   {
+    "part": "muted_horn",
+    "role": "tune",
+    "dynamic": "mf",
+    "bars": {
+     "49": "0:C#4:1 1:C#4:1 2:E4:2",
+     "50": "0:E4:2 2:C#4:2",
+     "51": "0:A4:1 1:A4:1 2:C#5:2",
+     "52": "0:C5:2 2:G#4:1",
+     "53": "0:C#4:1 1:C#4:1 2:E4:2",
+     "54": "0:A4:2 2:E4:2",
+     "55": "0:F#4:2 2:G#4:2",
+     "56": "0:C#4:3"
+    }
+   },
+   {
+    "part": "viola",
+    "role": "double",
+    "dynamic": "mf",
+    "source": "muted_horn",
+    "interval": -12,
+    "sections": [
+     "A''"
+    ]
+   }
+  ]
+ },
+ "the_last_mile_down": {
+  "title": "The Last Mile Down",
+  "biome": "shadow",
+  "dragon": "Noctyrax",
+  "key": "F minor",
+  "bpm": 88,
+  "form": [
+   [
+    "Intro",
+    4
+   ],
+   [
+    "A",
+    8
+   ],
+   [
+    "A'",
+    8
+   ],
+   [
+    "B",
+    8
+   ],
+   [
+    "B'",
+    8
+   ],
+   [
+    "Bridge",
+    4
+   ],
+   [
+    "A''",
+    8
+   ],
+   [
+    "Turn",
+    4
+   ]
+  ],
+  "mood": "The slowest and darkest: a long walk down with a bell somewhere above; grave, not horror.",
+  "chart": {
+   "Intro": [
+    "Fm",
+    "Fm",
+    "Fm",
+    "Fm"
+   ],
+   "A": [
+    "Fm",
+    "Db",
+    "Bbm",
+    "C",
+    "Fm",
+    "Db",
+    "Bbm|C",
+    "Fm"
+   ],
+   "A'": [
+    "Fm",
+    "Db",
+    "Bbm",
+    "C",
+    "Fm",
+    "Db",
+    "Bbm|C",
+    "Fm"
+   ],
+   "B": [
+    "Ab",
+    "Eb",
+    "Fm",
+    "Db",
+    "Ab",
+    "Eb",
+    "Db",
+    "C"
+   ],
+   "B'": [
+    "Ab",
+    "Eb",
+    "Fm",
+    "Db",
+    "Bbm",
+    "Db",
+    "C",
+    "C"
+   ],
+   "Bridge": [
+    "Fm",
+    "Db",
+    "Fm",
+    "C"
+   ],
+   "A''": [
+    "Fm",
+    "Db",
+    "Bbm",
+    "C",
+    "Fm",
+    "Db",
+    "Bbm|C",
+    "Fm"
+   ],
+   "Turn": [
+    "Db",
+    "C",
+    "Db",
+    "C"
+   ]
+  },
+  "parts": {
+   "Intro": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "lantern_mallet": "pulse"
+   },
+   "A": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "lantern_mallet": "pulse",
+    "cello": "tune"
+   },
+   "A'": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "lantern_mallet": "pulse",
+    "bowed_veil": "pad",
+    "timpani": "pulse",
+    "cello": "tune",
+    "muted_horn": "counter"
+   },
+   "B": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "lantern_mallet": "pulse",
+    "bowed_veil": "pad",
+    "timpani": "pulse",
+    "muted_horn": "tune"
+   },
+   "B'": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "lantern_mallet": "pulse",
+    "bowed_veil": "pad",
+    "timpani": "pulse",
+    "cello": "tune",
+    "muted_horn": "counter"
+   },
+   "Bridge": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "lantern_mallet": "pulse",
+    "bowed_veil": "pad"
+   },
+   "A''": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "lantern_mallet": "pulse",
+    "bowed_veil": "pad",
+    "timpani": "pulse",
+    "cello": "tune",
+    "viola": "double"
+   },
+   "Turn": {
+    "hollow_bass": "pulse",
+    "thread_pluck": "pulse",
+    "lantern_mallet": "pulse",
+    "bowed_veil": "pad",
+    "timpani": "pulse"
+   }
+  },
+  "new_patches": {
+   "cello": "tools/retro_music/dragon_themes_and_stingers/scripts/dragon_scores.py cello_patch(); calibrate to the violin_1 lane (it is the lead)"
+  },
+  "ostinato": {
+   "hollow_bass": {
+    "anchor": "D2",
+    "pattern": "0:B:4"
+   },
+   "thread_pluck": {
+    "anchor": "C3",
+    "pattern": "0:R:1 1:R5:1 2:R8:1 3:R5:1"
+   },
+   "lantern_mallet": {
+    "anchor": "C5",
+    "pattern": "0:R:2",
+    "bars": "odd",
+    "dynamic": "pp"
+   }
+  },
+  "pad": {
+   "part": "bowed_veil",
+   "anchor": "C3"
+  },
+  "percussion": {
+   "timpani": {
+    "pitches": [
+     "F2",
+     "C3"
+    ],
+    "stroke": "pp",
+    "rolls": [
+     20,
+     52
+    ],
+    "roll_levels": [
+     "pp",
+     "p"
+    ]
+   }
+  },
+  "lines": [
+   {
+    "part": "cello",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "5": "0:C4:2 2:Ab3:1 3:Bb3:1",
+     "6": "0:Ab3:3 3:G3:1",
+     "7": "0:F3:2 2:Bb3:2",
+     "8": "0:C4:3",
+     "9": "0:Ab3:1 1:C4:1 2:F4:2",
+     "10": "0:Ab4:1 1:F4:1 2:Db4:2",
+     "11": "0:Bb3:2 2:G3:1 3:E3:1",
+     "12": "0:F3:3"
+    }
+   },
+   {
+    "part": "cello",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "13": "0:C4:2 2:Ab3:1 3:Bb3:1",
+     "14": "0:Ab3:3 3:G3:1",
+     "15": "0:F3:2 2:Bb3:2",
+     "16": "0:C4:3",
+     "17": "0:Ab3:1 1:C4:1 2:F4:2",
+     "18": "0:Ab4:1 1:F4:1 2:Db4:2",
+     "19": "0:Bb3:2 2:G3:1 3:E3:1",
+     "20": "0:F3:3"
+    }
+   },
+   {
+    "part": "muted_horn",
+    "role": "counter",
+    "dynamic": "p",
+    "bars": {
+     "19": "0:F3:2 2:E3:2",
+     "20": "0:F3:4"
+    }
+   },
+   {
+    "part": "muted_horn",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "21": "0:Ab3:1 1:C4:1 2:Eb4:2",
+     "22": "0:G4:3 3:F4:1",
+     "23": "0:F4:2 2:C4:2",
+     "24": "0:Db4:3",
+     "25": "0:C4:1 1:Db4:1 2:Eb4:2",
+     "26": "0:Bb4:2 2:G4:2",
+     "27": "0:Ab4:2 2:F4:1 3:Db4:1",
+     "28": "0:E4:3"
+    }
+   },
+   {
+    "part": "cello",
+    "role": "tune",
+    "dynamic": "mp",
+    "bars": {
+     "29": "0:Ab3:1 1:C4:1 2:Eb4:2",
+     "30": "0:G4:3 3:F4:1",
+     "31": "0:F4:2 2:C4:2",
+     "32": "0:Db4:3",
+     "33": "0:Db4:1 1:Eb4:1 2:F4:2",
+     "34": "0:Ab4:2 2:F4:1 3:Db4:1",
+     "35": "0:E4:2 2:G4:2",
+     "36": "0:C4:3"
+    }
+   },
+   {
+    "part": "muted_horn",
+    "role": "counter",
+    "dynamic": "p",
+    "bars": {
+     "35": "0:G3:4",
+     "36": "0:E3:4"
+    }
+   },
+   {
+    "part": "cello",
+    "role": "tune",
+    "dynamic": "mf",
+    "bars": {
+     "41": "0:C4:2 2:Ab3:1 3:Bb3:1",
+     "42": "0:Ab3:3 3:G3:1",
+     "43": "0:F3:2 2:Bb3:2",
+     "44": "0:C4:3",
+     "45": "0:Ab3:1 1:C4:1 2:F4:2",
+     "46": "0:Ab4:1 1:F4:1 2:Db4:2",
+     "47": "0:Bb3:2 2:G3:1 3:E3:1",
+     "48": "0:F3:3"
+    }
+   },
+   {
+    "part": "viola",
+    "role": "double",
+    "dynamic": "mf",
+    "source": "cello",
+    "interval": 12,
+    "sections": [
+     "A''"
+    ]
+   }
+  ]
+ }
+}

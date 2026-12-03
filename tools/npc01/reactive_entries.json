@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {"id":"proof_tharokh","npc":"emaciated_man","moment":"entrance_greeting","priority":90,"once":true,"cooldown_runs":0,"weight":1,
+     "when":{"last_outcome":{"any":["defeat"]},"last_killer":"tharokh","last_killer_kind":"dragon","last_section":{"min":1,"max":6}},
+     "effects":[],"lines":[{"text":"{killer_name}"}]},
+    {"id":"proof_first_vyraketh","npc":"emaciated_man","moment":"entrance_greeting","priority":90,"once":true,"cooldown_runs":0,"weight":1,
+     "when":{"last_first_kills":{"has":["vyraketh"]},"last_dragons_slain":{"has":"vyraketh"}},
+     "effects":[],"lines":[{"text":"{dragon_name}"}]}
+  ]
+}

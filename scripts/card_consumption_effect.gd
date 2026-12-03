@@ -16,6 +16,9 @@ static func apply_pose(control: Control, origin: Vector2, origin_scale: Vector2,
 	target.a = 0.0
 	control.modulate = origin_tint.lerp(target, inward)
 
+static func _apply_live_pose(progress: float, proxy: Variant, origin: Vector2, origin_scale: Vector2, origin_rotation: float, origin_tint: Color, reduced: bool) -> void:
+	if is_instance_valid(proxy): apply_pose(proxy, origin, origin_scale, origin_rotation, origin_tint, progress, reduced)
+
 static func play(host: Node, card_id: String, size_hint: Vector2, staged_proxy = null) -> void:
 	if host.get("_card_fx_layer") == null or card_id.is_empty():
 		host.call("_release_card_proxy", staged_proxy)
@@ -34,9 +37,7 @@ static func play(host: Node, card_id: String, size_hint: Vector2, staged_proxy =
 	var origin_tint: Color = proxy.modulate
 	var seconds: float = float(host.get_script().get_script_constant_map()["CARD_PILE_SECONDS"]) * (0.55 if reduced else 1.0)
 	var tween: Tween = host.create_tween()
-	tween.tween_method(func(progress: float) -> void:
-		if is_instance_valid(proxy): apply_pose(proxy, origin, origin_scale, origin_rotation, origin_tint, progress, reduced)
-	, 0.0, 1.0, seconds)
+	tween.tween_method(_apply_live_pose.bind(proxy, origin, origin_scale, origin_rotation, origin_tint, reduced), 0.0, 1.0, seconds)
 	if host.has_method("_await_hero_tween"):
 		await host.call("_await_hero_tween", tween)
 	else:

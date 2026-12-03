@@ -28,7 +28,13 @@ const LOOKUP_FIELDS: PackedStringArray = ["enemies", "grid", "terrain", "traps",
 	"surface_revision", "surface_rule_overrides", "objective", "umbra", "guardian_braziers", "relics", "active_rites",
 	"skill_ids", "skill_flags", "snare_pressure", "room_depth", "section_index", "umbra_depth", "difficulty_stats", "rng_state",
 	"_movement_trade_search", "_movement_allowed_endpoints"]
-static var _preview_engine := CombatScript.new()
+static var _preview_engine: RefCounted
+
+static func _engine() -> RefCounted:
+	# Board presentation can be loaded while CombatEngine is still loading.
+	if _preview_engine == null:
+		_preview_engine = CombatScript.new()
+	return _preview_engine
 
 class Flight extends Node:
 	var board: Control
@@ -49,7 +55,7 @@ static func rows(view: Control, unit: Dictionary, intent: Dictionary) -> Array:
 	var result: Array
 	for action: Dictionary in intent.get("actions", []):
 		if not Rules.is_lob(action) or (ShockRules.has_activation_status(unit) and not ShockRules.landing_allowed(unit, action, view.combat_state)): continue
-		result.append(Icons.tokens_for_action(Rules.presentation_action(_preview_engine, view.combat_state, unit, action)))
+		result.append(Icons.tokens_for_action(Rules.presentation_action(_engine(), view.combat_state, unit, action)))
 	return result
 
 static func marks(view: Control) -> Dictionary:
@@ -102,12 +108,12 @@ static func _visible_aimers(state: Dictionary) -> Dictionary:
 		if not (enemy.get("lob_tiles", []) as Array).is_empty(): continue
 		if not (enemy.get("intent", {}).get("actions", []) as Array).any(_aims_lob): continue
 		if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, MARKING, state): continue
-		if _preview_engine.is_enemy_visible_to_player(state, enemy): visible[enemy["id"]] = true
+		if _engine().is_enemy_visible_to_player(state, enemy): visible[enemy["id"]] = true
 	return visible
 
 static func _marks(state: Dictionary, visible_aimers: Variant = null) -> Dictionary:
 	var result: Dictionary = {}
-	var engine := _preview_engine
+	var engine := _engine()
 	var aimers: Dictionary = _visible_aimers(state) if visible_aimers == null else visible_aimers
 	for enemy: Dictionary in state.get("enemies", []):
 		if int(enemy.get("hp", 0)) <= 0: continue
@@ -144,12 +150,12 @@ static func _add_marks(result: Dictionary, engine: RefCounted, state: Dictionary
 		if not result.has(tile) or int(mark["damage"]) > int(result[tile]["damage"]): result[tile] = mark
 
 static func action_text(state: Dictionary, enemy: Dictionary, action: Dictionary) -> String:
-	return Icons.marked_move_text(Rules.presentation_action(_preview_engine, state, enemy, action))
+	return Icons.marked_move_text(Rules.presentation_action(_engine(), state, enemy, action))
 
 static func mark_tooltip(state: Dictionary, enemy: Dictionary) -> String:
 	for action: Dictionary in enemy.get("intent", {}).get("actions", []):
 		if Rules.is_lob(action): return action_text(state, enemy, action)
-	return action_text(state, enemy, Rules.landing_action(_preview_engine, state, enemy))
+	return action_text(state, enemy, Rules.landing_action(_engine(), state, enemy))
 
 static func draw_tile(view: Control, tile: Vector2i, cached_marks: Variant = null) -> bool:
 	var held: Dictionary = marks(view) if cached_marks == null else cached_marks
@@ -164,7 +170,7 @@ static func callout(state: Dictionary, actor_key: String, fallback: String) -> S
 	for enemy: Dictionary in state.get("enemies", []):
 		if "enemy_%d" % int(enemy.get("id", -1)) != actor_key: continue
 		for action: Dictionary in enemy.get("intent", {}).get("actions", []):
-			if Rules.is_lob(action): return Icons.lob_text(Rules.presentation_action(_preview_engine, state, enemy, action))
+			if Rules.is_lob(action): return Icons.lob_text(Rules.presentation_action(_engine(), state, enemy, action))
 	return fallback
 
 # Carry resolved lob geometry onto the intent before pacing consumes it.

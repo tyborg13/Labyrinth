@@ -7,9 +7,9 @@ const Decals = preload("res://scripts/board_pixel_surface_decals.gd")
 const Depth = preload("res://scripts/board_pixel_surface_depth.gd")
 const Rubble = preload("res://scripts/board_pixel_surface_rubble.gd")
 const Sheet = preload("res://scripts/board_ground_fx_sheet.gd")
+const Style = preload("res://scripts/board_pixel_surface_style.gd")
 const SHADER = preload("res://shaders/ground_surface_field.gdshader")
-const STYLE_PATH: String = "res://data/ground_surface_style.json"
-const MODE_ENV: String = "LABYRINTH_GROUND_FX"
+const MODE_ENV: String = Style.MODE_ENV
 const PATCH_AREA: float = 0.80
 const FRINGE_TEXELS: float = 2.0
 const EDGE_RUN_TEXELS: float = 6.0
@@ -21,7 +21,8 @@ const FIRE_SCROLL_STEP: float = 0.25
 const ELECTRIC_PULSE := Vector2(1.2, 0.15)
 const ICE_GLINT_SECONDS: float = 0.35
 
-static var _style: Dictionary = {}
+static var _style: Dictionary:
+	get: return Style.data()
 static var _atlases: Dictionary = {}
 
 var field := Field.new()
@@ -44,15 +45,16 @@ var _atlas_field: Image
 var _insets: Dictionary = {}
 
 static func enabled() -> bool:
-	var mode: String = OS.get_environment(MODE_ENV)
-	if mode == "pixel" or mode == "off":
-		return mode == "pixel"
-	_load_style()
-	return _style.get("default_mode", "off") == "pixel"
+	return Style.enabled()
 
-static func _load_style() -> void:
-	if _style.is_empty():
-		_style = JSON.parse_string(FileAccess.get_file_as_string(STYLE_PATH)) as Dictionary
+static func add_texture_manifest(manifest: Dictionary) -> void:
+	Sheet.add_texture_manifest(manifest)
+	Decals.add_texture_manifest(manifest, _style)
+
+static func prepare_textures() -> void:
+	Sheet.prepare_textures()
+	if _atlases.is_empty():
+		_atlases = Decals.load_atlases(_style)
 
 static func ramp_id(kind: String) -> String:
 	return "neutral" if kind == "rubble" else Pixel.surface_ramp_id(kind)
@@ -195,54 +197,59 @@ func region_inset(tile: Vector2i, kind: int) -> float:
 	var insets: Color = _insets[tile]
 	return insets[kind - 1]
 
-func _create_floor() -> void:
-	_load_style()
+static func make_floor_material() -> ShaderMaterial:
 	if _atlases.is_empty():
 		_atlases = Decals.load_atlases(_style)
+	var material: ShaderMaterial
+	material = ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter("fire_scroll_step", FIRE_SCROLL_STEP)
+	material.set_shader_parameter("electric_pulse", ELECTRIC_PULSE)
+	for kind: int in Decals.DRAW_ORDER:
+		var label: String = Decals.KIND_NAMES[kind]
+		material.set_shader_parameter(label + "_ramp", ramp(kind))
+		if _atlases.has(kind):
+			material.set_shader_parameter(label + "_atlas", _atlases[kind]["texture"])
+
+	_bind_ice_motion(material)
+	_bind_still_phase(material)
+	return material
+
+func _create_floor() -> void:
+	# Direct tooling boards can bypass staged board preparation.
+	if _material == null: _material = make_floor_material()
 	_floor = ColorRect.new()
 	_floor.name = "SurfaceCells"
 	_floor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_material = ShaderMaterial.new()
-	_material.shader = SHADER
-	_material.set_shader_parameter("fire_scroll_step", FIRE_SCROLL_STEP)
-	_material.set_shader_parameter("electric_pulse", ELECTRIC_PULSE)
 	_floor.material = _material
 	add_child(_floor)
 	move_child(_floor, 0)
-	for kind: int in Decals.DRAW_ORDER:
-		var label: String = Decals.KIND_NAMES[kind]
-		_material.set_shader_parameter(label + "_ramp", ramp(kind))
-		if _atlases.has(kind):
-			_material.set_shader_parameter(label + "_atlas", _atlases[kind]["texture"])
 
-	_bind_ice_motion()
-	_bind_still_phase()
-
-func _bind_ice_motion() -> void:
+static func _bind_ice_motion(material: ShaderMaterial) -> void:
 	var ice: Dictionary = _style["ice"]
-	_material.set_shader_parameter("ice_glint", Vector2(ice["rim_cycle_seconds"], ICE_GLINT_SECONDS))
-	_material.set_shader_parameter("ice_sparkle_timing", Vector2(ice["sparkle_reseed_seconds"],
+	material.set_shader_parameter("ice_glint", Vector2(ice["rim_cycle_seconds"], ICE_GLINT_SECONDS))
+	material.set_shader_parameter("ice_sparkle_timing", Vector2(ice["sparkle_reseed_seconds"],
 		float(ice["sparkle_frames"]) / float(ice["sparkle_fps"])))
 	var count: Array = ice["sparkle_count_range"]
-	_material.set_shader_parameter("ice_sparkle_count_range", Vector2i(count[0], count[1]))
+	material.set_shader_parameter("ice_sparkle_count_range", Vector2i(count[0], count[1]))
 	var ice_kind: int = Field.ELEMENT_IDS["ice"]
 	if _atlases.has(ice_kind):
-		_material.set_shader_parameter("ice_sparkle_texels", _atlases[ice_kind]["sparkles"])
+		material.set_shader_parameter("ice_sparkle_texels", _atlases[ice_kind]["sparkles"])
 
-func _bind_still_phase() -> void:
+static func _bind_still_phase(material: ShaderMaterial) -> void:
 	var fire: Dictionary = _style["fire"]
 	var ice: Dictionary = _style["ice"]
 	var electric: Dictionary = _style["electrified"]
 	var fps := Vector3i(fire["cycle_fps"], ice["fps"], electric["fps"])
-	_material.set_shader_parameter("animation_fps", fps)
-	_material.set_shader_parameter("steps", Vector3i((Vector3(fps) * ATLAS_STILL_SECONDS).floor()))
-	_material.set_shader_parameter("fire_cycle_span", int(fire["cycle_span"]))
+	material.set_shader_parameter("animation_fps", fps)
+	material.set_shader_parameter("steps", Vector3i((Vector3(fps) * ATLAS_STILL_SECONDS).floor()))
+	material.set_shader_parameter("fire_cycle_span", int(fire["cycle_span"]))
 	var interval: Array = electric["strike_interval_range"]
-	_material.set_shader_parameter("electrified_strike_interval_range", Vector2(interval[0], interval[1]))
-	_material.set_shader_parameter("electrified_strike_frames", Vector3i(electric["crawl_frames"], electric["flash_frames"], electric["fade_frames"]))
-	_material.set_shader_parameter("electrified_sector_count", int(electric["sector_count"]))
-	_material.set_shader_parameter("electrified_sector_chance", float(electric["sector_chance"]))
-	_material.set_shader_parameter("electrified_rest_core_step", floori(ATLAS_STILL_SECONDS * float(electric["rest_core_pulse_fps"])) & 1)
+	material.set_shader_parameter("electrified_strike_interval_range", Vector2(interval[0], interval[1]))
+	material.set_shader_parameter("electrified_strike_frames", Vector3i(electric["crawl_frames"], electric["flash_frames"], electric["fade_frames"]))
+	material.set_shader_parameter("electrified_sector_count", int(electric["sector_count"]))
+	material.set_shader_parameter("electrified_sector_chance", float(electric["sector_chance"]))
+	material.set_shader_parameter("electrified_rest_core_step", floori(ATLAS_STILL_SECONDS * float(electric["rest_core_pulse_fps"])) & 1)
 
 func _rebuild_regions() -> void:
 	var shape := Image.create_empty(field.area.size.x, field.area.size.y, false, Image.FORMAT_RGBAF)

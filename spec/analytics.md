@@ -168,7 +168,8 @@ The configured demo cutoff uses the ordinary final-dragon reward and victory
 path, so the terminal `run_ended.outcome` remains `"victory"`. Its score omits
 full-escape awards as specified in [run_end.md](run_end.md).
 
-- `run_started`
+- `run_started` includes the selected `starter_deck` ID. Runs that use the
+  original loadout report `"steel"`.
 - `section_map_intro` records a completed or skipped active-section map intro.
   Its payload contains `section_index` (zero-based), `skipped`, `elapsed_seconds`
   (rounded to 0.01), `reduced_motion` and `after_transition`. The event uses the
@@ -426,6 +427,12 @@ context and run-result room-depth metric. A legacy run without `umbra_depth`
 emits zero. Existing local-first, append-only JSONL, schema version, analytics
 ids and event counts remain unchanged; historical events are never rewritten.
 
+The `run_started` and `run_ended` payloads also include `seeded` (boolean) and
+`seed_code` (string). `seeded` is true only when the player started the run with a
+typed seed and defaults to false for older checkpoints. `seed_code` is the
+seven-character uppercase Crockford base32 code. It is empty if the checkpoint
+has no representable seed. The existing numeric `run_started.seed` is unchanged.
+
 The `run_scored` base rows add the final `Umbra Depth N` bonus row only at
 nonzero depth, before feats. Its points are rounded half up from the complete
 pre-bonus score including feats × N × 5%. The existing `total` remains exactly
@@ -520,6 +527,10 @@ records its actual damage and zero forced movement; cancelled previews emit no
 play, payment, movement or surface events. Existing append-only payload fields
 and event boundaries are unchanged.
 If the player quits during playback, departure writes any pending `card_played` row for the committed play before saving.
+An input buffered during card playback is speculative until the current play is
+adopted and its events are emitted. The normal input handler revalidates it
+against the adopted state. Replaced, cancelled, and rejected inputs produce no
+commit events.
 
 ## Card Metrics Supported
 
@@ -592,15 +603,20 @@ movement, and surface creation/consumption payoffs during the resolved transitio
 - `play_mode`, retained as an additive compatibility field and always recorded
   as `printed` now that cards no longer have basic Attack or Move modes
 - the player-facing targeting gesture via `target_decision_count` and
-  `target_decision_tile`. Card plays now record one board decision even when a
-  combined move-and-melee card internally resolves both its preferred movement
-  endpoint and enemy target. The endpoint can come from the legal tile hovered
-  immediately before entering the enemy; `selected_targets` retains that actual
-  movement request followed by the attack target. Hovering alone emits no event.
-  Choosing an empty destination instead records that
-  destination and resolves the movement-only branch without the follow-up
-  attack. Targetless cards record the protagonist tile used to confirm the
-  play.
+  `target_decision_tile`. Move/Blink-then-attack cards record one board
+  decision and add `move_attack_aim` and `move_decision_tile` (an `{x, y}`
+  coordinate). An `enemy` shortcut records the target as the board decision
+  and the resolved approach as the movement decision. A floor click records
+  the destination in both fields and skips the attack. The aim value is
+  `ground_target_in_reach` when the post-move preview has a legal follow-up
+  target within the player's visibility, and `ground_no_target` otherwise.
+  If Move or Blink is skipped, `move_decision_tile` is the protagonist's
+  tile. The committed strike records `enemy` for an enemy target,
+  `ground_target_in_reach` for another legal target, or `ground_no_target`
+  when there is no strike target.
+  `selected_targets` keeps the action targets and any skipped sentinel.
+  Hovering emits no event. Targetless cards record the protagonist tile used
+  to confirm the play.
 - consumable item flags via `item_card` and `consume_on_play`
 - Radiance and visibility context: `radiance_card`, Umbra stage and radius
   before/after, tiles illuminated, enemies newly revealed, fixed light sources

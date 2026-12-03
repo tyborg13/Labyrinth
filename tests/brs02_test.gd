@@ -387,7 +387,13 @@ func _forced_movement(scene: Playback, route: String, reduced: bool) -> void:
 	scene.recording = false
 	_expect(before == original, label + " preserves rule input")
 	_expect(after == resolved and phase.get("steps", []) == raw_steps, label + " preserves resolved state and analytics payloads")
-	_check_path(scene.samples, before, after, label)
+	# fel-78 (0c73224bb) displays the mover's Collision damage at contact.
+	var collision_damage: Dictionary = {}
+	if route in ["push", "pull", "force_area_push", "force_area_pull"]:
+		collision_damage["enemy_1"] = 1
+	elif route == "erupt_push":
+		collision_damage["enemy_2"] = 1
+	_check_path(scene.samples, before, after, label, [], collision_damage)
 
 func _trap_cascade(scene: Playback, reduced: bool) -> void:
 	var before: Dictionary = preload("res://tests/suites/fix_14_suite.gd").legacy_state()
@@ -411,7 +417,8 @@ func _trap_cascade(scene: Playback, reduced: bool) -> void:
 	_expect(animated["player"] == after["player"] and animated["enemies"] == after["enemies"], label + " playback settles the true actors")
 	_check_path(scene.samples, before, after, label)
 
-func _check_path(samples: Array[Dictionary], before: Dictionary, after: Dictionary, label: String, activation_fire: Array = []) -> void:
+func _check_path(samples: Array[Dictionary], before: Dictionary, after: Dictionary, label: String,
+		activation_fire: Array = [], collision_damage: Dictionary = {}) -> void:
 	var path: Array[Dictionary]
 	path.append(_health(before))
 	var events: Array = after.get("death_burst_events", [])
@@ -458,6 +465,7 @@ func _check_path(samples: Array[Dictionary], before: Dictionary, after: Dictiona
 		# other routes keep the one initiating hit owned by legacy feedback.
 		for event: Dictionary in activation_fire:
 			if event["actor_key"] == key: damage.append(int(event["health_lost"]))
+		if collision_damage.has(key): damage.append(collision_damage[key])
 		if activation_fire.is_empty() and path.size() > 2:
 			var primary_loss: int = int(path[0][key]) - int(path[1][key])
 			if primary_loss > 0: actual_damage.erase(primary_loss)

@@ -8,7 +8,10 @@ const DeathEngulfOverlay = preload("res://scripts/death_engulf_overlay.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
 const DepthRules = preload("res://scripts/depth_rules.gd")
+const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
+const StarterDeckCaption = preload("res://scripts/starter_deck_caption.gd")
 const RunScoreRules = preload("res://scripts/run_score_rules.gd")
+const SeedCode = preload("res://scripts/seed_code.gd")
 const InputRouter = preload("res://scripts/input_router.gd")
 const SectionMapGraph = preload("res://scripts/section_map_graph.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
@@ -144,6 +147,7 @@ var _feat_rows: VBoxContainer
 var _row_controls: Array[Control]
 var _total: Control
 var _total_value: Label
+var _seed_caption: Label
 var _best: Label
 var _embers: RichTextLabel
 var _new_run_button: Button
@@ -240,6 +244,7 @@ static func result_stats(run_state: Dictionary) -> Dictionary:
 		var scored: Dictionary = RunScoreRules.score(run_state, outcome)
 		var location: Dictionary = RunScoreRules.location(run_state)
 		metrics["_score_result"] = {"scored": scored, "killer": combat_stats["killer"], "section": location["section"], "biome": location["biome"], "outcome": outcome, "context": RunScoreRules.analytics_context(run_state), "escaped_noctyrax": (combat_stats["dragons_slain"] as Array).has("noctyrax")}
+		if bool(run_state.get("seeded", false)): metrics["_score_result"]["seeded"] = true
 	return metrics
 
 
@@ -304,9 +309,11 @@ static func build_model(run_state: Dictionary, progression: Dictionary, outcome:
 	if run_result.get("score") != null:
 		scored = {"total": int(run_result["score"]), "lines": run_result.get("lines", []), "feats": run_result.get("feats", [])}
 	model["score"] = scored
+	model["starter_deck_unlocks"] = StarterDecks.unlocked_this_run(progression, run_state)
+	model["seed_code"] = SeedCode.from_state(run_state)
 	model["killer"] = killer
 	model["cause"] = RunScoreRules.cause_text(killer, normalized_outcome, ember_amount)
-	if unlocked_depth > 0 and normalized_outcome == "victory" and not DemoBuild.is_demo() and not bool(run_state.get("debug_boss_run", false)):
+	if unlocked_depth > 0 and not bool(run_state.get("seeded", false)) and normalized_outcome == "victory" and not DemoBuild.is_demo() and not bool(run_state.get("debug_boss_run", false)):
 		model["depth_unlock"] = "%s unlocked." % DepthRules.depth_name(unlocked_depth)
 	if DemoBuild.is_demo():
 		model["demo_end_panel_kind"] = DemoRules.end_panel_kind(run_state, normalized_outcome, progression)
@@ -317,11 +324,13 @@ static func build_model(run_state: Dictionary, progression: Dictionary, outcome:
 	var biome_copy: String = " · %s" % location["biome_name"] if not str(location["biome_name"]).is_empty() else ""
 	model["eyebrow"] = "Section %s%s · Room %d of %d" % [RunScoreRules.roman(int(location["section"])), biome_copy, int(location["step"]), int(location["room_count"])] if int(location["section"]) > 0 else "Depth %d" % int(model["depth"])
 	if DepthRules.depth(run_state) > 0: model["eyebrow"] += " · Umbra Depth %d" % DepthRules.depth(run_state)
-	model["new_best_score"] = bool(run_result.get("new_best_score", int(scored["total"]) > int(progression.get("best_score", 0))))
+	model["new_best_score"] = not bool(run_state.get("seeded", false)) and bool(run_result.get("new_best_score", int(scored["total"]) > int(progression.get("best_score", 0))))
 	model["embers_text"] = "Embers carried %s." % RunScoreRules.grouped_number(ember_amount)
 	if normalized_outcome == "defeat":
 		model["embers_text"] = "Embers lost %s. They wait in Section %s of your next run." % [RunScoreRules.grouped_number(ember_amount), RunScoreRules.roman(int(location["section"]))] if ember_amount > 0 else "No Embers lost."
-		if int(location["section"]) <= 0 and ember_amount > 0:
+		if ember_amount > 0 and bool(run_state.get("seeded", false)) and not marker.is_empty() and bool(progression.get(ProgressionStore.DEFERRED_RECOVERY_MARKER_KEY, false)):
+			model["embers_text"] = "Embers lost %s." % RunScoreRules.grouped_number(ember_amount)
+		elif int(location["section"]) <= 0 and ember_amount > 0:
 			model["embers_text"] = "%s %d\n%s" % [model["ember_label"], ember_amount, recovery_status]
 	return model
 
@@ -485,6 +494,9 @@ func _build_children() -> void:
 	tag_style.set_corner_radius_all(2)
 	_best.add_theme_stylebox_override("normal", tag_style)
 	_total.add_child(_best)
+	_seed_caption = _label("RunSeed", "", TEXT_FONT, 16, Palette.TEXT_3, Rect2(0, _total.size.y, SCORE_WIDTH, 0))
+	_seed_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_total.add_child(_seed_caption)
 	_embers = RichTextLabel.new()
 	_embers.name = "EmberResult"
 	_embers.size = Vector2(COLUMN_WIDTH, 56)
@@ -722,7 +734,9 @@ func _apply_model() -> void:
 		row.queue_free()
 	_row_controls.clear()
 	var scored: Dictionary = _model.get("score", {}) as Dictionary
-	var split: bool = (scored.get("lines", []) as Array).size() + (scored.get("feats", []) as Array).size() > (5 if DemoBuild.is_demo() and str(_model.get("demo_end_panel_kind", "none")) == "full" else SINGLE_COLUMN_ROW_LIMIT)
+	var unlocks: Array = _model.get("starter_deck_unlocks", [])
+	var row_count: int = (scored.get("lines", []) as Array).size() + (scored.get("feats", []) as Array).size() + unlocks.size()
+	var split: bool = row_count > (5 if DemoBuild.is_demo() and str(_model.get("demo_end_panel_kind", "none")) == "full" else SINGLE_COLUMN_ROW_LIMIT)
 	var ledger_width: float = SPLIT_SCORE_WIDTH if split else SCORE_WIDTH
 	_rows.custom_minimum_size.x = ledger_width
 	_rows.size.x = ledger_width
@@ -731,6 +745,13 @@ func _apply_model() -> void:
 	_feat_rows.visible = split
 	for line: Dictionary in scored.get("lines", []):
 		_add_score_row(line, _rows, ledger_width)
+		if line.get("id") == "dragons_slain":
+			for id: String in unlocks:
+				var caption := StarterDeckCaption.new()
+				caption.name = "StarterDeckUnlock_" + id
+				_rows.add_child(caption)
+				caption.setup(id, true)
+				_row_controls.append(caption)
 	for feat: Dictionary in scored.get("feats", []):
 		_add_score_row(feat, _feat_rows if split else _rows, ledger_width)
 	var ledger_height: float = _rows.get_combined_minimum_size().y
@@ -738,7 +759,10 @@ func _apply_model() -> void:
 		ledger_height = maxf(ledger_height, _feat_rows.get_combined_minimum_size().y)
 	_ledger.size = Vector2(COLUMN_WIDTH if split else SCORE_WIDTH, ledger_height)
 	_total.position = Vector2(0, _ledger.position.y + _ledger.size.y + 14)
-	_embers.position = Vector2(0, _total.position.y + 82)
+	var code: String = str(_model.get("seed_code", ""))
+	_seed_caption.visible = not code.is_empty()
+	_seed_caption.text = "Seed " + code if _seed_caption.visible else ""
+	_embers.position = Vector2(0, _total.position.y + 82 + (_seed_caption.get_minimum_size().y if _seed_caption.visible else 0.0))
 	var embers_copy: String = str(_model.get("embers_text", ""))
 	var amount: String = RunScoreRules.grouped_number(int(_model.get("ember_amount", 0)))
 	_embers.text = embers_copy.replace(amount, "[font=res://fonts/LabyrinthCrumble-UI.tres][font_size=22][color=#e8893a]%s[/color][/font_size][/font]" % amount) if embers_copy.contains(amount) else embers_copy

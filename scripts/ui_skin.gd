@@ -7,6 +7,32 @@ const ThemedButtonOrnament = preload("res://scripts/themed_button_ornament.gd")
 const ThemedInsetOrnament = preload("res://scripts/themed_inset_ornament.gd")
 const ThemedPanelOrnament = preload("res://scripts/themed_panel_ornament.gd")
 const SurfaceFinish = preload("res://scripts/ui_surface_finish.gd")
+const Palette = preload("res://scripts/ui_palette.gd")
+const Typography = preload("res://scripts/ui_typography.gd")
+
+static func apply_parchment_line_edit(field: LineEdit) -> void:
+	field.add_theme_font_override("font", Typography.text_font())
+	field.add_theme_font_size_override("font_size", Typography.scaled_size(field, Typography.SIZE_BODY))
+	field.add_theme_color_override("font_color", Palette.PARCHMENT_FIELD_TEXT)
+	field.add_theme_color_override("font_placeholder_color", Palette.PARCHMENT_FIELD_PLACEHOLDER)
+	field.add_theme_color_override("caret_color", Palette.PARCHMENT_FIELD_CARET)
+	field.add_theme_color_override("selection_color", Palette.PARCHMENT_FIELD_SELECTION)
+	field.add_theme_stylebox_override("normal", _parchment_line_edit_style(false))
+	field.add_theme_stylebox_override("focus", _parchment_line_edit_style(true))
+
+static func _parchment_line_edit_style(focused: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Palette.PARCHMENT_FIELD_FOCUS if focused else Palette.PARCHMENT_FIELD
+	style.border_color = Palette.PARCHMENT_FIELD_FOCUS_BORDER if focused else Palette.PARCHMENT_FIELD_BORDER
+	style.set_border_width_all(2 if focused else 1)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = Typography.SPACE_MEDIUM
+	style.content_margin_top = Typography.SPACE_SMALL
+	style.content_margin_right = Typography.SPACE_MEDIUM
+	style.content_margin_bottom = Typography.SPACE_SMALL
+	style.shadow_color = Palette.PARCHMENT_FIELD_SHADOW if focused else Color.TRANSPARENT
+	style.shadow_size = 4 if focused else 0
+	return style
 
 const TEXTURES := {
 	"panel_main": {

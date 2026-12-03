@@ -4,6 +4,7 @@ const HeirloomFixture = preload("res://tests/helpers/heirloom_fixture.gd")
 const OpeningBoonFixture = preload("res://tests/helpers/opening_boon_fixture.gd")
 const TerminalCrash = preload("res://tests/helpers/terminal_crash_fixture.gd")
 const ParallelRuntime = preload("res://scripts/parallel_runtime.gd")
+const NpcLineMemory = preload("res://scripts/npc_line_memory.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunScene = preload("res://scripts/run_scene.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
@@ -84,6 +85,7 @@ func _run_resume_matrix() -> void:
 	await _test_event_defers_skill_notice_until_visible()
 	await _test_valid_save_summary_and_replacement_gate()
 	await _test_graftwright_saves_resume()
+	await _test_npc_memory_roundtrip()
 	await _test_dragon_reward_save_resumes()
 	await _test_no_save_hides_summary()
 	await _test_corrupt_save_is_hidden_and_recoverable()
@@ -885,6 +887,26 @@ func _test_graftwright_saves_resume() -> void:
 		_stop_menu_music(instance)
 		instance.queue_free()
 		await process_frame
+
+func _test_npc_memory_roundtrip() -> void:
+	_cleanup_storage()
+	var checkpoint: Dictionary = GraftwrightSuite.fixture()
+	var profile: Dictionary = checkpoint["progression"].duplicate(true)
+	var run_counter: int = int(checkpoint["run_index"])
+	var pick: Dictionary = {"npc": "emaciated_man", "id": "em_first_meeting", "once": true}
+	var fields: Dictionary = NpcLineMemory.shown_fields(profile, pick, run_counter, int(profile["level"]), "fixture_visit", false)
+	profile.merge(fields, true)
+	_assert(ProgressionStore.save_data(profile) and ProgressionStore.save_run_state(checkpoint), "NPC memory saves independently of an older run checkpoint")
+	var expected: Dictionary = fields[NpcLineMemory.KEY]
+	_assert(ProgressionStore.load_data().get(NpcLineMemory.KEY) == expected, "NPC memory round-trips through the profile")
+	var scene: Node = await _continue_through_cover()
+	if scene != null:
+		var resumed: Dictionary = scene.get("_run_state")
+		var memory: Dictionary = NpcLineMemory.for_npc(resumed["progression"], "emaciated_man")
+		_assert(memory == expected["emaciated_man"], "Continue restores the seen-once and visit receipts from the profile")
+		await _free_continued_scene(scene)
+	_cleanup_storage()
+
 
 func _test_dragon_reward_save_resumes() -> void:
 	var options: Dictionary = {"dragon_id": "vyraketh", "dragon_depth": 4, "dragon_case": "reward", "dragon_build": "balanced"}

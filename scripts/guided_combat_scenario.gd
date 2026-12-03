@@ -25,6 +25,7 @@ const REFUND_CARD_ID: String = "brace"
 
 static func mark_run_eligible(run_state: Dictionary) -> Dictionary:
 	var next_state: Dictionary = run_state.duplicate(true)
+	if bool(next_state.get("seeded", false)): return next_state
 	var progression: Dictionary = next_state.get("progression", {}) as Dictionary
 	if (
 		ContextualCombatTutorial.is_active(progression)

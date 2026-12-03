@@ -6,6 +6,7 @@ extends RefCounted
 
 enum Phase { TITLE_IDLE, LOADING_COVER, ROOM_ENTRY, COVER_INTRO }
 
+const GroundStyle = preload("res://scripts/board_pixel_surface_style.gd")
 const COVER_MESSAGE := "Entering the Labyrinth"
 const COVER_OUTLINE_SIZE := 6
 const COVER_INTRO := [
@@ -29,6 +30,40 @@ const LOADING_COVER := [
 	{"name": "board floor bake shade and grid", "path": "res://assets/shaders/combat_art_treatment.gdshader", "target": "transparent", "draw": "floor_shade"},
 	{"name": "board floor composite", "path": "res://assets/shaders/combat_floor_light.gdshader"},
 	{"name": "board atmosphere", "draw": "rect", "path": "res://scripts/combat_atmosphere.gd", "factory": "atmosphere_shader"},
+]
+const GROUND_FIELD_PATH := "res://shaders/ground_surface_field.gdshader"
+const GROUND_SHEET_PATH := "res://shaders/ground_fx_sheet.gdshader"
+const GROUND_FLOOR_PATH := "res://assets/shaders/combat_art_treatment.gdshader"
+const GROUND_FLOOR_MASK := "occluded ground floor art"
+const GROUND_FIELD_MASK := "occluded ground surface field"
+const GROUND_SHEET_MASK := "occluded ground FX sheet"
+const GROUND_FIELD_PARAMETERS := {"ground_texel": 1.0}
+const GROUND_SHEET_PARAMETERS := {"frame_cells": Vector2i.ONE, "cell_px": 1.0, "frames": 1}
+const GROUND_SHEET_INSTANCE := {"row_pairs": Vector4i(-1, -1, -1, -1)}
+const CONTENT_MASK_PATH := "res://scripts/board_occlusion_silhouettes.gd"
+const PIXEL_GROUND_ENTRY := [
+	# Ground draws go straight to the board's canvas. The shadow material
+	# supplies blend_mul itself and submits distinct quad, mesh and polygon commands.
+	{"name": "ground surface field", "path": GROUND_FIELD_PATH, "draw": "rect", "parameters": GROUND_FIELD_PARAMETERS},
+	{"name": "ground FX sheet", "path": GROUND_SHEET_PATH, "draw": "rect",
+		"parameters": GROUND_SHEET_PARAMETERS, "instance_parameters": GROUND_SHEET_INSTANCE},
+	{"name": GROUND_FIELD_MASK, "path": CONTENT_MASK_PATH, "factory": "content_shader", "source": GROUND_FIELD_PATH,
+		"draw": "rect", "parameters": GROUND_FIELD_PARAMETERS},
+	{"name": GROUND_SHEET_MASK, "path": CONTENT_MASK_PATH, "factory": "content_shader", "source": GROUND_SHEET_PATH,
+		"draw": "rect", "parameters": GROUND_SHEET_PARAMETERS, "instance_parameters": GROUND_SHEET_INSTANCE},
+	{"name": "ground surface stamp", "path": "res://shaders/ground_surface_stamp.gdshader", "draw": "rect",
+		"parameters": {"ground_texel": 1.0, "dest_rect": Vector4(0, 0, 24, 24)}},
+	{"name": "ground contact shadow pool", "path": "res://shaders/ground_contact_shadow.gdshader", "draw": "texture_rect"},
+	{"name": "ground contact shadow mesh", "path": "res://shaders/ground_contact_shadow.gdshader", "draw": "mesh_color"},
+	{"name": "ground contact shadow fallback", "path": "res://shaders/ground_contact_shadow.gdshader", "draw": "polygon_solid"},
+]
+const SHARED_GROUND_ENTRY := [
+	# The first occluded ground tile also redraws the stone beneath the element
+	# through the content mask. All floor commands must share its Shader RID.
+	{"name": GROUND_FLOOR_MASK, "path": CONTENT_MASK_PATH, "factory": "content_shader", "source": GROUND_FLOOR_PATH,
+		"draw": "content_floor", "parameters": {"grid": Vector4(0, 0, 1, 1)}},
+	{"name": "tile contact burst", "path": "res://shaders/tile_burst.gdshader", "draw": "rect",
+		"parameters": {"frame_cells": Vector2i.ONE, "cell_px": 1.0}},
 ]
 const ROOM_ENTRY := [
 	{"name": "card frame reflection", "path": "res://scripts/card_widget.gd", "factory": "frame_reflection_shader", "draw": "stylebox"},
@@ -59,11 +94,18 @@ static func for_phase(phase: Phase, continuing: bool) -> Array[Dictionary]:
 		Phase.TITLE_IDLE:
 			recipes.assign(COVER_INTRO)
 			recipes.append_array(TITLE_IDLE)
+			_append_ground_entry(recipes)
 		Phase.LOADING_COVER:
 			recipes.assign(COVER_INTRO)
 			recipes.append_array(TITLE_IDLE)
+			_append_ground_entry(recipes)
 			recipes.append_array(LOADING_COVER)
 			if continuing: recipes.append_array(ROOM_ENTRY)
 		Phase.ROOM_ENTRY:
-			recipes.assign(ROOM_ENTRY)
+			_append_ground_entry(recipes)
+			recipes.append_array(ROOM_ENTRY)
 	return recipes
+
+static func _append_ground_entry(recipes: Array[Dictionary]) -> void:
+	if GroundStyle.enabled(): recipes.append_array(PIXEL_GROUND_ENTRY)
+	recipes.append_array(SHARED_GROUND_ENTRY)

@@ -229,7 +229,8 @@ static func _test_previews_and_save(check: Callable) -> void:
 	board.free()
 	scene.free()
 	var buried: Dictionary = engine.resolve_enemy_turn_with_steps(fixture(), 0)["state"]
-	var saved: Dictionary = {"surface_rules_version": Surfaces.RULES_VERSION, "combat_state": buried}
+	# org-01 (18d71c845) persists the selected starter deck in a current checkpoint.
+	var saved: Dictionary = {"surface_rules_version": Surfaces.RULES_VERSION, "combat_state": buried, "starter_deck": "steel"}
 	var path: String = "user://en01_mid_burrow.save"
 	var prior_storage: String = Store._run_storage_path
 	Store.set_run_storage_path(path)

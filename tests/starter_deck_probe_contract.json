@@ -1,0 +1,13 @@
+{
+  "min_images": 7,
+  "expected_sizes": ["1920x1080", "1280x800"],
+  "required_images": [
+    {"pattern": "*00_steel.png", "width": 1920, "height": 1080, "regions": [{"rect": [104, 150, 1712, 520], "min_luma_range": 20}]},
+    {"pattern": "*01_fire.png", "width": 1920, "height": 1080, "regions": [{"rect": [104, 150, 1712, 520], "min_luma_range": 20}]},
+    {"pattern": "*02_locked.png", "width": 1920, "height": 1080, "regions": [{"rect": [104, 150, 1712, 520], "min_luma_range": 20}]},
+    {"pattern": "*03_recap_unlock.png", "width": 1920, "height": 1080, "regions": [{"rect": [1010, 300, 560, 480], "min_luma_range": 20}]},
+    {"pattern": "*04_chronicle.png", "width": 1920, "height": 1080, "regions": [{"rect": [650, 180, 1030, 550], "min_luma_range": 20}]},
+    {"pattern": "*05_fire_steam_deck.png", "width": 1280, "height": 800, "regions": [{"rect": [70, 130, 1140, 340], "min_luma_range": 20}]},
+    {"pattern": "*06_new_game_picker.png", "width": 1920, "height": 1080, "regions": [{"rect": [104, 150, 1712, 520], "min_luma_range": 20}]}
+  ]
+}

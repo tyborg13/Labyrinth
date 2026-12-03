@@ -423,6 +423,9 @@ static func terrain_health_rects(board: Control) -> Array[Rect2]:
 static func layouts(board: Control, badges: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary]
 	if badges.is_empty(): return result
+	var owner: Node = board.get("_render_instrumentation_owner")
+	var motion: RefCounted = (owner if is_instance_valid(owner) else board).get("_forced_slide_hud")
+	if motion != null and not motion.solving and not motion.anchors.is_empty(): return motion.badge_layouts()
 	if Settings._applied_board_health_bars == Settings.BOARD_HEALTH_CONTEXTUAL: return contextual_layouts(board, badges)
 	var font: Font = Typography.ui_font()
 	var sorted_badges: Array = badges.duplicate(true)

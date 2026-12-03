@@ -12,6 +12,8 @@ const Typography = preload("res://scripts/ui_typography.gd")
 const Frame = preload("res://scripts/ui_gilded_frame.gd")
 const UiSkin = preload("res://scripts/ui_skin.gd")
 const InputRouter = preload("res://scripts/input_router.gd")
+const SeedCode = preload("res://scripts/seed_code.gd")
+const SeedCodeInput = preload("res://scripts/seed_code_input.gd")
 const Rule = preload("res://scripts/ui_gilded_rule.gd")
 const PANEL_SIZE: Vector2 = Vector2(860, 780)
 const MAX_PANEL_WIDTH: float = 1360.0
@@ -23,6 +25,9 @@ const DENSE_ROW_FONT_SIZE: int = 19
 const ARROW_SIZE: Vector2 = Vector2(54, 54)
 const LIST_TOP: float = 236.0
 const FOOTER_TOP: float = 680.0
+const SEED_FIELD_RECT := Rect2(64, 688, 160, 40)
+const SEED_NOTE_RECT := Rect2(64, 616, 732, 52)
+const SEED_NOTE: String = "Seeded descents can't unlock Depths or set best scores.\nYour heirloom, lost Embers and waiting relics stay for your next unseeded descent."
 const MOCKUP_ROW_HEIGHT: float = 44.0
 const DENSE_ROW_PITCH: float = 30.0
 const DENSE_COLUMN_GAP: float = 40.0
@@ -48,8 +53,10 @@ var _title_glow: Control
 var _subline: RichTextLabel
 var _list: Control
 var _unlock: Label
+var _seed_note: Label
 var _left: Button
 var _right: Button
+var _seed_field: SeedCodeInput
 var _begin: Button
 var _back: Button
 var _dense_panel_width: float
@@ -127,21 +134,44 @@ func _build() -> void:
 	_panel.add_child(_list)
 	_unlock = _label("DepthUnlockHint", "", Typography.text_font(), UNLOCK_HINT_FONT_SIZE, Palette.TEXT_3, Rect2(64, 640, 732, 30))
 	_unlock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_seed_note = _label("SeedNote", SEED_NOTE, Typography.text_font(), UNLOCK_HINT_FONT_SIZE, Palette.TEXT_3, SEED_NOTE_RECT)
+	_seed_note.hide()
+	_seed_field = SeedCodeInput.new()
+	_seed_field.name = "SeedInput"
+	_seed_field.placeholder_text = "Random seed"
+	_seed_field.max_length = SeedCode.LENGTH
+	_seed_field.position = SEED_FIELD_RECT.position
+	_panel.add_child(_seed_field)
+	UiSkin.apply_parchment_line_edit(_seed_field)
+	_seed_field.size = SEED_FIELD_RECT.size
+	_seed_field.code_changed.connect(_on_seed_code_changed)
+	preload("res://scripts/grimoire_search_keyboard.gd").attach(_seed_field, false)
 	_back = _button("DepthBack", "Back", Rect2(249, FOOTER_TOP, 122, 56), false)
 	_begin = _button("DepthBegin", "Begin Descent", Rect2(389, FOOTER_TOP, 222, 56), true)
 	_back.pressed.connect(cancel)
 	_begin.pressed.connect(begin)
 	preload("res://scripts/controller_axis_repeat.gd").mark_region([_left, _right], &"descent_depth")
 	preload("res://scripts/controller_axis_repeat.gd").mark_region([_back, _begin], &"descent_footer")
+	_back.focus_neighbor_left = _back.get_path_to(_seed_field)
 	_back.focus_neighbor_right = _back.get_path_to(_begin)
 	_begin.focus_neighbor_left = _begin.get_path_to(_back)
 	_back.focus_neighbor_top = _back.get_path_to(_left)
 	_begin.focus_neighbor_top = _begin.get_path_to(_right)
-	_left.focus_neighbor_bottom = _left.get_path_to(_back)
+	_left.focus_neighbor_bottom = _left.get_path_to(_seed_field)
 	_right.focus_neighbor_bottom = _right.get_path_to(_begin)
+	_seed_field.focus_neighbor_right = _seed_field.get_path_to(_back)
+	_seed_field.focus_neighbor_top = _seed_field.get_path_to(_left)
 	# Keep the title, controls and hint at their release offsets from the panel centre.
 	for child: Control in _panel.get_children():
 		if child != _list: child.set_anchors_preset(Control.PRESET_CENTER_TOP)
+
+func _on_seed_code_changed(code: String) -> void:
+	var has_code: bool = not code.is_empty()
+	_begin.disabled = has_code and code.length() != SeedCode.LENGTH
+	if _seed_note.visible != has_code: _refresh()
+
+func typed_seed() -> Variant:
+	return SeedCode.decode(_seed_field.text)
 
 func _label(id: String, text: String, font: Font, font_size: int, color: Color, rect: Rect2, parent: Control = null) -> Label:
 	var label := Label.new()
@@ -251,8 +281,10 @@ func _refresh() -> void:
 	if two_columns and required_widths.x + required_widths.y <= available_width:
 		first_column_width = clampf(first_column_width, required_widths.x, available_width - required_widths.y)
 	var rows: int = mini(selected_depth, 10)
-	var hint_visible: bool = selected_depth == unlocked_depth and unlocked_depth < Rules.MAX_DEPTH
-	var list_limit: float = FOOTER_TOP - (40.0 if hint_visible else 18.0) - LIST_TOP
+	var note_visible: bool = not _seed_field.text.is_empty()
+	var hint_visible: bool = not note_visible and selected_depth == unlocked_depth and unlocked_depth < Rules.MAX_DEPTH
+	var list_end: float = SEED_NOTE_RECT.position.y if note_visible else FOOTER_TOP - (40.0 if hint_visible else 18.0)
+	var list_limit: float = list_end - LIST_TOP
 	var row_height: float = DENSE_ROW_PITCH if two_columns else minf(MOCKUP_ROW_HEIGHT, list_limit / maxi(1, rows))
 	var bottom: float = 0
 	if selected_depth == 0:
@@ -297,6 +329,7 @@ func _refresh() -> void:
 		bottom = maxf(bottom, y + body.size.y)
 	_list.size.y = bottom
 	_unlock.text = "Escape at Depth %d to unlock Depth %d." % [selected_depth, selected_depth + 1]
+	_seed_note.visible = note_visible
 	_unlock.visible = hint_visible
 	_unlock.position.y = LIST_TOP + bottom + 8
 
@@ -322,6 +355,7 @@ func depth_prompt_action() -> StringName:
 	return InputRouter.ACTION_HAND_NEXT if selected_depth < unlocked_depth else &""
 
 func begin() -> void:
+	if not _seed_field.text.is_empty() and typed_seed() == null: return
 	_feedback()
 	begin_requested.emit(selected_depth)
 
@@ -338,12 +372,16 @@ func handle_input(event: InputEvent) -> bool:
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if not key.pressed or key.echo: return false
+		var focused: Control = get_viewport().gui_get_focus_owner()
 		match key.keycode:
-			KEY_LEFT: change_depth(-1)
-			KEY_RIGHT: change_depth(1)
+			KEY_LEFT:
+				if focused == _seed_field: return false
+				change_depth(-1)
+			KEY_RIGHT:
+				if focused == _seed_field: return false
+				change_depth(1)
 			KEY_ENTER, KEY_KP_ENTER:
 				# Enter is the panel-wide Begin shortcut, except during text entry.
-				var focused: Control = get_viewport().gui_get_focus_owner()
 				if focused is LineEdit or focused is TextEdit: return false
 				begin()
 			KEY_ESCAPE: cancel()

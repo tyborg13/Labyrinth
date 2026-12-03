@@ -7,6 +7,7 @@ const Warm = preload("res://scripts/canvas_pipeline_prewarm.gd")
 const LiveBoard = preload("live_board_shapes.gd")
 const Sample = preload("res://scripts/canvas_pipeline_sample.gd")
 const Atmosphere = preload("res://scripts/combat_atmosphere.gd")
+const PixelGround = preload("res://scripts/board_pixel_surface_layer.gd")
 const Menu = preload("res://scenes/main_menu.tscn")
 const Run = preload("res://scenes/run_scene.tscn")
 const RNG_SEED := 165
@@ -19,6 +20,10 @@ const UV_POLYGON := ["polygon", {"uv": true, "textured": true, "per_vertex_color
 const UV_SOLID_POLYGON := ["polygon", {"uv": true, "textured": true, "per_vertex_color": false, "clip": false}]
 const AA_LINE := ["polyline", {"antialias": true, "wide": true, "uv": false}]
 const STROKE_LINE := ["polyline", {"antialias": false, "wide": true, "uv": false}]
+const PIXEL_ONLY := ["ground surface field", "ground FX sheet", "ground surface stamp",
+	"occluded ground surface field", "occluded ground FX sheet", "ground contact shadow pool",
+	"ground contact shadow mesh", "ground contact shadow fallback"]
+const SHARED_GROUND := ["occluded ground floor art", "tile contact burst"]
 const LIVE := {
 	# menu_run_transition.begin: ordinary outline + bitmap glyph rects, and shade.
 	"loading stone text": [["glyph_quads", {"msdf": false, "outline": true}]],
@@ -55,6 +60,16 @@ const LIVE := {
 	"turn-order portrait coverage": [FLAT_POLYGON],
 	"board surface particles": [["mesh", {"uv": true, "color": false, "indexed": true, "position_2d": true, "textured": true, "primitive": Mesh.PRIMITIVE_TRIANGLES}]],
 	"board electric surface": [["mesh", {"uv": true, "color": true, "indexed": true, "position_2d": true, "textured": false, "primitive": Mesh.PRIMITIVE_TRIANGLES}]],
+	# SurfaceCells, the sheet's unit quad, and the Ice depth stamp.
+	"ground surface field": [RECT],
+	"ground FX sheet": [RECT],
+	"ground surface stamp": [RECT],
+	"tile contact burst": [RECT],
+	"occluded ground surface field": [RECT],
+	"occluded ground FX sheet": [RECT],
+	# The multiplier receives the contact pool, footprint mesh and sprite-less fallback.
+	"ground contact shadow pool": [TEXTURE_RECT],
+	"ground contact shadow fallback": [FLAT_POLYGON],
 	# PixelFxLines.StrokeDrawing, PixelFxLayer composite and StrikeTrailFx.draw.
 	"pixel trail geometry": [STROKE_LINE, RECT],
 	"pixel trail composite": [TEXTURE_RECT],
@@ -82,7 +97,15 @@ func _run() -> void:
 	var shadow := LiveBoard.shadow_format(texture)
 	var floor := LiveBoard.floor_formats()
 	live["board cel shadow mesh"] = [shadow["command"]]
+	live["ground contact shadow mesh"] = [shadow["command"]]
 	live["board floor bake shade and grid"] = floor
+	var masked_floor: Array = floor.duplicate()
+	masked_floor.append(UV_SOLID_POLYGON)
+	live["occluded ground floor art"] = masked_floor
+	var pixel_ground: bool = PixelGround.enabled()
+	if not pixel_ground:
+		for name: String in PIXEL_ONLY: live.erase(name)
+	_check_ground_phases(pixel_ground)
 	var shadow_exact := false
 	seed(RNG_SEED)
 	var control := Atmosphere.build_motes(1)
@@ -117,9 +140,19 @@ func _run() -> void:
 			_failures.append("%s expected %s, submitted %s" % [name, live[name], actual.get(name)])
 	if actual.size() != live.size(): _failures.append("Recipe count changed without live command coverage")
 	for failure: String in _failures: push_error(failure)
-	print("PERF165 COMMAND SHAPES: %s (%d recipes; %d failures)" % ["PASS" if _failures.is_empty() else "FAIL", actual.size(), _failures.size()])
+	print("PERF165 COMMAND SHAPES: %s (%d recipes; %d failures; pixel_ground=%s)" % [
+		"PASS" if _failures.is_empty() else "FAIL", actual.size(), _failures.size(), pixel_ground])
 	viewport.free()
 	quit(0 if _failures.is_empty() else 1)
+
+func _check_ground_phases(pixel_ground: bool) -> void:
+	for phase: Warm.Recipes.Phase in [Warm.Recipes.Phase.TITLE_IDLE, Warm.Recipes.Phase.LOADING_COVER, Warm.Recipes.Phase.ROOM_ENTRY]:
+		var names := PackedStringArray()
+		for recipe: Dictionary in Warm.Recipes.for_phase(phase, true): names.append(recipe["name"])
+		for name: String in PIXEL_ONLY:
+			if names.has(name) != pixel_ground: _failures.append("Unexpected %s in phase %d" % [name, phase])
+		for name: String in SHARED_GROUND:
+			if not names.has(name): _failures.append("Missing %s in phase %d" % [name, phase])
 
 func _same_formats(expected: Array, actual: Array) -> bool:
 	if expected.size() != actual.size(): return false

@@ -17,8 +17,9 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _state(index: int) -> Dictionary:
+	# org-01 (18d71c845) persists the selected starter deck in a current checkpoint.
 	return {"surface_rules_version": Progression.SURFACE_RULES_VERSION, "checkpoint": index,
-		"nested": {"items": [index, {"value": index}]}, "mode": "combat"}
+		"nested": {"items": [index, {"value": index}]}, "mode": "combat", "starter_deck": "steel"}
 
 func _run() -> void:
 	await _queue_cadence()

@@ -3,7 +3,7 @@ extends RefCounted
 ## Consume the same sanitized preview and shortcut cache as the click path.
 ## Enemy footprints are visibility-filtered so a movement hover reveals nothing.
 static func choosing(scene: Node) -> bool:
-	if scene._dialogue_active or scene._animation_lock or str(scene._run_state.get("mode", "")) != "combat": return false
+	if scene._dialogue_active or scene._hero_input_blocked() or str(scene._run_state.get("mode", "")) != "combat": return false
 	if scene._board_targeting_active(): return true
 	return scene._selected_card_index >= 0 and scene._pending_action_index >= 0 and scene._pending_action_index < scene._pending_actions.size() and scene._combat_engine.player_action_needs_target(scene._pending_actions[scene._pending_action_index])
 

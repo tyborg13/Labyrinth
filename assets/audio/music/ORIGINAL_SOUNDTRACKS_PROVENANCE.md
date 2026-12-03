@@ -10,7 +10,13 @@ during promotion. Earlier audition source/approval snapshots remain immutable.
 | --- | --- |
 | Opening room, campfire, treasure, cleared rooms, rewards, victory | Lanterns Below v02 |
 | Pre-battle, map/events, pause/settings, character/loadout, grimoire, card piles, merchant rooms | The Turning Key v02 |
-| Standard combat, including elemental encounters | Ashen Pursuit v03 (violin ensemble) |
+| Standard combat in Tharokh's section | Under the Worldspine v01 |
+| Standard combat in Iskaldra's section | Rime Across the Floor v01 |
+| Standard combat in Vyraketh's section | Embers Underfoot v01 |
+| Standard combat in Vaeloryx's section | The Long Draught v01 |
+| Standard combat in Zekarion's section | Charged Stone v01 |
+| Standard combat in Noctyrax's section | The Last Mile Down v01 |
+| Standard combat without a mapped biome | Ashen Pursuit v03 (violin ensemble) |
 | Guardians/mini-bosses and non-dragon boss-bar enemies | Thorns in the Dark v02 (violin ensemble) |
 | Dragon bosses (Zekarion, Tharokh, Vyraketh, Vaeloryx, Iskaldra, Noctyrax) | Each dragon's own theme: v01 for the first five, v02 take A for Noctyrax |
 | Main menu and its submenus | Existing Old Castle v07, unchanged |
@@ -40,6 +46,41 @@ in-game volume. Quiet/planning cues use -7 dB playback gain, combat cues -5.5 dB
 Old Castle remains -6.5 dB and Chopin -7 dB; existing bus volume/reverb controls
 remain active. Context changes use a short sequential 0.25-second fade-out and
 0.65-second fade-in; the existing slower terminal-death transition is retained.
+
+## Biome combat pilot (approved 2026-12-03)
+
+Under the Worldspine and Rime Across the Floor are original compositions
+synthesized with the sample-free family engine by `tools/mus03a` at
+`codex/release` revision `e52b198a9`. The shipped Oggs are copies of the
+verified round 1 renders (native Vorbis quality 5), exactly as the owner
+approved them. The approval and hashes are in
+`ORIGINAL_SOUNDTRACKS_APPROVAL.json` under `biome_combat_pilot`.
+
+Rebuild from the repository root with the existing music environment and
+FFmpeg 8.1.1. The command redirects the merged renderer's output root for
+this run.
+
+```sh
+~/.cache/umbra-music/venv/bin/python -B -c 'from pathlib import Path; from tools.mus03a import render; render.OUTPUT_ROOT = Path("/private/tmp/labyrinth_codex/mus03c"); render.main()' --out /private/tmp/labyrinth_codex/mus03c --only earth ice
+```
+
+## Biome combat expansion
+
+Embers Underfoot, The Long Draught, Charged Stone, and The Last Mile Down
+use the family engine and the authored score data in
+`tools/mus03b/director_notes.json`. They ship for audition at native Vorbis
+quality 15 with the exact-period final granule trim. Owner listening approval
+is pending in inbox `biome-music-all`.
+
+From the repository root, use FFmpeg 8.1.1 and the existing music environment.
+The second command reruns the full check set, including the pilot parity proof.
+
+```sh
+export MUS03C_OUTPUT=/private/tmp/labyrinth_codex/mus03c/r1
+music_python=~/.cache/umbra-music/venv/bin/python
+"$music_python" -B -c 'import os; from pathlib import Path; from tools.mus03b import build; build.OUTPUT = Path(os.environ["MUS03C_OUTPUT"]); build.main()' --out "$MUS03C_OUTPUT"
+"$music_python" -B -c 'import os; from pathlib import Path; from tools.mus03b import build, proof; build.OUTPUT = Path(os.environ["MUS03C_OUTPUT"]); raise SystemExit(proof.main())' --out "$MUS03C_OUTPUT" --rerender-pilots
+```
 
 ## Dragon themes and stingers (2026-09-30, approved 2026-10-01)
 

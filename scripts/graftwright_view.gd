@@ -47,6 +47,8 @@ var target_index: int = -1
 var busy: bool = false
 var reduced_motion: bool = false
 var _room_identity: String = ""
+var _greeting: String = ""
+var _greeting_body: Label
 var _intro_open: bool = false
 var _title: Label
 var _intro_browse: Button
@@ -154,6 +156,7 @@ func configure(next_state: Dictionary, motion_reduced: bool) -> void:
 	var identity: String = "%d:%d:%s" % [int(state.get("run_index", 0)), int(state.get("seed", 0)), str(state.get("current_room", Vector2i.ZERO))]
 	if identity != _room_identity:
 		_room_identity = identity
+		_greeting = ""
 		_intro_open = not _used()
 		recipient = ""
 		donor = ""
@@ -301,6 +304,7 @@ func _rebuild() -> void:
 	_commit = null
 	_consequence = null
 	_intro_browse = null
+	_greeting_body = null
 	_title.visible = not _intro_open
 	if _intro_open: _build_intro()
 	elif _used(): _build_result()
@@ -555,6 +559,12 @@ func reject(message: String) -> void:
 	_rebuild()
 	focus_first()
 
+static func _prepare_result_for(view: Variant, prepared: Variant, next_state: Dictionary, result: Dictionary, observer: Callable) -> void:
+	if not is_instance_valid(view) or not view.is_inside_tree() or not is_instance_valid(prepared): return
+	var started: int = Time.get_ticks_usec() if observer.is_valid() else 0
+	result.merge(view._compose_result(prepared, next_state, view.recipient))
+	if observer.is_valid(): observer.call("choice_graft_result_overlay", started)
+
 func present_result(next_state: Dictionary, observer: Callable = Callable()) -> void:
 	busy = true
 	for child: Node in _content.find_children("*", "Button", true, false): (child as Button).disabled = true
@@ -566,12 +576,7 @@ func present_result(next_state: Dictionary, observer: Callable = Callable()) -> 
 	prepared.hide()
 	_canvas.add_child(prepared)
 	var result: Dictionary
-	var arm_preparation: Callable = func() -> void:
-		if not is_inside_tree() or not is_instance_valid(prepared): return
-		var started: int = Time.get_ticks_usec() if observer.is_valid() else 0
-		result.merge(_compose_result(prepared, next_state, recipient))
-		if observer.is_valid(): observer.call("choice_graft_result_overlay", started)
-	get_tree().process_frame.connect(arm_preparation, CONNECT_ONE_SHOT)
+	get_tree().process_frame.connect(_prepare_result_for.bind(self, prepared, next_state, result, observer), CONNECT_ONE_SHOT)
 	if reduced_motion:
 		sound_requested.emit("unpick")
 		await get_tree().create_timer(0.18).timeout
@@ -945,13 +950,10 @@ func _build_intro() -> void:
 	panel.add_theme_stylebox_override("panel", style)
 	_content.add_child(panel)
 	_label(panel, "Graftwright", Rect2(44, 20, 1072, 58), 40, IVORY)
-	var words: String = "Lay down two pieces of the same kind. I'll unpick one to stitch a card into the other, replacing a card you choose. The offering won't survive my needle."
-	if not _has_pair():
-		words = "My needle needs two pieces of the same kind. Bring me something to spare, and I'll unpick it to stitch one of its cards into another piece, replacing a card you choose."
-	var text: Label = _label(panel, words, Rect2(44, 92, 1072, 116), 26, IVORY)
-	text.name = "GraftwrightDialogueBody"
-	text.add_theme_font_override("font", Typography.text_font())
-	text.material = null
+	_greeting_body = _label(panel, _intro_words(), Rect2(44, 92, 1072, 116), 26, IVORY)
+	_greeting_body.name = "GraftwrightDialogueBody"
+	_greeting_body.add_theme_font_override("font", Typography.text_font())
+	_greeting_body.material = null
 	if _has_pair():
 		_intro_browse = _action(panel, "Browse equipment", Rect2(735, 224, 380, 120), begin_work, 24)
 		_intro_browse.name = "GraftBrowse"
@@ -959,6 +961,20 @@ func _build_intro() -> void:
 	else:
 		_leave = _action(panel, "Skip", Rect2(750, 224, 365, 120), request_leave)
 	_leave.name = "GraftSkip"
+
+func greeting_visible() -> bool:
+	return _greeting_body != null and _greeting_body.is_visible_in_tree()
+
+func show_greeting(text: String) -> void:
+	if _greeting == text: return
+	_greeting = text
+	if _greeting_body != null: _greeting_body.text = _intro_words()
+
+func _intro_words() -> String:
+	var words: String = "Lay down two pieces of the same kind. I'll unpick one to stitch a card into the other, replacing a card you choose. The offering won't survive my needle."
+	if not _has_pair():
+		words = "My needle needs two pieces of the same kind. Bring me something to spare, and I'll unpick it to stitch one of its cards into another piece, replacing a card you choose."
+	return words if _greeting.is_empty() else _greeting + "\n\n" + words
 
 func begin_work() -> void:
 	if busy or not _intro_open: return

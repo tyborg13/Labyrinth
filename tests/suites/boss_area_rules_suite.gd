@@ -264,7 +264,8 @@ static func _pending_wall_save(engine: RefCounted, state: Dictionary, marks: Arr
 		var trial: Dictionary = state.duplicate(true)
 		var label: String = "Legacy pending Thornwall" if legacy else "Current pending Thornwall"
 		if legacy: trial["enemies"][0]["upheaval_pending"].erase("area_fixed")
-		var saved: Dictionary = {"combat_state": trial}
+		# org-01 (18d71c845) persists the selected deck. Only Thornwall is legacy here.
+		var saved: Dictionary = {"combat_state": trial, "starter_deck": "steel"}
 		expect.call(Store.save_run_state(saved), label + " saves through the production store")
 		var loaded: Dictionary = Store.load_saved_run()
 		expect.call(loaded == saved, label + " loads with its original state")

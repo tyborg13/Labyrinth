@@ -5,6 +5,7 @@ signal steam_status_changed(active: bool)
 
 const ParallelRuntime = preload("res://scripts/parallel_runtime.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
+const OfflineCarry = preload("res://scripts/steam_offline_carry.gd")
 const PlayStats = preload("res://scripts/play_stats.gd")
 const MIN_STORE_INTERVAL_USEC := 60000000
 const PLAY_SESSION_PATH := "user://steam_play_session_%s.json"
@@ -72,12 +73,12 @@ func _enter_tree() -> void:
 	if started > 0:
 		set_meta(&"startup_steam_init_usec", Time.get_ticks_usec() - started)
 	_apply_steam_user_directory()
-	if is_steam_active():
+	if _has_steam_user():
 		_play = PlayStats.new()
 		_restore_queued_stat_deltas()
 	if _initialized: _request_current_stats()
 	set_process(_initialized)
-	if is_steam_active():
+	if _play != null:
 		_start_play_session()
 		get_tree().root.focus_entered.connect(_on_play_focus.bind(true))
 		get_tree().root.focus_exited.connect(_on_play_focus.bind(false))
@@ -140,7 +141,10 @@ func is_steam_available() -> bool:
 	return _steam != null
 
 func is_steam_active() -> bool:
-	return _initialized and _logged_on and not _steam_id.is_empty()
+	return _logged_on and _has_steam_user()
+
+func _has_steam_user() -> bool:
+	return _initialized and not _steam_id.is_empty()
 
 func open_store_page() -> void:
 	var config: Dictionary = preload("res://scripts/demo_rules.gd").config()
@@ -373,6 +377,9 @@ func _initialize_steam() -> void:
 	else:
 		_init_result = {"ok": false, "reason": "GodotSteam has no initialization method"}
 		return
+	_complete_steam_initialization(raw_result)
+
+func _complete_steam_initialization(raw_result: Variant) -> void:
 	_init_result = _normalized_init_result(raw_result)
 	_initialized = bool(_init_result.get("ok", false))
 	if _initialized:
@@ -649,6 +656,8 @@ func _refresh_user_info() -> void:
 	if _steam.has_method("getSteamID"):
 		_steam_id = str(_steam.call("getSteamID")).strip_edges()
 		_active_user_id = _steam_id.to_int() if _steam_id.is_valid_int() else 0
+		if _active_user_id <= 0:
+			_steam_id = ""
 	if _steam.has_method("getAppID"):
 		_active_app_id = int(_steam.call("getAppID"))
 	if _steam.has_method("getPersonaName"):
@@ -659,10 +668,11 @@ func _refresh_user_info() -> void:
 		profile_changed.emit(_persona_name)
 	var is_active: bool = is_steam_active()
 	if was_active != is_active:
+		if is_active: _apply_queued_stat_deltas()
 		steam_status_changed.emit(is_active)
 
 func _apply_steam_user_directory() -> void:
-	if not is_steam_active():
+	if not _has_steam_user():
 		return
 	if not ParallelRuntime.current_namespace().is_empty():
 		return
@@ -672,9 +682,11 @@ func _apply_steam_user_directory() -> void:
 	var original_user_dir: String = ProjectSettings.globalize_path("user://")
 	ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
 	ProjectSettings.set_setting("application/config/custom_user_dir_name", user_dir_name)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://"))
-	var cache_report: Dictionary = preload("res://scripts/engine_cache_directories.gd").preserve(original_user_dir, ProjectSettings.globalize_path("user://"))
+	var account_user_dir: String = ProjectSettings.globalize_path("user://")
+	DirAccess.make_dir_recursive_absolute(account_user_dir)
+	var cache_report: Dictionary = preload("res://scripts/engine_cache_directories.gd").preserve(original_user_dir, account_user_dir)
 	print("ENGINE CACHE SWITCH: " + JSON.stringify(cache_report))
+	OfflineCarry.carry(original_user_dir, account_user_dir, _steam_id)
 
 func _normalized_init_result(raw_result: Variant) -> Dictionary:
 	var result: Dictionary = {
@@ -703,11 +715,8 @@ func _normalized_init_result(raw_result: Variant) -> Dictionary:
 
 func _initialize_with_steam_for_test(steam: Object, raw_result: Variant) -> void:
 	_steam = steam
-	_init_result = _normalized_init_result(raw_result)
-	_initialized = bool(_init_result.get("ok", false))
+	_complete_steam_initialization(raw_result)
 	if _initialized:
-		_connect_stats_callbacks()
-		_refresh_user_info()
 		if not _steam_id.is_empty(): _restore_queued_stat_deltas()
 		_request_current_stats()
 
@@ -753,7 +762,7 @@ func _reject_play_stat(stat_name: String) -> void:
 	push_warning("Steam rejected a play stat. Verify the published Steamworks stat definitions for this app.")
 
 func _apply_queued_play_batches() -> void:
-	if _queued_play_batches.is_empty() or not _steam.has_method("getStatInt") or not _steam.has_method("setStatInt"):
+	if _queued_play_batches.is_empty() or not is_steam_active() or not _steam.has_method("getStatInt") or not _steam.has_method("setStatInt"):
 		return
 	for batch: Dictionary in _queued_play_batches:
 		if batch.has("deltas"):
@@ -809,8 +818,11 @@ func _start_play_session(platform: String = OS.get_name()) -> void:
 	if not previous_id.is_empty() and previous_id != _recovered_play_session:
 		_play.recover_session(int(previous.get("last_minute", 0)))
 		_recovered_play_session = previous_id
-	var deck := _steam.has_method("isSteamRunningOnSteamDeck") and bool(_steam.call("isSteamRunningOnSteamDeck"))
-	_play.launch(_play.started_unix / PlayStats.DAY_SECONDS, platform, deck)
+	var active := is_steam_active()
+	var deck := active and _steam.has_method("isSteamRunningOnSteamDeck") and bool(_steam.call("isSteamRunningOnSteamDeck"))
+	# The client already supplies its Deck flag in the environment. Keep
+	# the Steam API call gated the same way as before on an offline launch.
+	_play.launch(_play.started_unix / PlayStats.DAY_SECONDS, platform, deck if active else OS.get_environment("SteamDeck") == "1")
 	# Record recovery and its token before replacing the old session marker.
 	if _flush_play_batches(): _write_play_marker(0)
 
@@ -837,18 +849,18 @@ func _mark_play_gamepad() -> void:
 	_play.emit_stats({"p_gamepad": 1})
 
 func observe_play_records(records: Array) -> void:
-	if _play == null or not is_steam_active(): return
+	if _play == null: return
 	for record: Dictionary in records: _play.observe(record)
 
 func record_play_signal(event: String, detail: Variant = null) -> void:
-	if _play == null or not is_steam_active(): return
+	if _play == null: return
 	match event:
 		"menu_loaded": _play.main_menu_loaded()
 		"button": _play.button(detail[0], detail[1])
 		"rise_again", "load_errors", "save_errors": _play.emit_stats({event: 1})
 
 func _flush_play_on_idle() -> void:
-	if _play.closing or not is_steam_active(): return
+	if _play.closing: return
 	var scene := get_tree().current_scene
 	# The persistence scheduler marks both rule work and reserved post-draw work.
 	if RunPersistence._resolution_frame == Engine.get_process_frames() or (scene != null and scene.has_meta(RunPersistence.AFTER_DRAW_RESOLUTION_META)):

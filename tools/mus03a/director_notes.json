@@ -1,0 +1,178 @@
+{
+  "notation": "Each bar is offset:pitch:duration tokens, zero-based beats within the bar; an empty string is a rest bar. Keys are 1-based bar numbers of the 52-bar form.",
+  "under_the_worldspine": {
+    "intro_harmony": [
+      "Em",
+      "Em",
+      "Em",
+      "Em"
+    ],
+    "reed_register": "B3-E5 (the rising fourth is B3-E4 in the first phrase and B4-E5 in the second)",
+    "reed": {
+      "5": "0:E4:2 2:G4:1 3:F#4:1",
+      "6": "0:E4:3 3:B3:1",
+      "7": "0:E4:2 2:G4:2",
+      "8": "0:F#4:2 2:A4:1",
+      "9": "0:B4:2 2:E5:2",
+      "10": "0:E5:1 1:D5:1 2:C5:2",
+      "11": "0:B4:3 3:A4:1",
+      "12": "0:G4:1 1:F#4:1 2:E4:1",
+      "13": "0:E4:2 2:G4:1 3:F#4:1",
+      "14": "0:E4:3 3:B3:1",
+      "15": "0:E4:2 2:G4:2",
+      "16": "0:F#4:2 2:A4:1",
+      "17": "0:B4:2 2:G4:1 3:A4:1",
+      "18": "0:C5:2 2:A4:1 3:G4:1",
+      "19": "0:F#4:3 3:G4:1",
+      "20": "0:E4:3",
+      "41": "0:E4:2 2:G4:1 3:F#4:1",
+      "42": "0:E4:3 3:B3:1",
+      "43": "0:E4:2 2:G4:2",
+      "44": "0:F#4:2 2:A4:1",
+      "45": "0:B4:2 2:E5:2",
+      "46": "0:E5:1 1:D5:1 2:C5:2",
+      "47": "0:B4:3 3:A4:1",
+      "48": "0:G4:1 1:F#4:1 2:E4:1"
+    },
+    "reed_dynamics": {
+      "A": "mp",
+      "A'": "mp",
+      "A''": "mf"
+    },
+    "viola_tune": {
+      "21": "0:B4:3 3:A4:1",
+      "22": "0:A4:3 3:G4:1",
+      "23": "0:G4:3 3:F#4:1",
+      "24": "0:E4:3",
+      "25": "0:A4:2 2:C5:2",
+      "26": "0:E5:2 2:C5:2",
+      "27": "0:B4:4",
+      "28": "",
+      "29": "0:B4:3 3:A4:1",
+      "30": "0:A4:3 3:G4:1",
+      "31": "0:G4:3 3:F#4:1",
+      "32": "0:E4:3",
+      "33": "0:A4:2 2:C5:2",
+      "34": "0:E5:2 2:C5:2",
+      "35": "0:D#5:2 2:B4:2",
+      "36": "0:F#4:3"
+    },
+    "viola_tune_dynamic": "mp",
+    "viola_double": "A'' only: the reed's A'' notes an octave below, mf. The one note that would fall under C3 (the B3 pickup in bar 42) doubles at B3 instead.",
+    "muted_horn_holds": {
+      "15": "0:G3:4",
+      "16": "0:F#3:4",
+      "19": "0:F#3:4",
+      "20": "0:G3:4",
+      "43": "0:G3:4",
+      "44": "0:F#3:4",
+      "47": "0:F#3:4",
+      "48": "0:G3:4"
+    },
+    "muted_horn_dynamic": "p",
+    "climax_roster": "A'' alternates: field snare ghosts (beats 2 and 4) only in bars 41, 42, 45, 46; horn holds only in bars 43, 44, 47, 48. No bar has every part.",
+    "timpani_exceptions": "No stroke in bars whose chord holds neither E nor B (D and D/F#: bars 8, 16, 22, 30, 44). Rolls stay as built."
+  },
+  "rime_across_the_floor": {
+    "intro_harmony": [
+      "Ebm",
+      "Ebm",
+      "Ebm",
+      "Ebm"
+    ],
+    "violin_1": {
+      "5": "0:Gb5:3 3:F5:1",
+      "6": "0:Eb5:4",
+      "7": "0:Cb5:3 3:Db5:1",
+      "8": "0:Eb5:2 2:D5:1",
+      "9": "0:Bb4:2 2:Eb5:2",
+      "10": "0:Gb5:3 3:F5:1",
+      "11": "0:Eb5:2 2:Cb5:2",
+      "12": "0:D5:2 2:Bb4:1",
+      "13": "0:Gb5:3 3:F5:1",
+      "14": "0:Eb5:4",
+      "15": "0:Cb5:3 3:Db5:1",
+      "16": "0:Eb5:2 2:D5:1",
+      "17": "0:Bb4:2 2:Eb5:2",
+      "18": "0:Gb5:2 2:Eb5:2",
+      "19": "0:Cb5:3 3:Bb4:1",
+      "20": "0:D5:3",
+      "41": "0:Gb5:3 3:F5:1",
+      "42": "0:Eb5:4",
+      "43": "0:Cb5:3 3:Db5:1",
+      "44": "0:Eb5:2 2:D5:1",
+      "45": "0:Bb4:2 2:Eb5:2",
+      "46": "0:Gb5:3 3:F5:1",
+      "47": "0:Eb5:2 2:Cb5:2",
+      "48": "0:D5:2 2:Bb4:1"
+    },
+    "violin_1_dynamics": {
+      "A": "p",
+      "A'": "p",
+      "A''": "mf"
+    },
+    "viola_counter": {
+      "13": "0:Bb3:4",
+      "14": "0:Cb4:4",
+      "15": "0:Cb4:2 2:Eb4:2",
+      "16": "0:Eb4:2 2:D4:2",
+      "17": "0:Eb4:4",
+      "18": "0:Eb4:4",
+      "19": "0:Eb4:2 2:Cb4:2",
+      "20": "0:D4:4"
+    },
+    "viola_counter_dynamic": "pp",
+    "reed": {
+      "21": "0:Db5:2 2:Bb4:2",
+      "22": "0:Ab4:2 2:F4:2",
+      "23": "0:Gb4:2 2:Eb4:2",
+      "24": "0:Fb4:2 2:Ab4:1",
+      "25": "0:Bb4:2 2:Db5:2",
+      "26": "0:Eb5:3 3:Db5:1",
+      "27": "0:Eb5:4",
+      "28": "0:D5:3",
+      "29": "0:Db5:2 2:Bb4:2",
+      "30": "0:Ab4:2 2:F4:2",
+      "31": "0:Gb4:2 2:Eb4:2",
+      "32": "0:Fb4:2 2:Ab4:1",
+      "33": "0:Bb4:2 2:Gb4:2",
+      "34": "0:Ab4:2 2:Cb5:2",
+      "35": "0:F4:2 2:Eb4:2",
+      "36": "0:D4:3"
+    },
+    "reed_dynamic": "p",
+    "glint_rule": "On the and of 4 in each listed glint bar (the even bars where the tune rests at that moment): the highest tone of that bar's last chord at or below Bb5, pp.",
+    "sus2_positions": "None. The only sus colours are the chart's Bbsus4 bars (8, 16, 27, 35, 44, 51), resolving as charted.",
+    "timpani_exceptions": "No stroke in bars whose chord holds neither Eb nor Bb (Db and Fb: bars 22, 24, 30, 32).",
+    "glint_bars": [
+      8,
+      12,
+      16,
+      20,
+      24,
+      28,
+      32,
+      36,
+      44,
+      48,
+      50,
+      52
+    ]
+  },
+  "voice_sampler": {
+    "muted_horn_call": {
+      "1": "0:E4:2 2:G4:1 3:F#4:1",
+      "2": "0:E4:3 3:B3:1",
+      "3": "0:E4:2 2:G4:2",
+      "4": "0:B4:3",
+      "5": "0:E4:4"
+    },
+    "together_reed": {
+      "14": "0:E4:2 2:G4:1 3:F#4:1",
+      "15": "0:E4:3",
+      "16": "0:B4:2 2:E5:2",
+      "17": "0:G4:1 1:F#4:1 2:E4:1"
+    },
+    "together_horn_hold": "B3 whole note in bars 14-17 (replaces the E4 hold, which sat on the reed's notes)."
+  }
+}

@@ -666,6 +666,7 @@ var _camera_kick_player: bool = false
 var _camera_kick_strength: float = 1.0
 var _camera_kick_amplitude: float = 0.0
 var _camera_kick_started_usec: int = -120001
+var _forced_collision_kick_count: int
 var _camera_kick_progress: float = 1.0
 var _camera_kick_oscillations: float = IMPACT_CAMERA_SHAKE_OSCILLATIONS
 var _camera_kick_decay: float = 2.0
@@ -881,6 +882,9 @@ var _hud_health_rects_cache: Dictionary = {}
 var _terrain_health_bar_sources: Dictionary = {}
 var _hud_health_rects_source_snapshot: Dictionary = {}
 var _hud_layout_entries_cache: Array = []
+var _forced_slide_hud := preload("res://scripts/forced_displacement_hud.gd").new()
+var _intent_playback_locked: bool
+var _intent_callouts_at_commit: Dictionary
 var _hud_layout_cache_by_signature: Dictionary = {}
 var _intent_contour_solutions: Dictionary = {}
 var _intent_pair_plan: Dictionary = {}
@@ -923,6 +927,7 @@ var _render_layer_tile: Vector2i = Vector2i(-1, -1)
 var _render_layer_scene_effect_pass: int = 0
 var _render_instrumentation_owner: Node = null
 var _pixel_ground: BoardPixelSurfaceLayer
+var _prepared_ground_floor: ShaderMaterial
 var _pixel_ground_enabled: bool
 var _lifted_ground_focus: bool
 var _pixel_contact_shadow: PixelContactShadow
@@ -2272,6 +2277,8 @@ func _create_dynamic_render_layer() -> void:
 		_animated_surface_tiles.clear()
 		_pixel_ground = BoardPixelSurfaceLayer.new()
 		_pixel_ground.name = "PixelGround"
+		_pixel_ground._material = _prepared_ground_floor
+		_prepared_ground_floor = null
 		add_child(_pixel_ground)
 		_sync_pixel_ground(true, true)
 	_overlay_render_layer = _create_retained_render_layer("OverlayRenderLayer", RENDER_LAYER_OVERLAYS)
@@ -2354,8 +2361,21 @@ func _retained_render_layers(include_slices: bool = true) -> Array:
 	return (ordered if include_slices else layers).duplicate(false)
 
 func present_tile_bursts(specs: Array, before: Dictionary, after: Dictionary, reduced: bool) -> void:
-	if _tile_bursts != null:
-		_tile_bursts.spawn(self, specs, before, after, reduced)
+	if _tile_bursts == null: return
+	var grid: Array = after.get("grid", [])
+	var stamp_grid: Array = grid
+	for spec: Dictionary in specs:
+		if not spec.has("forced_blocker_tile"): continue
+		var tile: Vector2i = spec["forced_blocker_tile"]
+		if not _tile_in_grid(grid, tile) or PathUtils.is_passable(grid, tile): continue
+		# The shared Burst placer ordinarily admits floor paint. A Collision
+		# stamp can also occupy the visible face of a blocked board cell.
+		if is_same(stamp_grid, grid): stamp_grid = grid.duplicate(true)
+		stamp_grid[tile.y][tile.x] = "stone"
+	if not is_same(stamp_grid, grid):
+		after = after.duplicate(false)
+		after["grid"] = stamp_grid
+	_tile_bursts.spawn(self, specs, before, after, reduced)
 
 func present_self_burst(effect: String, unit: Dictionary, reduced: bool, delay: float = 0.0) -> void:
 	if _self_bursts != null:
@@ -3183,6 +3203,17 @@ func _queue_impact_scene_redraws() -> void:
 		if impact_keys.has(str(unit.get("key", ""))):
 			_queue_scene_render_layer_for_tile(_scene_render_tile_for_unit(unit))
 
+func _queue_forced_contact_redraws(previous: Dictionary) -> void:
+	var flashes: Dictionary = presentation.get("forced_contacts", {})
+	for unit: Dictionary in _visible_units():
+		var key: String = unit["key"]
+		if previous.get(key, 0.0) != flashes.get(key, 0.0):
+			_queue_scene_render_layer_for_tile(_scene_render_tile_for_unit(unit))
+	for terrain: Dictionary in combat_state.get("terrain", []):
+		var key: String = _terrain_key(terrain)
+		if previous.get(key, 0.0) != flashes.get(key, 0.0):
+			_queue_scene_paint_redraw(terrain["pos"])
+
 func _queue_active_idle_redraws(changed_sources: Dictionary) -> void:
 	for unit: Dictionary in _visible_units():
 		var actor_key: String = str(unit.get("key", unit.get("id", "")))
@@ -3934,7 +3965,8 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 		if presentation_changes.has(hud_key):
 			hud_layout_inputs_changed = true
 			break
-	if hud_layout_inputs_changed:
+	var slide_hud_changed: bool = presentation.has("forced_hud_tiles") or not _forced_slide_hud.anchors.is_empty()
+	if slide_hud_changed or hud_layout_inputs_changed:
 		var structural_hud_change: bool = (
 			group_ui_changed
 			or hud_threat_rows_changed
@@ -3956,7 +3988,8 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 			or presentation_changes.has("threats_at_rest")
 			or presentation_changes.has("boss_health_frame_global_rect")
 		)
-		if structural_hud_change or not _refresh_moving_hud_geometry(moving_actor_keys):
+		if slide_hud_changed or structural_hud_change or not _refresh_moving_hud_geometry(moving_actor_keys):
+			hud_layout_inputs_changed = true
 			_rebuild_hud_health_rects_cache()
 	submission_phase_started = _record_submission_performance_phase("hud_layout", submission_phase_started)
 	if layout_changed:
@@ -4192,7 +4225,8 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 	if retained_strike_frame:
 		LayerRedraws.bind_retained_strike_frame(self, _effects_render_layer)
 	if is_instance_valid(_occlusion_silhouettes):
-		_occlusion_silhouettes.submission_changed(state_changed or layout_changed or visual_framing_changed or biome_changed, presentation_changes, registration_changes)
+		_occlusion_silhouettes.submission_changed(state_changed or layout_changed or visual_framing_changed or biome_changed,
+			presentation_changes, registration_changes, previous_path_presentation)
 	if _single_shot_fx != null:
 		_single_shot_fx.submit(true)
 	if _pixel_ground_enabled:
@@ -4389,6 +4423,13 @@ func _queue_presentation_change_redraws(
 				pass
 			"surface_status_preview", "friendly_damage_chips", HudForecast.KEY:
 				hud_changed = true
+			"forced_hud_tiles", "forced_hud_landing_units":
+				hud_changed = true
+			"displacement_starts", "forced_slide_actors", "forced_resting_actors", "forced_blocked_resting_actors", \
+			"forced_feedback_events", "forced_collision_events", "forced_sound_beat", "forced_recoil", "forced_intent_badges", "forced_kick":
+				# Playback, HUD, and occlusion consume these separately. The render
+				# layers take their actual positions, poses and effects below.
+				pass
 			"ambient_time_seconds":
 				ambient_changed = true
 			"hover_owner_tile", "controller_hand_focused", "plate_aim_actor_keys", "board_targeting_room_coord":
@@ -4444,6 +4485,8 @@ func _queue_presentation_change_redraws(
 			"impact_actor_keys", "impact_decals", "impact_progress", "impact_strength", "combat_feel_flash", "combat_feel_flash_actor_keys":
 				impact_floor_changed = true
 				impact_changed = true
+			"forced_contacts":
+				_queue_forced_contact_redraws(previous_path_presentation.get("forced_contacts", {}))
 			"static_enemy_facings", "death_animation_units", "preview_units", "unit_world_positions", "unit_footprint_world_positions", "unit_texture_origins", "unit_draw_tiles", "visible_enemy_ids", "umbra_action_actor_clips":
 				unit_movement_changed = true
 				foreground_changed = true
@@ -5305,6 +5348,24 @@ func _occlusion_reveal_focus_tile() -> Vector2i:
 
 func _sync_occlusion_reveal_focus() -> void:
 	if is_instance_valid(_occlusion_reveal): _occlusion_reveal.set_focus(_occlusion_reveal_focus_tile())
+
+func exempt_displaced_units(keys: Array) -> void:
+	if keys.is_empty() or not is_instance_valid(_occlusion_reveal): return
+	_sync_occlusion_reveal_focus()
+	_occlusion_reveal.exempt_displaced_units(keys)
+
+func set_intent_playback_locked(locked: bool) -> void:
+	if locked == _intent_playback_locked: return
+	_intent_playback_locked = locked
+	_intent_callouts_at_commit.clear()
+	if locked:
+		for entry: Dictionary in _hud_layout_entries_cache:
+			var key: String = entry.get("actor_key", "")
+			if not entry.get("layout", {}).get("line_rects", []).is_empty() and not _closed_enemy_move_text_keys.has(key):
+				_intent_callouts_at_commit[key] = true
+	_hud_health_rects_source_snapshot = {}
+	_hover_hud_refresh_pending = true
+	_flush_hover_hud_redraw()
 
 # Draw-time tint of a revealed occluder; layers and slices ask their owner.
 func _occlusion_reveal_tint(category: String, tile: Vector2i, tint: Color) -> Color:
@@ -10060,6 +10121,7 @@ func _draw_terrain_object(terrain: Dictionary, obstruction_entries: Array = []) 
 	var terrain_rect: Rect2 = _terrain_rect_for_tile(tile, texture, terrain_kind)
 	if terrain_rect.size.y <= 0.0: return
 	var tint: Color = _occlusion_reveal_tint("terrain", tile, _foreground_blocker_tint("terrain", tile, terrain_rect, obstruction_entries))
+	if presentation.get("forced_contacts", {}).has(_terrain_key(terrain)): tint = tint.lightened(float(presentation["forced_contacts"][_terrain_key(terrain)]))
 	if terrain_kind == "crag_outcrop":
 		tint.a = maxf(tint.a, PROCEDURAL_TERRAIN_REVEAL_FLOOR)
 		var region: Rect2i = _outcrop_paint_region(terrain)
@@ -10146,6 +10208,7 @@ func _draw_terrain_destruction(terrain: Dictionary, obstruction_entries: Array =
 		return
 	var terrain_rect: Rect2 = _terrain_rect_for_tile(tile, texture, terrain_kind)
 	var tint: Color = _foreground_blocker_tint("terrain", tile, terrain_rect, obstruction_entries)
+	tint = tint.lightened(float(presentation.get("forced_contacts", {}).get(_terrain_key(terrain), 0.0)))
 	var progress: float = clampf(float(terrain.get("destruction_progress", 0.0)), 0.0, 1.0)
 	if terrain_kind == "crag_outcrop":
 		var region: Rect2i = _outcrop_paint_region(terrain)
@@ -10878,6 +10941,14 @@ func _hud_group_draw_entries(units: Array[Dictionary]) -> Array:
 	return entries
 
 func _rebuild_hud_health_rects_cache() -> bool:
+	var slide_tiles: Dictionary = presentation.get("forced_hud_tiles", {})
+	if not slide_tiles.is_empty():
+		_forced_slide_hud.apply(self, slide_tiles)
+		return true
+	if not _forced_slide_hud.anchors.is_empty():
+		_forced_slide_hud.clear()
+		_status_plate_layout.motion_groups = {}
+		_hud_health_rects_source_snapshot = {}
 	var performance_phase_started: int = Time.get_ticks_usec() if _submission_performance_instrumentation_enabled else 0
 	if not is_inside_tree() or combat_state.is_empty():
 		_hud_health_rects_cache.clear()
@@ -10962,6 +11033,7 @@ func _hud_layout_source(hud_units: Array[Dictionary]) -> Dictionary:
 		"navigation_zoom": _navigation_zoom,
 		"navigation_pan": _navigation_pan,
 		"expanded_enemy_actor_keys": presentation.get("expanded_enemy_actor_keys", []),
+		"intent_playback": _intent_callouts_at_commit.duplicate() if _intent_playback_locked else null,
 		"expand_enemy_intents": presentation.get("expand_enemy_intents", false),
 		"show_all_enemy_intents": presentation.get("show_all_enemy_intents", false),
 		"hud_obstacle_global_rects": presentation.get("hud_obstacle_global_rects", []),
@@ -11611,6 +11683,8 @@ func _lethal_death_mark_pulse(time_seconds: float) -> float:
 	return 0.5 + sin(phase) * 0.5
 
 func _unit_impact_strength(unit: Dictionary) -> float:
+	var collision_flash: float = float(presentation.get("forced_contacts", {}).get(unit.get("key", ""), 0.0))
+	if collision_flash > 0.0: return collision_flash
 	if presentation.has("combat_feel_owner"):
 		return float((presentation.get("combat_feel_flash", EMPTY_FEEL_FRAME) as Dictionary).get(str(unit.get("key", "")), 0.0))
 	var actor_key: String = str(unit.get("key", ""))
@@ -11641,12 +11715,14 @@ func _update_impact_camera_shake() -> void:
 	)
 	_camera_kick_keys = impact_keys
 	_camera_kick_last_progress = progress if has_progress else 0.0
+	var collision_amplitude: float = float(presentation.get("forced_kick", 0.0))
+	feel_amplitude = maxf(feel_amplitude, collision_amplitude)
 	if (feel_amplitude <= 0.0 if is_instance_valid(feel_owner) else not new_impact):
 		return
 	_camera_kick_player = impact_keys.has("player")
 	_camera_kick_strength = maxf(0.0, float(presentation.get("impact_strength", 1.0)))
 	var now: int = preload("res://scripts/presentation_clock.gd").ticks_usec(false)
-	var merged: bool = now - _camera_kick_started_usec <= preload("res://scripts/combat_hit_stop.gd").MERGE_WINDOW_USEC
+	var merged: bool = collision_amplitude <= 0.0 and now - _camera_kick_started_usec <= preload("res://scripts/combat_hit_stop.gd").MERGE_WINDOW_USEC
 	var amplitude: float = feel_amplitude if is_instance_valid(feel_owner) else (IMPACT_CAMERA_SHAKE_PLAYER_PX if _camera_kick_player else IMPACT_CAMERA_SHAKE_PX) * _camera_kick_strength
 	_camera_kick_amplitude = maxf(_camera_kick_amplitude, amplitude) if merged else amplitude
 	if not merged:
@@ -11656,6 +11732,8 @@ func _update_impact_camera_shake() -> void:
 		_camera_kick_tween.kill()
 	if not is_inside_tree():
 		return
+	if collision_amplitude > 0.0:
+		_forced_collision_kick_count += 1
 	_camera_kick_oscillations = IMPACT_CAMERA_SHAKE_OSCILLATIONS
 	_camera_kick_decay = 2.0
 	_camera_kick_tween = create_tween()
@@ -11832,6 +11910,10 @@ func _draw_enemy_intent_layout(layout: Dictionary, font: Font) -> void:
 	_tooltip_loop_source = layout.get("loop_source", {})
 	_tooltip_loop_actor_key = str(layout.get("actor_key", ""))
 	var owner: Control = _render_instrumentation_owner if is_instance_valid(_render_instrumentation_owner) else self
+	if owner._intent_playback_locked and not owner._intent_callouts_at_commit.has(_tooltip_loop_actor_key):
+		_tooltip_loop_source = {}
+		_tooltip_loop_actor_key = ""
+		return
 	var paint: bool = not owner._closed_enemy_move_text_keys.has(_tooltip_loop_actor_key)
 	var rows: Array = layout.get("rows", [])
 	var intent_name: String = str(layout.get("intent_name", ""))
@@ -12442,6 +12524,7 @@ func _intent_title_cancelled(rows: Array) -> bool:
 	return not rows.is_empty() and rows.all(_intent_row_cancelled)
 
 func _enemy_intent_expanded(unit: Dictionary) -> bool:
+	if _intent_playback_locked and not _intent_callouts_at_commit.has(_enemy_hud_actor_key(unit)): return false
 	if preload("res://scripts/settings_store.gd")._applied_board_health_bars == preload("res://scripts/settings_store.gd").BOARD_HEALTH_CONTEXTUAL and plate_visibility.inspected(str(unit.get("key", ""))): return true
 	if _all_enemy_intents_expanded():
 		return true
@@ -15936,13 +16019,16 @@ func _door_icon_texture(icon_id: String) -> Texture2D:
 var _initial_assets_prepared: bool = false
 var _startup_asset_profiling: bool = false
 
+static func _initial_asset_owner_is_valid(board: Variant) -> bool:
+	return is_instance_valid(board)
+
 static func prepare_initial_assets_for(board: Control, present_frame: Callable, instrument: bool = false, root: Node = null) -> void:
 	if board._initial_assets_prepared:
 		return
 	board._startup_asset_profiling = instrument
 	if root != null:
 		ShotFx.warm_shader(root)
-		await AssetLoader.prepare_textures_for(root, board._initial_texture_manifest(), present_frame, func() -> bool: return is_instance_valid(board))
+		await AssetLoader.prepare_textures_for(root, board._initial_texture_manifest(), present_frame, _initial_asset_owner_is_valid.bind(board))
 		if not is_instance_valid(board): return
 	var slice_started: int = Time.get_ticks_usec()
 	for job: Callable in board._initial_asset_jobs(false):
@@ -15969,7 +16055,7 @@ func _load_assets(load_full_unit_roster: bool = true) -> void:
 func _initial_texture_manifest() -> Dictionary:
 	var manifest: Dictionary = {}
 	if BoardPixelSurfaceLayer.enabled():
-		BoardPixelSurfaceLayer.Sheet.add_texture_manifest(manifest)
+		BoardPixelSurfaceLayer.add_texture_manifest(manifest)
 	AssetLoader.add_texture_constants(manifest, get_script())
 	for path: String in BoardSurfacePresentation.RUBBLE_TEXTURE_PATHS:
 		manifest[path] = true
@@ -16124,7 +16210,8 @@ func _load_pillar_idle_assets() -> void:
 
 func _load_board_effect_assets() -> void:
 	if BoardPixelSurfaceLayer.enabled():
-		BoardPixelSurfaceLayer.Sheet.prepare_textures()
+		BoardPixelSurfaceLayer.prepare_textures()
+		_prepared_ground_floor = BoardPixelSurfaceLayer.make_floor_material()
 	_effect_textures = {
 		"lethal_death_mark": AssetLoader.load_texture(LETHAL_DEATH_MARK_EFFECT_PATH),
 		"blink_rift_preview": AssetLoader.load_texture(BLINK_RIFT_PREVIEW_TEXTURE_PATH)
@@ -17252,6 +17339,11 @@ func _unit_center(unit: Dictionary) -> Vector2:
 	var unit_key: String = str(unit.get("key", ""))
 	var cached: Vector4 = _maquette_pixel_centers_cache.get(unit_key, Vector4.INF)
 	var tile: Vector2i = unit.get("pos", Vector2i.ZERO)
+	if _forced_slide_hud.solving and _forced_slide_hud.anchors.has(unit_key):
+		var center: Vector2 = world_position_for_unit_origin(unit, _forced_slide_hud.anchors[unit_key])
+		if MaquettePresentation.handles(str(unit.get("type", ""))):
+			center = preload("res://scripts/maquette_cutout_runtime/pixel_presentation.gd").board_center(self, unit, center)
+		return center
 	if cached.z == tile.x and cached.w == tile.y:
 		return Vector2(cached.x, cached.y)
 	var overrides: Dictionary = presentation.get("unit_world_positions", {})

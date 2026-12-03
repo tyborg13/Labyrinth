@@ -42,6 +42,7 @@
     ],
     "test_godot_task_runner": [],
     "test_icon_identity_policy": [],
+    "test_npc_lines_check": [],
     "test_inspection_fixture": [],
     "test_labyrinth_queue_board": [],
     "test_labyrinth_task_queue": [],

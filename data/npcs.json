@@ -4,11 +4,6 @@
     "accent": "#c17f49",
     "art_path": "res://assets/art/npcs/scavenger.png",
     "art_scale": 0.92,
-    "default_dialogue": [
-      "Nothing down here is useless. Some things are just waiting for the right hand.",
-      "Cards, steel, little miracles in bottles. I find what the dark forgets.",
-      "Buy it, use it, lose it. That's the honest bargain."
-    ],
     "portrait_bust": {
       "top": 9,
       "bottom": 109,

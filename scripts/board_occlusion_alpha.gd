@@ -4,6 +4,7 @@ extends RefCounted
 # Only mask creation reads texture pixels. Geometry queries reuse these 25% masks.
 const MASK_SCALE: float = 0.25
 const OPAQUE_ALPHA: float = 0.5
+const SHEET_WORD_TEXELS: int = 8
 # Filter alpha before thresholding; nearest reduction aliases thin gear edges.
 const RESAMPLE: int = Image.INTERPOLATE_BILINEAR
 const Assets = preload("res://scripts/asset_loader.gd")
@@ -30,17 +31,55 @@ func _sheet_mask(part: Dictionary) -> Dictionary:
 	if image == null or image.is_empty(): return {}
 	if image.is_compressed() and image.decompress() != OK: return {}
 	var size: Vector2i = part["sheet_cells"]
-	var bits := PackedByteArray()
-	bits.resize(size.x * size.y)
-	for y: int in size.y:
-		for x: int in size.x:
-			for frame: int in int(part["sheet_frames"]):
-				if image.get_pixel(region.position.x + frame * size.x + x, region.position.y + y).r < 0.5 / 255.0: continue
-				bits[y * size.x + x] = 1
-				break
+	var bits := _sheet_coverage(image, region, size, part["sheet_frames"])
 	var mask: Dictionary = {"size": size, "bits": bits}
 	_sheet_masks[key] = mask
 	return mask
+
+static func _sheet_coverage(image: Image, region: Rect2i, size: Vector2i, frames: int) -> PackedByteArray:
+	var bits := PackedByteArray()
+	bits.resize(size.x * size.y)
+	var image_bounds := Rect2i(Vector2i.ZERO, image.get_size())
+	var sampled := Rect2i(region.position, Vector2i(size.x * frames, size.y))
+	if image.get_format() == Image.FORMAT_L8 and image_bounds.encloses(sampled):
+		_indexed_sheet_coverage(image, region, size, frames, bits)
+	else:
+		for y: int in size.y:
+			for x: int in size.x:
+				for frame: int in frames:
+					var point := region.position + Vector2i(frame * size.x + x, y)
+					if not image_bounds.has_point(point) or image.get_pixelv(point).r < 0.5 / 255.0: continue
+					bits[y * size.x + x] = 1
+					break
+	return bits
+
+# L8 sheet colours are integer palette indices. Reading the bytes avoids
+# constructing a Color per sampled texel while keeping the same nonzero union.
+static func _indexed_sheet_coverage(image: Image, region: Rect2i, size: Vector2i, frames: int,
+		bits: PackedByteArray) -> void:
+	var pixels: PackedByteArray = image.get_data()
+	var stride: int = image.get_width()
+	var aligned_width: int = size.x - size.x % SHEET_WORD_TEXELS
+	for y: int in size.y:
+		var start: int = (region.position.y + y) * stride + region.position.x
+		var row: int = y * size.x
+		for x: int in range(0, aligned_width, SHEET_WORD_TEXELS):
+			var combined: int = 0
+			var address: int = start + x
+			for frame: int in frames:
+				combined |= pixels.decode_u64(address)
+				address += size.x
+			# OR keeps a byte at zero exactly when all frames are transparent.
+			for offset: int in SHEET_WORD_TEXELS:
+				bits[row + x + offset] = int((combined & 0xff) != 0)
+				combined >>= 8
+		for x: int in range(aligned_width, size.x):
+			var address: int = start + x
+			for frame: int in frames:
+				if pixels[address] != 0:
+					bits[row + x] = 1
+					break
+				address += size.x
 
 func floor_mask(source: Dictionary) -> Dictionary:
 	var rect: Rect2 = source["rect"]

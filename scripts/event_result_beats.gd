@@ -201,11 +201,14 @@ func _pulse(target: Dictionary, omen: bool = false) -> void:
 	else:
 		motion.tween_property(control, "scale", original * 1.18, 0.125)
 		motion.tween_property(control, "scale", original, 0.125)
-	motion.tween_callback(func() -> void:
-		if is_instance_valid(control):
-			control.scale = original
-			control.pivot_offset = _pulses.get(control, {}).get("pivot", control.pivot_offset)
-		_pulses.erase(control))
+	motion.tween_callback(_restore_pulse.bind(self, control, original))
+
+static func _restore_pulse(beats: Variant, control: Variant, original: Vector2) -> void:
+	if not is_instance_valid(beats): return
+	if is_instance_valid(control):
+		control.scale = original
+		control.pivot_offset = beats._pulses.get(control, {}).get("pivot", control.pivot_offset)
+	beats._pulses.erase(control)
 
 func _start_embers(amount: int) -> void:
 	var target: Dictionary = destinations.get("embers", {})

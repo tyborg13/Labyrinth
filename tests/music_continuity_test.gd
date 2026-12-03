@@ -2,6 +2,7 @@ extends SceneTree
 
 const Music = preload("res://scripts/music_library.gd")
 const Run = preload("res://scripts/run_engine.gd")
+const Biomes = preload("res://scripts/biome_library.gd")
 const Progression = preload("res://scripts/progression_store.gd")
 var failures: Array[String]
 var action_finished: bool = false
@@ -61,7 +62,9 @@ func _test_map_travel(scene: Node, reduced: bool) -> void:
 	# Starting an actual fight should still change to combat music once ready.
 	await scene.call("_on_pre_battle_start_pressed")
 	await create_timer(0.4).timeout
-	_expect(str(scene.get("_active_music_id")) == Music.ASHEN_PURSUIT_TRACK_ID and player.playing, "Beginning a stable normal fight should play Ashen Pursuit")
+	var biome_id: String = str(Biomes.presentation_for_run(scene.get("_run_state"))["id"])
+	var expected: String = str(Music.BIOME_COMBAT_TRACK_IDS.get(biome_id, Music.ASHEN_PURSUIT_TRACK_ID))
+	_expect(str(scene.get("_active_music_id")) == expected and player.playing, "Beginning a stable normal fight should play its biome's combat track (%s in %s)" % [expected, biome_id])
 
 func _travel(scene: Node, destination: Vector2i) -> void:
 	await scene.call("_on_large_map_room_selected", destination)

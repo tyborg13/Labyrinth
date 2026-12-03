@@ -15,13 +15,20 @@ var placements: Array[Dictionary]
 var bins: Dictionary
 var image: Image
 
-static func load_atlases(style: Dictionary) -> Dictionary:
-	var result: Dictionary = {}
-	var editor: bool = OS.has_feature("editor")
-	var override_atlases: bool = editor and OS.get_environment(FIXTURE_FLAG) == "1"
+static func add_texture_manifest(manifest: Dictionary, style: Dictionary) -> void:
 	for kind: int in DRAW_ORDER:
 		var config: Dictionary = style[KIND_NAMES[kind]]
-		var use_fixture: bool = editor and (override_atlases or config["atlas"] == null)
+		if not _uses_fixture(config) and config["atlas"] is Dictionary:
+			manifest[config["atlas"]["path"]] = false
+
+static func _uses_fixture(config: Dictionary) -> bool:
+	return OS.has_feature("editor") and (OS.get_environment(FIXTURE_FLAG) == "1" or config["atlas"] == null)
+
+static func load_atlases(style: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for kind: int in DRAW_ORDER:
+		var config: Dictionary = style[KIND_NAMES[kind]]
+		var use_fixture: bool = _uses_fixture(config)
 		var atlas: Variant = config["fixture_atlas"] if use_fixture else config["atlas"]
 		if not atlas is Dictionary:
 			continue
@@ -36,6 +43,7 @@ static func load_atlases(style: Dictionary) -> Dictionary:
 			if fixture != null and not fixture.is_empty():
 				texture = ImageTexture.create_from_image(fixture)
 		else:
+			# The board's manifest retains the same imported index texture.
 			texture = load(path) as Texture2D
 		if texture == null:
 			push_error("Ground decal atlas could not be loaded: " + path)

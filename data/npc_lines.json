@@ -1,0 +1,1292 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "em_awakening",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 120,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "awakening_due": true
+      },
+      "effects": [
+        "mark_emaciated_awakening_seen"
+      ],
+      "lines": [
+        {
+          "text": "A dragon has fallen. I felt it... and so did the Moltshard you carried away."
+        },
+        {
+          "text": "That cast-off scale remembers the fire that made it. Let me wake it, and its power will kindle Embers of your own."
+        },
+        {
+          "text": "When you are ready, ask me to awaken your power. I can trade your Moltshards for Embers, then use those Embers to strengthen you."
+        }
+      ]
+    },
+    {
+      "id": "em_umbra_warning",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 110,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "umbra_warning_due": true
+      },
+      "effects": [
+        "mark_umbra_warning_seen"
+      ],
+      "lines": [
+        {
+          "bbcode": "You reached [i]his[/i] shadow. It will only get stronger the further you stray from this place.",
+          "text": "You reached his shadow. It will only get stronger the further you stray from this place."
+        },
+        {
+          "bbcode": "Once, long ago, I was nearly a match for [i]his[/i] power.",
+          "text": "Once, long ago, I was nearly a match for his power."
+        },
+        {
+          "text": "After all this time, I can but provide this small measure of safety. The rest is up to you..."
+        }
+      ]
+    },
+    {
+      "id": "em_first_meeting",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 100,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "first_meeting_seen": false
+      },
+      "effects": [
+        "mark_emaciated_first_meeting_seen"
+      ],
+      "lines": [
+        {
+          "text": "Hehehe. Awake, are you? Another one fell in."
+        },
+        {
+          "bbcode": "Everything down here is [i]his[/i] making. Even the walls, I'd wager.",
+          "text": "Everything down here is his making. Even the walls, I'd wager."
+        },
+        {
+          "bbcode": "If you want out, every road ends at one of [i]his[/i] dragons. I've watched plenty try.",
+          "text": "If you want out, every road ends at one of his dragons. I've watched plenty try."
+        },
+        {
+          "text": "When you fall, you'll wake up here again. I'm not going anywhere."
+        },
+        {
+          "text": "Well, go on, then."
+        }
+      ]
+    },
+    {
+      "id": "em_return",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {},
+      "effects": [],
+      "lines": [
+        {
+          "text": "Hehehe. You're back... so soon."
+        },
+        {
+          "text": "His creations got the best of you again."
+        },
+        {
+          "text": "Maybe this time's the one. Then again... probably not."
+        }
+      ]
+    },
+    {
+      "id": "scavenger_default",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "scavenger_shop_panel": false
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Nothing down here is useless. Some things are just waiting for the right hand."
+        },
+        {
+          "text": "Cards, steel, little miracles in bottles. I find what the dark forgets."
+        },
+        {
+          "text": "Buy it, use it, lose it. That's the honest bargain."
+        }
+      ]
+    },
+    {
+      "id": "scavenger_shop_welcome",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "scavenger_shop_panel": true
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "\"Cards, steel, little miracles in bottles. Spend your Embers, or show me what you've brought to sell.\""
+        }
+      ]
+    },
+    {
+      "id": "graftwright_default",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {},
+      "effects": [],
+      "lines": []
+    },
+    {
+      "id": "em_first_kill_vyraketh",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 80,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "last_first_kills": {
+          "has": "vyraketh"
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "The Cinder Crown, fallen. I felt its heat leave the stones."
+        },
+        {
+          "text": "Up there they kneel to it. Down here it burned like anything else."
+        }
+      ]
+    },
+    {
+      "id": "em_first_kill_iskaldra",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 80,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "last_first_kills": {
+          "has": "iskaldra"
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Iskaldra's cold has broken. The walls are weeping."
+        },
+        {
+          "text": "A god of winter, they call it up there. Hehehe. Winters end."
+        }
+      ]
+    },
+    {
+      "id": "em_first_kill_zekarion",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 80,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "last_first_kills": {
+          "has": "zekarion"
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "The air down here has gone quiet. The Tempest is spent."
+        },
+        {
+          "text": "It never could hold still. Now it will."
+        }
+      ]
+    },
+    {
+      "id": "em_first_kill_tharokh",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 80,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "last_first_kills": {
+          "has": "tharokh"
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "The Worldspine is broken. Did you feel the floor settle?"
+        },
+        {
+          "text": "Its siblings will have felt it too."
+        }
+      ]
+    },
+    {
+      "id": "em_first_kill_vaeloryx",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 80,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "last_first_kills": {
+          "has": "vaeloryx"
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "The Hollow Gale has blown itself out."
+        },
+        {
+          "text": "I'd forgotten how still it can be down here."
+        }
+      ]
+    },
+    {
+      "id": "em_first_escape",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 85,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "last_outcome": "victory",
+        "victories_total": 1
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You walked out. I watched the door open..."
+        },
+        {
+          "text": "And still, here you are. He doesn't let go that easily. Neither, it seems, do you."
+        }
+      ]
+    },
+    {
+      "id": "em_killed_by_noctyrax",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 65,
+      "once": false,
+      "cooldown_runs": 2,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer": "noctyrax"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "He let you see him. That was a courtesy, believe it or not."
+        },
+        {
+          "text": "He'll remember your face. He remembers all of them."
+        }
+      ]
+    },
+    {
+      "id": "em_killed_by_dragon_a",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 60,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer_kind": "dragon"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "{killer_name}. Up there they kneel to it."
+        },
+        {
+          "text": "Down here it's only another lock on his door."
+        }
+      ]
+    },
+    {
+      "id": "em_killed_by_dragon_b",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 60,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer_kind": "dragon"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "So {killer_name} had you. Hehehe. They all believe they're gods, you know."
+        },
+        {
+          "text": "Gods don't need to try so hard."
+        }
+      ]
+    },
+    {
+      "id": "em_killed_by_guardian_a",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 60,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer_kind": "guardian"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "A Guardian. They were made to keep things in."
+        },
+        {
+          "text": "You, mostly."
+        }
+      ]
+    },
+    {
+      "id": "em_killed_by_guardian_b",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 60,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer_kind": "guardian"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Don't hate the Guardians. They don't do anything he didn't tell them to."
+        }
+      ]
+    },
+    {
+      "id": "em_killed_by_normal_a",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 55,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer_kind": "normal"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "{killer_name}, was it? Hehehe. Of all the things to end you."
+        }
+      ]
+    },
+    {
+      "id": "em_killed_by_normal_b",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 55,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer_kind": "normal"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "{killer_name}. He makes so many of them. He's had a long time."
+        }
+      ]
+    },
+    {
+      "id": "em_killed_by_normal_c",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 55,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer_kind": "normal"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "{killer_name}. Hehehe. I'll pretend I didn't see that."
+        }
+      ]
+    },
+    {
+      "id": "em_died_early",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 50,
+      "once": false,
+      "cooldown_runs": 2,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_section": 1
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Not far, this time. The first stretch is the cruelest. It's meant to be."
+        }
+      ]
+    },
+    {
+      "id": "em_died_deep",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 50,
+      "once": false,
+      "cooldown_runs": 2,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_section": {
+          "min": 3
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You got close enough to hear him breathing. Most never do."
+        }
+      ]
+    },
+    {
+      "id": "em_withdrew_a",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 55,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "embrace"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You chose the Hearth. Wise, or tired. Down here it's the same thing."
+        }
+      ]
+    },
+    {
+      "id": "em_withdrew_b",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 55,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "embrace"
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You brought your Embers home. Spend them before the dark remembers they were its."
+        }
+      ]
+    },
+    {
+      "id": "em_victory_again",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 60,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "victory",
+        "victories_total": {
+          "min": 2
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You keep walking out, and you keep coming back."
+        },
+        {
+          "text": "I've stopped asking why."
+        }
+      ]
+    },
+    {
+      "id": "em_fast_victory",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 62,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "last_outcome": "victory",
+        "last_minutes": {
+          "max": 45
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "That was quick. He'll be insulted."
+        }
+      ]
+    },
+    {
+      "id": "em_long_defeat",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 52,
+      "once": false,
+      "cooldown_runs": 3,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_minutes": {
+          "min": 80
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You were gone a long while. I started to hope."
+        }
+      ]
+    },
+    {
+      "id": "em_new_depth",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 64,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_new_depth": true
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "The Umbra pressed harder and you pressed back."
+        },
+        {
+          "text": "It will press harder still."
+        }
+      ]
+    },
+    {
+      "id": "em_seeded",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 45,
+      "once": false,
+      "cooldown_runs": 3,
+      "weight": 1,
+      "when": {
+        "last_seeded": true
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "A road with its turns already counted. Strange choice, in a place like this."
+        }
+      ]
+    },
+    {
+      "id": "em_defeat_streak_3",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 42,
+      "once": false,
+      "cooldown_runs": 3,
+      "weight": 1,
+      "when": {
+        "defeat_streak": {
+          "min": 3
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Again. And again. Hehehe. I'd count, but I lost count of my own long ago."
+        }
+      ]
+    },
+    {
+      "id": "em_defeat_streak_3b",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 42,
+      "once": false,
+      "cooldown_runs": 3,
+      "weight": 1,
+      "when": {
+        "defeat_streak": {
+          "min": 3
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You keep dying in the same dark. Try dying somewhere new."
+        }
+      ]
+    },
+    {
+      "id": "em_defeat_streak_5",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 44,
+      "once": false,
+      "cooldown_runs": 4,
+      "weight": 1,
+      "when": {
+        "defeat_streak": {
+          "min": 5
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Perhaps you should rest."
+        },
+        {
+          "text": "No... you won't. None of you ever do."
+        }
+      ]
+    },
+    {
+      "id": "em_levelled_a",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 30,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "levels_since_met": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You're stronger. I can see it in how you stand."
+        }
+      ]
+    },
+    {
+      "id": "em_levelled_b",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 30,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "levels_since_met": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "The Embers took. Good. Waste them and I'll know."
+        }
+      ]
+    },
+    {
+      "id": "em_high_level",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 32,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "level": {
+          "min": 10
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "That power was theirs once. Taking it back suits you."
+        }
+      ]
+    },
+    {
+      "id": "em_many_runs_a",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 25,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "runs_total": {
+          "min": 10
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You've worn a path in these stones by now. So did I, once."
+        }
+      ]
+    },
+    {
+      "id": "em_many_runs_b",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 25,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "runs_total": {
+          "min": 25
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Do you still remember the sky? Hold on to it. I've forgotten mine."
+        }
+      ]
+    },
+    {
+      "id": "em_all_dragons",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 70,
+      "once": true,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "dragons_ever": {
+          "has": [
+            "tharokh",
+            "vyraketh",
+            "vaeloryx",
+            "iskaldra",
+            "zekarion"
+          ]
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Five thrones up there, and every one of them has bled for you."
+        },
+        {
+          "text": "Only his is left. Only his ever mattered."
+        }
+      ]
+    },
+    {
+      "id": "em_idle_1",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {},
+      "effects": [],
+      "lines": [
+        {
+          "text": "Back again. The stones remember your boots by now."
+        }
+      ]
+    },
+    {
+      "id": "em_idle_2",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {},
+      "effects": [],
+      "lines": [
+        {
+          "text": "Hehehe. Go on, then. He's waiting. He's always waiting."
+        }
+      ]
+    },
+    {
+      "id": "em_idle_3",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {},
+      "effects": [],
+      "lines": [
+        {
+          "text": "Every door down here was made to close behind you. Remember that."
+        }
+      ]
+    },
+    {
+      "id": "em_idle_4",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {},
+      "effects": [],
+      "lines": [
+        {
+          "text": "I'd wish you luck, but luck left this place before I did. Well. Before I didn't."
+        }
+      ]
+    },
+    {
+      "id": "em_idle_5",
+      "npc": "emaciated_man",
+      "moment": "entrance_greeting",
+      "priority": 0,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {},
+      "effects": [],
+      "lines": [
+        {
+          "text": "The Labyrinth shifted while you were gone. It doesn't like being learned."
+        }
+      ]
+    },
+    {
+      "id": "sc_low_health",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 60,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "health_pct": {
+          "max": 30
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You're leaking. I sell bandages, not miracles. Well... a few miracles."
+        }
+      ]
+    },
+    {
+      "id": "sc_rich",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 50,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "embers_held": {
+          "min": 300
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Look at that purse. Let's make it lighter."
+        }
+      ]
+    },
+    {
+      "id": "sc_broke",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 45,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "embers_held": {
+          "max": 20
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Just looking? I don't mind. Not much."
+        }
+      ]
+    },
+    {
+      "id": "sc_again_this_run",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 55,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "met_this_run": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You again. Same hands, different stall."
+        }
+      ]
+    },
+    {
+      "id": "sc_heavy_deck",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 40,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "deck_size": {
+          "min": 25
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "That's a heavy deck you carry. I can take a card off your hands, for a price."
+        }
+      ]
+    },
+    {
+      "id": "sc_dragon_blood",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 50,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "dragons_slain_this_run": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Dragon blood on your boots. Business is about to pick up."
+        }
+      ]
+    },
+    {
+      "id": "sc_deep",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 35,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "section": {
+          "min": 3
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Not many get this deep. Fewer still stop to haggle."
+        }
+      ]
+    },
+    {
+      "id": "sc_clinking",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 35,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "relic_count": {
+          "min": 5
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Clinking a bit, aren't you? Careful the dark doesn't hear."
+        }
+      ]
+    },
+    {
+      "id": "sc_long_gone",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 30,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "runs_since_met": {
+          "min": 3
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Thought you'd gone the way of the rest. Glad to be wrong. It's bad for business."
+        }
+      ]
+    },
+    {
+      "id": "sc_heard_killer",
+      "npc": "scavenger",
+      "moment": "shop_greeting",
+      "priority": 25,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "last_outcome": "defeat",
+        "last_killer_kind": {
+          "any": [
+            "normal",
+            "guardian",
+            "dragon"
+          ]
+        },
+        "met_this_run": 0
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "{killer_name}, I heard. Word travels fast down here. So do I."
+        }
+      ]
+    },
+    {
+      "id": "gw_again_this_run",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 55,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "met_this_run": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Back on my bench. Something else wants unpicking?"
+        }
+      ]
+    },
+    {
+      "id": "gw_low_health",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 50,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "health_pct": {
+          "max": 30
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You're torn worse than your gear. I only stitch the gear."
+        }
+      ]
+    },
+    {
+      "id": "gw_long_gone",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 40,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "runs_since_met": {
+          "min": 3
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "It's been a while. My needle hasn't forgotten you."
+        }
+      ]
+    },
+    {
+      "id": "gw_dragon",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 45,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "dragons_slain_this_run": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "You smell of dragon. Someday I'll want a thread of that."
+        }
+      ]
+    },
+    {
+      "id": "gw_steadier",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 30,
+      "once": false,
+      "cooldown_runs": 1,
+      "weight": 1,
+      "when": {
+        "levels_since_met": {
+          "min": 1
+        },
+        "times_met": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Steadier hands than before. Good. I hate the shaking ones."
+        }
+      ]
+    },
+    {
+      "id": "gw_idle_1",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 10,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "times_met": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Every piece remembers the hand that made it. I make them forget."
+        }
+      ]
+    },
+    {
+      "id": "gw_idle_2",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 10,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "times_met": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Two pieces in, one piece out. That's the only rule at my bench."
+        }
+      ]
+    },
+    {
+      "id": "gw_idle_3",
+      "npc": "graftwright",
+      "moment": "greeting",
+      "priority": 10,
+      "once": false,
+      "cooldown_runs": 0,
+      "weight": 1,
+      "when": {
+        "times_met": {
+          "min": 1
+        }
+      },
+      "effects": [],
+      "lines": [
+        {
+          "text": "Lie still. I mean the gear."
+        }
+      ]
+    }
+  ]
+}

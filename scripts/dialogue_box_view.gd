@@ -127,23 +127,30 @@ var _speaker: String = ""
 var _open_elapsed: float = OPEN_SECONDS
 var _speaker_elapsed: float = WIPE_SECONDS
 var _close_elapsed: float = -1.0
+var _compact_rect := Rect2()
 var _bob_elapsed: float = 0.0
 var _options: bool = false
 var _complete: bool = false
 
-func build(owner_scene: Node) -> void:
+func build(owner_scene: Node, compact_parent: Control = null, compact_rect: Rect2 = Rect2()) -> void:
 	host = owner_scene
 	name = "DialogueOverlay"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 260
-	host.get("ui_root").add_child(self)
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	set_meta("cursor_feedback_context_provider", Callable(host, "_dialogue_cursor_feedback_context"))
-	gui_input.connect(Callable(host, "_on_dialogue_overlay_gui_input"))
-	_seat_scrim = Seat.new()
-	_seat_scrim.configure_bottom_seat(600.0, 0.62, 1.6, Palette.INK_0)
-	add_child(_seat_scrim)
+	if compact_parent == null:
+		host.get("ui_root").add_child(self)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		set_meta("cursor_feedback_context_provider", Callable(host, "_dialogue_cursor_feedback_context"))
+		gui_input.connect(Callable(host, "_on_dialogue_overlay_gui_input"))
+		_seat_scrim = Seat.new()
+		_seat_scrim.configure_bottom_seat(600.0, 0.62, 1.6, Palette.INK_0)
+		add_child(_seat_scrim)
+	else:
+		_compact_rect = compact_rect
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		z_index = 0
+		compact_parent.add_child(self)
 	panel = PanelContainer.new()
 	panel.name = "DialogueDialog"
 	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -213,8 +220,10 @@ func build(owner_scene: Node) -> void:
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_style_eyebrow(hint, Typography.SIZE_CAPTION, 3.0, Palette.TEXT_2)
 	_hint_row.add_child(hint)
-	Wording.bind_dialogue(hint)
-	_hint_row.get_node("DialogueInputPrompt").alignment = BoxContainer.ALIGNMENT_END
+	if compact_parent == null:
+		Wording.bind_dialogue(hint)
+		_hint_row.get_node("DialogueInputPrompt").alignment = BoxContainer.ALIGNMENT_END
+	else: footer.hide()
 	choices = HBoxContainer.new()
 	choices.name = "DialogueChoices"
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -228,7 +237,7 @@ func build(owner_scene: Node) -> void:
 	_cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(_cue)
 	resized.connect(sync_layout)
-	visibility_changed.connect(_publish_painted_band_top)
+	if compact_parent == null: visibility_changed.connect(_publish_painted_band_top)
 
 func _style_eyebrow(label: Label, font_size: int, spacing: float, color: Color) -> void:
 	Typography.apply_spaced_eyebrow(label, font_size, spacing, color)
@@ -298,6 +307,14 @@ func open() -> void:
 	_speaker = ""
 	set_process(true)
 
+func present_compact(npc_id: String) -> void:
+	set_portrait(npc_id)
+	show_speaker(str(Data.npc_def(npc_id).get("name", "")))
+	body.visible_characters = -1
+	visible = true
+	set_process(false)
+	finish_open()
+
 func show_speaker(speaker: String) -> void:
 	if speaker != _speaker:
 		_speaker = speaker
@@ -334,7 +351,7 @@ func set_footer(has_options: bool, complete: bool) -> void:
 	sync_layout()
 
 func _reduced_motion() -> bool:
-	return bool(host.call("_reduced_motion_enabled"))
+	return bool(host.call("_reduced_motion_enabled")) if not _compact_rect.has_area() else preload("res://scripts/settings_store.gd").applied_reduced_motion_enabled()
 
 func _process(delta: float) -> void:
 	if not visible: return
@@ -355,7 +372,8 @@ func sync_layout() -> void:
 	var reduced: bool = _reduced_motion()
 	var bust_size: Vector2 = portrait.texture.get_size() if portrait.texture != null else Vector2.ZERO
 	var column: float = 456.0 if portrait_frame.visible else 120.0
-	var seated: bool = host.get("_opening_boon_flow").seats_dialogue()
+	var compact: bool = _compact_rect.has_area()
+	var seated: bool = not compact and host.get("_opening_boon_flow").seats_dialogue()
 	var width: float = panel.size.x if seated else WIDTH
 	body.position = Vector2(column, 74.0)
 	body.size.x = width - column - BODY_RIGHT_PADDING
@@ -363,7 +381,14 @@ func sync_layout() -> void:
 	var show_choices: bool = _options and _complete
 	var height: float = _line_band_height(lines, show_choices)
 	var band_rise: float = 0.0
-	if seated:
+	if compact:
+		height = LINE_HEIGHT
+		var factor: float = minf(_compact_rect.size.x / WIDTH, _compact_rect.size.y / height)
+		panel.scale = Vector2.ONE * factor
+		panel.custom_minimum_size = Vector2(width, height)
+		panel.size = panel.custom_minimum_size
+		panel.position = Vector2(_compact_rect.get_center().x - width * factor * 0.5, _compact_rect.end.y - height * factor)
+	elif seated:
 		height = panel.size.y
 	else:
 		panel.custom_minimum_size = Vector2(width, height)
@@ -419,7 +444,7 @@ func sync_layout() -> void:
 	footer.size = Vector2(footer_width, 62.0 if show_choices else 28.0)
 	choices.custom_minimum_size.y = 62.0 if show_choices else 0.0
 	_cue.position = Vector2(width - 120.0, height - 52.0 + (0.0 if reduced else 3.0 * sin(TAU * _bob_elapsed / BOB_PERIOD)))
-	_publish_painted_band_top()
+	if not compact: _publish_painted_band_top()
 
 func _publish_painted_band_top() -> void:
 	var top: float = INF

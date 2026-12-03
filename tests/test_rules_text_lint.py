@@ -146,6 +146,10 @@ def rules_strings(file: Path, data):
 
     extra_fields = EXTRA_FIELDS.get(file.stem, set())
     for path, text in string_leaves(data):
+        # This branch contains spoken dialogue. The same prose was outside
+        # the rules ratchet when it lived in the dialogue scripts.
+        if file == Path("npc_lines.json") and len(path) == 5 and path[0] == "entries" and path[2] == "lines":
+            continue
         field = next((part for part in reversed(path) if not part.isdecimal()), "")
         in_enemy_copy = (
             file.stem in ENEMY_COPY_CONTEXTS or ENEMY_COPY_CONTEXTS.intersection(path)

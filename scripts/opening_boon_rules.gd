@@ -33,10 +33,11 @@ static func event_key(context: Dictionary, index: int, event: Dictionary) -> Str
 static func initialize(state: Dictionary) -> void:
 	state[HEIRLOOM_END_KEY] = {"done": false}
 	var profile: Dictionary = state.get("progression", {})
-	if int(state.get("run_index", 0)) <= 1 or not _opening_offer_unlocked(profile): return
+	var seeded: bool = bool(state.get("seeded", false))
+	if not seeded and (int(state.get("run_index", 0)) <= 1 or not _opening_offer_unlocked(profile)): return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(state["seed"])
-	var heirloom: String = Store.heirloom(profile)
+	var heirloom: String = "" if seeded else Store.heirloom(profile)
 	var offers: Array[Dictionary]
 	var columns: Array = definitions()["columns"]
 	for index: int in range(columns.size()):
@@ -110,7 +111,7 @@ static func roll(id: String, state: Dictionary, rng: RandomNumberGenerator) -> D
 			result["element"] = elements[rng.randi_range(0, elements.size() - 1)]
 			result["spells"] = _draw(spell_pool(str(spec["rarity"]), result["element"]), int(spec["count"]), rng)
 			if id == "focus":
-				result["starter_count"] = Data.starting_magic_cards(bool(state.get(Data.LEGACY_STARTER_CARDS_KEY, false))).size()
+				result["starter_count"] = _starter_deck_spells(state).size()
 		"blood_price":
 			var pool: Array[String] = spell_pool(str(spec["rarity"]))
 			if pool.size() < int(spec["count"]): return {}
@@ -146,10 +147,16 @@ static func offer(state: Dictionary) -> Dictionary:
 		_event(next, "run_start_boon_offered", {"columns": definitions()["columns"].map(func(column: Dictionary) -> String: return str(column["label"])), "rolled_contents": available_offers(next).duplicate(true)})
 	return next
 
+static func _starter_deck_spells(state: Dictionary) -> Array:
+	const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
+	if bool(state.get(Data.LEGACY_STARTER_CARDS_KEY, false)):
+		return Data.starting_magic_cards(true)
+	return StarterDecks.deck(StarterDecks.run_deck(state))["magic_cards"]
+
 static func starter_spells(state: Dictionary) -> Array[String]:
 	var available: Array = (state.get("attuned_magic_cards", []) as Array).duplicate()
 	var result: Array[String]
-	for id: String in Data.starting_magic_cards(bool(state.get(Data.LEGACY_STARTER_CARDS_KEY, false))):
+	for id: String in _starter_deck_spells(state):
 		if available.has(id):
 			result.append(id)
 			available.erase(id)
@@ -230,10 +237,13 @@ static func price(state: Dictionary, base: int) -> int:
 	return base
 
 static func heirloom_end_pending(state: Dictionary) -> bool:
-	# Services can unlock mid-run. Check the ending profile, the source for the next descent.
+	# A committed choice owns its confirmation even after it fills the profile slot.
+	var ending: Dictionary = state.get(HEIRLOOM_END_KEY, {})
+	var profile: Dictionary = state.get("progression", {})
 	return (state.has(HEIRLOOM_END_KEY) and str(state.get("mode", "")) in ["victory", "defeat"]
-		and not bool(state.get("debug_boss_run", false)) and not bool(state[HEIRLOOM_END_KEY].get("done", false))
-		and _opening_offer_unlocked(state.get("progression", {})))
+		and not bool(state.get("debug_boss_run", false)) and not bool(ending.get("done", false))
+		and _opening_offer_unlocked(profile)
+		and (not bool(state.get("seeded", false)) or ending.has("item") or Store.heirloom(profile).is_empty()))
 
 static func heirloom_pieces(state: Dictionary) -> Array[String]:
 	var result: Array[String]

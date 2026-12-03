@@ -15,6 +15,7 @@ func refresh(scene: Control, reward_jobs: Variant = null, prepared_pass: Diction
 	var merchant_kind: String = scene._current_room_merchant_kind() if mode == "room" else ""
 	var show_shop: bool = not has_dialogue and not merchant_kind.is_empty() and scene._merchant_shop_open
 	if scene._scavenger_shop_view != null and not show_shop:
+		scene._npc_greeting.forget_panel("scavenger")
 		scene._scavenger_shop_view.dismiss_immediately()
 	var retained_reward: bool = _retain_reward(scene)
 	if mode != "room" and scene._equip_prompt_dim != null: scene._equip_prompt_dim.cancel()
@@ -29,7 +30,9 @@ func refresh(scene: Control, reward_jobs: Variant = null, prepared_pass: Diction
 		scene._pass_preview_overlay.visible = false
 	scene._clear_context_choice_overlay()
 	if not retained_reward and not held_selection: scene._clear_relic_choice_overlay()
-	if scene._graftwright_view != null and mode != "graftwright": scene._graftwright_view.hide()
+	if scene._graftwright_view != null and mode != "graftwright":
+		scene._npc_greeting.forget_panel("graftwright")
+		scene._graftwright_view.hide()
 	var relic_offer_sfx_signature: String = ""
 	if mode not in ["victory", "defeat", "embrace"] and scene._run_end_recap != null:
 		scene._run_end_recap.reset()
@@ -43,11 +46,13 @@ func refresh(scene: Control, reward_jobs: Variant = null, prepared_pass: Diction
 		"graftwright":
 			scene._graftwright_view.configure(scene._run_state, scene._reduced_motion_enabled())
 			scene._graftwright_view.present()
+			scene._npc_greeting.show_workshop(scene)
 		"room":
 			if not merchant_kind.is_empty():
 				if show_shop:
 					scene._scavenger_shop_view.configure(scene._run_state, scene._run_engine, scene._reduced_motion_enabled(), scene._record_runtime_performance_phase if scene._runtime_performance_instrumentation_enabled else Callable())
 					scene._scavenger_shop_view.present()
+					scene._npc_greeting.show_shop(scene)
 					preload("res://scripts/magic_purge_overlay.gd").install_scavenger(scene, scene._scavenger_shop_view)
 				else:
 					scene._add_merchant_return_to_shop_button()

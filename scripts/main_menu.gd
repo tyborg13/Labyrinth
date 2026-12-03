@@ -3,6 +3,9 @@ extends Control
 const AssetLoader = preload("res://scripts/asset_loader.gd")
 const MusicLibrary = preload("res://scripts/music_library.gd")
 const ParallelRuntime = preload("res://scripts/parallel_runtime.gd")
+const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
+const ContextualCombatTutorial = preload("res://scripts/contextual_combat_tutorial.gd")
+const StarterDeckPicker = preload("res://scripts/starter_deck_picker.gd")
 const NewDescentPanel = preload("res://scripts/new_descent_panel.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunPersistence = preload("res://scripts/run_persistence.gd")
@@ -169,6 +172,10 @@ var _grimoire_prompt_z: int
 var _chronicle: Control
 var _progression: Dictionary = {}
 var _new_descent_panel: Control
+var _starter_deck_picker: Control
+var _requested_starter_deck: String = StarterDecks.DEFAULT
+var _focused_starter_deck: String
+var _picker_chrome_visibility: Dictionary
 var _saved_run_preview: Dictionary = {}
 var _saved_run_unavailable: bool = false
 var _saved_seed: Variant
@@ -319,6 +326,7 @@ func _activate_menu() -> void:
 	preload("res://scripts/play_stats.gd").notify("menu_loaded")
 
 func _controller_repeat_scope() -> Control:
+	if is_instance_valid(_starter_deck_picker): return _starter_deck_picker
 	if is_instance_valid(_new_descent_panel): return _new_descent_panel
 	if is_instance_valid(_grimoire) and _grimoire.visible: return _grimoire
 	if _replacement_confirmation_open: return replacement_panel
@@ -344,6 +352,9 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed(InputRouterScript.ACTION_CANCEL):
 			_grimoire.call("close")
 			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(_starter_deck_picker):
+		if _starter_deck_picker.handle_input(event): get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(_new_descent_panel):
 		if _new_descent_panel.handle_input(event): get_viewport().set_input_as_handled()
@@ -381,7 +392,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _boot_preparing: return
-	if is_instance_valid(_new_descent_panel): return
+	if is_instance_valid(_new_descent_panel) or is_instance_valid(_starter_deck_picker): return
 	if _grimoire != null and _grimoire.visible: return
 	if _loading_run or (_chronicle != null and _chronicle.visible):
 		return
@@ -427,7 +438,10 @@ func _refresh_controller_prompts() -> void:
 	var prompts: Array = [
 		{"action": InputRouterScript.ACTION_ACCEPT, "label": "Select"},
 	]
-	if is_instance_valid(_new_descent_panel):
+	if is_instance_valid(_starter_deck_picker):
+		prompts.append({"action": &"controller_dpad", "label": "Navigate"})
+		prompts.append({"action": InputRouterScript.ACTION_CANCEL, "label": "Back"})
+	elif is_instance_valid(_new_descent_panel):
 		var depth_action: StringName = _new_descent_panel.depth_prompt_action()
 		if not depth_action.is_empty():
 			prompts.append({"action": depth_action, "label": "Umbra Depth"})
@@ -767,12 +781,16 @@ func _reload_progression(replay_closing_receipts: bool = false) -> void:
 func _refresh_saved_run_preview(replay_closing_receipts: bool = false) -> void:
 	var checkpoint: Dictionary = ProgressionStore.read_resumable_checkpoint()
 	var saved_run: Dictionary = checkpoint.get("state", {})
+	var history_run: Dictionary = saved_run
 	if replay_closing_receipts:
-		var receipt_source: Dictionary = saved_run
 		if checkpoint["status"] == ProgressionStore.RunFile.TERMINAL:
-			receipt_source = ProgressionStore.read_resumable_checkpoint(false, true).get("state", {})
-		RunPersistence.replay_run_closing_receipts(_progression, receipt_source, checkpoint.get(ProgressionStore.HIDDEN_WIN_RECEIPTS_KEY, []),
+			history_run = ProgressionStore.read_resumable_checkpoint(false, true).get("state", {})
+		RunPersistence.replay_run_closing_receipts(_progression, history_run, checkpoint.get(ProgressionStore.HIDDEN_WIN_RECEIPTS_KEY, []),
 			checkpoint.get(ProgressionStore.HIDDEN_RANKED_RECEIPTS_KEY, []))
+	if not history_run.is_empty():
+		StarterDecks.merge_profile(_progression, history_run.get("progression", {}))
+		StarterDecks.record_kills(_progression, history_run)
+		StarterDecks.remember_run(_progression, history_run)
 	_saved_run_preview = _build_saved_run_preview(saved_run, checkpoint.get("summary", {}))
 	_saved_seed = saved_run.get("seed")
 	_saved_run_unavailable = checkpoint["status"] == ProgressionStore.RunFile.UNAVAILABLE
@@ -1144,10 +1162,14 @@ func _on_replacement_confirm_button_pressed() -> void:
 	_begin_new_game()
 
 func _begin_new_game() -> void:
+	_requested_starter_deck = StarterDecks.DEFAULT
+	var first_tutorial: bool = int(_progression.get("run_counter", 0)) == 0 and ContextualCombatTutorial.is_active(_progression)
 	if ProgressionStore.unlocked_umbra_depth(_progression) > 0:
 		_open_new_descent()
-		return
-	_change_scene_to_file("res://scenes/run_scene.tscn", _prepare_new_game)
+	elif not first_tutorial and StarterDecks.has_elemental_deck(_progression):
+		_open_starter_deck_picker()
+	else:
+		_change_scene_to_file("res://scenes/run_scene.tscn", _prepare_new_game)
 
 func _open_new_descent() -> void:
 	if is_instance_valid(_new_descent_panel): return
@@ -1165,15 +1187,64 @@ func _open_new_descent() -> void:
 	_refresh_controller_prompts()
 
 func _remember_umbra_depth(depth: int) -> void:
-	_progression = ProgressionStore.remember_umbra_depth(ProgressionStore.load_data(), depth)
+	var profile := ProgressionStore.load_data()
+	StarterDecks.merge_profile(profile, _progression)
+	_progression = ProgressionStore.remember_umbra_depth(profile, depth)
 	_refresh_controller_prompts()
 
 func _on_depth_begin(depth: int) -> void:
+	if is_instance_valid(_starter_deck_picker): return
 	_remember_umbra_depth(depth)
+	if StarterDecks.has_elemental_deck(_progression):
+		_open_starter_deck_picker()
+	else:
+		_on_picker_descend(StarterDecks.DEFAULT)
+
+func _open_starter_deck_picker() -> void:
+	_replacement_confirmation_open = false
+	_sync_context_panels()
+	_set_menu_actions_locked(true)
+	if is_instance_valid(_new_descent_panel): _new_descent_panel.hide()
+	for control: Control in [title_label, title_shadow_label, title_rim_label, title_face_blend,
+			menu_column, profile_block, resume_panel, _build_label]:
+		_picker_chrome_visibility[control] = control.visible
+		control.hide()
+	_starter_deck_picker = StarterDeckPicker.new()
+	_starter_deck_picker.configure(_progression, _focused_starter_deck)
+	_starter_deck_picker.back_requested.connect(_on_picker_back)
+	_starter_deck_picker.descend_requested.connect(_on_picker_descend)
+	add_child(_starter_deck_picker)
+	_refresh_controller_prompts()
+
+func _on_picker_back() -> void:
+	if not is_instance_valid(_new_descent_panel):
+		_close_new_descent()
+		return
+	_close_starter_deck_picker()
+	_new_descent_panel.show()
+	_new_descent_panel.focus_begin()
+	_refresh_controller_prompts()
+
+func _on_picker_descend(id: String) -> void:
+	if not StarterDecks.unlocked(_progression, id): return
+	_requested_starter_deck = id
+	var typed_seed: Variant = _new_descent_panel.typed_seed() if is_instance_valid(_new_descent_panel) else null
 	_close_new_descent()
-	_change_scene_to_file("res://scenes/run_scene.tscn", _prepare_new_game)
+	_change_scene_to_file("res://scenes/run_scene.tscn", _prepare_new_game, typed_seed)
+
+func _close_starter_deck_picker() -> void:
+	if not is_instance_valid(_starter_deck_picker): return
+	_focused_starter_deck = _starter_deck_picker.focused_deck_id()
+	_starter_deck_picker.begin_close()
+	remove_child(_starter_deck_picker)
+	_starter_deck_picker.queue_free()
+	_starter_deck_picker = null
+	for control: Control in _picker_chrome_visibility:
+		control.visible = _picker_chrome_visibility[control]
+	_picker_chrome_visibility.clear()
 
 func _close_new_descent() -> void:
+	_close_starter_deck_picker()
 	if is_instance_valid(_new_descent_panel):
 		remove_child(_new_descent_panel)
 		_new_descent_panel.queue_free()
@@ -1186,6 +1257,8 @@ func _prepare_new_game() -> void:
 	var scene_tree: SceneTree = get_tree() if is_inside_tree() else null
 	if scene_tree != null and scene_tree.root.has_meta("labyrinth_resume_saved_run"):
 		scene_tree.root.remove_meta("labyrinth_resume_saved_run")
+	if scene_tree != null:
+		scene_tree.root.set_meta(StarterDecks.MENU_REQUEST, _requested_starter_deck)
 	# RunScene writes the replacement before consuming gifts or removing the old
 	# save. Keeping it here also preserves recovery when the new save fails.
 	_saved_run_preview = {}
@@ -1336,7 +1409,7 @@ func _prepare_boss_run() -> void:
 		get_tree().root.remove_meta("labyrinth_resume_saved_run")
 	get_tree().root.set_meta("labyrinth_debug_boss_run", true)
 
-func _change_scene_to_file(path: String, prepare_run: Callable = Callable()) -> void:
+func _change_scene_to_file(path: String, prepare_run: Callable = Callable(), typed_seed: Variant = null) -> void:
 	if _loading_run or not is_inside_tree():
 		return
 	_loading_run = true
@@ -1351,7 +1424,7 @@ func _change_scene_to_file(path: String, prepare_run: Callable = Callable()) -> 
 	var transition := MenuRunTransition.new()
 	transition.failed.connect(_on_run_loading_failed)
 	var new_run_depth: int = ProgressionStore.session_umbra_depth(_progression) if prepare_run == _prepare_new_game else -1
-	transition.begin(self, path, prepare_run, new_run_depth, _saved_seed)
+	transition.begin(self, path, prepare_run, new_run_depth, _saved_seed, typed_seed)
 
 func _on_run_loading_failed() -> void:
 	if _controller_prompt_bar != null:
@@ -1414,4 +1487,4 @@ func _layout_demo_links() -> void:
 
 func _sync_demo_links_visibility() -> void:
 	for link: Button in _demo_links:
-		link.visible = profile_block.visible and menu_column.visible and not settings_panel.visible and not _replacement_confirmation_open and not _loading_run and not is_instance_valid(_new_descent_panel)
+		link.visible = profile_block.visible and menu_column.visible and not settings_panel.visible and not _replacement_confirmation_open and not _loading_run and not is_instance_valid(_new_descent_panel) and not is_instance_valid(_starter_deck_picker)

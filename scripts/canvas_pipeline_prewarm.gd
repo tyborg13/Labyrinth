@@ -56,6 +56,13 @@ static func stop(owner: Node) -> void:
 	# Remove the name immediately so a replacement can claim the same window.
 	owner.remove_child(worker)
 
+# Inspect the shader RID submitted by a completed source-target recipe.
+static func prepared_source_target_shader(source: Viewport, recipe_name: String) -> Shader:
+	if source == null: return null
+	var warmed: Dictionary = source.get_meta(WARMED_META, {})
+	var material: ShaderMaterial = warmed.get(_key(source, {"name": recipe_name}))
+	return material.shader if material != null else null
+
 static func _key(source: Viewport, recipe: Dictionary) -> String:
 	return "%s/%d/%s/%s/%d" % [recipe["name"], _msaa(source, recipe), source.use_hdr_2d,
 		_transparent(source, recipe), source.canvas_item_default_texture_filter]

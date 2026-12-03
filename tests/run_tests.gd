@@ -5519,6 +5519,9 @@ func _test_emaciated_man_does_not_unlock_card_upgrade_dialogue() -> void:
 	}
 	# fim-01 (owner approved first-run-voice-2 2026-11-29): a returning player has already heard the first meeting.
 	var progression: Dictionary = ProgressionStore.mark_rested_at_fire(ProgressionStore.mark_emaciated_first_meeting_seen(ProgressionStore.default_data()))
+	# npc-01 (8596d1d96) rotates idle greetings. Run 3 selects the legacy return script.
+	const LEGACY_GREETING_RUN: int = 3
+	progression["run_counter"] = LEGACY_GREETING_RUN
 	var dialogue: Dictionary = dialogue_engine.build_room_dialogue(room, {}, progression)
 	var lines: Array = dialogue.get("lines", [])
 	_assert(lines.size() == 3, "Resting at a fire should no longer unlock a card-upgrade dialogue branch")
@@ -5552,7 +5555,8 @@ func _test_emaciated_man_does_not_unlock_card_upgrade_dialogue() -> void:
 	_assert(str((warning_lines[2] as Dictionary).get("text", "")) == "After all this time, I can but provide this small measure of safety. The rest is up to you...", "The Umbra warning should preserve its closing line")
 	var seen_progression: Dictionary = ProgressionStore.mark_umbra_warning_seen(next_run_progression)
 	_assert(not ProgressionStore.umbra_warning_is_due(seen_progression, next_run_index + 1), "The Umbra warning should never repeat after it has been seen")
-	var post_warning_dialogue: Dictionary = dialogue_engine.build_room_dialogue(room, {"run_index": next_run_index + 1}, ProgressionStore.mark_emaciated_first_meeting_seen(seen_progression))
+	var returning_profile: Dictionary = ProgressionStore.prepare_for_new_run(ProgressionStore.mark_emaciated_first_meeting_seen(seen_progression))
+	var post_warning_dialogue: Dictionary = dialogue_engine.build_room_dialogue(room, {"run_index": next_run_index + 1}, returning_profile)
 	_assert(str(((post_warning_dialogue.get("lines", []) as Array)[0] as Dictionary).get("text", "")) == "Hehehe. You're back... so soon.", "Later runs should return to the Emaciated Man's default dialogue")
 	for merchant_id: String in ["scavenger"]:
 		var merchant_dialogue: Dictionary = dialogue_engine.build_room_dialogue({
@@ -8943,6 +8947,13 @@ func _test_run_scene_auto_triggers_starting_npc_dialogue() -> void:
 	if run_scene == null:
 		_failures.append("Run scene should load for NPC dialogue coverage")
 		return
+	# npc-01 (8596d1d96) records shown greetings in the profile. Own this first meeting.
+	const FIRST_MEETING_PROFILE: String = "user://first_meeting_test.json"
+	const FIRST_MEETING_CHECKPOINT: String = "user://first_meeting_test.save"
+	var previous_profile: String = ProgressionStore._storage_path
+	var previous_checkpoint: String = ProgressionStore._run_storage_path
+	ProgressionStore.set_storage_path(FIRST_MEETING_PROFILE)
+	ProgressionStore.set_run_storage_path(FIRST_MEETING_CHECKPOINT)
 	var instance: Node = run_scene.instantiate()
 	root.add_child(instance)
 	await process_frame
@@ -8967,6 +8978,7 @@ func _test_run_scene_auto_triggers_starting_npc_dialogue() -> void:
 		instance.call("_advance_dialogue")
 	_assert(text_label != null and text_label.text == "Well, go on, then.", "The final NPC line should preserve its trailing period")
 	instance.call("_complete_current_dialogue_line")
+	await process_frame # npc-01 records the fully revealed final line on paint.
 	instance.call("_advance_dialogue")
 	_assert(not bool(instance.get("_dialogue_active")) and not bool(instance.call("_has_current_dialogue_options")), "Completing the opening speech should close its narrative without appending service options")
 	var context_choices: Control = instance.get("_context_choice_overlay") as Control
@@ -8986,13 +8998,16 @@ func _test_run_scene_auto_triggers_starting_npc_dialogue() -> void:
 	_assert(text_label != null and text_label.text.contains("[i]his[/i] shadow"), "The opening warning line should render his with italic BBCode")
 	for _line_index: int in range(3):
 		instance.call("_complete_current_dialogue_line")
+		if _line_index == 2: await process_frame
 		instance.call("_advance_dialogue")
 	_assert(not bool(instance.get("_dialogue_active")) and not bool(instance.call("_has_current_dialogue_options")), "Completing the Umbra warning should close its narrative without appending service options")
 	_assert(_button_with_text(context_choices, "Speak") != null and _button_with_text(context_choices, "Awaken Power") == null, "The warning restores Speak without prematurely unlocking the dragon service")
 	var consumed_progression: Dictionary = instance.get("_progression") as Dictionary
-	_assert(bool(consumed_progression.get(ProgressionStore.UMBRA_WARNING_SEEN_KEY, false)), "Closing the Umbra warning should persist its one-time seen marker")
+	_assert(bool(consumed_progression.get(ProgressionStore.UMBRA_WARNING_SEEN_KEY, false)), "Showing the final Umbra warning line should persist its one-time seen marker")
 	instance.queue_free()
 	await process_frame
+	ProgressionStore.set_storage_path(previous_profile)
+	ProgressionStore.set_run_storage_path(previous_checkpoint)
 
 func _test_run_scene_character_stats_overlay_opens() -> void:
 	var run_scene: PackedScene = load("res://scenes/run_scene.tscn")

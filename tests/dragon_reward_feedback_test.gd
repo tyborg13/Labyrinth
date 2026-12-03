@@ -15,9 +15,9 @@ func _initialize() -> void:
 	expect(engine.can_speak_to_emaciated_man(entrance) and not engine.can_use_emaciated_services(entrance), "Speak is available before awakening")
 	var first_meeting: Dictionary = dialogue.build_room_dialogue(room, entrance, profile)
 	expect(str(first_meeting.get("id", "")) == "emaciated_first_meeting" and not _has_service(first_meeting), "A new profile meets the Emaciated Man first, with no offers")
-	# fim-01 (owner approved first-run-voice-2 2026-11-29): the ordinary lines follow once the first meeting is seen.
+	# npc-01 (8596d1d96) rotates ordinary greetings after the first meeting.
 	var narrative: Dictionary = dialogue.build_room_dialogue(room, entrance, Store.mark_emaciated_first_meeting_seen(profile))
-	expect(narrative["lines"].size() == 3 and not _has_service(narrative), "Ordinary Speak is narrative only")
+	expect(narrative["npc_line_pick"]["id"] == "em_idle_2" and narrative["lines"].size() == 1 and not _has_service(narrative), "Ordinary Speak is narrative only")
 	profile = Store.add_moltshard_for_award(profile, "first-dragon:first_boss_moltshard")
 	profile["moltshards"] = 0
 	expect(Store.emaciated_awakening_is_due(profile), "Spent Shard still unlocks introduction through the durable dragon receipt")

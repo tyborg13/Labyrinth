@@ -62,7 +62,7 @@ func _test_live_playback() -> void:
 		if reason == "frozen":
 			state["enemies"][0]["is_leader"] = true
 			state["enemies"][0]["pos"] = CAPTAIN_TILE
-		await _install(scene, state)
+		await _install(scene, state, reason == "frozen")
 		var phase: Dictionary = Suite.resolve(combat, state)
 		var decorated: Array[Dictionary] = Suite.callout_steps(combat, state, phase)
 		var entries: Array[Dictionary] = Suite.entries(decorated)
@@ -84,8 +84,8 @@ func _test_live_playback() -> void:
 		var expected_caption: String = "Tunnel Crawler: %s" % (Suite.EXPECTED[reason] if reason in ["shocked", "frozen"] else str(state["enemies"][0]["intent"]["name"]))
 		_expect((scene.get("action_banner") as Label).text == expected_caption, "%s proof caption agrees with the resolved turn" % reason)
 		if reason == "frozen":
-			# Proof-only disclosure: render the real callout with expanded intent
-			# rows, without changing production playback/disclosure preferences.
+			# fel-78 (0c73224bb) admits only rows open at playback lock. The
+			# fixture opened them before locking and asks to paint them here.
 			var expanded: Dictionary = (board.get("presentation") as Dictionary).duplicate(true)
 			expanded["show_all_enemy_intents"] = true
 			_submit_presentation(board, expanded)
@@ -256,7 +256,7 @@ func _play(scene: Node, state: Dictionary, steps: Array, completed: Dictionary) 
 	completed["finished_usec"] = Time.get_ticks_usec()
 	completed["hero_ready"] = true
 
-func _install(scene: Node, state: Dictionary) -> void:
+func _install(scene: Node, state: Dictionary, expand_before_playback: bool = false) -> void:
 	var run: Dictionary = (scene.get("_run_state") as Dictionary).duplicate(true)
 	run["mode"] = "combat"
 	run["current_room"] = Vector2i(1, 0)
@@ -264,11 +264,15 @@ func _install(scene: Node, state: Dictionary) -> void:
 	run["combat_state"] = state.duplicate(true)
 	scene.set("_run_state", run)
 	scene.set("_combat_state", state.duplicate(true))
-	scene.set("_animation_lock", true)
+	scene.set("_animation_lock", not expand_before_playback)
+	scene.set("_show_all_enemy_intents", expand_before_playback)
 	(scene.get("_intent_callouts") as RefCounted).set("_announced", {})
 	scene.call("_mark_combat_preview_state_changed")
 	scene.call("_refresh_ui")
 	await _settle()
+	if expand_before_playback:
+		scene.set("_animation_lock", true)
+		scene.call("_refresh_animation_lock_ui")
 
 func _capture(reason: String) -> void:
 	if not _visual_proof: return

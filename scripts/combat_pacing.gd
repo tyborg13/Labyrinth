@@ -113,8 +113,9 @@ static func flash_opacity(elapsed: float, hero: bool = false) -> float:
 	return (0.60 if hero else 0.85) * fade
 
 func _sync_clock() -> void:
-	if not Engine.get_write_movie_path().is_empty():
+	if PresentationClock.fixed_fps() > 0:
 		var delta: float = get_process_delta_time() / Engine.time_scale if Engine.time_scale > 0.0 else 0.0
+		if DisplayServer.get_name() == "headless": delta = 1.0 / PresentationClock.fixed_fps()
 		_clock_usec += _movie_clock.advance(Engine.get_process_frames(), delta, Engine.time_scale, is_inside_tree() and get_tree().paused)
 		return
 	var now: int = Time.get_ticks_usec()

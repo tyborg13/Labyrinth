@@ -267,6 +267,23 @@ class IconIdentityPolicyTests(unittest.TestCase):
             expected_skill_icons.add(key)
         self.assertEqual({key for key in registry if key.startswith("skill_")}, expected_skill_icons)
 
+        # org-01 uses the existing element identity on each elemental starter
+        # deck and the existing Reaver's Edge medallion on Steel.
+        decks = json.loads((REPO_ROOT / "data/starter_decks.json").read_text(encoding="utf-8"))
+        expected_deck_keys = ("steel", "fire", "lightning", "air", "earth", "ice")
+        self.assertEqual(tuple(deck["id"] for deck in decks), expected_deck_keys)
+        element_source = (REPO_ROOT / "scripts/element_data.gd").read_text(encoding="utf-8")
+        for deck in decks:
+            deck_id = deck["id"]
+            if deck_id == "steel":
+                self.assertEqual(deck["icon_path"], registry["skill_reavers_edge"])
+                continue
+            self.assertEqual(deck["icon_path"], f"res://assets/art/icons/element_{deck_id}.png")
+            self.assertIn(f'"icon_path": "{deck["icon_path"]}"', element_source)
+            # The central keyword registry already audits a path it shares.
+            if deck["icon_path"] not in concepts.values():
+                concepts[f"element:{deck_id}"] = deck["icon_path"]
+
         for filename, field, family in (
             ("relics.json", "icon_path", "relic"),
             ("equipment.json", "icon_path", "equipment"),

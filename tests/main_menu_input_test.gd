@@ -572,7 +572,7 @@ func _test_run_entry(mode: String, reduced_motion: bool) -> void:
 	else:
 		_expect(room_music == null or not room_music.playing, "Unscored rooms must retain their quiet context")
 	print("Music handoff %s: menu stopped=%d ms, room started=%d ms, overlap=%s" % [mode, menu_stopped_ms, room_started_ms, not no_overlap])
-	room.call("_play_music", MusicLibrary.entry(MusicLibrary.RELIC_ROOM_TRACK_ID))
+	room.call("_play_music", MusicLibrary.entry(MusicLibrary.LANTERNS_TRACK_ID).merged({"id": "test.later_in_run"}, true))
 	room_music = room.get_node("MusicPlayer")
 	_expect(room_music.playing and is_equal_approx(room_music.volume_db, -60.0) and room.get("_music_tween") != null, "Later in-run music changes must retain their existing fade")
 	var run_state: Dictionary = room.get("_run_state")

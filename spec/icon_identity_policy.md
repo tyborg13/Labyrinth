@@ -69,6 +69,10 @@ The 19 skill tree identities are purpose-built, with masters in `assets/_masters
 - Inspect a native-size contact sheet and the real UI surface. Automated uniqueness cannot prove that two different images still read differently at 20–32 pixels.
 - Document any intentional alias as a narrow exception naming both identifiers and why players experience them as one concept. There are no blanket family/category exceptions.
 
+Elemental starter decks use their existing element icon in the picker, recap,
+and Chronicle. Steel uses the Reaver’s Edge medallion. The starter deck
+catalog is audited with the existing element and skill identities.
+
 Element identity (`element_fire`, `element_ice`, `element_lightning`, `element_air`, `element_earth`) is distinct from a persistent surface (`surface_fire`, `surface_ice`, `surface_electrified`, `surface_rubble`). Chilled, Freeze, Detonate, surface relocation and surface consumption also have purpose-built, separate silhouettes. An element icon never stands in for its ground effect.
 
 ## Section enemies E1 (en-02)

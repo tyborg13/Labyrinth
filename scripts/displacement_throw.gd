@@ -60,6 +60,11 @@ static func display_state(before: Dictionary, after: Dictionary, flights: Array[
 
 static func decorate(board: Control, flights: Array[Dictionary], elapsed: float, reduced: bool, base: Dictionary = {}, launch_seconds: float = LAUNCH_SECONDS) -> Dictionary:
 	var shown: Dictionary = base.duplicate(true)
+	if reduced or elapsed >= launch_seconds:
+		for path: Dictionary in flights:
+			if path.get("displacement_started", false): continue
+			path["displacement_started"] = true
+			shown.get_or_add("displacement_starts", []).append(path["actor_key"])
 	if reduced or elapsed >= launch_seconds + FLIGHT_SECONDS: return shown
 	var positions: Dictionary = (shown.get("unit_world_positions", {}) as Dictionary).duplicate()
 	var ground_positions: Dictionary = {}

@@ -5,127 +5,54 @@ const GameData = preload("res://scripts/game_data.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const OpeningBoons = preload("res://scripts/opening_boon_rules.gd")
 
-func build_room_dialogue(room: Dictionary, run_state: Dictionary, progression: Dictionary) -> Dictionary:
-	var npcs: Array = room.get("npcs", [])
-	for npc_var: Variant in npcs:
-		if typeof(npc_var) != TYPE_DICTIONARY:
-			continue
-		var dialogue: Dictionary = _dialogue_for_npc(npc_var as Dictionary, room, run_state, progression)
-		if not dialogue.is_empty():
-			return dialogue
+const Facts = preload("res://scripts/npc_line_facts.gd")
+const Table = preload("res://scripts/npc_line_table.gd")
+const Memory = preload("res://scripts/npc_line_memory.gd")
+const MOMENTS := {"emaciated_man": "entrance_greeting", "scavenger": "shop_greeting", "graftwright": "greeting"}
+
+func build_room_dialogue(room: Dictionary, run_state: Dictionary, progression: Dictionary, presentation: String = "",
+		resume_entry: String = "") -> Dictionary:
+	for npc: Variant in room.get("npcs", []):
+		if not npc is Dictionary: continue
+		var npc_id: String = str(npc.get("id", ""))
+		if npc_id not in ["emaciated_man", "scavenger"]: continue
+		var pick: Dictionary = greeting(npc_id, run_state, progression, presentation, false, resume_entry)
+		if not pick.is_empty(): return _room_script(room, npc, pick)
 	return {}
 
-func _dialogue_for_npc(npc: Dictionary, room: Dictionary, run_state: Dictionary, progression: Dictionary) -> Dictionary:
-	var npc_id: String = str(npc.get("id", ""))
-	match npc_id:
-		"emaciated_man":
-			return _emaciated_man_dialogue(npc, room, run_state, progression)
-		"scavenger":
-			return _default_npc_dialogue(npc, room, run_state, progression)
-		_:
-			return {}
+static func greeting(npc: String, state: Dictionary, profile: Dictionary, presentation: String = "", shop_panel: bool = false,
+		resume_entry: String = "") -> Dictionary:
+	var facts: Dictionary = Facts.collect(npc, profile, state, shop_panel)
+	var memory: Dictionary = Memory.for_npc(profile, npc)
+	var pinned: String = resume_entry
+	if pinned.is_empty() and not presentation.is_empty() and memory.get("presentation") == presentation:
+		pinned = str(memory.get("presented_id", ""))
+	return Table.pick(Table.entries(), npc, MOMENTS[npc], facts, Facts.tokens(npc, facts, profile, state), memory, int(profile.get("run_counter", 0)), pinned)
 
-func _default_npc_dialogue(npc: Dictionary, room: Dictionary, _run_state: Dictionary, _progression: Dictionary) -> Dictionary:
-	var npc_id: String = str(npc.get("id", ""))
+static func _room_script(room: Dictionary, npc: Dictionary, pick: Dictionary) -> Dictionary:
+	var npc_id: String = npc["id"]
 	var npc_def: Dictionary = GameData.npc_def(npc_id)
-	if npc_def.is_empty():
-		return {}
 	var speaker: String = str(npc_def.get("name", npc.get("name", npc_id)))
-	var lines: Array = []
-	for text_var: Variant in npc_def.get("default_dialogue", []):
-		var text: String = str(text_var)
-		if text.strip_edges().is_empty():
-			continue
-		lines.append({
-			"speaker": speaker,
-			"text": text
-		})
-	if lines.is_empty():
-		lines.append({
-			"speaker": speaker,
-			"text": "There is business to settle before the path continues."
-		})
-	return {
-		"id": "room_%d_%d_%s" % [int(room.get("coord", Vector2i.ZERO).x), int(room.get("coord", Vector2i.ZERO).y), npc_id],
-		"npc_id": npc_id,
-		"speaker": speaker,
+	var coord: Vector2i = room.get("coord", Vector2i.ZERO)
+	var room_id: String = "room_%d_%d_%s" % [coord.x, coord.y, npc_id]
+	# The ordinary room greeting keeps its released ID when fallback copy
+	# rotates. Continue keeps the exact authored entry in its presentation.
+	var id: String = room_id if int(pick["priority"]) == 0 else "%s_%s" % [room_id, pick["id"]]
+	match str(pick["id"]):
+		"em_awakening": id = "emaciated_awakening"
+		"em_umbra_warning": id = room_id + "_umbra_warning"
+		"em_first_meeting": id = "emaciated_first_meeting"
+		"em_return", "scavenger_default": id = room_id
+	var lines: Array = pick["lines"].duplicate(true)
+	for line: Dictionary in lines: line["speaker"] = speaker
+	var dialogue: Dictionary = {
+		"id": id, "npc_id": npc_id, "speaker": speaker,
 		"accent": str(npc_def.get("accent", npc.get("accent", "#b8aa90"))),
-		"lines": lines
+		"lines": lines, "npc_line_pick": pick
 	}
-
-func _emaciated_man_dialogue(npc: Dictionary, room: Dictionary, run_state: Dictionary, progression: Dictionary) -> Dictionary:
-	var npc_id: String = str(npc.get("id", "emaciated_man"))
-	var npc_def: Dictionary = GameData.npc_def(npc_id)
-	var speaker: String = str(npc_def.get("name", npc.get("name", "Emaciated Man")))
-	var run_index: int = int(run_state.get("run_index", progression.get("run_counter", 0)))
-	if ProgressionStore.emaciated_awakening_is_due(progression):
-		return {
-			"id": "emaciated_awakening", "npc_id": npc_id, "speaker": speaker,
-			"accent": str(npc_def.get("accent", "#b8aa90")), "marks_emaciated_awakening_seen": true,
-			"lines": [
-				{"speaker": speaker, "text": "A dragon has fallen. I felt it... and so did the Moltshard you carried away."},
-				{"speaker": speaker, "text": "That cast-off scale remembers the fire that made it. Let me wake it, and its power will kindle Embers of your own."},
-				{"speaker": speaker, "text": "When you are ready, ask me to awaken your power. I can trade your Moltshards for Embers, then use those Embers to strengthen you."}
-			]
-		}
-	if ProgressionStore.umbra_warning_is_due(progression, run_index):
-		return {
-			"id": "room_%d_%d_%s_umbra_warning" % [int(room.get("coord", Vector2i.ZERO).x), int(room.get("coord", Vector2i.ZERO).y), npc_id],
-			"npc_id": npc_id,
-			"speaker": speaker,
-			"accent": str(npc_def.get("accent", npc.get("accent", "#b8aa90"))),
-			"marks_umbra_warning_seen": true,
-			"lines": [
-				{
-					"speaker": speaker,
-					"text": "You reached his shadow. It will only get stronger the further you stray from this place.",
-					"bbcode": "You reached [i]his[/i] shadow. It will only get stronger the further you stray from this place."
-				},
-				{
-					"speaker": speaker,
-					"text": "Once, long ago, I was nearly a match for his power.",
-					"bbcode": "Once, long ago, I was nearly a match for [i]his[/i] power."
-				},
-				{
-					"speaker": speaker,
-					"text": "After all this time, I can but provide this small measure of safety. The rest is up to you..."
-				}
-			]
-		}
-	if not bool(progression.get(ProgressionStore.EMACIATED_FIRST_MEETING_SEEN_KEY, false)):
-		return {
-			"id": "emaciated_first_meeting", "npc_id": npc_id, "speaker": speaker,
-			"accent": str(npc_def.get("accent", npc.get("accent", "#b8aa90"))),
-			"marks_emaciated_first_meeting_seen": true,
-			"lines": [
-				{"speaker": speaker, "text": "Hehehe. Awake, are you? Another one fell in."},
-				{"speaker": speaker, "text": "Everything down here is his making. Even the walls, I'd wager.", "bbcode": "Everything down here is [i]his[/i] making. Even the walls, I'd wager."},
-				{"speaker": speaker, "text": "If you want out, every road ends at one of his dragons. I've watched plenty try.", "bbcode": "If you want out, every road ends at one of [i]his[/i] dragons. I've watched plenty try."},
-				{"speaker": speaker, "text": "When you fall, you'll wake up here again. I'm not going anywhere."},
-				{"speaker": speaker, "text": "Well, go on, then."}
-			]
-		}
-	var lines: Array = [
-		{
-			"speaker": speaker,
-			"text": "Hehehe. You're back... so soon."
-		},
-		{
-			"speaker": speaker,
-			"text": "His creations got the best of you again."
-		},
-		{
-			"speaker": speaker,
-			"text": "Maybe this time's the one. Then again... probably not."
-		}
-	]
-	return {
-		"id": "room_%d_%d_%s" % [int(room.get("coord", Vector2i.ZERO).x), int(room.get("coord", Vector2i.ZERO).y), npc_id],
-		"npc_id": npc_id,
-		"speaker": speaker,
-		"accent": str(npc_def.get("accent", npc.get("accent", "#b8aa90"))),
-		"lines": lines
-	}
+	for effect: String in pick["effects"]:
+		if Table.EFFECT_MARKERS.has(effect): dialogue[Table.EFFECT_MARKERS[effect]] = true
+	return dialogue
 
 # Offers remain available while the player is at the entrance. Costs and disabled
 # reasons use the same profile wallet as the actual transaction.

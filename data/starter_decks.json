@@ -1,0 +1,87 @@
+[
+	{
+		"id": "steel",
+		"name": "Steel",
+		"magic_cards": [
+			"pale_spark",
+			"dull_bolt",
+			"waning_pulse",
+			"buffet"
+		],
+		"dragon_id": "",
+		"dragon_name": "",
+		"icon_path": "res://assets/art/icons/skill_tree/reavers_edge.png",
+		"style": "Strike, guard and keep moving.",
+		"dialogue": "Steel, and a little borrowed spark. Everyone starts with that. Most finish with it."
+	},
+	{
+		"id": "fire",
+		"name": "Fire",
+		"magic_cards": [
+			"kindle",
+			"firebrand_volley",
+			"scorch"
+		],
+		"dragon_id": "vyraketh",
+		"dragon_name": "Vyraketh",
+		"icon_path": "res://assets/art/icons/element_fire.png",
+		"style": "Fire lasts, spreads and keeps burning.",
+		"dialogue": "You carried some of the Cinder Crown's heat out with you. Set the floor burning and let them walk into it."
+	},
+	{
+		"id": "lightning",
+		"name": "Lightning",
+		"magic_cards": [
+			"static_ward",
+			"chain_bolt",
+			"arc_flash"
+		],
+		"dragon_id": "zekarion",
+		"dragon_name": "Zekarion",
+		"icon_path": "res://assets/art/icons/element_lightning.png",
+		"style": "Hits travel further and keep landing.",
+		"dialogue": "The Tempest left a charge in your hands. Mark the stones, and it will leap between them."
+	},
+	{
+		"id": "air",
+		"name": "Air",
+		"magic_cards": [
+			"buffet",
+			"hurricane_palm",
+			"gale_ward"
+		],
+		"dragon_id": "vaeloryx",
+		"dragon_name": "Vaeloryx",
+		"icon_path": "res://assets/art/icons/element_air.png",
+		"style": "Enemies go where you put them.",
+		"dialogue": "The Hollow Gale gave up some of its wind to you. Put them where you want them."
+	},
+	{
+		"id": "earth",
+		"name": "Earth",
+		"magic_cards": [
+			"stone_ward",
+			"venom_claw",
+			"thorn_skewer"
+		],
+		"dragon_id": "tharokh",
+		"dragon_name": "Tharokh",
+		"icon_path": "res://assets/art/icons/element_earth.png",
+		"style": "Stand your ground and make hitting you cost.",
+		"dialogue": "The Worldspine knows your weight now. Break the ground under them and stand where it holds."
+	},
+	{
+		"id": "ice",
+		"name": "Ice",
+		"magic_cards": [
+			"frost_lane",
+			"shiver_shot",
+			"cold_grasp"
+		],
+		"dragon_id": "iskaldra",
+		"dragon_name": "Iskaldra",
+		"icon_path": "res://assets/art/icons/element_ice.png",
+		"style": "Enemies on Ice are opened up, then pinned in place.",
+		"dialogue": "The Rime Tyrant's cold still clings to you. Lay the ice first. They'll stumble on it."
+	}
+]

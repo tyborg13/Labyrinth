@@ -13,6 +13,9 @@ static func handle(host: Control, event: InputEvent) -> bool:
 	if direction == Vector2.ZERO and not event.is_action_pressed("ui_accept"):
 		return false
 	var targets: Array = host.get("_pending_target_tiles")
+	if direction == Vector2.ZERO:
+		var shortcut: Vector2i = host.call("_focused_move_attack_shortcut_tile")
+		if shortcut.x >= 0: targets = [shortcut]
 	if targets.is_empty(): return false
 	host.set_meta(FOCUS_META, true)
 	if not targets.has(host.get("_controller_board_tile")):
@@ -59,7 +62,7 @@ static func _available(host: Control) -> bool:
 	var actions: Array = host.get("_pending_actions")
 	return (
 		int(host.get("_selected_card_index")) >= 0 and index >= 0 and index < actions.size()
-		and not bool(host.get("_animation_lock")) and not bool(host.call("_controller_modal_visible"))
+		and not bool(host.call("_hero_input_blocked")) and not bool(host.call("_controller_modal_visible"))
 		and int(host.get("_drag_card_index")) < 0
 		and str((actions[index] as Dictionary).get("type", "")) in ["move", "blink"]
 	)

@@ -54,5 +54,93 @@
       "version": "v02"
     }
   ],
-  "vorbis_encoder": "FFmpeg native Vorbis 8.1.1; exact audition bytes, no re-encoding"
+  "vorbis_encoder": "FFmpeg native Vorbis 8.1.1; exact audition bytes, no re-encoding",
+  "biome_combat_pilot": {
+    "approved_by": "project owner",
+    "date": "2026-12-03",
+    "inbox": "biome-music-pilot",
+    "quote": "These are great. Love the direction, love the new voices, love the tunes.",
+    "source": "tools/mus03a",
+    "source_revision": "e52b198a96d0b76933c2112dada64b9050498457",
+    "status": "approved_for_game_integration",
+    "vorbis_encoder": "FFmpeg native Vorbis 8.1.1",
+    "tracks": [
+      {
+        "asset": "assets/audio/music/biome_combat/under_the_worldspine_v01.ogg",
+        "biome": "tharokh",
+        "duration_seconds": 120.0,
+        "flac_sha256": "83363d9671efee308b11bc3d91cf5e020e2ce728a1e8e1086e002ac36c8a2044",
+        "id": "combat.under_the_worldspine",
+        "midi_sha256": "523985d047fd27e356947083fd5b79ed789cbabadb365d177b3b25e0f4c4156e",
+        "ogg_sha256": "5dd2abefade8919519fb9e4865141887b5db92c10eb7bc852722d8dcb0c13c22",
+        "title": "Under the Worldspine",
+        "version": "v01"
+      },
+      {
+        "asset": "assets/audio/music/biome_combat/rime_across_the_floor_v01.ogg",
+        "biome": "iskaldra",
+        "duration_seconds": 135.6521875,
+        "flac_sha256": "81c23c1b2e3f04d429d69fc38670817284db3603a053b2296b0218ff34592fe2",
+        "id": "combat.rime_across_the_floor",
+        "midi_sha256": "14fcd56bd181ebb88545944700793b3332fda4e2583be84ff4ec477a7be398c8",
+        "ogg_sha256": "1d5651f16204820376ab86adca3b42928ea8d84cc5933ea7bd64d27c6b9595e7",
+        "title": "Rime Across the Floor",
+        "version": "v01"
+      }
+    ]
+  },
+  "biome_combat_expansion": {
+    "status": "pending: inbox biome-music-all",
+    "inbox": "biome-music-all",
+    "source": "tools/mus03b",
+    "source_revision": "9ff45b1947da66258e00a9b1db71083c5840451e",
+    "director_data": "tools/mus03b/director_notes.json",
+    "vorbis_encoder": "FFmpeg native Vorbis 8.1.1, quality 15",
+    "tracks": [
+      {
+        "asset": "assets/audio/music/biome_combat/embers_underfoot_v01.ogg",
+        "biome": "vyraketh",
+        "duration_seconds": 128.5714375,
+        "flac_sha256": "a79acb36fc256442a1cf7bd60293be3db7530099448d6ef7fbac8b8566d4867b",
+        "id": "combat.embers_underfoot",
+        "midi_sha256": "9c47cd395c4bdd56a6ce5c8e70d7de2f02c481603980cd7c49ff9f463dabc6e7",
+        "ogg_sha256": "07e9b7ea08c05da0b6d5e62fde1bbf6ef352af998851bf7922c5ee2e54724cb2",
+        "title": "Embers Underfoot",
+        "version": "v01"
+      },
+      {
+        "asset": "assets/audio/music/biome_combat/the_long_draught_v01.ogg",
+        "biome": "vaeloryx",
+        "duration_seconds": 124.8,
+        "flac_sha256": "b2d7614281e5f719de8f4d388314ee56603700f960e10700d29967566740fe8e",
+        "id": "combat.the_long_draught",
+        "midi_sha256": "0ffa7979a6abe0a38de700209ecfae1f57c5289457db518a0cc253fec820a7ca",
+        "ogg_sha256": "d5731fafc3c1455d3aa1dbc25e230f6752921a90192114543d3321f2002d1ee6",
+        "title": "The Long Draught",
+        "version": "v01"
+      },
+      {
+        "asset": "assets/audio/music/biome_combat/charged_stone_v01.ogg",
+        "biome": "zekarion",
+        "duration_seconds": 120.0,
+        "flac_sha256": "aab6c9ce9734ec12c3b26adc762da50e7903cc96b25047b6492e04c07bd7be12",
+        "id": "combat.charged_stone",
+        "midi_sha256": "c04194c1e287c594dc3fd650f65a554199836f805dfd0ba84a01b84f1bbc59dc",
+        "ogg_sha256": "56b33bf41aeb78901a0ddec24aa663f95422f96cdf2bef1abafd961b23d8c079",
+        "title": "Charged Stone",
+        "version": "v01"
+      },
+      {
+        "asset": "assets/audio/music/biome_combat/the_last_mile_down_v01.ogg",
+        "biome": "noctyrax",
+        "duration_seconds": 141.8181875,
+        "flac_sha256": "24b76a4411b8d1d2cdd2faab85b89bf4bf7f47331f0a7b5fc2184e7246809578",
+        "id": "combat.the_last_mile_down",
+        "midi_sha256": "ca1381631ca7049ffd462202f78c6fcddb15b199062ae713c2a668c440a40522",
+        "ogg_sha256": "0510163e24b203faf885ae891c91d2a64f5281808239ddf72c6966e0c0fc6833",
+        "title": "The Last Mile Down",
+        "version": "v01"
+      }
+    ]
+  }
 }

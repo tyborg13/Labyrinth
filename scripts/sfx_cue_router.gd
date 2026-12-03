@@ -230,7 +230,6 @@ func begin_action(before: Dictionary, action: Dictionary, actor: Dictionary, wea
 		_vocal_rng.seed = int(before.get("seed", before.get("rng_state", 0))) + _action_serial + actor_key.hash()
 		if _vocal_rng.randf() < BEAST_VOCAL_CHANCE: request("vocal.beast")
 	wind_up(action, actor, weapon)
-	if int(action.get("push", 0)) > 0 or int(action.get("pull", 0)) > 0: push()
 
 # These paths return through dedicated views without submitting a profiled
 # effect. Their first-action roar remains attached to the action start.
@@ -410,7 +409,7 @@ func presentation(state: Dictionary, shown: Dictionary) -> void:
 			if str(_action.get("kind", "")) == "status_damage":
 				if str(_action.get("label", "")) == "Fire": surface("fire") # The ground's own short flare.
 				elif RETORT_FAMILIES.has(str(_action.get("action_type", ""))): hit(_action, _actor, _weapon, before, after)
-			elif str(_action.get("kind", "")) != "fatigue" and not _trap_impact_pending: hit(hit_action, _actor, _weapon, before, after, CHAIN_GAIN_DB if chain_hop else 0.0)
+			elif str(_action.get("kind", "")) != "fatigue" and not _trap_impact_pending and not shown.get("forced_sound_beat", false): hit(hit_action, _actor, _weapon, before, after, CHAIN_GAIN_DB if chain_hop else 0.0)
 			if _trap_impact_pending and loss >= 5 and key == "player": request("hurt.hero")
 			if not _resolved:
 				_resolved = true

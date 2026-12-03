@@ -12,6 +12,7 @@ const HIDDEN_CHOICES_PER_ACTOR: int = 2
 var fixed_order_rects: Array[Rect2]
 var group_obstacles: Dictionary = {}
 var _actors: Dictionary = {}
+var motion_groups: Dictionary
 var _alternate_actors: Dictionary = {}
 var _protected_groups: Dictionary = {}
 var _group_order: Array[String]
@@ -88,7 +89,7 @@ static func _has_group(unit: Dictionary) -> bool:
 	return str(unit.get("role", "")) != "npc" and not bool(unit.get("boss_bar", false)) and not bool(unit.get("death_animation", false))
 
 func cached_group(key: String) -> Dictionary:
-	return _protected_groups.get(key, _actors.get(key, {}))
+	return motion_groups.get(key, _protected_groups.get(key, _actors.get(key, {})))
 
 # The regular bounded layout remains the input to interpolation and to the
 # hero-clearance pass. The painted group can take another row above that seat.
@@ -314,7 +315,9 @@ func resolve(view: Control, unit: Dictionary, frame: Rect2, anchor_input: bool =
 	return _display_badges(view, str(unit.get("key", "")), shown) if _has_group(unit) else shown
 
 func resolve_shown(view: Control, unit: Dictionary, frame: Rect2, anchor_input: bool = false) -> Dictionary:
-	var projected: Dictionary = _protected_groups.get(str(unit.get("key", "")), {})
+	var key: String = str(unit.get("key", ""))
+	if not anchor_input and motion_groups.has(key): return motion_groups[key]
+	var projected: Dictionary = _protected_groups.get(key, {})
 	if not anchor_input and not projected.is_empty() and (frame == projected["anchor_frame"] or frame == projected["frame"]):
 		return projected
 	return _resolve_group(view, unit, frame, anchor_input)

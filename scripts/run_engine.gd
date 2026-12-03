@@ -30,6 +30,7 @@ const ProgressionStore = preload("res://scripts/progression_store.gd")
 const Chronicle = preload("res://scripts/chronicle_rules.gd")
 const SectionMapGraph = preload("res://scripts/section_map_graph.gd")
 const SurfaceSaveMigration = preload("res://scripts/surface_save_migration.gd")
+const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
 const OpeningBoons = preload("res://scripts/opening_boon_rules.gd")
 
 const PLANNED_DEPTH_SEQUENCES: int = 6
@@ -124,14 +125,14 @@ static func run_result_id(run_state: Dictionary) -> String:
 static func legacy_result_id(run_state: Dictionary) -> String:
 	return "run:%d:seed:%d" % [int(run_state.get("run_index", 0)), int(run_state.get("seed", 0))]
 
-func create_new_run(seed: int, progression: Dictionary, section_maps: bool = true, requested_depth: int = -1, prepared_graph: Dictionary = {}) -> Dictionary:
+func create_new_run(seed: int, progression: Dictionary, section_maps: bool = true, requested_depth: int = -1, prepared_graph: Dictionary = {}, requested_deck: String = StarterDecks.DEFAULT, seeded: bool = false) -> Dictionary:
 	var normalized_progression: Dictionary = ProgressionStore.normalized_run_progression(progression)
 	var selected_depth: int = ProgressionStore.session_umbra_depth(normalized_progression) if requested_depth < 0 else clampi(requested_depth, 0, ProgressionStore.unlocked_umbra_depth(normalized_progression))
 	var depth_state: Dictionary = {DepthRules.STATE_KEY: selected_depth}
 	var max_hp: int = DepthRules.start_max_hp(depth_state, BASE_MAX_HP)
 	var hand_size: int = BASE_HAND_SIZE
 	var heal_bonus: int = 0
-	var starting_embers: int = maxi(0, int(normalized_progression.get("embers", 0)))
+	var starting_embers: int = 0 if seeded else maxi(0, int(normalized_progression.get("embers", 0)))
 	var rooms: Dictionary = {}
 	var start_room: Dictionary = _build_room_metadata(seed, Vector2i.ZERO)
 	start_room["revealed"] = true
@@ -141,18 +142,22 @@ func create_new_run(seed: int, progression: Dictionary, section_maps: bool = tru
 	var start_layout: Dictionary = _display_layout_for_room(seed, start_room, Vector2i.ZERO)
 	var equipped_equipment: Dictionary = GameData.starting_equipped_equipment()
 	var reward_cards: Array = []
-	var attuned_magic_cards: Array = GameData.starting_magic_cards()
+	var starter_deck: String = StarterDecks.selection(normalized_progression, requested_deck)
+	var attuned_magic_cards: Array = StarterDecks.deck(starter_deck)["magic_cards"].duplicate()
 	var magic_inventory: Array = []
 	var equipped_items: Array = []
 	var defiance_capacity: int = ProgressionStore.defiance_capacity_for_level(
 		int(normalized_progression.get("level", 1))
 	)
 	var initial_omens: Array[Dictionary]
+	var event_memory: Array[String]
+	if not seeded: event_memory = RecentEvents.load_recent_events()
 	var run_state: Dictionary = {
 		"seed": seed,
+		StarterDecks.STATE_KEY: starter_deck,
 		ProgressionStore.MOLTSHARD_AWARD_SCHEME_KEY: true,
 		"seen_events": [],
-		"event_memory": RecentEvents.load_recent_events(),
+		"event_memory": event_memory,
 		"omens": initial_omens,
 		"run_index": int(normalized_progression.get("run_counter", 0)),
 		RUN_CONTENT_SCHEMA_KEY: RUN_CONTENT_SCHEMA,
@@ -202,14 +207,16 @@ func create_new_run(seed: int, progression: Dictionary, section_maps: bool = tru
 		"progression": normalized_progression
 	}
 	# Sparse zero is the legacy persisted representation: byte-identical states.
+	if seeded: run_state["seeded"] = true
 	if DemoBuild.is_demo(): run_state["build_kind"] = "demo"
 	if selected_depth > 0: run_state[DepthRules.STATE_KEY] = selected_depth
 	run_state["run_stats"]["max_held_embers"] = starting_embers
-	var gifts: Array[Dictionary] = ProgressionStore.pending_starting_relic_gifts(normalized_progression)
-	if not gifts.is_empty():
-		var gift: Dictionary = gifts.front()
-		run_state["relics"].append(str(gift["relic_id"]))
-		run_state["starting_relic_gift_ids"] = [str(gift["id"])]
+	if not seeded:
+		var gifts: Array[Dictionary] = ProgressionStore.pending_starting_relic_gifts(normalized_progression)
+		if not gifts.is_empty():
+			var gift: Dictionary = gifts.front()
+			run_state["relics"].append(str(gift["relic_id"]))
+			run_state["starting_relic_gift_ids"] = [str(gift["id"])]
 	if section_maps:
 		if prepared_graph.is_empty():
 			SectionMapGraph.initialize(run_state)
@@ -287,6 +294,7 @@ func create_debug_boss_run(progression: Dictionary) -> Dictionary:
 	run_progression.erase(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY)
 	var run_state: Dictionary = {
 		"seed": DEBUG_BOSS_SEED,
+		StarterDecks.STATE_KEY: StarterDecks.DEFAULT,
 		"run_index": -1,
 		RUN_CONTENT_SCHEMA_KEY: RUN_CONTENT_SCHEMA,
 		COMBAT_UNITS_SCHEMA_KEY: COMBAT_UNITS_SCHEMA,
@@ -343,6 +351,7 @@ func repair_loaded_run_state(run_state: Dictionary) -> Dictionary:
 		next_state["combat_state"] = {}
 		next_state.erase(COMBAT_CONTINUATION_KEY)
 		next_state.erase(LEGACY_LAST_DOOR_FINISHED_COMBAT)
+	next_state[StarterDecks.STATE_KEY] = StarterDecks.run_deck(next_state)
 	var legacy_starter: bool = not next_state.has(FIRST_COMBAT_WON_KEY)
 	if legacy_starter:
 		next_state[GameData.LEGACY_STARTER_CARDS_KEY] = true
@@ -391,6 +400,8 @@ func repair_loaded_run_state(run_state: Dictionary) -> Dictionary:
 			next_state[SKILL_STATE_KEY] = raw_skill_state
 	next_state[SKILL_STATE_KEY] = _normalized_skill_state(next_state.get(SKILL_STATE_KEY, {}))
 	next_state["progression"] = ProgressionStore.normalized_run_progression(next_state.get("progression", {}) as Dictionary)
+	if next_state.get("mode") not in ["victory", "defeat", "embrace"]:
+		StarterDecks.record_kills(next_state["progression"], next_state)
 	if next_state.has(DepthRules.STATE_KEY):
 		next_state[DepthRules.STATE_KEY] = clampi(DepthRules.depth(next_state), 0, ProgressionStore.unlocked_umbra_depth(next_state["progression"]))
 		for board_key: String in ["combat_state", "current_room_layout"]:
@@ -1269,6 +1280,10 @@ func finish_combat(run_state: Dictionary, combat_state: Dictionary) -> Dictionar
 	var room_key: String = _room_key(current_room)
 	var room: Dictionary = (rooms.get(room_key, {}) as Dictionary).duplicate(true)
 	_record_score_encounter(next_state, room, combat_state)
+	if str(room.get("type", "")) == "boss":
+		var profile: Dictionary = next_state["progression"]
+		if StarterDecks.record_kills(profile, next_state):
+			profile["progression_revision"] = int(profile.get("progression_revision", 0)) + 1
 	room["cleared"] = true
 	if str(room.get("type", "")) == "special": room["special_goal_met"] = Specials.goal_met(room, combat_state)
 	rooms[room_key] = room
@@ -1840,7 +1855,7 @@ func apply_progression_update(run_state: Dictionary, progression: Dictionary, pr
 	normalized_progression = ProgressionStore.carry_undelivered_moltshard(normalized_progression, run_state)
 	next_state["progression"] = normalized_progression
 	next_state = _sync_defiance_capacity(next_state, true)
-	var held_after: int = held_before if preserve_held_embers else int(normalized_progression.get("embers", held_before))
+	var held_after: int = held_before if preserve_held_embers or bool(run_state.get("seeded", false)) else int(normalized_progression.get("embers", held_before))
 	next_state = set_held_embers(next_state, held_after)
 	next_state = _repair_skill_dependent_state(next_state)
 	var combat_state: Dictionary = (next_state.get("combat_state", {}) as Dictionary).duplicate(true)
@@ -2013,6 +2028,7 @@ func reconcile_progression_revision(run_state: Dictionary, profile_progression: 
 	ProgressionStore.merge_depth_progress(embedded, profile)
 	ProgressionStore.merge_depth_progress(profile, embedded)
 	ProgressionStore.merge_synced_profile(embedded, profile, run_state)
+	StarterDecks.merge_profile(profile, embedded)
 	profile["run_counter"] = maxi(int(profile.get("run_counter", 0)), int(embedded.get("run_counter", 0)))
 	var descent_profile: Dictionary = profile.duplicate(false)
 	ProgressionStore.reconcile_descent_reservation(embedded, descent_profile, run_state)
@@ -3662,8 +3678,8 @@ func _coord_hash(seed: int, coord: Vector2i, salt: int) -> int:
 	return value
 
 func _stage_recovery_marker(run_state: Dictionary) -> void:
-	var progression: Dictionary = (run_state.get("progression", {}) as Dictionary).duplicate(true)
-	var marker: Dictionary = ProgressionStore.recovery_marker(progression)
+	var progression: Dictionary = run_state.get("progression", {})
+	var marker: Dictionary = ProgressionStore.recovery_marker_for_run(progression, run_state)
 	if marker.is_empty():
 		return
 	if int(run_state.get("run_index", 0)) != int(marker.get("available_run", -1)):
@@ -3693,7 +3709,7 @@ func _layout_with_recovery_loot(layout: Dictionary, room: Dictionary, run_state:
 	if layout.is_empty() or not _room_has_recovery_marker(room):
 		return layout
 	var progression: Dictionary = (run_state.get("progression", {}) as Dictionary).duplicate(true)
-	var marker: Dictionary = ProgressionStore.recovery_marker(progression)
+	var marker: Dictionary = ProgressionStore.recovery_marker_for_run(progression, run_state)
 	if marker.is_empty() or int(marker.get("available_run", -1)) != int(run_state.get("run_index", 0)):
 		return layout
 	if _recovery_coord_for_run(run_state) != layout.get("coord", Vector2i.ZERO):

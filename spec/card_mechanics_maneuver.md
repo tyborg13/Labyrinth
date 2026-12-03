@@ -184,8 +184,7 @@ See "Wave-4 movement, forces, flags, Stagger and Mantle" in the
 
 ## Deferred
 
-- Area forces animate as a single result beat (collision flash and damage
-  floats), not per-enemy slides.
+- Area forces use the shared per-unit slide clock. See [forced movement presentation](forced_movement.md#presentation).
 
 ## Relic movement search (R1 fixes)
 

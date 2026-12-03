@@ -44,6 +44,7 @@ var _elapsed: float = 0.0
 var _path: String
 var _prepare_run: Callable
 var _new_run_depth: int
+var _typed_seed: Variant
 var _automatic_seed: int
 var _press_seed: int
 var _prepared_graph: InitialGraph.Preparation
@@ -56,7 +57,7 @@ var _handed_off: bool = false
 var _performance_timings: Dictionary = {}
 var hitch_wait: String = "first_loading_presentation"
 
-func begin(menu: Control, path: String, prepare_run: Callable, new_run_depth: int = -1, previous_seed: Variant = null) -> void:
+func begin(menu: Control, path: String, prepare_run: Callable, new_run_depth: int = -1, previous_seed: Variant = null, typed_seed: Variant = null) -> void:
 	name = "MenuRunTransition"
 	# A resumed section transition has its own canvas at layer 100.
 	layer = 101
@@ -73,9 +74,10 @@ func begin(menu: Control, path: String, prepare_run: Callable, new_run_depth: in
 	_path = path
 	_prepare_run = prepare_run
 	_new_run_depth = new_run_depth
+	_typed_seed = typed_seed
 	if _new_run_depth >= 0:
-		_automatic_seed = InitialGraph.sample_automatic_seed(previous_seed)
-		_press_seed = InitialGraph.resolve_seed(menu.get_tree().root, _automatic_seed)
+		if _typed_seed == null: _automatic_seed = InitialGraph.sample_automatic_seed(previous_seed)
+		_press_seed = _resolve_seed(menu.get_tree().root)
 	_settings = SettingsStore.load_settings()
 	_viewport = menu.get_viewport()
 	_input_was_disabled = _viewport.gui_disable_input
@@ -203,7 +205,7 @@ static func _load_destination_while_alive(transition: CanvasLayer, tree: SceneTr
 	transition._destination_process_mode = transition.destination.process_mode
 	_hitch_span = null
 	if transition._prepared_graph != null and transition.destination.has_method("adopt_initial_run_graph"):
-		transition.destination.call("adopt_initial_run_graph", transition._prepared_graph, transition._automatic_seed)
+		transition.destination.call("adopt_initial_run_graph", transition._prepared_graph, transition._automatic_seed, transition._typed_seed)
 		transition._prepared_graph = null
 	var manifest: Dictionary
 	if _hitch_trace_enabled: _hitch_span = _trace_phase(tree, "initial_texture_manifest")
@@ -324,9 +326,12 @@ static func _load_destination_while_alive(transition: CanvasLayer, tree: SceneTr
 	if _loading_is_active(transition): transition.finished.emit(transition.destination)
 	if is_instance_valid(transition): transition.queue_free()
 
+func _resolve_seed(root: Window) -> int:
+	return int(_typed_seed) if _typed_seed != null else InitialGraph.resolve_seed(root, _automatic_seed)
+
 func _refresh_prepared_seed() -> void:
 	var tree := get_tree()
-	var seed := InitialGraph.resolve_seed(tree.root, _automatic_seed)
+	var seed := _resolve_seed(tree.root)
 	if _prepared_graph.matches(seed, _new_run_depth): return
 	_prepared_graph.cancel()
 	_prepared_graph = InitialGraph.start_for(tree.root, seed, _new_run_depth, _present_frame_for.bind(tree))

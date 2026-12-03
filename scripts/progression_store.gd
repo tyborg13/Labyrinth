@@ -1,6 +1,7 @@
 extends RefCounted
 class_name ProgressionStore
 
+const NpcLineMemory = preload("res://scripts/npc_line_memory.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
 const DemoRules = preload("res://scripts/demo_rules.gd")
@@ -11,6 +12,7 @@ const SkillTreeLibrary = preload("res://scripts/skill_tree_library.gd")
 const ContextualCombatTutorial = preload("res://scripts/contextual_combat_tutorial.gd")
 const LegacyCardGrowthRefunds = preload("res://scripts/legacy_card_growth_refunds.gd")
 const RunScoreRules = preload("res://scripts/run_score_rules.gd")
+const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
 const Chronicle = preload("res://scripts/chronicle_rules.gd")
 const CHRONICLE_RECORDS_KEY: String = "chronicle_records"
 const CHRONICLE_TOTALS_KEY: String = "chronicle_totals"
@@ -42,6 +44,7 @@ const UMBRA_WARNING_AVAILABLE_RUN_KEY: String = "umbra_warning_available_run"
 const UMBRA_WARNING_SEEN_KEY: String = "umbra_warning_seen"
 const EMACIATED_FIRST_MEETING_SEEN_KEY: String = "emaciated_first_meeting_seen"
 const EMACIATED_AWAKENING_SEEN_KEY: String = "emaciated_awakening_seen"
+const DEFERRED_RECOVERY_MARKER_KEY: String = "deferred_recovery_marker"
 const HEIRLOOM_KEY: String = "heirloom_equipment"
 const MOLTSHARD_AWARD_IDS_KEY: String = "moltshard_award_ids"
 const STARTING_RELIC_GIFT_AWARD_LIMIT: int = 64
@@ -159,6 +162,8 @@ static func default_data() -> Dictionary:
 		RUN_BESTS_KEY: {},
 		LAST_RUN_RESULT_KEY: {},
 		RUN_RESULT_LEDGER_KEY: [],
+		StarterDecks.UNLOCKED_KEY: [StarterDecks.DEFAULT],
+		StarterDecks.HISTORY_KEY: StarterDecks.HISTORY_VERSION,
 		CHRONICLE_RECORDS_KEY: [],
 		CHRONICLE_TOTALS_KEY: Chronicle.normalized_totals({}),
 		CHRONICLE_RECEIPTS_KEY: [],
@@ -231,6 +236,8 @@ static func _normalized_data(data: Dictionary) -> Dictionary:
 	# Retired history is disposable and never participates in profile recovery.
 	data.erase("recent_events")
 	data["run_counter"] = maxi(0, int(data.get("run_counter", 0)))
+	if data.has(NpcLineMemory.KEY):
+		data[NpcLineMemory.KEY] = NpcLineMemory.normalized(data[NpcLineMemory.KEY], int(data["run_counter"]))
 	data[EMACIATED_FIRST_MEETING_SEEN_KEY] = bool(data.get(EMACIATED_FIRST_MEETING_SEEN_KEY, int(data["run_counter"]) > 0))
 	if data.has(HEIRLOOM_KEY):
 		var item: String = str(data[HEIRLOOM_KEY])
@@ -272,7 +279,9 @@ static func _normalized_data(data: Dictionary) -> Dictionary:
 	if not data.has("recovery_marker"):
 		data["recovery_marker"] = {}
 	data[CHRONICLE_RECORDS_KEY] = Chronicle.normalized_records(data.get(CHRONICLE_RECORDS_KEY, []))
+	StarterDecks.normalize_profile(data, data[CHRONICLE_RECORDS_KEY])
 	data[CHRONICLE_TOTALS_KEY] = Chronicle.normalized_totals(data.get(CHRONICLE_TOTALS_KEY, {}))
+	Chronicle.normalize_dialogue_history(data)
 	var chronicle_receipts: Array = _normalized_string_array(data.get(CHRONICLE_RECEIPTS_KEY, []))
 	for record: Dictionary in data[CHRONICLE_RECORDS_KEY]:
 		if not chronicle_receipts.has(record["run_id"]):
@@ -512,6 +521,7 @@ static func _write_profile_fields_at(path: String, fields: Dictionary, erase_key
 	if profile.is_empty():
 		return _record_save_error(failure, ERR_FILE_CANT_READ)
 	var updated := profile.duplicate(false)
+	StarterDecks.normalize_profile(updated, updated.get(CHRONICLE_RECORDS_KEY))
 	# Commit the refund independently of whether its toast can be painted.
 	# Keep older schema versions so their unrelated migrations still run.
 	if not profile.has("skill_ranks"):
@@ -565,7 +575,12 @@ static func _write_profile_retaining_wins_at(path: String, bytes: PackedByteArra
 	if profile is Dictionary:
 		var changes := _moltshard_fields_for_whole_write(profile, disk, delivery, ledger_dir)
 		profile.merge(changes, true)
-		var changed: bool = not changes.is_empty()
+		var before := profile.duplicate(false) as Dictionary
+		StarterDecks.normalize_profile(profile, profile.get(CHRONICLE_RECORDS_KEY))
+		StarterDecks.normalize_profile(disk, disk.get(CHRONICLE_RECORDS_KEY))
+		StarterDecks.merge_profile(profile, disk, true)
+		NpcLineMemory.merge(profile, disk)
+		var changed: bool = not changes.is_empty() or before != profile
 		if not wins.is_empty():
 			var missing := _unowned_win_receipts(wins, profile)
 			if not missing.is_empty() and not _win_rows_durable(missing, ledger_dir):
@@ -810,6 +825,7 @@ static func _migrate_run_dictionary(data: Dictionary) -> Dictionary:
 			areas.migrate_combat(checkpoint.get("state"))
 	preload("res://scripts/umbra_combat_migration.gd").migrate_run(data)
 	if data.get("progression") is Dictionary: data["progression"].erase(SKILL_MIGRATION_NOTICE_KEY)
+	data[StarterDecks.STATE_KEY] = StarterDecks.run_deck(data)
 	return data
 
 static func _migrate_retired_battlefield_pieces(value: Variant) -> void:
@@ -1166,6 +1182,8 @@ static func record_run_completion(profile: Dictionary, state: Dictionary) -> Dic
 	var ids: Array = _normalized_string_array(next.get(RUN_COMPLETION_IDS_KEY, []))
 	if not ids.has(id): ids.append(id)
 	next[RUN_COMPLETION_IDS_KEY] = ids
+	if not bool(state.get("debug_boss_run", false)):
+		Chronicle.remember_dragon_kills(next, RunScoreRules.string_ids(state.get("run_stats", {}).get("dragons_slain", [])))
 	# Attribute a result recorded under the released identity to this run.
 	var legacy := legacy_result_id(state)
 	if not state.has(Chronicle.RESULT_IDENTITY_KEY) and not legacy.is_empty() and _result_recorded(next, legacy) and result_owner(next, legacy).is_empty():
@@ -1175,6 +1193,7 @@ static func record_run_completion(profile: Dictionary, state: Dictionary) -> Dic
 	return next
 
 static func merge_run_completion_ids(profile: Dictionary, source: Dictionary) -> void:
+	Chronicle.merge_dialogue_history(profile, source)
 	# The caller owns its candidate profile. A newer embedded revision can
 	# repair progression, but it cannot revoke a durable completion receipt.
 	var source_owners: Variant = source.get(RUN_RESULT_OWNERS_KEY)
@@ -1243,6 +1262,7 @@ static func record_run_result(data: Dictionary, result_id: String, stats_value: 
 		var location: Dictionary = RunScoreRules.location(run_state)
 		score_input = {"scored": RunScoreRules.score(run_state, outcome), "killer": RunScoreRules.normalized_stats(run_state.get("run_stats", {}))["killer"], "section": location["section"], "biome": location["biome"], "outcome": outcome, "context": RunScoreRules.analytics_context(run_state), "escaped_noctyrax": RunScoreRules.string_ids(run_state.get("run_stats", {}).get("dragons_slain", [])).has("noctyrax")}
 	if not score_input.is_empty():
+		var seeded: bool = bool(run_state.get("seeded", false)) or bool(chronicle_record.get("seeded", false)) or bool(score_input.get("seeded", false))
 		var scored: Dictionary = score_input["scored"]
 		result["score"] = int(scored["total"])
 		result["lines"] = scored["lines"]
@@ -1251,17 +1271,19 @@ static func record_run_result(data: Dictionary, result_id: String, stats_value: 
 		result["section"] = score_input["section"]
 		result["biome"] = score_input["biome"]
 		result["outcome"] = score_input["outcome"]
-		result["new_best_score"] = int(result["score"]) > int(next_data[BEST_SCORE_KEY])
-		next_data[BEST_SCORE_KEY] = maxi(int(next_data[BEST_SCORE_KEY]), int(result["score"]))
+		result["new_best_score"] = not seeded and int(result["score"]) > int(next_data[BEST_SCORE_KEY])
 		var completed_depth: int = clampi(int(score_input.get("context", {}).get("depth", 0)), 0, DepthRules.MAX_DEPTH)
 		if completed_depth > 0: result[DepthRules.STATE_KEY] = completed_depth
-		var depth_bests: Dictionary = depth_best_scores(next_data)
-		depth_bests[str(completed_depth)] = maxi(int(depth_bests.get(str(completed_depth), 0)), int(result["score"]))
-		next_data[UMBRA_DEPTH_BESTS_KEY] = depth_bests
 		var demo_clear: bool = DemoRules.is_demo_clear(run_state, str(score_input["outcome"]))
-		if not demo_clear and str(score_input["outcome"]) == "victory" and bool(score_input.get("escaped_noctyrax", false)) and completed_depth == unlocked_umbra_depth(next_data):
-			next_data[UMBRA_DEPTH_UNLOCKED_KEY] = mini(DepthRules.MAX_DEPTH, completed_depth + 1)
-		if not demo_clear and completed_depth == DepthRules.MAX_DEPTH and str(score_input["outcome"]) == "victory" and bool(score_input.get("escaped_noctyrax", false)):
+		var escaped: bool = not demo_clear and str(score_input["outcome"]) == "victory" and bool(score_input.get("escaped_noctyrax", false))
+		if not seeded:
+			next_data[BEST_SCORE_KEY] = maxi(int(next_data[BEST_SCORE_KEY]), int(result["score"]))
+			var depth_bests: Dictionary = depth_best_scores(next_data)
+			depth_bests[str(completed_depth)] = maxi(int(depth_bests.get(str(completed_depth), 0)), int(result["score"]))
+			next_data[UMBRA_DEPTH_BESTS_KEY] = depth_bests
+			if escaped and completed_depth == unlocked_umbra_depth(next_data):
+				next_data[UMBRA_DEPTH_UNLOCKED_KEY] = mini(DepthRules.MAX_DEPTH, completed_depth + 1)
+		if escaped and completed_depth == DepthRules.MAX_DEPTH:
 			next_data["umbra_depth_twenty_escaped"] = true
 		# Durable, idempotent outbox follows the existing local JSONL delivery path.
 		next_data = queue_progression_analytics_event(next_data, "run_scored", "%s:run_scored" % safe_result_id, score_input.get("context", {"run_id": safe_result_id}), scored)
@@ -1289,12 +1311,14 @@ static func record_chronicle(data: Dictionary, value: Dictionary) -> Dictionary:
 		return next_data
 	receipts.append(record["run_id"])
 	var records: Array[Dictionary] = chronicle_records(next_data)
+	Chronicle.record_dialogue_history(next_data, record, deepest_completed_umbra_depth(next_data))
 	records.push_front(record)
 	while records.size() > Chronicle.RECORD_LIMIT:
 		records.pop_back()
 	next_data[CHRONICLE_RECORDS_KEY] = records
 	next_data[CHRONICLE_RECEIPTS_KEY] = receipts
 	next_data[CHRONICLE_TOTALS_KEY] = Chronicle.add_to_totals(chronicle_totals(next_data), record)
+	StarterDecks.retain_chronicle_kills(next_data, record)
 	return next_data
 
 static func run_bests(data: Dictionary) -> Dictionary:
@@ -1316,10 +1340,12 @@ static func merge_depth_progress(candidate: Dictionary, source: Dictionary) -> v
 
 static func merge_synced_profile(candidate: Dictionary, source: Dictionary, run_state: Dictionary) -> void:
 	merge_moltshard_progression(candidate, source)
+	StarterDecks.merge_profile(candidate, source, true)
 	# A newer profile from another machine can win reconciliation. It never
 	# rolls the descent counter back or drops the other side's left heirloom,
 	# unless this run took that heirloom as its opening boon.
 	candidate["run_counter"] = maxi(int(candidate.get("run_counter", 0)), int(source.get("run_counter", 0)))
+	NpcLineMemory.merge(candidate, source)
 	var left := heirloom(source)
 	if left.is_empty() or not heirloom(candidate).is_empty(): return
 	var boon: Variant = run_state.get("opening_boon")
@@ -1364,6 +1390,12 @@ static func depth_best_scores(data: Dictionary) -> Dictionary:
 			if id.is_valid_int() and int(id) >= 0 and int(id) <= DepthRules.MAX_DEPTH:
 				result[str(int(id))] = maxi(0, int(value[key]))
 	return result
+
+static func deepest_completed_umbra_depth(data: Dictionary) -> int:
+	var highest: int = maxi(0, deepest_umbra_escape(data))
+	for depth: String in depth_best_scores(data):
+		highest = maxi(highest, int(depth))
+	return highest
 
 static func deepest_umbra_escape(data: Dictionary) -> int:
 	# Every unlock is an escape at the immediately preceding maximum.
@@ -2139,15 +2171,19 @@ static func mark_umbra_warning_seen(data: Dictionary) -> Dictionary:
 	next_data[UMBRA_WARNING_SEEN_KEY] = true
 	return next_data
 
-static func prepare_for_new_run(data: Dictionary, previous_checkpoint: Dictionary = {}) -> Dictionary:
+static func prepare_for_new_run(data: Dictionary, previous_checkpoint: Dictionary = {}, seeded: bool = false) -> Dictionary:
 	var next_data: Dictionary = _normalized_data(data.duplicate(true))
+	if not previous_checkpoint.is_empty():
+		StarterDecks.merge_profile(next_data, previous_checkpoint.get("progression", {}))
+		StarterDecks.record_kills(next_data, previous_checkpoint)
 	if _session_umbra_depth >= 0: next_data[UMBRA_DEPTH_SELECTED_KEY] = session_umbra_depth(next_data)
 	# Tutorial milestones describe one authored encounter. If that run was
 	# abandoned before completion or dismissal, restart the active guide so the
 	# replacement run receives the complete deterministic scenario instead of an
 	# unreachable mid-curriculum state.
 	if (
-		ContextualCombatTutorial.is_active(next_data)
+		not seeded
+		and ContextualCombatTutorial.is_active(next_data)
 		and not ContextualCombatTutorial.completed_steps(next_data).is_empty()
 	):
 		next_data = ContextualCombatTutorial.restart_tutorial(next_data)
@@ -2164,8 +2200,18 @@ static func prepare_for_new_run(data: Dictionary, previous_checkpoint: Dictionar
 	if not retry: next_run_counter += 1
 	next_data.erase(PENDING_DESCENT_ID_KEY)
 	next_data["run_counter"] = next_run_counter
-	if not marker.is_empty() and int(marker.get("available_run", 0)) < next_run_counter:
-		next_data["recovery_marker"] = {}
+	if next_data.has(NpcLineMemory.KEY):
+		next_data[NpcLineMemory.KEY] = NpcLineMemory.normalized(next_data[NpcLineMemory.KEY], next_run_counter)
+	if not marker.is_empty():
+		var deferred: bool = bool(next_data.get(DEFERRED_RECOVERY_MARKER_KEY, false))
+		# Finish the outgoing descent's marker expiry before deferring carry-ins.
+		if not deferred and int(marker["available_run"]) < next_run_counter:
+			next_data["recovery_marker"] = {}
+		elif seeded:
+			next_data[DEFERRED_RECOVERY_MARKER_KEY] = true
+		elif next_data.erase(DEFERRED_RECOVERY_MARKER_KEY):
+			marker["available_run"] = next_run_counter
+			next_data["recovery_marker"] = marker
 	return next_data
 
 static func reconcile_descent_reservation(candidate: Dictionary, disk: Dictionary, checkpoint: Dictionary, settled_loss: bool = false) -> void:
@@ -2179,12 +2225,14 @@ static func reconcile_descent_reservation(candidate: Dictionary, disk: Dictionar
 	var checkpoint_counter: int = int(checkpoint.get("run_index", -1))
 	var disk_marker := recovery_marker(disk)
 	var reserved_marker: Dictionary = disk_marker
+	var marker_profile: Dictionary = disk
 	if installed:
 		candidate.erase(PENDING_DESCENT_ID_KEY)
 		# The installed descent owns expiry, unless the disk already holds
 		# a loss available after that descent.
 		if int(disk_marker.get("available_run", -1)) <= checkpoint_counter:
-			reserved_marker = recovery_marker(checkpoint.get("progression", {}))
+			marker_profile = checkpoint.get("progression", {})
+			reserved_marker = recovery_marker(marker_profile)
 	else:
 		candidate[PENDING_DESCENT_ID_KEY] = reserved
 	var marker := recovery_marker(candidate)
@@ -2197,6 +2245,10 @@ static func reconcile_descent_reservation(candidate: Dictionary, disk: Dictionar
 	if settled_loss and maxi(available_run, checkpoint_counter + 1) >= reserved_available: return
 	if available_run <= reserved_available:
 		candidate["recovery_marker"] = reserved_marker
+		if bool(marker_profile.get(DEFERRED_RECOVERY_MARKER_KEY, false)):
+			candidate[DEFERRED_RECOVERY_MARKER_KEY] = true
+		else:
+			candidate.erase(DEFERRED_RECOVERY_MARKER_KEY)
 
 static func recovery_marker(data: Dictionary) -> Dictionary:
 	var marker: Dictionary = (data.get("recovery_marker", {}) as Dictionary).duplicate(true)
@@ -2209,6 +2261,9 @@ static func recovery_marker(data: Dictionary) -> Dictionary:
 	if not marker.has("available_run"):
 		return {}
 	return marker
+
+static func recovery_marker_for_run(data: Dictionary, state: Dictionary) -> Dictionary:
+	return {} if bool(state.get("seeded", false)) else recovery_marker(data)
 
 static func recovery_coord(data: Dictionary) -> Vector2i:
 	var marker: Dictionary = recovery_marker(data)
@@ -2230,6 +2285,21 @@ static func record_lost_embers(data: Dictionary, amount: int, coord: Vector2i, c
 		"available_run": current_run + 1
 	}
 	return next_data
+
+static func settle_run_loss(data: Dictionary, amount: int, state: Dictionary, disk: Dictionary) -> Dictionary:
+	var seeded: bool = bool(state.get("seeded", false))
+	if seeded and not recovery_marker(disk).is_empty():
+		# Keep the older loss claim pending for the next ordinary descent.
+		var retained: Dictionary = data.duplicate(true)
+		retained["recovery_marker"] = recovery_marker(disk)
+		retained[DEFERRED_RECOVERY_MARKER_KEY] = true
+		return set_embers(retained, int(disk.get("embers", 0)))
+	var next: Dictionary = record_lost_embers(data, amount, state.get("current_room", Vector2i.ZERO), int(state.get("run_index", 0)))
+	return set_embers(next, int(disk.get("embers", 0))) if seeded else next
+
+static func bank_run_embers(data: Dictionary, amount: int, state: Dictionary, disk: Dictionary) -> Dictionary:
+	var pending: int = int(disk.get("embers", 0)) if bool(state.get("seeded", false)) else 0
+	return set_embers(data, amount + pending)
 
 static func clear_recovery_marker(data: Dictionary) -> Dictionary:
 	var next_data: Dictionary = _normalized_data(data.duplicate(true))

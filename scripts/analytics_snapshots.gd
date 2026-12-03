@@ -3,6 +3,7 @@ extends RefCounted
 const DemoBuild = preload("res://scripts/demo_build.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunEngineScript = preload("res://scripts/run_engine.gd")
+const SeedCode = preload("res://scripts/seed_code.gd")
 const BoardSurfaceRules = preload("res://scripts/board_surface_rules.gd")
 const IceRules = preload("res://scripts/ice_contact_rules.gd")
 const CombatObjectiveRules = preload("res://scripts/combat_objective_rules.gd")
@@ -164,15 +165,18 @@ static func equipment_loot_ids(combat_state: Dictionary) -> Array:
 
 
 static func run_started(_run_state: Dictionary, _progression: Dictionary) -> Dictionary:
-	var recovery_marker: Dictionary = ProgressionStore.recovery_marker(_progression)
+	var recovery_marker: Dictionary = ProgressionStore.recovery_marker_for_run(_progression, _run_state)
 	var starting_deck: Array = (_run_state.get("deck_cards", []) as Array).duplicate(true)
 	return {
 		"seed": int(_run_state.get("seed", 0)),
+		"seeded": bool(_run_state.get("seeded", false)),
+		"seed_code": SeedCode.from_state(_run_state),
 		"build_kind": "demo" if DemoBuild.is_demo() else "full",
 		"depth": int(_run_state.get("umbra_depth", 0)),
 		"run_index": int(_run_state.get("run_index", 0)),
 		"player_start_hp": int(_run_state.get("player_hp", 0)),
 		"player_max_hp": int(_run_state.get("player_max_hp", 0)),
+		"starter_deck": preload("res://scripts/starter_deck_rules.gd").run_deck(_run_state),
 		"starting_deck": starting_deck,
 		"starting_deck_hash": JSON.stringify(starting_deck).sha256_text(),
 		"reward_cards": (_run_state.get("reward_cards", []) as Array).duplicate(true),
@@ -193,6 +197,8 @@ static func run_ended(_run_engine: RefCounted, _run_state: Dictionary, outcome: 
 	var run_stats: Dictionary = RunEngineScript.normalized_run_stats(_run_state.get("run_stats", {}))
 	return {
 		"outcome": outcome,
+		"seeded": bool(_run_state.get("seeded", false)),
+		"seed_code": SeedCode.from_state(_run_state),
 		"build_kind": "demo" if DemoBuild.is_demo() else "full",
 		"depth": int(_run_state.get("umbra_depth", 0)),
 		"turns_spent": int(_run_state.get("turns_spent", 0)),

@@ -1,0 +1,25 @@
+{
+  "min_images": 19,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "sidestep_slash_hover_with_target.png", "width": 1920, "height": 1080},
+    {"pattern": "sidestep_slash_hover_no_target.png", "width": 1920, "height": 1080},
+    {"pattern": "sidestep_slash_committed_move_only.png", "width": 1920, "height": 1080},
+    {"pattern": "sidestep_slash_shortcut_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "shield_charge_hover_with_target.png", "width": 1920, "height": 1080},
+    {"pattern": "shield_charge_hover_no_target.png", "width": 1920, "height": 1080},
+    {"pattern": "shield_charge_committed_move_only.png", "width": 1920, "height": 1080},
+    {"pattern": "shield_charge_shortcut_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "gust_step_hover_with_target.png", "width": 1920, "height": 1080},
+    {"pattern": "gust_step_hover_no_target.png", "width": 1920, "height": 1080},
+    {"pattern": "gust_step_committed_move_only.png", "width": 1920, "height": 1080},
+    {"pattern": "gust_step_shortcut_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "spur_vault_hover_with_target.png", "width": 1920, "height": 1080},
+    {"pattern": "spur_vault_hover_no_target.png", "width": 1920, "height": 1080},
+    {"pattern": "spur_vault_committed_move_only.png", "width": 1920, "height": 1080},
+    {"pattern": "spur_vault_shortcut_hover.png", "width": 1920, "height": 1080},
+    {"pattern": "no_target_label_reduced_motion.png", "width": 1920, "height": 1080},
+    {"pattern": "label_after_leave.png", "width": 1920, "height": 1080},
+    {"pattern": "controller_no_target.png", "width": 1920, "height": 1080}
+  ]
+}

@@ -85,7 +85,8 @@ static func _resolve_action(state: Dictionary, action: Dictionary) -> Dictionary
 	return combat._resolve_enemy_action(next, 0, action)
 
 static func _roundtrip(expect: Callable, state: Dictionary, label: String) -> Dictionary:
-	var wrapper := {"mode":"combat", "combat_units_schema":1, "surface_rules_version":5, "combat_state":state}
+	# org-01 (18d71c845) persists the selected starter deck in a current checkpoint.
+	var wrapper := {"mode":"combat", "combat_units_schema":1, "surface_rules_version":5, "combat_state":state, "starter_deck":"steel"}
 	expect.call(Store.save_run_state(wrapper), "%s saves through the production transactional store" % label)
 	var loaded: Dictionary = Store.load_saved_run()
 

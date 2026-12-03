@@ -75,8 +75,12 @@ static func build_jobs(host: Node, panel: PanelContainer, room: Dictionary, comb
 		jobs.append(_append_kit_card.bind(host, body, group))
 	# Keep the authored header before the body even though the body shell is
 	# present while a staged build is waiting between its component jobs.
-	jobs.append(func() -> void: content.move_child(body, content.get_child_count() - 1))
+	jobs.append(_place_body_after_header.bind(content, body))
 	return jobs
+
+static func _place_body_after_header(content: Variant, body: Variant) -> void:
+	if is_instance_valid(content) and is_instance_valid(body):
+		content.move_child(body, content.get_child_count() - 1)
 
 static func _append_header(host: Node, content: Control, room: Dictionary, combat: Dictionary, accent: Color) -> void:
 	var started: int = Time.get_ticks_usec()

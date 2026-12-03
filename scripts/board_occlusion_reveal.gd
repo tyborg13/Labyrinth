@@ -10,6 +10,7 @@ extends Node
 # geometry changes. Fades repaint the affected props, and a pillar also
 # updates the light it casts. Nothing runs once every fade has settled.
 const Alpha = preload("res://scripts/board_occlusion_alpha.gd")
+const Clock = preload("res://scripts/presentation_clock.gd")
 const REVEAL_ALPHA: float = 0.30
 const MIN_COVERAGE: float = 0.15
 # Linear, like the plate fades.
@@ -28,6 +29,7 @@ var _order: Dictionary = {}
 var _retarget_pending: bool = false
 var _unit_alphas: Dictionary = {}
 var _prop_alphas: Dictionary = {}
+var _displaced_units: Dictionary
 
 func attach(owner_board: Control) -> void:
 	board = owner_board
@@ -38,7 +40,20 @@ func attach(owner_board: Control) -> void:
 func set_focus(tile: Vector2i) -> void:
 	if tile == focus_tile: return
 	focus_tile = tile
+	_displaced_units.clear()
 	_retarget()
+
+func exempt_displaced_units(keys: Array) -> void:
+	for key: String in keys:
+		if _displaced_units.has(key): continue
+		_displaced_units[key] = true
+		var id: String = target_id("unit", key, Vector2i.ZERO)
+		if targets.has(id):
+			var target: Dictionary = targets[id]
+			target["on"] = false
+			target["release_usec"] = Clock.ticks_usec(false)
+			target["release_progress"] = target["progress"]
+			set_process(true)
 
 # The source roster or board geometry changed: cached coverage is stale. Work
 # waits for the next frame and happens only while a tile has focus or fades.
@@ -119,9 +134,10 @@ func _retarget() -> void:
 	var wanted: Dictionary = occluders_for(focus_tile)
 	# Cross-fade: old occluders return while the new ones fade; shared stay.
 	for id: String in targets:
-		targets[id]["on"] = wanted.has(id)
+		targets[id]["on"] = wanted.has(id) and not _displaced_units.has(targets[id]["key"])
 	for id: String in wanted:
-		if not targets.has(id): targets[id] = (wanted[id] as Dictionary).merged({"on": true, "progress": 0.0})
+		if not targets.has(id) and not _displaced_units.has(wanted[id]["key"]):
+			targets[id] = (wanted[id] as Dictionary).merged({"on": true, "progress": 0.0})
 	set_process(not targets.is_empty())
 
 func _process(delta: float) -> void:
@@ -135,6 +151,11 @@ func _process(delta: float) -> void:
 		var on: bool = bool(target["on"])
 		var goal: float = 1.0 if on else 0.0
 		var progress: float = move_toward(float(target["progress"]), goal, delta / (FADE_IN if on else FADE_OUT))
+		if not on and _displaced_units.has(target["key"]) and target.has("release_usec"):
+			# Contact hit-stop holds combat poses, but the exemption must
+			# finish returning the displaced body over the reveal fade-out.
+			var elapsed: float = float(Clock.ticks_usec(false) - int(target["release_usec"])) / 1000000.0
+			progress = maxf(0.0, float(target["release_progress"]) - elapsed / FADE_OUT)
 		if progress != float(target["progress"]):
 			target["progress"] = progress
 			_apply(target, tiles)

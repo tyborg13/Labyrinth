@@ -1,6 +1,7 @@
 extends Control
 class_name ScavengerShopView
 
+const NpcLineTable = preload("res://scripts/npc_line_table.gd")
 const CardDisplay = preload("res://scripts/card_display_overrides.gd")
 const CardKeywordHover = preload("res://scripts/card_keyword_hover.gd")
 
@@ -155,6 +156,7 @@ var _mode_sell: Button
 var _filter_buttons: Array[Button]
 var _dialogue_panel: PanelContainer
 var _dialogue_words: Label
+var _greeting: Dictionary = {}
 var _dialogue_title: Label
 var _receipt_visual: Control
 var _receipt_ember: TextureRect
@@ -221,6 +223,7 @@ func _configure_context(run_state: Dictionary, run_engine: RefCounted, reduced_m
 		_pack_mode = false
 		_pack_filter = "all"
 		_intro_open = true
+		_greeting = {}
 		_clear_receipt()
 		_sync_dialogue()
 
@@ -789,14 +792,20 @@ func _build_dialogue_and_modes() -> void:
 	segments.add_child(_mode_sell)
 	_sync_dialogue()
 
-func show_dialogue(_dialogue: Dictionary) -> void:
+func show_dialogue(dialogue: Dictionary) -> void:
 	# A single shop-owned welcome: wares stay clickable, with no board overlay.
+	_greeting = dialogue
 	_sync_dialogue()
+
+func greeting_visible() -> bool:
+	return _dialogue_words != null and _dialogue_words.is_visible_in_tree()
 
 func _sync_dialogue() -> void:
 	if _dialogue_words == null: return
-	_dialogue_words.text = "\"Cards, steel, little miracles in bottles. Spend your Embers, or show me what you've brought to sell.\""
-
+	if _greeting.is_empty():
+		_greeting = NpcLineTable.pick(NpcLineTable.entries(), "scavenger", "shop_greeting",
+			{"scavenger_shop_panel": true}, {}, {}, 0)
+	_dialogue_words.text = NpcLineTable.plain_text(_greeting.get("lines", []))
 
 func _set_pack_mode(selling: bool) -> void:
 	_intro_open = false

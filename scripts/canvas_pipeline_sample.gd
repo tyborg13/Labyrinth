@@ -55,7 +55,11 @@ static func build(recipe: Dictionary, sample_texture: Texture2D, draw_witness: C
 		if recipe.get("factory") == "portrait_shader":
 			shader_material.set_shader_parameter("coverage", sample_texture)
 			shader_material.set_shader_parameter("coverage_bit", 1)
+		for parameter: String in recipe.get("parameters", {}):
+			shader_material.set_shader_parameter(parameter, recipe["parameters"][parameter])
 		sample.material = shader_material
+		for parameter: String in recipe.get("instance_parameters", {}):
+			sample.set_instance_shader_parameter(parameter, recipe["instance_parameters"][parameter])
 	return sample
 
 static func texture_for_samples() -> ImageTexture:

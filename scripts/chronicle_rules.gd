@@ -1,12 +1,17 @@
 extends RefCounted
 class_name ChronicleRules
 
+const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
 const Score = preload("res://scripts/run_score_rules.gd")
 const DemoRules = preload("res://scripts/demo_rules.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Elements = preload("res://scripts/element_data.gd")
 const GameData = preload("res://scripts/game_data.gd")
+const SeedCode = preload("res://scripts/seed_code.gd")
 const Vocabulary = preload("res://scripts/renamed_content_vocabulary.gd")
+const Dragons = preload("res://scripts/dragon_boss_library.gd")
+const Guardians = preload("res://scripts/guardian_library.gd")
+const DRAGON_HISTORY_KEY: String = "chronicle_dragons_ever"
 const Glossary = preload("res://scripts/glossary.gd")
 const RECORD_LIMIT: int = 50
 const RESULT_IDENTITY_KEY: String = "result_identity"
@@ -95,6 +100,7 @@ static func build_record(state: Dictionary, outcome: String, scored: Dictionary,
 	for item: Variant in (state.get("equipped_equipment", {}) as Dictionary).values():
 		if not str(item).is_empty():
 			gear.append(str(item))
+	var killer: Dictionary = stats["killer"] if outcome == "defeat" else {}
 	var record: Dictionary = {
 		"run_id": record_id(state), "outcome": outcome,
 		"end_title": str(Score.seeded_text(Score.identity(state), outcome)["title"]),
@@ -103,19 +109,93 @@ static func build_record(state: Dictionary, outcome: String, scored: Dictionary,
 		"room_index": (path[section_index] as Array).size() if section_index < path.size() else 0,
 		"room_total": int(location["room_count"]), "score_total": int(scored.get("total", 0)),
 		"feats": feats, "killer_text": killer_text(stats["killer"], outcome), "path": path,
+		StarterDecks.STATE_KEY: StarterDecks.run_deck(state),
+		"dragon_kill_ids": stats["dragons_slain"].duplicate(),
 		"dragon_ids": state.get("chronicle_dragon_ids", []).duplicate(),
 		"section_names": state.get("chronicle_section_names", []).duplicate(),
 		"gear": gear, "deck": deck_counts(state.get("deck_cards", [])),
 		"deck_card_definitions": deck_card_definitions(state),
 		"relics": state.get("relics", []).duplicate(),
-		"dragons_slain": (stats["dragons_slain"] as Array).size()
+		"dragons_slain": (stats["dragons_slain"] as Array).size(),
+		"slain_dragon_ids": Score.string_ids(stats["dragons_slain"]),
+		"killer_id": str(killer.get("enemy_type", "")), "killer_kind": _killer_kind(killer),
+		"seeded": bool(state.get("seeded", false))
 	}
+	if state.has("seed"): record["seed"] = state["seed"]
+	if bool(state.get("seeded", false)): record["seeded"] = true
 	if state.has("umbra_depth"):
 		record["umbra_depth"] = maxi(0, int(state["umbra_depth"]))
 	if DemoRules.is_demo_clear(state, outcome):
 		record["demo_clear"] = true
 		record["killer_text"] = where_text(record)
 	return record
+
+static func _killer_kind(killer: Dictionary) -> String:
+	var id: String = str(killer.get("enemy_type", ""))
+	if id.is_empty(): return str(killer.get("cause", ""))
+	if Dragons.is_dragon_boss_id(id): return "dragon"
+	if not Guardians.for_guardian(id).is_empty(): return "guardian"
+	return "normal"
+
+static func slain_dragon_ids(record: Dictionary) -> Array[String]:
+	if record.has("slain_dragon_ids"): return Score.string_ids(record["slain_dragon_ids"])
+	if record.has("dragon_kill_ids"): return Score.string_ids(record["dragon_kill_ids"])
+	# Legacy section paths list dragons in traversal order. Entering a later
+	# section requires the previous dragon, so the recorded kill count is a prefix.
+	return Score.string_ids((record.get("dragon_ids", []) as Array).slice(0, int(record.get("dragons_slain", 0))))
+
+static func dragons_ever(profile: Dictionary) -> Array[String]:
+	if profile.has(DRAGON_HISTORY_KEY): return Score.string_ids(profile[DRAGON_HISTORY_KEY])
+	var dragons: Array[String]
+	var totals: Variant = profile.get("chronicle_totals")
+	if (totals is Dictionary and int(totals.get("escapes", 0)) > 0) or int(profile.get("umbra_depth_unlocked", 0)) > 0:
+		dragons.assign(Dragons.ELEMENTAL_BOSS_IDS)
+		dragons.append(Dragons.SHADOW_BOSS_ID)
+	for record: Dictionary in profile.get("chronicle_records", []):
+		for id: String in slain_dragon_ids(record):
+			if not dragons.has(id): dragons.append(id)
+	return dragons
+
+static func normalize_dialogue_history(profile: Dictionary) -> void:
+	if profile.has(DRAGON_HISTORY_KEY): profile[DRAGON_HISTORY_KEY] = Score.string_ids(profile[DRAGON_HISTORY_KEY])
+
+static func remember_dragon_kills(profile: Dictionary, ids: Array) -> void:
+	if ids.is_empty(): return
+	var dragons: Array[String] = dragons_ever(profile)
+	for id: String in ids:
+		if not dragons.has(id): dragons.append(id)
+	profile[DRAGON_HISTORY_KEY] = dragons
+
+static func merge_dialogue_history(profile: Dictionary, source: Dictionary) -> void:
+	if source.has(DRAGON_HISTORY_KEY):
+		remember_dragon_kills(profile, Score.string_ids(source[DRAGON_HISTORY_KEY]))
+
+static func record_dialogue_history(profile: Dictionary, record: Dictionary, previous_depth: int) -> void:
+	var dragons: Array[String] = dragons_ever(profile)
+	var first: Array[String]
+	var slain: Array[String] = slain_dragon_ids(record)
+	for id: String in slain:
+		if not dragons.has(id): first.append(id)
+	remember_dragon_kills(profile, slain)
+	record["first_dragon_kills"] = first
+	record["new_depth"] = not bool(record.get("seeded", false)) and int(record.get("umbra_depth", 0)) > previous_depth
+
+static func dialogue_killer_kind(record: Dictionary, profile: Dictionary) -> String:
+	var stored: String = str(record.get("killer_kind", ""))
+	if not stored.is_empty(): return stored
+	var id: String = str(record.get("killer_id", ""))
+	if not id.is_empty(): return _killer_kind({"enemy_type": id})
+	for result: Dictionary in profile.get("completed_run_results", []):
+		if result.get("result_id") == record.get("run_id"):
+			var cause: String = str(result.get("killer", {}).get("cause", ""))
+			if not cause.is_empty(): return cause
+	var text: String = str(record.get("killer_text", ""))
+	if text == "Worn down by fatigue": return "fatigue"
+	# The old renderer uses “Slain by” only for traps and surfaces. Enemy
+	# kills use “Felled by”, and the default prose identifies no cause.
+	if text.begins_with("Slain by "):
+		return "trap" if text.to_lower().ends_with(" trap") else "surface"
+	return ""
 
 static func local_date(date: Dictionary = {}) -> String:
 	var local: Dictionary = Time.get_datetime_dict_from_system() if date.is_empty() else date
@@ -365,6 +445,9 @@ static func _normalized_record(value: Dictionary, public_definitions: Dictionary
 	record["run_seconds"] = maxf(0, float(record.get("run_seconds", 0)))
 	for key: String in ["section_name", "ended_at", "killer_text"]:
 		record[key] = str(record.get(key, ""))
+	if record.has(StarterDecks.STATE_KEY): record[StarterDecks.STATE_KEY] = StarterDecks.run_deck(record)
+	if record.get("dragon_kill_ids") is Array: record["dragon_kill_ids"] = _string_array(record["dragon_kill_ids"])
+	else: record.erase("dragon_kill_ids")
 	for key: String in ["dragon_ids", "section_names", "gear", "relics"]:
 		record[key] = _string_array(record.get(key, []))
 	var path: Array = []
@@ -399,8 +482,22 @@ static func _normalized_record(value: Dictionary, public_definitions: Dictionary
 		record["deck_card_definitions"] = definitions.duplicate(true)
 	if record.has("umbra_depth"):
 		record["umbra_depth"] = maxi(0, int(record["umbra_depth"]))
+	# JSON profile reloads use floats for numbers and untyped arrays. Keep
+	# optional dialogue evidence type-stable without changing legacy rows.
+	if record.has("outcome_streak"): record["outcome_streak"] = maxi(1, int(record["outcome_streak"]))
+	for key: String in ["slain_dragon_ids", "first_dragon_kills"]:
+		if record.has(key): record[key] = Score.string_ids(record[key])
+	for key: String in ["new_depth", "seeded"]:
+		if record.has(key): record[key] = bool(record[key])
+	if record.get("seeded", false): record["new_depth"] = false
+	for key: String in ["killer_id", "killer_kind"]:
+		if record.has(key): record[key] = str(record[key])
 	if record.has("end_title"):
 		record["end_title"] = str(record["end_title"])
+	# Profile JSON numbers parse as floats. Every player seed is exact in this range.
+	var seed_value: Variant = record.get("seed")
+	if seed_value is float and seed_value >= 0 and seed_value <= SeedCode.MAX_SEED and seed_value == floor(seed_value):
+		record["seed"] = int(seed_value)
 	return record
 
 static func _string_array(value: Variant) -> Array:
@@ -427,7 +524,8 @@ static func add_to_totals(totals: Dictionary, record: Dictionary) -> Dictionary:
 	var demo_clear: bool = bool(record.get("demo_clear", false))
 	result["escapes"] += 1 if record["outcome"] == "victory" and not demo_clear else 0
 	if demo_clear: result["demo_clears"] = int(result.get("demo_clears", 0)) + 1
-	result["best_score"] = maxi(int(result["best_score"]), int(record["score_total"]))
+	if not bool(record.get("seeded", false)):
+		result["best_score"] = maxi(int(result["best_score"]), int(record["score_total"]))
 	result["dragons_slain"] += int(record.get("dragons_slain", 0))
 	if record.has("umbra_depth") and not demo_clear:
 		result["deepest_depth"] = maxi(int(result.get("deepest_depth", 0)), int(record["umbra_depth"]) if record["outcome"] == "victory" else 0)

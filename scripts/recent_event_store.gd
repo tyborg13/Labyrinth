@@ -45,6 +45,7 @@ static func save_recent_events(ids: Array[String]) -> bool:
 static func record_resolution(before: Dictionary, after: Dictionary) -> bool:
 	# Call only from the live/console flow after resolution. Rules and previews
 	# remain pure. Rejected input, Continue and already resolved pages do nothing.
+	if bool(before.get("seeded", false)): return true
 	if str(before.get("mode", "")) != "event" or str(before.get("event_state", {}).get("page", "choices")) != "choices": return true
 	var event: Dictionary = after.get("event_state", {})
 	if str(after.get("mode", "")) != "event" or str(event.get("page", "")) != "result": return true

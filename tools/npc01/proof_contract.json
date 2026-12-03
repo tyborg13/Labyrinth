@@ -1,0 +1,13 @@
+{
+  "min_images": 7,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern":"emaciated_man.png","width":1920,"height":1080,"regions":[{"rect":[646,910,880,48],"min_luma_range":12,"min_luma_stdev":2}]},
+    {"pattern":"scavenger.png","width":1920,"height":1080,"regions":[{"rect":[0,0,1920,1080],"min_luma_range":20,"min_luma_stdev":2}]},
+    {"pattern":"graftwright_spare.png","width":1920,"height":1080,"regions":[{"rect":[664,647,1000,116],"min_luma_range":12,"min_luma_stdev":2}]},
+    {"pattern":"graftwright_no_spare.png","width":1920,"height":1080,"regions":[{"rect":[664,647,1000,116],"min_luma_range":12,"min_luma_stdev":2}]},
+    {"pattern":"emaciated_man_tharokh.png","width":1920,"height":1080,"regions":[{"rect":[646,910,880,48],"min_luma_range":12,"min_luma_stdev":2}]},
+    {"pattern":"scavenger_dragon_blood.png","width":1920,"height":1080,"regions":[{"rect":[0,0,1920,1080],"min_luma_range":20,"min_luma_stdev":2}]},
+    {"pattern":"graftwright_steadier.png","width":1920,"height":1080,"regions":[{"rect":[664,647,1000,116],"min_luma_range":12,"min_luma_stdev":2}]}
+  ]
+}

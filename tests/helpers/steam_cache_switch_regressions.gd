@@ -72,6 +72,12 @@ static func _exercise_switch(custom: bool, steam_id: String, custom_base: String
 	service._apply_steam_user_directory()
 	var switched: String = ProjectSettings.globalize_path("user://").trim_suffix("/")
 	expect.call(switched == expected, "Steam switch resolves user:// to the expected account path: " + steam_id)
+	# sto-01 (6ddcd67e8) adds a one-time receipt beside the untouched original files.
+	const CARRY_MARKER: String = "carried_to_steam.json"
+	var marker_bytes: PackedByteArray = FileAccess.get_file_as_bytes(original.path_join(CARRY_MARKER))
+	var marker: Variant = JSON.parse_string(marker_bytes.get_string_from_utf8())
+	expect.call(marker is Dictionary and marker.get("steam_id") == steam_id and marker.get("kept") == "default", "First Steam switch records the completed carry for this account")
+	original_bytes[CARRY_MARKER] = marker_bytes
 	expect.call(bool(ProjectSettings.get_setting("application/config/use_custom_user_dir")), "Steam switch enables the custom user directory")
 	expect.call(ProjectSettings.get_setting("application/config/custom_user_dir_name") == STEAM_PROFILE_PREFIX.path_join(steam_id), "Steam switch selects the account directory name")
 	_check_caches(original, expected, links_available, expect)
@@ -81,10 +87,12 @@ static func _exercise_switch(custom: bool, steam_id: String, custom_base: String
 	expect.call(int(Progression.load_saved_run().get("checkpoint_index", -1)) == ACCOUNT_CHECKPOINT, "Account checkpoint loads through the real store")
 	expect.call(is_equal_approx(Settings.load_settings()["master_volume"], ACCOUNT_VOLUME), "Account settings load through the real store")
 	expect.call(_profile_bytes(original) == original_bytes, "Steam switch leaves every original profile byte untouched: " + steam_id)
+	var account_bytes: Dictionary = _profile_bytes(expected)
 	service._apply_steam_user_directory()
 	expect.call(ProjectSettings.globalize_path("user://").trim_suffix("/") == expected, "Repeated Steam hook keeps the expected account path")
 	_check_caches(original, expected, links_available, expect)
 	expect.call(_profile_bytes(original) == original_bytes, "Repeated Steam hook leaves original profile bytes untouched")
+	expect.call(_profile_bytes(expected) == account_bytes, "Repeated Steam hook leaves account bytes untouched and adds no carry receipt there")
 	service.free()
 
 static func _write_profile(embers: int, volume: float, checkpoint: int, event_type: String, expect: Callable) -> void:

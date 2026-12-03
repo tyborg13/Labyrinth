@@ -87,6 +87,9 @@ class BoardPresentationStub:
 	func _board_redraw_baseline() -> bool:
 		return false
 
+	func set_intent_playback_locked(_locked: bool) -> void:
+		pass
+
 	func clear_death_reward_floating_texts() -> void:
 		pass
 

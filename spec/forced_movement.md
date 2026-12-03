@@ -75,6 +75,35 @@ traps and Galehook Talon groups. Code: `CombatEngine._resolved_force_direction`,
 - Anchored (Windbreak) makes forced movement against the hero 0 tiles with no
   collision until the hero's next turn.
 
+## Presentation
+
+Straight Push and Pull slides start at the source contact. The mover travels
+for `min(20, 5 + 3 × tiles travelled)` frames at 60 fps. An open stop eases out
+cubically. A blocked stop travels linearly to the last free tile, bumps a
+quarter tile over two frames and returns over five frames with cubic ease-out.
+An adjacent blocker skips the travel phase. Collision sound, impact, flash,
+recoil, damage numbers and camera kick start at the bump peak. Landing effects
+start at rest in resolution order. Death playback follows its contact.
+The bump keeps the unit on the last free tile's draw layer. At rest the
+standing pose determines occlusion coverage and the see-through silhouette.
+
+Movers in the same wave start together. A mover that would contact another
+mover delays its start until contact can occur at or after the blocker rests.
+Battering Yoke starts the blocker's slide at the first Collision. Powder kegs
+erupt at the contact or landing beat that triggered them. Actor HUD groups
+follow the interpolated body. Changing Winds uses the existing exchange Blink
+transit. Gust retains its linear clock.
+
+The board reveal exempts each displaced actor from its first move frame until
+the reveal focus tile changes. An actor already faded recovers over the
+existing 0.20-second fade-out. During action playback, intent callouts that
+were visible at commit retain their usual behavior. New callouts wait until
+input is free.
+
+Reduced motion relocates the mover in one frame. The source feedback comes
+first, followed by Collision and landing on the next beat. The bump and camera
+displacement are disabled.
+
 ## Enemy intent preview
 
 `projected_player_force(state, enemy_id, threat)` returns `{path,

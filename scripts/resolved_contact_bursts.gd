@@ -252,6 +252,35 @@ func observe(shown: Dictionary, state: Dictionary, visible: Callable) -> Array[D
 		_observe_shadow_ambush(specs, shown, state, visible)
 		_mechanic(specs, shown, state, visible)
 	var events: Array = shown.get("surface_feedback_events", [])
+	var keg_specs: Array[Dictionary]
+	for event: Dictionary in shown.get("forced_feedback_events", []):
+		var sequence: int = int(event.get("sequence", 0))
+		if _seen.has(sequence): continue
+		match str(event.get("kind", "")):
+			"force_collision":
+				var contacts: Array[Vector2i]
+				contacts.assign(event.get("blockers", []).map(func(blocker: Dictionary) -> Vector2i: return blocker["tile"]))
+				# The board edge has no drawable tile. Use its last on-board edge.
+				for tile: Vector2i in contacts:
+					var grid: Array = state.get("grid", [])
+					var contact: Vector2i = tile if Paths.tile_id(grid, tile) not in ["", "void"] else event.get("tile", INVALID)
+					if contact == INVALID or not visible.call(contact): continue
+					var impact: Dictionary = spec("impact", contact, true)
+					impact["forced_blocker_tile"] = contact
+					specs.append(impact)
+				_surface_marks[sequence] = "collision"
+				_seen[sequence] = true
+			"powder_keg_burst":
+				keg_specs.append_array(Burst.event_specs([event], true))
+				_seen[sequence] = true
+			"trap_triggered":
+				specs.append_array(Burst.event_specs([event], true, _before))
+				_surface_marks[sequence] = "trap"
+				_seen[sequence] = true
+	# As in the ordinary Burst route, the first cross owns its overlapping
+	# cells. A second keg on its edge keeps the parent stamp's tile delay.
+	if not keg_specs.is_empty():
+		specs.append_array(ordered_specs(keg_specs, state.get("grid", []), visible))
 	var has_decals: bool = _replace_fallbacks and shown.has("impact_decals")
 	if not events.is_empty() or has_decals:
 		include_outcome(_before, state, events)

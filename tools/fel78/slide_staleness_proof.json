@@ -1,0 +1,11 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 5,
+  "required_images": [
+    {"pattern": "push-start.png", "regions": [{"rect": [480, 180, 960, 610], "min_luma_range": 40}]},
+    {"pattern": "push-walk.png", "regions": [{"rect": [480, 180, 960, 610], "min_luma_range": 40}]},
+    {"pattern": "push-death.png", "regions": [{"rect": [480, 180, 960, 610], "min_luma_range": 40}]},
+    {"pattern": "outcrop-start.png", "regions": [{"rect": [480, 180, 960, 610], "min_luma_range": 40}]},
+    {"pattern": "outcrop-growth.png", "regions": [{"rect": [480, 180, 960, 610], "min_luma_range": 40}]}
+  ]
+}

@@ -151,23 +151,31 @@ static func _victory_step(overlay: Control, completion: Signal) -> Signal:
 	# A signal emission can have already copied the one-shot callback when
 	# another listener cancels. Both paths consume this particular step.
 	var step: Dictionary = {"pending": true}
-	var consume: Callable = func() -> bool:
-		if not step["pending"]: return false
-		step["pending"] = false
-		overlay.remove_meta(VICTORY_STEP_CANCEL)
-		return true
-	var finish: Callable = func() -> void:
-		if not consume.call(): return
-		overlay.emit_signal(VICTORY_STEP_FINISHED, true)
-	var cancel: Callable = func() -> void:
-		if not consume.call(): return
-		if completion.is_connected(finish): completion.disconnect(finish)
-		var tween: Tween = completion.get_object() as Tween
-		if tween != null: tween.kill()
-		overlay.emit_signal(VICTORY_STEP_FINISHED, false)
+	var finish: Callable = _finish_victory_step.bind(overlay, step)
+	var cancel: Callable = _cancel_victory_step.bind(overlay, step, completion, finish)
 	overlay.set_meta(VICTORY_STEP_CANCEL, cancel)
 	completion.connect(finish, CONNECT_ONE_SHOT)
 	return Signal(overlay, VICTORY_STEP_FINISHED)
+
+
+static func _consume_victory_step(overlay: Variant, step: Dictionary) -> bool:
+	if not step["pending"] or not is_instance_valid(overlay): return false
+	step["pending"] = false
+	overlay.remove_meta(VICTORY_STEP_CANCEL)
+	return true
+
+
+static func _finish_victory_step(overlay: Variant, step: Dictionary) -> void:
+	if not _consume_victory_step(overlay, step): return
+	overlay.emit_signal(VICTORY_STEP_FINISHED, true)
+
+
+static func _cancel_victory_step(overlay: Variant, step: Dictionary, completion: Signal, finish: Callable) -> void:
+	if not _consume_victory_step(overlay, step): return
+	if completion.is_connected(finish): completion.disconnect(finish)
+	var tween: Tween = completion.get_object() as Tween
+	if tween != null: tween.kill()
+	overlay.emit_signal(VICTORY_STEP_FINISHED, false)
 
 
 static func play_victory(overlay: Control, reduced_motion: bool, before_hide: Callable = Callable(), still_current: Callable = Callable()) -> bool:

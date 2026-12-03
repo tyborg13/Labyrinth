@@ -108,7 +108,9 @@ func _draw() -> void:
 		"route":
 			_line(points, 2.0, true)
 			_solid_polygon(points)
-		"floor_shade":
+		"floor_shade", "content_floor":
+			if shape == "content_floor":
+				_polygon(points, PackedColorArray([Color.WHITE]), PackedVector2Array(UVS), texture)
 			_solid_polygon(points)
 			_polygon(points, colours)
 			# draw_line submits canvas primitives, unlike the widened polyline.

@@ -1,5 +1,5 @@
 extends RefCounted
-## Movie-only frame time. Live callers retain their original wall-clock reads.
+## Fixed frame time for MovieWriter and headless timing fixtures.
 
 const DEFAULT_MOVIE_FPS: int = 60
 const MOVIE_TICK_PROCESS_PRIORITY: int = -1000
@@ -11,6 +11,13 @@ static var _scaled_usec: float = 1.0
 static var _unscaled_usec: float = 1.0
 static var _ticker: Node
 var _last_frame: int = -1
+
+static func use_headless_fixed_fps(fps: int) -> void:
+	assert(DisplayServer.get_name() == "headless")
+	_movie_fps = fps
+
+static func fixed_fps() -> int:
+	return _movie_fps
 
 static func release_shutdown_callables() -> void:
 	if is_instance_valid(_ticker):
@@ -31,12 +38,12 @@ func advance(frame: int, unscaled_delta: float, scale: float, paused: bool = fal
 	return unscaled_delta * scale * 1000000.0 if initialized and not paused else 0.0
 
 static func ticks_usec(scaled: bool = true) -> int:
-	if Engine.get_write_movie_path().is_empty(): return Time.get_ticks_usec()
+	if _movie_fps == 0: return Time.get_ticks_usec()
 	_sync_movie_frame()
 	return int(_scaled_usec if scaled else _unscaled_usec)
 
 static func ticks_msec(scaled: bool = true) -> int:
-	if Engine.get_write_movie_path().is_empty(): return Time.get_ticks_msec()
+	if _movie_fps == 0: return Time.get_ticks_msec()
 	return ticks_usec(scaled) / 1000
 
 static func _fixed_fps_in(arguments: PackedStringArray) -> int:
