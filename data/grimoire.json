@@ -49,7 +49,7 @@
       "default": true,
       "icon": "run",
       "body": [
-        "One journey through 6 sections, each ending in a dragon.",
+        "One journey through 4 sections, each ending in a dragon.",
         "Explore rooms, win combats and claim rewards before the next boss. Held Embers stay with the run until banked, spent, recovered or lost. The run ends at the last dragon, at defeat or by Embrace."
       ]
     },

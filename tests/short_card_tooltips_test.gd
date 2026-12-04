@@ -131,6 +131,8 @@ func _run() -> void:
 	superseding["traps"] = "Traps hit when entered or attacked."
 	# txt-42: Warbands, Guardians and dragons differ, so the tooltip says "most combats".
 	superseding["rewards"] = "After combat, choose a reward."
+	# dmo-04: revision-9 runs have four sections.
+	superseding["run"] = "One journey through 4 sections, each ending in a dragon."
 	superseding["item"] = _vrb02["item_definition"]
 	superseding["element_earth"] = _vrb02["earth_definition"]
 	_expect((_expectations["owners"] as Dictionary).size() == (copy["entries"] as Array).size(), "Every changed term has an independently specified owning topic")

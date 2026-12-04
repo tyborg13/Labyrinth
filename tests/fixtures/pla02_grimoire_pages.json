@@ -2,7 +2,7 @@
   "_doc": "pla-02 Grimoire cleanup (director 2026-11-20; owner feedback 1): every keyword and mechanic page opens with its tooltip sentence (the glossary definition) and keeps a detail paragraph only for how-to-play help. Unit-specific exceptions, hidden caps and edge cases live on trait chips or show in the previews. These pages supersede the Grimoire bodies pinned by the tt-01/tt-02/trp-01/pla-01 fixtures. Read by tests/test_short_card_tooltips.py, tests/short_card_tooltips_test.gd, tests/card_panel_text_test.gd, tests/suites/mrk01_marked_suite.gd, tests/suites/dragon_feedback1_suite.gd and tests/suites/tooltip_consistency_suite.gd; the historical fixtures stay untouched.",
   "pages": {
     "basic:run": [
-      "One journey through 6 sections, each ending in a dragon.",
+      "One journey through 4 sections, each ending in a dragon.",
       "Explore rooms, win combats and claim rewards before the next boss. Held Embers stay with the run until banked, spent, recovered or lost. The run ends at the last dragon, at defeat or by Embrace."
     ],
     "basic:map": [

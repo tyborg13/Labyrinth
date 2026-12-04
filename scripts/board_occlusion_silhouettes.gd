@@ -745,7 +745,9 @@ func _raise_upper_layers(raised: bool) -> void:
 	if raised:
 		# Equal z preserves tree order above the airborne body. Move the
 		# following layers with it during the flight to preserve composition.
-		for layer: CanvasItem in [_unit_attacks, board.get("_effects_telegraph_render_layer"),
+		var connectors: RefCounted = board.get("_threat_connectors")
+		var arcs: Node2D = connectors.air if connectors != null else null
+		for layer: CanvasItem in [_unit_attacks, arcs, board.get("_effects_telegraph_render_layer"),
 				board.get("_effects_render_layer"), board.get("_hud_render_layer")]:
 			if not is_instance_valid(layer): continue
 			_upper_layers[layer] = layer.z_index

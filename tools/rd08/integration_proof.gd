@@ -82,6 +82,7 @@ func _run() -> void:
 		var actor: String = record.unit.key
 		overlay.set_unit_alpha_multiplier(actor, 1.0)
 		focus.get("_outline_targets").erase(actor)
+		record.erase("aim_presentation") # perf-148 cache: an unchanged HUD record skips _present
 		focus.call("_present", record)
 		var motion: Tween = focus.get("_outline_tweens")[actor]
 		motion.custom_step(preload("res://scripts/board_aim_focus.gd").TRANSITION_SECONDS * 0.5)

@@ -321,6 +321,10 @@ static func _test_event_costs(expect: Callable) -> void:
 	expect.call(int(benefit["outcomes"][1]["amount"]) == 1 and int(benefit["outcomes"][2]["amount"]) == 42, "Event benefits stay unchanged")
 	for type: String in ["hp_above", "max_hp_above", "embers_at_least"]:
 		expect.call(Rules.event_requirement(state, type, 42) == (55 if type == "embers_at_least" else 43), "Event eligibility uses the same scaled %s threshold" % type)
+	expect.call(Rules.event_requirement(state, "health_missing", 42) == 42, "Missing Health passes through the Depth requirement helper")
+	state["player_hp"] = state["player_max_hp"]
+	expect.call(Events.choice_block_reason(state, "patient_surgeon", "stitches") == "Your Health is full.", "Full Health blocks the Surgeon at active Depth")
+	state["player_hp"] = int(state["player_max_hp"]) - 1
 	# Exercise the real choice eligibility rather than only arithmetic helpers.
 	for id: String in Data.events():
 		for choice: Dictionary in Data.event_def(id).get("choices", []):

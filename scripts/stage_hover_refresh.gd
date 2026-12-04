@@ -55,7 +55,7 @@ func rest_badges(host: Node, preview: Dictionary, focus: String, committed_overr
 	var Discs: GDScript = preload("res://scripts/pass_forecast_discs.gd")
 	var Red: GDScript = preload("res://scripts/pass_forecast_red_tiles.gd")
 	var revision: int = host._combat_preview_revision
-	var at_rest: bool = is_same(preview, host._combat_state)
+	var at_rest: bool = is_same(preview, host._combat_state) and not host._pass_preview_drag_play_active()
 	var marks: Dictionary
 	var hovered_marks: Dictionary
 	if not at_rest:
@@ -64,8 +64,15 @@ func rest_badges(host: Node, preview: Dictionary, focus: String, committed_overr
 	marks = host._rest_pass_disc_marks if at_rest else hovered_marks
 	if int(marks.get("revision", -1)) != revision: marks = {}
 	var result: Dictionary = Discs.apply(badges, marks, revision, true)
-	var floor_marks: Dictionary = marks
-	var floor: Variant = Red.floor_override(badges, result, floor_marks)
+	var rule_marks: Dictionary = marks
+	# The displayed follow-through state can differ from the committed source
+	# while the enabled Pass widget still presents that source's forecast.
+	if rule_marks.is_empty() and int(host._rest_pass_disc_marks.get("revision", -1)) == revision:
+		rule_marks = host._rest_pass_disc_marks
+		if not rule_marks.get(Red.BATTLEFIELD_BEAT_FIRED, []).is_empty():
+			result = result.duplicate(false)
+			Discs.add_rule_projection(result, rule_marks)
+	var floor: Variant = Red.floor_override(badges, result, marks, rule_marks)
 	var present_rows: Array = badges.get("threats", [])
 	var marker_override: bool = (not at_rest) and present_rows != result.get("threats", [])
 	if not result.has(Red.FLOOR_KEY) and floor == null and not marker_override: return result

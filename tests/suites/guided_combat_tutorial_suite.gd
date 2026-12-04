@@ -73,6 +73,7 @@ class BoardNavigationStub:
 class BoardPresentationStub:
 	extends Control
 
+	var compact_navigation_active: bool = false
 	var submission_count: int = 0
 	var last_presentation: Dictionary = {}
 	var rendered_bounds: Rect2 = Rect2(Vector2(100.0, 120.0), Vector2(1200.0, 720.0))
@@ -80,6 +81,8 @@ class BoardPresentationStub:
 	var _stage_focus_refresh: bool = false
 	# ptf-10: run_scene reads the board's plate visibility before submitting a stage view.
 	var plate_visibility = preload("res://scripts/board_plate_visibility.gd").new()
+	# fel-95: threat isolation syncs the board's line layer when it has one; this stub has none.
+	var _threat_connectors: RefCounted = null
 
 	func rendered_visual_bounds() -> Rect2:
 		return rendered_bounds

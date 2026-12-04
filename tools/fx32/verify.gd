@@ -118,6 +118,8 @@ func _check_removed_painters() -> void:
 		_expect(not source.contains(symbol), "No function or call remains for " + symbol)
 	_expect(painter.contains('if bool(effect.get("preview", false)) and _target_preview_curve_visible(effect):\n\t\t_draw_ranged_target_preview_curve(effect, from_point, to_point)')
 		and painter.count("\n\t") == 2, "The ranged painter can submit only the preview curve")
+	_expect(not source.contains("_enemy_threat_ranged_effect") and not source.contains("_draw_enemy_threat_depth_pass"),
+		"Enemy intent draw paths cannot dispatch the legacy ranged curve")
 	var marking: String = source.get_slice("func _draw_action_ground_markings()", 1).get_slice("\nfunc ", 0)
 	_expect(marking.contains('elif kind == "ranged" and bool(effect.get("preview", false))'), "Force TileGlow can submit only in previews")
 	print("FX-32 LIVE LEGACY SUBMISSIONS: 0 (painters removed, preview-only guards)")

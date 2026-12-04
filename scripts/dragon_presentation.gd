@@ -29,6 +29,8 @@ static func profile(effect: Dictionary, actor: Dictionary = {}) -> Dictionary:
 			elif intent == "bedrock_breath" or action == "ranged": clip = "breath"; geometry = "breath"; element = "earth"
 			elif action in ["melee", "aoe"]: clip = "claw"
 		"vaeloryx":
+			# Gust follows the turn and carries the previous intent ID for attribution.
+			if action == "wind_push": return {}
 			if action == "block": clip = "guard"; geometry = "utility"
 			elif intent == "skyhook" or action == "pull": clip = "pull"; geometry = "breath"; element = "air"
 			elif intent in ["hollow_gale","eye_of_storm"] or action == "gale_force": clip = "gale"; geometry = "ground"; element = "air"

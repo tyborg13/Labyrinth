@@ -10,6 +10,18 @@ const RunEngine = preload("res://scripts/run_engine.gd")
 const CardScene = preload("res://scenes/card_widget.tscn")
 const EXCLUSION_GAP: float = 12.0
 const HAND_BOTTOM_GAP: float = 8.0
+# The same persistent surfaces the HUD budget reserves, measured at their live
+# bounds. The frozen fit reservations add clearance and can reserve space for
+# controls before they are visible. That clearance is applied once, to content.
+const HUD_FIELDS := [
+	"title_box", "stats_label", "_section_map_hud_button", "loadout_button",
+	"grimoire_button", "menu_button", "_controller_prompt_bar", "relic_bar",
+	"_turn_order_bar", "_turn_order_landing_strip", "_enemy_intent_toggle_button",
+	"_combat_objective_hud", "_battlefield_rule_hud", "_play_meter", "_movement_meter",
+	"_movement_undo_button", "_pass_preview_overlay", "draw_pile", "discard_pile", "burn_pile",
+	"mini_map_overlay", "_boss_health_frame", "_boss_health_name", "_boss_health_host",
+]
+
 var key: Array = []
 var exclusions: Array[Rect2]
 var collapsed_strip: float = 0.0
@@ -215,3 +227,36 @@ func _hand_strip(scene: Control, row_bottom: float, card: Control, count: int) -
 		var extent: Vector2 = Fan.resting_vertical_bounds(total, card_size, overhang)
 		top = minf(top, row_top + scene.CONTROLLER_UNFOCUSED_HAND_TOP_MARGIN + extent.x)
 	return maxf(0.0, scene.get_viewport_rect().end.y - top)
+
+static func framing_obstacles(scene: Control) -> Array[Rect2]:
+	# Keep the persistent controls at their painted size. For example, the
+	# layout budget reserves an entire possible boss header, while the open
+	# rectangle starts below its live frame and health bar.
+	var result: Array[Rect2]
+	var screen: Rect2 = scene.get_viewport_rect()
+	for field: String in HUD_FIELDS:
+		var control: Control = scene.get(field) as Control
+		if not _paints(control): continue
+		var rect := (control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)).intersection(screen)
+		if rect.has_area(): result.append(rect)
+	if scene.hand_box.is_visible_in_tree():
+		var row: Control = scene.hand_row
+		var shift: float = row.size.y - scene.CONTROLLER_UNFOCUSED_HAND_ROW_HEIGHT \
+			+ scene.CONTROLLER_UNFOCUSED_HAND_TOP_MARGIN - scene.hand_tuck_margin.get_theme_constant("margin_top")
+		for card_rect: Rect2 in scene.hand_box.resting_fan_rects():
+			card_rect.position.y += shift
+			var visible: Rect2 = card_rect.intersection(screen)
+			if visible.has_area(): result.append(visible)
+	return result
+
+static func _paints(control: Control) -> bool:
+	if not is_instance_valid(control) or not control.is_visible_in_tree() or control.self_modulate.a <= 0.0:
+		return false
+	if control is Label and (control.text.strip_edges().is_empty() or control.get_theme_color("font_color").a <= 0.0):
+		return false
+	var mask: int = control.get_viewport().canvas_cull_mask
+	var parent: Node = control
+	while parent is CanvasItem:
+		if parent.modulate.a <= 0.0 or parent.visibility_layer & mask == 0: return false
+		parent = parent.get_parent()
+	return not parent is CanvasLayer or parent.visible

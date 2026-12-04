@@ -2,7 +2,6 @@ extends RefCounted
 
 const PassPreview = preload("res://scripts/retained_pass_preview.gd")
 const CardPool = preload("res://scripts/run_card_pool_lifetime.gd")
-const BattlefieldView = preload("res://scripts/battlefield_rule_view.gd")
 
 var submitting_stage: bool = false
 var _prepared: Dictionary = {}
@@ -87,13 +86,6 @@ func prepare(scene: Control) -> void:
 			copies[card_id] = copy_index + 1
 		span = null
 
-	# Build the rule forecast in the memo shared by board submission. Passing
-	# only board visibility keeps the forecast free of current pointer/pose data.
-	if BattlefieldView.eligible(state, visibility):
-		await scene._next_enemy_round_preparation_frame()
-		if not _active(scene, data): return
-		span = _trace(scene, "battlefield_rule")
-		scene.board_view._battlefield_rule_presentation_for(state, visibility)
 
 # The Pass simulation already owns its budgeted post-draw slices. Prepare the
 # retaining button's data once the exact forecast is available on those slices.

@@ -216,9 +216,10 @@ static func validate(card_id: String, spec: Dictionary) -> Array:
 			if segment.size() != 1 or str(segment["text"]).is_empty():
 				problems.append("%s: segment %d text segment has extra keys or no text" % [card_id, index])
 		elif segment.has("term"):
-			if not ActionIcons.KEYWORDS.has(str(segment["term"])):
+			var has_icon: bool = ActionIcons.KEYWORDS.has(str(segment["term"]))
+			if not has_icon:
 				problems.append("%s: segment %d unknown term icon %s" % [card_id, index, str(segment["term"])])
-			if str(segment.get("word", "")).is_empty() or not segment.has("number"):
+			if not segment.has("word") or (str(segment["word"]).is_empty() and not has_icon) or not segment.has("number"):
 				problems.append("%s: segment %d term needs word and number (or null)" % [card_id, index])
 			elif segment["number"] != null and typeof(segment["number"]) not in [TYPE_INT, TYPE_FLOAT]:
 				problems.append("%s: segment %d term number must be numeric or null" % [card_id, index])

@@ -219,78 +219,88 @@ static func _hud_operations(board: Control) -> void:
 				board.call("_slice_op", "_draw_slice_intent_halo", [badge], not bool(board.presentation.get("reduced_motion", false)))
 			board.call("_slice_op", "_draw_slice_intent_chip", [badge])
 
-# The red threat paint of one tile: its alpha, whether it is the hero's pulsing
-# fill, and the inset diamond. Empty when the tile is not red or not seen.
-# atk-09: shared with the targeted tile's repaint above the border.
-static func threat_paint(board: Control, tile: Vector2i, sources: Dictionary, polygon: PackedVector2Array = PackedVector2Array(), targeting: bool = false) -> Dictionary:
-	var coverage: Dictionary = board._marker_threat_coverage if targeting else board._floor_threat_coverage
-	if targeting and coverage.get("rules", {}).has(tile): return {}
-	var lob: Dictionary
-	if targeting: lob = board.LobView.floor_marks(board)
-	elif sources.has("lob_marks"): lob = sources["lob_marks"]
-	else: lob = board.LobView.floor_marks(board)
-	var alpha: float = float(coverage.get("alphas", {}).get(tile, -1.0))
-	var hero: Vector2i = Threats.hero_tile(board.presentation, targeting)
-	if lob.has(tile):
-		if alpha < 0.0: alpha = 1.0
-		hero = tile if bool(lob[tile]["center"]) else Vector2i(-1, -1)
-	if alpha < 0.0 or not (board._board_tile_is_visible_to_player(tile) or coverage.get("announced", {}).has(tile)): return {}
-	return threat_geometry(board, tile, alpha, tile == hero, polygon)
-
-static func threat_geometry(board: Control, tile: Vector2i, alpha: float, hero: bool, polygon: PackedVector2Array) -> Dictionary:
+# The aiming lift and occlusion window retain their creature-only geometry.
+static func threat_paint(board: Control, tile: Vector2i, _sources: Dictionary, polygon: PackedVector2Array = PackedVector2Array(), targeting: bool = false) -> Dictionary:
+	var coverage: Dictionary = board._floor_threat_coverage
+	var keys: Array = coverage.get("owners", {}).get(tile, [])
+	if keys.is_empty(): return {}
+	var layered: Dictionary = coverage["layered_keys"]
+	keys = keys.filter(func(key: String) -> bool: return not layered.has(key))
+	if keys.is_empty(): return {}
 	if polygon.is_empty(): polygon = board.call("_tile_polygon", tile)
-	var paint: Dictionary = Threats.tile_geometry(board, tile, polygon)
-	paint["alpha"] = alpha
-	paint["hero"] = hero
+	var paint: Dictionary = Threats.cached_geometry(board, coverage, tile, polygon).duplicate(false)
+	var masks: Dictionary = paint["contours"].duplicate()
+	for key: String in layered: masks.erase(key)
+	paint["contours"] = masks
+	var lob_centers: Dictionary = coverage["lob_centers"]
+	paint["hero"] = bool(lob_centers[tile]) if lob_centers.has(tile) else tile == Threats.hero_tile(board.presentation, targeting)
+	var alpha: float = 0.0
+	var creature_owners: Array[String]
+	for key: String in keys:
+		creature_owners.append(key)
+		alpha = maxf(alpha, paint["key_alphas"][key])
+	paint["creature_owners"] = creature_owners
+	paint["creature_alpha"] = alpha
 	return paint
 
+# The hero pulse stays on its existing overlay. Non-battlefield Snare
+# pressure also keeps its old paint because it has no creature or rule owner.
 static func threat_operations(board: Control, tile: Vector2i, polygon: PackedVector2Array, sources: Dictionary) -> void:
+	if tile == board.get("_threat_lift_tile") or not board._rest_threat_tile_alphas.has(tile): return
+	var coverage: Dictionary = board._floor_threat_coverage
+	var lob: Dictionary = coverage.get("lob_centers", {})
+	var hero: bool = lob.get(tile, tile == Threats.hero_tile(board.presentation))
+	var legacy: Array[String]
+	for key: String in coverage.get("owners", {}).get(tile, []):
+		if not key.begins_with("enemy_") and not coverage["layered_keys"].has(key): legacy.append(key)
+	if not hero and legacy.is_empty(): return
 	var paint: Dictionary = threat_paint(board, tile, sources, polygon)
 	if paint.is_empty(): return
-	# The lift replaces identical paint. Distinct floor paint keeps its own
-	# position and owners under the release marker.
-	if tile == board.get("_threat_lift_tile") and not board._rule_threat_tiles.has(tile) and paint == _marker_paint(board, tile, polygon, sources):
-		if board._floor_threat_coverage["owners"].get(tile, []) == board._marker_threat_coverage["owners"].get(tile, []): return
-	_threat_fill_operations(board, paint)
-	if not board._rule_threat_tiles.has(tile): _threat_outline_operations(board, paint)
-	_threat_tag_operations(board, tile, paint, sources)
+	if hero:
+		_threat_fill_operations(board, paint)
+	elif not legacy.is_empty():
+		var alpha: float = 0.0
+		for key: String in legacy: alpha = maxf(alpha, paint["key_alphas"][key])
+		board._threat_slice_keys.assign(legacy)
+		_fill(board, paint, Palette.DANGER, alpha, Threats.FILL_ALPHA, false, true)
+	for key: String in legacy:
+		if paint["contours"].has(key): _threat_outline_operations(board, paint, key)
 
-# The Umbra veil and elemental ground render after ordinary floor overlays.
-# Paint the same rule outline over both, before paths, props, and actors.
-static func rule_outline_operations(board: Control, tile: Vector2i) -> void:
-	if not board._rule_threat_tiles.has(tile): return
-	var paint: Dictionary = threat_paint(board, tile, {"lob_marks": {}})
-	if not paint.is_empty(): _threat_outline_operations(board, paint)
-
-static func _threat_outline_operations(board: Control, paint: Dictionary) -> void:
-	for arguments: Array in Threats.outline_operations(paint):
-		board.call("_slice_op", "draw_polyline", arguments)
+static func _threat_outline_operations(board: Control, paint: Dictionary, key: String) -> void:
+	var owners: Array[String]
+	owners.append(key)
+	board._threat_slice_keys = owners
+	for arguments: Array in paint["outline_ops"][key]:
+		board.call("_slice_op", "draw_colored_polygon", arguments)
 
 static func threat_window_operations(board: Control, paint: Dictionary) -> void:
-	if not paint["hero"] or bool(board.presentation.get("reduced_motion", false)):
-		_threat_fill_operations(board, paint)
-	_threat_outline_operations(board, paint)
+	_threat_fill_operations(board, paint, not bool(paint["hero"]) or bool(board.presentation.get("reduced_motion", false)))
+	for key: String in paint["contours"]:
+		_threat_outline_operations(board, paint, key)
+	board._threat_slice_keys.clear()
 
-# atk-09: the targeted tile's red fill and zone tag, after its move-range and
-# hover highlights. Its outline is drawn above the targeted-tile border.
+# The release marker's fill is lifted above the hover highlights.
 static func lifted_threat_operations(board: Control, tile: Vector2i, polygon: PackedVector2Array, sources: Dictionary) -> void:
 	var paint: Dictionary = _marker_paint(board, tile, polygon, sources)
 	if paint.is_empty(): return
 	_threat_fill_operations(board, paint)
-	_threat_tag_operations(board, tile, paint, sources)
 
 static func _marker_paint(board: Control, tile: Vector2i, polygon: PackedVector2Array, sources: Dictionary) -> Dictionary:
 	return sources["marker_paint"] if sources.has("marker_paint") else threat_paint(board, tile, {}, polygon, true)
 
-static func _threat_fill_operations(board: Control, paint: Dictionary) -> void:
-	var alpha: float = float(paint["alpha"])
-	if bool(paint["hero"]):
-		board.call("_slice_op", "_draw_slice_threat_fill", [paint["inner"], alpha], not bool(board.presentation.get("reduced_motion", false)))
+static func _threat_fill_operations(board: Control, paint: Dictionary, include_hero: bool = true) -> void:
+	board._threat_slice_keys.assign(paint["creature_owners"])
+	_fill(board, paint, Palette.DANGER, paint["creature_alpha"], Threats.FILL_ALPHA, paint["hero"], include_hero)
+
+static func _fill(board: Control, paint: Dictionary, color: Color, alpha: float, rest_alpha: float, pulse: bool, include_hero: bool) -> void:
+	if pulse:
+		if include_hero:
+			board.call("_slice_op", "_draw_slice_threat_fill", [paint["inner"], alpha, color], not bool(board.presentation.get("reduced_motion", false)))
 	else:
-		board.call("_slice_op", "draw_colored_polygon", [paint["inner"], Color(Palette.DANGER, Threats.FILL_ALPHA * alpha)])
+		board.call("_slice_op", "draw_colored_polygon", [paint["inner"], Color(color, rest_alpha * alpha)])
 
 static func _threat_tag_operations(board: Control, tile: Vector2i, paint: Dictionary, sources: Dictionary) -> void:
-	for tag: Dictionary in sources["zone_tags"] if sources.has("zone_tags") else Threats.zone_tags(board.presentation.get("threats_at_rest", {}).get("threats", [])):
+	for tag: Dictionary in sources.get("zone_tags", []):
 		if tag["tile"] == tile: board.call("_slice_op", "_draw_slice_threat_tag", [tag, paint["center"]])
 
 static func objective_operations(board: Control, tile: Vector2i, polygon: PackedVector2Array) -> void:

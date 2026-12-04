@@ -3,6 +3,7 @@ extends RefCounted
 const Data = preload("res://scripts/game_data.gd")
 const Events = preload("res://scripts/event_rules.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
+const Length = preload("res://scripts/descent_length_rules.gd")
 const Choice = preload("res://scripts/event_view_choice.gd")
 const Depth = preload("res://scripts/depth_rules.gd")
 const Store = preload("res://scripts/progression_store.gd")
@@ -31,12 +32,13 @@ static func run(proof: SceneTree) -> void:
 
 static func _fixture(proof: SceneTree, id: String, definition: Dictionary) -> Dictionary:
 	var state: Dictionary = proof.base.duplicate(true)
+	var bounds: Vector2i = Events.section_bounds(definition, Length.revision(state))
 	var chosen: Dictionary = {}
 	var score := -1
 	for room: Dictionary in state["rooms"].values():
 		if room.get("type", "") != "event": continue
 		var section: int = room.get("section_index", 0)
-		if section < definition["min_section"] or section > definition["max_section"]: continue
+		if section < bounds.x or section > bounds.y: continue
 		state["current_room"] = room["coord"]
 		var value: int = Events.reveal_targets(state, 4).size()
 		if definition["pool"] == "any" or definition["pool"] == Events.section_element(state): value += 100
@@ -45,7 +47,7 @@ static func _fixture(proof: SceneTree, id: String, definition: Dictionary) -> Di
 		score = value
 	if chosen.is_empty():
 		for room: Dictionary in state["rooms"].values():
-			if room.get("section_index", -1) != int(definition["min_section"]): continue
+			if room.get("section_index", -1) != bounds.x: continue
 			chosen = room
 			break
 	state["current_room"] = chosen["coord"]
@@ -126,6 +128,9 @@ static func _requirements(proof: SceneTree, key: String, state: Dictionary, choi
 		var expected := ""
 		var amount: int = int(req.get("amount", 0))
 		match kind:
+			"health_missing":
+				blocked["player_hp"] = blocked["player_max_hp"]
+				expected = "Your Health is full."
 			"hp_above":
 				blocked["player_hp"] = amount
 				expected = "Requires more than %d Health." % amount
@@ -158,11 +163,9 @@ static func _edges(proof: SceneTree) -> void:
 		var choice: String = scenario[1]
 		var full: Dictionary = _fixture(proof, event, Data.event_def(event))
 		full["player_hp"] = full["player_max_hp"]
-		var healed: Dictionary = proof.run.resolve_map_event(full, choice)
 		proof.observe(event + "/" + choice, "full_health", [
-			Events.choice_effect_lines(full, event, choice)[0], Events.outcome_lines(healed)[0],
-			healed["player_hp"], healed["event_state"]["result_text"]], [
-			"Heal 0 @icon(health).", "Healed 0 @icon(health).", ROOM_HEALTH, Events.choice_def(event, choice)["result"]])
+			Events.choice_block_reason(full, event, choice), Events.preview_choice(full, choice).is_empty(),
+			proof.run.resolve_map_event(full, choice) == full], ["Your Health is full.", true, true])
 	_forge(proof)
 	var id := "shrine_last_door"
 	var pick := "kneel"

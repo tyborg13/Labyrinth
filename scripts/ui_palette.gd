@@ -21,6 +21,17 @@ const INK_2 := Color("1f1813")
 const INK_3 := Color("2a2119")
 const LINE := Color("3a2f25")
 
+# Creature threat connectors and zone paint.
+const THREAT_FILL := Color8(196, 44, 34)
+const THREAT_RIM := Color8(255, 104, 78)
+const THREAT_GLOW := Color8(255, 74, 44)
+const THREAT_INK := Color8(20, 13, 10)
+
+const RULE_FROST := Color8(150, 214, 255)
+const RULE_FIRE := Color8(255, 156, 70)
+const RULE_STORM := Color8(196, 170, 255)
+const RULE_EARTH := Color8(214, 176, 120)
+
 # Director-authored comparison well and divider from the equip prompt mockup.
 const EQUIP_PROMPT_RULE := Color("2b241d")
 const EQUIP_PROMPT_TILE := Color("12100c")
@@ -49,6 +60,7 @@ const PARCHMENT_FIELD_SELECTION := Color(0.54, 0.32, 0.14, 0.34)
 
 const DANGER := Color("c7453b")
 const DANGER_BRIGHT := Color("ef6a5a")
+const BATTLEFIELD_RULE := Color("e9dcc6")
 const ALLY := Color("5cc0a8")
 const UMBRA := Color("9a7cf0")
 # The two billow colours the board paints the Umbra with: its deep violet-black

@@ -33,17 +33,15 @@ var _capture: bool = false
 func _initialize() -> void:
 	ParallelRuntime.apply_from_environment()
 	_capture = DisplayServer.get_name() != "headless"
-	_viewport = root
-	if _capture:
-		var offscreen := SubViewport.new()
-		offscreen.size = VIEWPORT_SIZE
-		offscreen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		offscreen.msaa_2d = root.msaa_2d
-		root.add_child(offscreen)
-		_viewport = offscreen
-	else:
-		root.content_scale_size = VIEWPORT_SIZE
-		root.size = VIEWPORT_SIZE
+	# The dummy display reports a 64x64 physical root window. Use the same
+	# desktop output envelope for headless projection checks and captures.
+	var offscreen := SubViewport.new()
+	offscreen.size = VIEWPORT_SIZE
+	offscreen.size_2d_override_stretch = true
+	offscreen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	offscreen.msaa_2d = root.msaa_2d
+	root.add_child(offscreen)
+	_viewport = offscreen
 	Store.set_storage_path("user://projection_progression.json")
 	Store.set_run_storage_path("user://projection_run.save")
 	Settings.set_storage_path("user://projection_settings.json")
@@ -215,12 +213,12 @@ func _controller_navigation() -> void:
 
 func _window_changes() -> void:
 	var before: Array = _projection()
-	root.size = RESIZED_WINDOW
+	_viewport.size = RESIZED_WINDOW
 	await _settle()
 	_expect(_projection() != before, "Window resize reaches the run scene's board projection")
 	_check_draws("window resize")
 	before = _projection()
-	root.size = VIEWPORT_SIZE
+	_viewport.size = VIEWPORT_SIZE
 	await _settle()
 	_expect(_projection() != before, "Restoring the window updates the board projection")
 	_check_draws("window resize back")
@@ -233,6 +231,8 @@ func _window_changes() -> void:
 			if option.get_item_metadata(index) == scale:
 				option.item_selected.emit(index)
 				break
+		# Apply the same canvas expansion as the native window at this UI scale.
+		_viewport.size_2d_override = Vector2i(Vector2(VIEWPORT_SIZE) / scale)
 		await _settle()
 		_expect(is_equal_approx(root.content_scale_factor, scale) and _projection() != before,
 			"UI scale %.2f applies through the settings panel and changes board projection" % scale)

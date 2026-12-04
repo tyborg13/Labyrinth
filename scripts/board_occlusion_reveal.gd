@@ -30,6 +30,7 @@ var _retarget_pending: bool = false
 var _unit_alphas: Dictionary = {}
 var _prop_alphas: Dictionary = {}
 var _displaced_units: Dictionary
+var _isolated_units: Array
 
 func attach(owner_board: Control) -> void:
 	board = owner_board
@@ -38,10 +39,26 @@ func attach(owner_board: Control) -> void:
 	set_process(false)
 
 func set_focus(tile: Vector2i) -> void:
-	if tile == focus_tile: return
+	var isolated: Array = _isolation_exemptions(tile)
+	if tile == focus_tile and isolated == _isolated_units: return
+	if tile != focus_tile: _displaced_units.clear()
 	focus_tile = tile
-	_displaced_units.clear()
+	_isolated_units = isolated.duplicate()
 	_retarget()
+
+# Only isolation published for this friendly tile protects a covering body.
+# X-ray still uses the full occluder roster, including those bodies.
+func _isolation_exemptions(tile: Vector2i) -> Array:
+	if tile.x < 0: return []
+	var shown: Dictionary = board.presentation
+	var keys: Array = shown.get("isolated_enemy_actor_keys", [])
+	if keys.is_empty() or shown.get("hover_owner_tile") != tile: return []
+	var state: Dictionary = board.combat_state
+	if state.get("player", {}).get("pos") == tile: return keys
+	for roster: String in ["allies", "illusions"]:
+		for ally: Dictionary in state.get(roster, []):
+			if ally.get("pos") == tile and int(ally.get("hp", 0)) > 0: return keys
+	return []
 
 func exempt_displaced_units(keys: Array) -> void:
 	for key: String in keys:
@@ -134,9 +151,11 @@ func _retarget() -> void:
 	var wanted: Dictionary = occluders_for(focus_tile)
 	# Cross-fade: old occluders return while the new ones fade; shared stay.
 	for id: String in targets:
-		targets[id]["on"] = wanted.has(id) and not _displaced_units.has(targets[id]["key"])
+		var key: String = targets[id]["key"]
+		targets[id]["on"] = wanted.has(id) and not _displaced_units.has(key) and not _isolated_units.has(key)
 	for id: String in wanted:
-		if not targets.has(id) and not _displaced_units.has(wanted[id]["key"]):
+		var key: String = wanted[id]["key"]
+		if not targets.has(id) and not _displaced_units.has(key) and not _isolated_units.has(key):
 			targets[id] = (wanted[id] as Dictionary).merged({"on": true, "progress": 0.0})
 	set_process(not targets.is_empty())
 

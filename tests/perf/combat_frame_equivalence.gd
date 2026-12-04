@@ -41,6 +41,10 @@ static func _paths(expect: Callable) -> void:
 		{"enemy_threat_previews": [{"projected_path": [Vector2i(5, 4), Vector2i(4, 4)], "projected_destination": Vector2i(4, 4), "projected_attack": [Vector2i(2, 4)], "projected_attack_target": Vector2i(2, 4), "projected_attack_action": {"type": "ranged", "range": 4}}]},
 		{"illusion_echo_previews": [{"from": Vector2i(3, 3), "to": Vector2i(6, 3), "element": "light"}]},
 		{"path_tiles": [Vector2i(6, 4), Vector2i(5, 4)], "path_color": board.ENEMY_PATH_PREVIEW_COLOR}, {}])
+	var enemy_tile := Vector2i(2, 4)
+	expect.call(_commands(board, states[3], enemy_tile)[1].is_empty(), "Enemy ranged intents submit no legacy curve")
+	expect.call(not Redraws.tiles(board, {}, states[3]).has(enemy_tile), "An enemy attack target alone needs no curve redraw")
+	expect.call(_commands(board, states[4], Vector2i(6, 3))[1].size() == 1, "Player echoes still submit one curve on their target tile")
 	var comparisons: int = 0
 	var stale_detected: bool = false
 	for index: int in range(states.size() - 1):
@@ -92,7 +96,7 @@ static func _commands(board: CommandBoard, source: Dictionary, tile: Vector2i) -
 	board._path_captured_commands = empty
 	board._path_command_capture_active = true
 	board._draw_path_depth_pass(tile)
-	board._draw_enemy_threat_depth_pass(tile)
+	board._draw_illusion_echo_depth_pass(tile)
 	board._path_command_capture_active = false
 	return [board._path_captured_commands.duplicate(true), board.curves.duplicate(true)]
 

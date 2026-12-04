@@ -179,6 +179,7 @@ static func rise_state(state: Dictionary, step: Dictionary) -> Dictionary:
 			enemy["pos"] = step["to"]
 			enemy["burrowed"] = false
 			enemy.erase("erupt_tile")
+			enemy.erase(Rules.DECLARING_INTENT)
 	return rising
 
 static func marks(state: Dictionary) -> Array[Dictionary]:
@@ -190,5 +191,6 @@ static func marks(state: Dictionary) -> Array[Dictionary]:
 		var landing: Vector2i = Rules.landing_tile(engine, state, enemy)
 		if landing == engine.INVALID_TILE: continue
 		var marked: Vector2i = enemy.get("erupt_tile", landing)
-		result.append({"tile": marked, "damage": erupt_damage(enemy), "enemy_id": int(enemy["id"])})
+		result.append({"tile": marked, "damage": erupt_damage(enemy), "enemy_id": int(enemy["id"]),
+			"declaring_intent_id": enemy.get(Rules.DECLARING_INTENT, "burrow")})
 	return result

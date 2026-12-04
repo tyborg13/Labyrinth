@@ -92,6 +92,7 @@ const ACTION_STEP_CHOICE_PATH: String = "UiLayer/UiRoot/Backdrop/Margin/MainVBox
 const ACTION_STEP_PILES_PATH: String = "UiLayer/UiRoot/PilesBar"
 const MAP_RULE_SCAN_DEPTH: int = 8
 const LEGACY_LIVE_FIXTURE_EMBERS: int = 180
+const DEBUG_BOSS_PROOF_OUTPUT := Vector2i(1920, 1080)
 
 var _failures: Array[String]
 var _assertion_count: int = 0
@@ -6041,7 +6042,12 @@ func _test_run_scene_debug_boss_fixture_boots() -> void:
 		return
 	root.set_meta("labyrinth_debug_boss_run", true)
 	var instance: Node = run_scene.instantiate()
-	root.add_child(instance)
+	# A dummy headless window reports handheld output and activates Deck framing.
+	var viewport := SubViewport.new()
+	viewport.size = DEBUG_BOSS_PROOF_OUTPUT
+	viewport.size_2d_override_stretch = true
+	root.add_child(viewport)
+	viewport.add_child(instance)
 	await process_frame
 	var run_state: Dictionary = instance.get("_run_state")
 	var combat_state: Dictionary = instance.get("_combat_state")
@@ -6126,7 +6132,7 @@ func _test_run_scene_debug_boss_fixture_boots() -> void:
 	_assert(preview_band != null and preview_band.visible and preview_band.anchor_left < preview_band.anchor_right, "Boss damage previews should remain visible in the dedicated health overlay")
 	var board: Control = instance.get_node("BoardUnderlay/CombatBoard") as Control
 	_assert(board != null and not (board.get("presentation") as Dictionary).has("boss_health_name_min_y"), "The combat board should no longer carry boss-banner positioning state")
-	instance.queue_free()
+	viewport.queue_free()
 	if root.has_meta("labyrinth_debug_boss_run"):
 		root.remove_meta("labyrinth_debug_boss_run")
 	await process_frame

@@ -129,6 +129,9 @@ def add_events(audit, catalog, inline):
             for requirement in choice.get("requires", []):
                 kind = requirement["type"]
                 boundary = f"{id} {kind}"
+                # The checked-in TXT57 transcript predates this requirement.
+                if kind == "health_missing" and boundary not in audit.case_value:
+                    continue
                 audit.claim(id, "Disabled reason: " + audit.case_value[boundary],
                             "scripts/event_rules.gd:134, scripts/depth_rules.gd:127", boundary)
             grouped_variants = [_by_effect(sample, choice) for sample in samples]
@@ -156,6 +159,8 @@ def add_events(audit, catalog, inline):
 
 def _narrative_findings(audit):
     for id in ("whispering_well/drink", "drowned_chapel/wash", "hoarfrost_spring/bathe"):
+        if audit.case_value.get(f"{id} health_missing") == "Your Health is full.":
+            continue
         audit.claim(id, "The result narrative says your wounds close.", "scripts/event_rules.gd:181, scripts/event_rules.gd:218",
                     f"{id} full_health", "FALSE", "Use the healing choice at full Health.",
                     "The narrative reports wound closure while the choice restores 0 Health.",

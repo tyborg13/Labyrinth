@@ -1,8 +1,15 @@
 extends RefCounted
 
 const Palette = preload("res://scripts/ui_palette.gd")
-const Typography = preload("res://scripts/ui_typography.gd")
-const OUTLINE_WIDTH: float = 2.0
+const Contours = preload("res://scripts/board_threat_contours.gd")
+const TravelKinds = preload("res://scripts/threat_intent_kinds.gd")
+const ConnectorStyle = preload("res://scripts/threat_connector_style.gd")
+const Bramble = preload("res://scripts/enemy_mechanics/bramble.gd")
+const GameData = preload("res://scripts/game_data.gd")
+const Sight = preload("res://scripts/board_surface_visibility.gd")
+const RULE_KEY: String = "battlefield_rule"
+const OUTLINE_WIDTH: float = 3.0
+const LEGACY_OUTLINE_WIDTH: float = 2.0
 const OUTLINE_ALPHA: float = 1.0
 # pol-54: the outline uses the lighter danger red so protan and deutan eyes still
 # see it on mid-tone earth floors, where DANGER turned the floor's olive-brown
@@ -58,6 +65,13 @@ static func zone_tags(_threats: Array) -> Array[Dictionary]:
 	var none: Array[Dictionary]
 	return none
 
+static func published_at(state: Dictionary, shown: Dictionary, tile: Vector2i, public: bool) -> bool:
+	return public or Sight.tile_is_drawn(state, tile, shown.get("umbra_visible_tiles"))
+
+static func row_tiles(row: Dictionary, targeting: bool) -> Array:
+	var tiles: Array = row.get("tiles", [])
+	return row.get("marker_tiles", tiles) if targeting else tiles
+
 static func tile_alphas(threats: Array) -> Dictionary:
 	var result: Dictionary = {}
 	for threat: Dictionary in threats:
@@ -72,28 +86,163 @@ static func rule_tiles(threats: Array) -> Dictionary:
 		for tile: Vector2i in threat["tiles"]: result[tile] = true
 	return result
 
-# Floor and target marker each compile their own coverage. Rows retain their
-# stamp identities, while the renderer gets one key per owner on each tile.
-static func coverage(threats: Array, targeting: bool = false) -> Dictionary:
+# Pass contacts keep their fills during aim. The marker supplies every
+# contour, including the parts that stay in the surface-depth pass.
+static func aimed_rows(floor: Array, marker: Array) -> Array:
+	var rows: Array = marker.duplicate()
+	for row: Dictionary in floor:
+		if row.get("hero_hit", false): rows.append(row.merged({"fill_only": true}, true))
+	return rows
+
+static func floor_coverage_rows(shown: Dictionary, floor_key: String, marker: Array) -> Array:
+	var aiming: bool = bool(shown.get("board_targeting", false))
+	if not aiming and not shown.has(floor_key) and not shown.has(MARKER_KEY): return marker
+	var floor: Array = shown.get(floor_key, shown.get(REST_KEY, {}).get("threats", []))
+	return aimed_rows(floor, marker) if aiming else floor
+
+static func lob_owners(mark: Dictionary) -> Array:
+	if mark.is_empty(): return []
+	return mark.get("owners", [int(mark["enemy"]["id"])])
+
+static func coverage_inputs(rows: Array, targeting: bool, shown: Dictionary, lob: Dictionary, snare_sight: Dictionary) -> Array:
+	var lob_tiles: Dictionary = {}
+	for tile: Vector2i in lob:
+		lob_tiles[tile] = [lob_owners(lob[tile]), bool(lob[tile]["center"]), lob[tile].get("intent_ids", {})]
+	var public_rows: Array
+	for threat: Dictionary in shown.get(REST_KEY, {}).get("threats", []):
+		if bool(threat.get("area_announced", threat.get("area_fixed", false))): public_rows.append(threat.get("tiles", []))
+	return [rows, targeting, shown.get("umbra_visible_tiles"), snare_sight, lob_tiles, public_rows, shown.get("visible_enemy_ids")]
+
+static func snare_sight(state: Dictionary) -> Dictionary:
+	var visible: Dictionary = {}
+	if state.get("objective", {}).get("special_type") != "umbral_snare": return visible
+	for exit: Dictionary in state["objective"]["exits"]:
+		visible[exit["target_tile"]] = true
+		visible[exit["door_tile"]] = true
+	for enemy: Dictionary in state.get("enemies", []):
+		if bool(enemy.get("snare_sealbinder", false)) and int(enemy.get("hp", 0)) > 0: visible[enemy["pos"]] = true
+	return visible
+
+# Floor and marker each keep their own visible membership and contour masks.
+static func coverage(threats: Array, targeting: bool = false, state: Dictionary = {}, shown: Dictionary = {}, lob: Dictionary = {}) -> Dictionary:
 	var alphas: Dictionary = {}
 	var rules: Dictionary = {}
 	var announced: Dictionary = {}
-	var owners: Dictionary = {}
+	var key_alphas: Dictionary = {}
+	var outline_keys: Dictionary = {}
+	var connector_members: Dictionary = {}
+	var rule_contacts: Dictionary = {}
+	var layered_keys: Dictionary = {}
+	var rule_icon: String = ""
+	var key_order: Dictionary
 	for threat: Dictionary in threats:
 		var key: String = str(threat.get("key", ""))
+		key_order[key] = true
 		var alpha: float = float(threat.get("alpha", 1.0))
-		var rule: bool = bool(threat.get("rule_outline", false))
+		var rule: bool = key == RULE_KEY or bool(threat.get("rule_outline", false))
 		var public: bool = bool(threat.get("area_announced", threat.get("area_fixed", false)))
-		var tiles: Array = threat.get("tiles", [])
-		if targeting: tiles = threat.get("marker_tiles", tiles)
+		var tiles: Array = row_tiles(threat, targeting)
+		var outlined: bool = not threat.get("fill_only", false)
+		var contact: bool = threat.get("hero_hit", false)
+		var enemy_connector: bool = outlined and not contact and key.begins_with("enemy_")
+		var omit_floor: bool = uses_only_connector(threat, tiles, state, shown)
+		if rule: layered_keys[key] = true
+		if key == RULE_KEY and threat.has("rule_icon"): rule_icon = threat["rule_icon"]
 		for tile: Vector2i in tiles:
+			# Connector membership also includes live attacks whose floor is blank.
+			# Pass contacts can own floor contours after aim without owning a link.
+			if enemy_connector:
+				_add_connector_member(connector_members, tile, key, alpha, threat.get("connector_kind"))
+			if omit_floor: continue
 			alphas[tile] = maxf(float(alphas.get(tile, 0.0)), alpha)
-			if rule: rules[tile] = true
 			if public: announced[tile] = true
-			if not key.is_empty():
-				var keys: Array = owners.get_or_add(tile, [])
-				if not keys.has(key): keys.append(key)
-	return {"alphas": alphas, "rules": rules, "announced": announced, "owners": owners}
+			_add_alpha(key_alphas, tile, key, alpha)
+			if outlined:
+				(outline_keys.get_or_add(tile, {}) as Dictionary)[key] = true
+			if key == RULE_KEY and contact: rule_contacts[tile] = true
+	var lob_centers: Dictionary = {}
+	for tile: Vector2i in lob:
+		for id: int in lob_owners(lob[tile]):
+			var key: String = "enemy_%d" % id
+			key_order[key] = true
+			_add_alpha(key_alphas, tile, key, 1.0)
+			_add_connector_member(connector_members, tile, key, 1.0, TravelKinds.KINDS.get(lob[tile].get("intent_ids", {}).get(id, "lob_slag"), ""))
+			(outline_keys.get_or_add(tile, {}) as Dictionary)[key] = true
+		lob_centers[tile] = bool(lob[tile]["center"])
+	# Announcements are shared public sight, even when the marker and floor
+	# rows differ. Ordinary hidden tiles have no membership in any contour.
+	var public_tiles: Dictionary = announced.duplicate()
+	for threat: Dictionary in shown.get(REST_KEY, {}).get("threats", []):
+		if not bool(threat.get("area_announced", threat.get("area_fixed", false))): continue
+		for tile: Vector2i in threat.get("tiles", []): public_tiles[tile] = true
+	for tile: Vector2i in connector_members.keys():
+		if not published_at(state, shown, tile, public_tiles.has(tile)): connector_members.erase(tile)
+	var owners: Dictionary = {}
+	var rule_tiles_visible: Dictionary = {}
+	var contour_owners: Dictionary = {}
+	for tile: Vector2i in key_alphas:
+		var keys: Array
+		var outlined: Array
+		if published_at(state, shown, tile, public_tiles.has(tile)):
+			keys = key_alphas[tile].keys()
+			outlined = outline_keys.get(tile, {}).keys()
+		else:
+			# Pass can disclose a rule contact on a hidden tile. That
+			# disclosure does not extend to creature warning geometry.
+			if not rule_contacts.has(tile): continue
+			keys = [RULE_KEY]
+			if outline_keys.get(tile, {}).has(RULE_KEY): outlined = [RULE_KEY]
+		owners[tile] = keys
+		contour_owners[tile] = outlined
+		for key: String in keys:
+			if layered_keys.has(key): rules[tile] = true
+			if key == RULE_KEY: rule_tiles_visible[tile] = true
+	var contours: Dictionary = {}
+	for tile: Vector2i in owners:
+		var groups: Dictionary = {}
+		for key: String in contour_owners[tile]:
+			groups[key] = Contours.masks(contour_owners, tile, key)
+		contours[tile] = groups
+	return {"alphas": alphas, "rules": rules, "announced": announced, "owners": owners, "key_alphas": key_alphas,
+		"contours": contours, "connector_members": connector_members, "layered_keys": layered_keys, "rule_region": rule_tiles_visible, "rule_icon": rule_icon, "key_order": key_order.keys(), "lob_centers": lob_centers, "geometry": {}}
+
+static func uses_only_connector(row: Dictionary, tiles: Array, state: Dictionary, shown: Dictionary) -> bool:
+	if tiles.size() != 1 or row.get("area") != false: return false
+	var key: String = str(row.get("key", ""))
+	if not key.begins_with("enemy_"): return false
+	if row.get("area_announced", false) or row.get("area_fixed", false) or row.get("rule_outline", false): return false
+	if row.get("fill_only", false) or row.get("hero_hit", false): return false
+	# Keep visible single-target warnings off the floor even when they have no arc.
+	var id: int = int(key.trim_prefix("enemy_"))
+	for enemy: Dictionary in state.get("enemies", []):
+		if int(enemy.get("id", -1)) != id or int(enemy.get("hp", 0)) <= 0: continue
+		if not shown.has("visible_enemy_ids") or (shown["visible_enemy_ids"] as Array).has(id): return true
+		return _hidden_single_has_arc(enemy, tiles[0], row, state)
+	return false
+
+static func _hidden_single_has_arc(enemy: Dictionary, tile: Vector2i, row: Dictionary, state: Dictionary) -> bool:
+	if float(row.get("alpha", 1.0)) <= 0.0: return false
+	var intent: Dictionary = Bramble.presentation_intent(state, enemy, enemy.get("intent", {}))
+	var travel: Variant = row.get("connector_kind")
+	var kind: String = TravelKinds.KINDS.get(intent.get("id", ""), "") if travel == null else travel
+	if not ConnectorStyle.CONNECTOR_KINDS.has(kind): return false
+	var footprint: Vector2i = enemy.get("footprint", Vector2i.ONE)
+	var definition: Dictionary = GameData.enemies().get(enemy.get("type", ""), {})
+	var authored: Array = definition.get("footprint", [])
+	if authored.size() >= 2: footprint = footprint.max(Vector2i(int(authored[0]), int(authored[1])))
+	var bounds := Rect2(Vector2(enemy["pos"]), Vector2(footprint.max(Vector2i.ONE)))
+	return not ConnectorStyle.inside_large_footprint(bounds, Vector2(tile) + Vector2.ONE * 0.5)
+
+static func _add_connector_member(members: Dictionary, tile: Vector2i, key: String, alpha: float, travel_kind: Variant) -> void:
+	var tile_members: Dictionary = members.get_or_add(tile, {})
+	var prior: Array = tile_members.get(key, [0.0, null])
+	# Null means a live row uses the source's current intent. An explicit
+	# empty kind belongs to an unresolved held stamp and must never use it.
+	tile_members[key] = [maxf(alpha, float(prior[0])), prior[1] if travel_kind == null else travel_kind]
+
+static func _add_alpha(key_alphas: Dictionary, tile: Vector2i, key: String, alpha: float) -> void:
+	var groups: Dictionary = key_alphas.get_or_add(tile, {})
+	groups[key] = maxf(float(groups.get(key, 0.0)), alpha)
 
 static func hero_fill_alpha(seconds: float, reduced_motion: bool) -> float:
 	if reduced_motion: return HERO_FILL_ALPHA
@@ -108,13 +257,15 @@ static func hero_tile(presentation: Dictionary, targeting: bool = false) -> Vect
 
 static func tile_geometry(board: Control, tile: Vector2i, polygon: PackedVector2Array) -> Dictionary:
 	var center: Vector2 = board.call("_tile_center", tile)
-	var width: float = float(board.call("_tile_width"))
-	var height: float = float(board.call("_tile_height"))
-	var edge_distance: float = (width * height * 0.5) / sqrt(width * width + height * height)
+	return geometry(center, polygon)
+
+static func geometry(center: Vector2, polygon: PackedVector2Array) -> Dictionary:
+	var edge: Vector2 = polygon[1] - polygon[0]
+	var edge_distance: float = absf(edge.cross(center - polygon[0])) / edge.length()
 	return {
 		"center": center,
-		"inner": _inset_diamond(polygon, center, edge_distance, OUTLINE_WIDTH),
-		"band": _inset_diamond(polygon, center, edge_distance, OUTLINE_BAND_WIDTH),
+		"inner": _inset_diamond(polygon, center, edge_distance, LEGACY_OUTLINE_WIDTH),
+		"polygon": polygon,
 	}
 
 static func _inset_diamond(polygon: PackedVector2Array, center: Vector2, edge_distance: float, stroke_width: float) -> PackedVector2Array:
@@ -125,31 +276,62 @@ static func _inset_diamond(polygon: PackedVector2Array, center: Vector2, edge_di
 		inset.append(center + (point - center) * scale)
 	return inset
 
-static func outline_operations(paint: Dictionary) -> Array[Array]:
-	var alpha: float = float(paint["alpha"])
-	var outline: PackedVector2Array = (paint["inner"] as PackedVector2Array).duplicate()
-	outline.append(outline[0])
-	var band: PackedVector2Array = (paint["band"] as PackedVector2Array).duplicate()
-	if band[0] != band[-1]: band.append(band[0])
-	# A fringe on the outside of the band would cross into adjacent tiles.
+static func outline_operations(paint: Dictionary, key: String) -> Array[Array]:
+	var alpha: float = paint["key_alphas"][key]
+	var mask: Vector2i = paint["contours"][key]
 	var operations: Array[Array]
-	operations.append([band, Color(OUTLINE_BAND_COLOR, OUTLINE_BAND_ALPHA * alpha), OUTLINE_BAND_WIDTH, false])
-	operations.append([outline, Color(OUTLINE_COLOR, OUTLINE_ALPHA * alpha), OUTLINE_WIDTH, true])
+	var total_depth: float = OUTLINE_WIDTH + OUTLINE_BAND_WIDTH
+	for strip: PackedVector2Array in Contours.strips(paint["polygon"], mask, OUTLINE_WIDTH, OUTLINE_BAND_WIDTH, total_depth):
+		operations.append([strip, Color(OUTLINE_BAND_COLOR, OUTLINE_BAND_ALPHA * alpha)])
+	for strip: PackedVector2Array in Contours.strips(paint["polygon"], mask, 0.0, OUTLINE_WIDTH, total_depth):
+		operations.append([strip, Color(OUTLINE_COLOR, OUTLINE_ALPHA * alpha)])
 	return operations
 
-static func draw_tile_outline(canvas: CanvasItem, paint: Dictionary) -> void:
-	for arguments: Array in outline_operations(paint):
-		canvas.callv("draw_polyline", arguments)
+# The coverage object is owned by the board and shared with its retained
+# layers. A new polygon replaces this tile's cache on layout or camera change.
+static func cached_geometry(board: Control, coverage: Dictionary, tile: Vector2i, polygon: PackedVector2Array) -> Dictionary:
+	var cache: Dictionary = coverage["geometry"]
+	var paint: Dictionary = cache.get(tile, {})
+	if paint.get("polygon") == polygon: return paint
+	paint = tile_geometry(board, tile, polygon)
+	paint["contours"] = coverage["contours"][tile]
+	paint["key_alphas"] = coverage["key_alphas"][tile]
+	paint["layered_keys"] = coverage["layered_keys"]
+	paint["outline_ops"] = _bake_outlines(paint)
+	cache[tile] = paint
+	return paint
 
+static func reproject_paint(board: Control, tile: Vector2i, polygon: PackedVector2Array, paint: Dictionary) -> Dictionary:
+	if paint["polygon"] == polygon: return paint
+	var next: Dictionary = paint.merged(tile_geometry(board, tile, polygon), true)
+	next["outline_ops"] = _bake_outlines(next)
+	return next
+
+static func _bake_outlines(paint: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for key: String in paint["contours"]:
+		if not paint.get("layered_keys", {}).has(key): result[key] = outline_operations(paint, key)
+	return result
+
+static func draw_tile_outline(canvas: CanvasItem, paint: Dictionary, selected: Array = [], dim_alpha: float = 1.0) -> void:
+	for key: String in paint.get("contours", {}):
+		var modulation: float = dim_alpha if not selected.is_empty() and not selected.has(key) else 1.0
+		for arguments: Array in paint["outline_ops"][key]:
+			var color: Color = arguments[1]
+			canvas.draw_colored_polygon(arguments[0], Color(color, color.a * modulation))
+
+# Historical per-tile paint for the hover benchmark's frozen baseline.
 static func draw_tile(board: Control, tile: Vector2i, polygon: PackedVector2Array, threats: Dictionary, hero_tile: Vector2i, reduced_motion: bool, draw_tags: Variant = null) -> void:
-	if not threats.has(tile) or not visible_at(board, tile):
-		return
+	if not threats.has(tile) or not visible_at(board, tile): return
 	var alpha: float = float(threats[tile])
 	var paint: Dictionary = tile_geometry(board, tile, polygon)
-	paint["alpha"] = alpha
 	var fill: float = hero_fill_alpha(float(preload("res://scripts/presentation_clock.gd").ticks_msec()) / 1000.0, reduced_motion) if tile == hero_tile else FILL_ALPHA
 	board.draw_colored_polygon(paint["inner"], Color(Palette.DANGER, fill * alpha))
-	draw_tile_outline(board, paint)
+	var center: Vector2 = paint["center"]
+	var edge: Vector2 = polygon[1] - polygon[0]
+	var distance: float = absf(edge.cross(center - polygon[0])) / edge.length()
+	board.draw_polyline(_inset_diamond(polygon, center, distance, OUTLINE_BAND_WIDTH), Color(OUTLINE_BAND_COLOR, OUTLINE_BAND_ALPHA * alpha), OUTLINE_BAND_WIDTH)
+	board.draw_polyline(paint["inner"], Color(OUTLINE_COLOR, OUTLINE_ALPHA * alpha), LEGACY_OUTLINE_WIDTH, true)
 
 static func draw_zone_tag(_board: Control, _tag: Dictionary, _center: Vector2) -> void:
 	pass

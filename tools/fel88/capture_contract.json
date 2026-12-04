@@ -1,0 +1,145 @@
+{
+  "expected_sizes": [
+    "1280x800",
+    "1920x1080"
+  ],
+  "min_images": 8,
+  "required_images": [
+    {
+      "pattern": "early_start.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            280,
+            120,
+            660,
+            495
+          ],
+          "min_luma_range": 40,
+          "min_luma_stdev": 3
+        }
+      ]
+    },
+    {
+      "pattern": "early_hand.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            280,
+            120,
+            660,
+            495
+          ],
+          "min_luma_range": 40,
+          "min_luma_stdev": 3
+        }
+      ]
+    },
+    {
+      "pattern": "crowded_start.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            280,
+            120,
+            660,
+            495
+          ],
+          "min_luma_range": 40,
+          "min_luma_stdev": 3
+        }
+      ]
+    },
+    {
+      "pattern": "crowded_hand.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            280,
+            120,
+            660,
+            495
+          ],
+          "min_luma_range": 40,
+          "min_luma_stdev": 3
+        }
+      ]
+    },
+    {
+      "pattern": "dragon_start.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            280,
+            120,
+            660,
+            495
+          ],
+          "min_luma_range": 40,
+          "min_luma_stdev": 3
+        }
+      ]
+    },
+    {
+      "pattern": "dragon_hand.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            280,
+            120,
+            660,
+            495
+          ],
+          "min_luma_range": 40,
+          "min_luma_stdev": 3
+        }
+      ]
+    },
+    {
+      "pattern": "crowded_later.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            280,
+            120,
+            660,
+            495
+          ],
+          "min_luma_range": 40,
+          "min_luma_stdev": 3
+        }
+      ]
+    },
+    {
+      "pattern": "early_desktop.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            440,
+            150,
+            900,
+            510
+          ],
+          "min_luma_range": 40,
+          "min_luma_stdev": 3
+        }
+      ]
+    }
+  ]
+}

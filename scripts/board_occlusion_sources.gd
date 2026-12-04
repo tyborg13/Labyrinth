@@ -10,8 +10,8 @@ const SurfacePaint = preload("res://scripts/board_surface_presentation.gd")
 const Field = preload("res://scripts/board_pixel_surface_field.gd")
 const DragonProps = preload("res://scripts/dragon_board_props.gd")
 const Pathing = preload("res://scripts/path_utils.gd")
+const Threats = preload("res://scripts/threat_tiles.gd")
 const ThreatPaint = preload("res://scripts/board_layer_slices.gd")
-const FloorRed = preload("res://scripts/pass_forecast_red_tiles.gd")
 const DEATH_SITE_ID := "death_site_embers"
 const FILL_SURFACES := ["fire", "electrified", "ice"]
 static var _flipped_walls: Dictionary
@@ -251,8 +251,8 @@ static func noctyrax_refuge_edges(grid: Array, tile: Vector2i, centers: Array[Ve
 			if Pathing.manhattan(tile + Pathing.DIRS_4[index], center) > 2: edges.append(index)
 	return edges
 
-# Rule decals and exit targets have a board-wide floor pass. Their lifted
-# medallions and HUD passes are separate and need no show-through.
+# Rule sockets belong to the scene floor. The show-through attack window
+# continues to reveal creature contacts only.
 static func _floor_sources(board: Control, entries: Array[Dictionary], previous_content: Dictionary,
 		tiles: Array[Vector2i], visible: Dictionary) -> bool:
 	var state: Dictionary = board.get("combat_state")
@@ -261,7 +261,6 @@ static func _floor_sources(board: Control, entries: Array[Dictionary], previous_
 	var danger: Dictionary = board.get("_rest_threat_tile_alphas")
 	var owners_by_tile: Dictionary = board._floor_threat_coverage.get("owners", {})
 	var lob: Dictionary = board.LobView.floor_marks(board)
-	var enemy_rule: bool = state.get("battlefield_rule", {}).get("source", {}).get("kind") == "enemy"
 	var previous_attacks: Dictionary = {}
 	for entry: Dictionary in previous_content.values():
 		var source: Dictionary = entry["source"]
@@ -275,7 +274,7 @@ static func _floor_sources(board: Control, entries: Array[Dictionary], previous_
 		for tile: Vector2i in mark.get("tiles", []): marks[tile] = true
 	for tile: Vector2i in tiles:
 		if not visible.has(tile): continue
-		var attack: bool = lob.has(tile) or (float(danger.get(tile, 0.0)) > 0.0 and _has_attack_owner(owners_by_tile.get(tile, []), enemy_rule))
+		var attack: bool = lob.has(tile) or (float(danger.get(tile, 0.0)) > 0.0 and _has_attack_owner(owners_by_tile.get(tile, [])))
 		var fading: bool = not attack and previous_attacks.has(tile)
 		if danger.has(tile) or marks.has(tile) or attack or fading:
 			_add_floor(board, entries, "danger", tile)
@@ -290,16 +289,16 @@ static func _floor_sources(board: Control, entries: Array[Dictionary], previous_
 			_add_floor(board, entries, "decorative_decal", tile)
 	return has_attacks
 
-static func _has_attack_owner(owners: Array, enemy_rule: bool) -> bool:
+static func _has_attack_owner(owners: Array) -> bool:
 	for key: String in owners:
-		if key.begins_with("enemy_") or (enemy_rule and key == FloorRed.RULE_KEY): return true
+		if key.begins_with("enemy_"): return true
 	return false
 
 static func attack_paint(board: Control, source: Dictionary, prior: Dictionary, lob: Dictionary) -> Dictionary:
 	var tile: Vector2i = source["tile"]
 	if source["attack_active"]: return ThreatPaint.threat_paint(board, tile, {"lob_marks": lob}, source["diamond"])
 	var paint: Dictionary = prior["source"]["attack_paint"]
-	return ThreatPaint.threat_geometry(board, tile, paint["alpha"], paint["hero"], source["diamond"])
+	return Threats.reproject_paint(board, tile, source["diamond"], paint)
 
 static func _add_floor(board: Control, entries: Array[Dictionary], kind: String, tile: Vector2i, parts: Array[Dictionary] = [], surface_kind: String = "") -> void:
 	var diamond: PackedVector2Array = board.call("_tile_polygon", tile)

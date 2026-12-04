@@ -245,25 +245,3 @@ static func targeting_samples_unit_clock(board: Control, unit: Dictionary) -> bo
 	if not is_instance_valid(silhouettes) or not silhouettes.tool_enabled: return true
 	var canvas: Control = silhouettes.team.bodies.get(str(unit.get("key", "")))
 	return not is_instance_valid(canvas) or board._idle_frame_index(unit) != canvas._idle_frame_index(unit)
-
-static func rule_outline_tiles(board: Control, previous: Dictionary, previous_shown: Dictionary) -> Dictionary:
-	var current: Dictionary = board._floor_threat_coverage
-	var old_rules: Dictionary = previous.get("rules", {})
-	var new_rules: Dictionary = current.get("rules", {})
-	var candidates: Dictionary = old_rules.merged(new_rules)
-	if board._targeting_redraw_baseline(): return candidates
-	var dirty: Dictionary = {}
-	for tile: Vector2i in candidates:
-		var visible: bool = board._board_tile_is_visible_to_player(tile)
-		if _rule_outline_inputs(tile, previous, previous_shown, visible) != _rule_outline_inputs(tile, current, board.presentation, visible):
-			dirty[tile] = true
-	return dirty
-
-static func _rule_outline_inputs(tile: Vector2i, coverage: Dictionary, shown: Dictionary, visible: bool) -> Array:
-	if not coverage.get("rules", {}).has(tile) or not (visible or coverage.get("announced", {}).has(tile)): return []
-	var alpha: float = float(coverage.get("alphas", {}).get(tile, -1.0))
-	if alpha < 0.0: return []
-	if not shown.has("isolated_enemy_actor_keys"): return [alpha]
-	var isolation = preload("res://scripts/board_threat_isolation.gd")
-	var owners: Array = coverage.get("owners", {}).get(tile, [])
-	return [alpha, owners, isolation.alpha_for(owners, shown["isolated_enemy_actor_keys"])]

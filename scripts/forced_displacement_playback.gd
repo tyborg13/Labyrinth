@@ -6,7 +6,9 @@ const Text = preload("res://scripts/floating_combat_text.gd")
 const Outcome = preload("res://scripts/combat_outcome_feedback.gd")
 const Burst = preload("res://scripts/tile_burst_fx.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
+const Data = preload("res://scripts/game_data.gd")
 const INVALID := Vector2i(-1, -1)
+const GROUND_CHANGES := ["surface_created", "surface_replaced", "surface_removed"]
 
 var moves: Dictionary
 var source_state: Dictionary
@@ -28,6 +30,8 @@ var _last_frame: int = -1
 var _beats: Dictionary
 var _stages: Dictionary
 var _deferred_sequences: Dictionary
+var _hit_ground_sequences: Dictionary
+var _shared_ground_events: Dictionary
 var _keg_owners: Dictionary
 var _scheduled_terrain_collapse: Dictionary
 var _landing_units: Dictionary
@@ -129,11 +133,27 @@ func _schedule(engine: RefCounted, events: Array) -> void:
 	_link_air_wakes(events)
 	for key: String in moves:
 		_schedule_move(key, {})
+	var contact_ground: Dictionary
+	var deferred_ground: Dictionary
 	for event: Dictionary in events:
 		var at: int = _event_frame(event)
+		var sequence: int = int(event.get("sequence", -1))
+		if event.get("kind") in GROUND_CHANGES:
+			var tile: Vector2i = event.get("tile", INVALID)
+			if _is_hit_ground(event):
+				contact_ground[tile] = true
+				if at >= 0: _hit_ground_sequences[sequence] = true
+			elif at >= 0:
+				deferred_ground[tile] = true
 		if at < 0: continue
-		_deferred_sequences[int(event.get("sequence", -1))] = true
+		_deferred_sequences[sequence] = true
 		_beat(at)["events"].append(event)
+	if not contact_ground.is_empty() and not deferred_ground.is_empty():
+		for event: Dictionary in events:
+			if event.get("kind") not in GROUND_CHANGES: continue
+			var tile: Vector2i = event.get("tile", INVALID)
+			if contact_ground.has(tile) and deferred_ground.has(tile):
+				_shared_ground_events.get_or_add(tile, []).append(event)
 	# A Collision hitting the keg resolves the mover's Collision packet before
 	# the keg callback, even when the keg receipt is journaled first.
 	for beat: Dictionary in _beats.values():
@@ -247,6 +267,14 @@ func _event_frame(event: Dictionary) -> int:
 			for row: Dictionary in moves.values():
 				if Surface.footprint_tiles(row["unit"], row["to"]).has(source.get("tile")): return row["rest"]
 	return -1
+
+static func _is_hit_ground(event: Dictionary) -> bool:
+	var source: Dictionary = event.get("source", {})
+	var source_kind: String = source.get("source_kind", "")
+	if source_kind not in ["", "direct_attack"] or event.get("reason") in ["force_collision", "relic_transport"]: return false
+	if source.get("actor_kind") == "trap" or source.get("causal_source_kind") == "trap": return false
+	var action_type: String = source.get("action_type", "")
+	return action_type in Data.ATTACK_ACTION_TYPES or (source_kind == "direct_attack" and action_type.is_empty())
 
 func _beat(at: int) -> Dictionary:
 	return _beats.get_or_add(at, {"events": [], "damage": {}, "recoil": {}, "traps": []})
@@ -392,11 +420,19 @@ func _snapshot(units: Dictionary, at: int) -> Dictionary:
 			else: state["player"].erase(field)
 	var surfaces: Dictionary = (after.get("surfaces", {}) as Dictionary).duplicate(false)
 	var traps: Array = (after.get("traps", []) as Array).duplicate()
+	var hidden_ground: Dictionary
 	for when: int in _beats:
 		if when <= at: continue
 		for event: Dictionary in _beats[when]["events"]:
 			var tile: Vector2i = event.get("tile", INVALID)
-			if event.get("kind") in ["surface_created", "surface_replaced", "surface_removed", "surface_consumed"]:
+			if event.get("kind") in GROUND_CHANGES or event.get("kind") == "surface_consumed":
+				# Resolved hit ground travels with the contact snapshot. Keep its
+				# scheduled feedback beat for the existing placement sound and FX.
+				var sequence: int = int(event.get("sequence", -1))
+				if _hit_ground_sequences.has(sequence): continue
+				if _shared_ground_events.has(tile):
+					hidden_ground.get_or_add(tile, {})[sequence] = true
+					continue
 				var previous: Dictionary = before.get("surfaces", {})
 				var surface_key: String = Surface.tile_key(tile)
 				if previous.has(surface_key): surfaces[surface_key] = previous[surface_key]
@@ -404,6 +440,7 @@ func _snapshot(units: Dictionary, at: int) -> Dictionary:
 			if event.get("kind") == "trap_triggered":
 				for trap: Dictionary in before.get("traps", []):
 					if trap.get("pos") == tile and not traps.has(trap): traps.append(trap)
+	if not hidden_ground.is_empty(): _restore_shared_ground(surfaces, hidden_ground)
 	state["surfaces"] = surfaces
 	state["traps"] = traps
 	# Keep the state journal available to existing readers. Explicit feedback
@@ -414,6 +451,26 @@ func _snapshot(units: Dictionary, at: int) -> Dictionary:
 	journal.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("sequence", 0)) < int(b.get("sequence", 0)))
 	state["surface_events"] = journal
 	return state
+
+func _restore_shared_ground(surfaces: Dictionary, hidden: Dictionary) -> void:
+	# A trap or collision and a hit can change the same tile. Replay the
+	# visible receipts in resolver order so a pending move cannot mask the hit.
+	for tile: Vector2i in hidden:
+		var entry: Dictionary = Surface.surface_at(before, tile).duplicate(false)
+		var pending: Dictionary = hidden[tile]
+		for event: Dictionary in _shared_ground_events[tile]:
+			if pending.has(int(event.get("sequence", -1))): continue
+			var surface: String = event["surface"]
+			var layer: String = "rubble" if surface == "rubble" else "elemental"
+			if event["kind"] == "surface_removed":
+				entry.erase(layer)
+				entry.erase(layer + "_source")
+			else:
+				entry[layer] = true if layer == "rubble" else surface
+				entry[layer + "_source"] = event.get("source", {})
+		var key: String = Surface.tile_key(tile)
+		if entry.is_empty(): surfaces.erase(key)
+		else: surfaces[key] = entry
 
 func filter_events(events: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary]

@@ -2,19 +2,21 @@ extends "res://scripts/board_layer_slices.gd"
 
 ## Hover identity is presentation state. Retained command owners animate their
 ## CanvasItem alpha; neither the tween nor a held hover invalidates board paint.
-const DIM_ALPHA: float = 0.30
-const TRANSITION_SECONDS: float = 0.12
+const ZoneStyle = preload("res://scripts/threat_zone_style.gd")
+const DIM_ALPHA: float = ZoneStyle.DIM_ALPHA
+const TRANSITION_SECONDS: float = ZoneStyle.ISOLATION_SECONDS
 const FOCUS_SPARE_LIMIT: int = 16
 const OPENING_TILE_SLICE_COUNT: int = 2
 const SLICE_ASSET_BINDINGS: StringName = &"slice_asset_bindings"
 const Red = preload("res://scripts/pass_forecast_red_tiles.gd")
 const HoverActor = preload("res://scripts/board_hover_actor.gd")
 const Lob = preload("res://scripts/enemy_mechanics/lob_view.gd")
+const Connectors = preload("res://scripts/board_threat_connectors.gd")
 
 var _focus_spares: Array[Control]
 var _opening_canvases: Array[Control]
 
-static func resolve(scene: Node, state: Dictionary, tile: Vector2i, rest: Dictionary, allow_reverse: bool = true) -> Array[String]:
+static func resolve(scene: Node, state: Dictionary, tile: Vector2i, rest: Dictionary, allow_reverse: bool = true, shown: Dictionary = {}) -> Array[String]:
 	var keys: Array[String]
 	# A display forecast may schedule an enemy; only the committed actor owns
 	# the live interaction phase while the player is still choosing a target.
@@ -24,12 +26,7 @@ static func resolve(scene: Node, state: Dictionary, tile: Vector2i, rest: Dictio
 		keys.append(direct)
 		return keys
 	if not allow_reverse or tile.x < 0: return keys
-	for unit: Dictionary in state.get("allies", []):
-		if unit.get("pos") == tile and int(unit.get("hp", 0)) > 0: return keys
-	if state.get("player", {}).get("pos") == tile: return keys
-	for threat: Dictionary in rest.get("threats", []):
-		if (threat.get("tiles", []) as Array).has(tile) and not keys.has(str(threat["key"])): keys.append(str(threat["key"]))
-	for key: String in marked_keys(scene, state, tile):
+	for key: String in marked_keys(scene, state, tile, rest, shown):
 		if not keys.has(key): keys.append(key)
 	keys.sort()
 	return keys
@@ -41,23 +38,54 @@ static func decorate(scene: Node, state: Dictionary, presentation: Dictionary, t
 		rest = prepared_rest
 	else:
 		rest = scene._stage_hover_refresh.rest_badges(scene, intent_state, "")
-	var keys: Array[String] = resolve(scene, state, tile, rest, not scene._targeted_card_aiming_active())
 	if rest.has(Red.FLOOR_KEY) or rest.has(Threats.LOB_AIM_KEY) or rest.has(Threats.MARKER_KEY):
 		rest = rest.duplicate(false)
 	for key: String in [Red.FLOOR_KEY, Threats.LOB_AIM_KEY, Threats.MARKER_KEY]:
 		if rest.has(key):
 			presentation[key] = rest[key]
 			rest.erase(key)
-	presentation["threats_at_rest"] = rest
+	presentation[Threats.REST_KEY] = rest
+	var card_aiming: bool = scene._targeted_card_aiming_active()
+	var keys: Array[String] = resolve(scene, state, tile, rest, not card_aiming, presentation)
 	presentation["isolated_enemy_actor_keys"] = keys
+	var board: Control = scene.board_view
+	if is_instance_valid(board) and board._threat_connectors != null:
+		presentation[Connectors.FOCUS_KEY] = _connector_keys(scene, state, tile, rest, presentation, keys, card_aiming)
+		presentation[Connectors.ALL_KEY] = presentation.get("show_all_enemy_intents", scene.get("_show_all_enemy_intents") == true)
+		# A Details toggle or a legal movement aim can change line visibility
+		# without changing the board's floor coverage or its isolation keys.
+		board._threat_connectors.sync_visibility(presentation, scene._animation_lock)
 	presentation["hover_owner_tile"] = scene._hovered_board_tile
 	presentation["threat_isolation_hero_preview"] = scene._selected_card_index >= 0 or scene._player_movement_selected
 	if bool(presentation.get("board_targeting", false)):
 		# A forecast may omit room_coord; keep the committed room identity for
 		# releasing paint children when aiming hands back to live combat.
 		presentation["board_targeting_room_coord"] = scene._combat_state.get("room_coord", scene._run_state.get("current_room"))
-	if not keys.is_empty(): presentation["expanded_enemy_actor_keys"] = keys
-	update_rail(scene, keys)
+	var visible_keys: Array[String]
+	if not keys.is_empty():
+		var visible_ids: Array = presentation.get("visible_enemy_ids", [])
+		if not presentation.has("visible_enemy_ids"): visible_ids = scene._combat_engine.visible_enemy_ids(state)
+		for id: int in visible_ids:
+			var key: String = "enemy_%d" % id
+			if keys.has(key): visible_keys.append(key)
+		if not visible_keys.is_empty(): presentation["expanded_enemy_actor_keys"] = visible_keys
+	update_rail(scene, visible_keys)
+
+static func _connector_keys(scene: Node, state: Dictionary, tile: Vector2i, rest: Dictionary, shown: Dictionary, keys: Array[String], card_aiming: bool) -> Array[String]:
+	if scene._animation_lock or not scene._combat_engine.is_player_turn(scene._combat_state): return keys
+	if tile.x < 0: return keys
+	# A legal destination may coincide with an enemy's forecast footprint.
+	# For the lines, the destination takes precedence over that focus.
+	if _is_movement_destination(scene, tile, card_aiming):
+		return marked_keys(scene, state, tile, rest, shown, true)
+	return keys
+
+static func _is_movement_destination(scene: Node, tile: Vector2i, card_aiming: bool) -> bool:
+	if scene._player_movement_selected:
+		return not scene._player_movement_action.has("_illusion_id") and scene._player_movement_target_tiles.has(tile)
+	if not card_aiming: return false
+	var preview: Dictionary = scene._active_card_preview()
+	return str(preview.get("action", {}).get("type", "")) in ["move", "blink"] and preview.get("target_tiles", []).has(tile)
 
 static func alpha_for(keys: Array, selected: Array) -> float:
 	if keys.is_empty() or selected.is_empty(): return 1.0
@@ -80,7 +108,7 @@ static func update_rail(scene: Node, keys: Array) -> void:
 		var edge: Control = parts.get("edge")
 		if edge == null: continue
 		# Both inspection and threat isolation feed the one retained animator.
-		slot.set_meta("threat_isolation_hovered", keys.has(actor.trim_prefix("enemy:")))
+		slot.set_meta("threat_isolation_hovered", not bool(slot.get_meta("turn_order_hidden_by_umbra", false)) and keys.has(actor.trim_prefix("enemy:")))
 		preload("res://scripts/board_rail_highlight.gd").apply(slot, scene.board_view.plate_visibility)
 
 static func intent_enemy_at_point(board: Control, point: Vector2) -> Dictionary:
@@ -108,23 +136,24 @@ static func enemy_at_tile(board: Control, tile: Vector2i) -> Dictionary:
 		if str(unit.get("role", "")) == "enemy" and board._unit_footprint_tiles(unit).has(tile): return unit
 	return {}
 
-static func supports(kind: String, shown: Dictionary = {}) -> bool:
-	return kind in ["ambient", "overlays", "foreground", "hud"] or (shown.has("isolated_enemy_actor_keys") and kind in ["scene_tile", "effects", "effect_telegraphs"])
+static func supports(kind: String, shown: Dictionary = {}, floor_slot: bool = false) -> bool:
+	return floor_slot or kind in ["ambient", "overlays", "foreground", "hud"] or (shown.has("isolated_enemy_actor_keys") and kind in ["scene_tile", "effects", "effect_telegraphs"])
 
 func refresh_alpha(selected: Array) -> void:
 	for canvas: Control in canvases:
 		var keys: Array = canvas.get_meta("threat_actor_keys", [])
-		if not keys.is_empty(): _apply_alpha(canvas, keys, selected)
+		if not keys.is_empty(): _apply_alpha(canvas, keys, selected, bool(canvas.presentation.get("reduced_motion", false)))
 
-func _apply_alpha(canvas: Control, keys: Array, selected: Array) -> void:
+func _apply_alpha(canvas: Control, keys: Array, selected: Array, reduced: bool = false) -> void:
 	canvas.set_meta("threat_actor_keys", keys.duplicate())
 	# Reused slice slots can change from enemy paint to hero/floor paint.
 	# Unowned paint must never inherit a retiring enemy’s in-flight fade.
-	if keys.is_empty():
+	if keys.is_empty() or reduced:
 		var retiring: Tween = canvas.get_meta("rd04_tween") if canvas.has_meta("rd04_tween") else null
 		if retiring != null and retiring.is_valid(): retiring.kill()
-		canvas.modulate.a = 1.0
-		canvas.set_meta("rd04_alpha", 1.0)
+		var alpha: float = alpha_for(keys, selected)
+		canvas.modulate.a = alpha
+		canvas.set_meta("rd04_alpha", alpha)
 		return
 	var target: float = alpha_for(keys, selected)
 	if is_equal_approx(float(canvas.get_meta("rd04_alpha", 1.0)), target): return
@@ -142,7 +171,7 @@ func _rebuild(layer: Control) -> void:
 	var started: int = Time.get_ticks_usec() if profile_overlay else 0
 	var reuse_focus_canvases: bool = kind == "overlays" and is_instance_valid(owner) and owner._submitting_focus_delta
 	if not reuse_focus_canvases: _discard_focus_spares(layer)
-	if not layer.presentation.has("isolated_enemy_actor_keys"):
+	if not layer.presentation.has("isolated_enemy_actor_keys") and not layer._has_threat_floor_slot():
 		super._rebuild(layer)
 		return
 	# These two plans contain one argument-free animated callback. Input changes
@@ -174,14 +203,17 @@ func _rebuild(layer: Control) -> void:
 	var groups: Array = []
 	var animated: Array[bool]
 	var owners: Array = []
+	var split_surface: bool = layer._has_threat_floor_slot()
+	var after_surface: bool = false
 	for operation: Array in operations:
 		var on_clock: bool = bool(operation[2])
 		var keys: Array = operation[3] if operation.size() > 3 else []
-		if groups.is_empty() or animated.back() != on_clock or owners.back() != keys:
+		if groups.is_empty() or after_surface or animated.back() != on_clock or owners.back() != keys:
 			groups.append([])
 			animated.append(on_clock)
 			owners.append(keys)
 		(groups.back() as Array).append(operation.slice(0, 2))
+		after_surface = split_surface and operation[0] == "_draw_board_surface"
 	# The original layer keeps the first static segment. Its public node identity,
 	# direct queue_redraw path, draw counters and primary tooltip regions survive.
 	var parent_ops: Array = []
@@ -223,7 +255,7 @@ func _rebuild(layer: Control) -> void:
 			canvas = _take_opening_canvas(layer, index, groups[index])
 			canvases.append(canvas)
 			if profile_overlay: owner._record_submission_performance_phase("overlay_canvas_create", create_started)
-		_apply_alpha(canvas, owners[index], layer.presentation.get("isolated_enemy_actor_keys", []))
+		_apply_alpha(canvas, owners[index], layer.presentation.get("isolated_enemy_actor_keys", []), bool(layer.presentation.get("reduced_motion", false)))
 		# The team-outline unit canvases retain their original child indices.
 		# Paint this tile's floor, paths and props before the original parent and
 		# its bodies, while preserving painter order between different tiles.
@@ -255,6 +287,8 @@ func _rebuild(layer: Control) -> void:
 		if created or not bool(canvas.get("_board_layout_cache_valid")):
 			layer.call("_copy_resolved_board_layout_to", canvas)
 	if profile_overlay: owner._record_submission_performance_phase("overlay_publish", started)
+	if kind == "scene_tile" and is_instance_valid(owner) and owner._threat_floor != null:
+		owner._threat_floor.place_floor(layer, canvases)
 	_animated = animated
 	_initialized = true
 	layer.set("_slice_operations", [])
@@ -357,43 +391,51 @@ static func preview_tile_keys(board: Control, tile: Vector2i, field: String) -> 
 	return keys
 
 static func threat_operations(board: Control, tile: Vector2i, polygon: PackedVector2Array, sources: Dictionary) -> void:
-	var owner: Control = board._render_instrumentation_owner
-	var focus_delta: bool = is_instance_valid(owner) and owner._submitting_focus_delta
-	var owners: Array[String] = board._threat_slice_keys if focus_delta else tile_keys(board, tile, true)
-	var lob: Dictionary = sources.get("lob_marks", {})
-	if lob.has(tile): owners.append("enemy_%d" % int(lob[tile]["enemy"]["id"]))
-	board.set("_threat_slice_keys", owners)
-	var tags: Array = sources.get("zone_tags", [])
-	var local: Dictionary = sources
-	if not focus_delta or not sources.has("zone_tags") or not tags.is_empty():
-		local = sources.duplicate(false)
-		local["zone_tags"] = []
-	preload("res://scripts/board_layer_slices.gd").threat_operations(board, tile, polygon, local)
-	for tag: Dictionary in tags:
-		if tag["tile"] != tile: continue
-		var tag_owner: Array[String]
-		tag_owner.append(str(tag["key"]))
-		board.set("_threat_slice_keys", tag_owner)
-		board.call("_slice_op", "_draw_slice_threat_tag", [tag, board.call("_tile_center", tile)])
+	preload("res://scripts/board_layer_slices.gd").threat_operations(board, tile, polygon, sources)
 	var empty: Array[String]
 	board.set("_threat_slice_keys", empty)
 
-static func marked_keys(scene: Node, state: Dictionary, tile: Vector2i) -> Array[String]:
+static func marked_keys(scene: Node, state: Dictionary, tile: Vector2i, rest: Dictionary = {}, shown: Dictionary = {}, movement_destination: bool = false) -> Array[String]:
 	var keys: Array[String]
 	if tile.x < 0: return keys
+	var paint: Dictionary = shown
+	if not shown.has(Threats.REST_KEY):
+		paint = shown.merged({Threats.REST_KEY: rest})
+	var targeting: bool = movement_destination or bool(paint.get("board_targeting", false)) or not paint.has(Red.FLOOR_KEY)
+	var marker_rows: Array = Threats.marker_rows(paint)
+	# Movement looks up live marks before connector-only floor paint is
+	# filtered and before the Pass forecast adds its separate contact fills.
+	var rows: Array = marker_rows if movement_destination else Threats.floor_coverage_rows(paint, Red.FLOOR_KEY, marker_rows)
+	var covering: Array[Dictionary]
+	var public: bool = Threats.announced_at(paint, tile)
+	for row: Dictionary in rows:
+		if not Threats.row_tiles(row, targeting).has(tile): continue
+		covering.append(row)
+		public = public or bool(row.get("area_announced", row.get("area_fixed", false)))
+	var published: bool = Threats.published_at(state, paint, tile, public)
+	# Calls without a board submission still observe the committed sight mask.
+	if not public and not paint.has("umbra_visible_tiles"):
+		published = scene._combat_engine.is_tile_visible_to_player(state, tile)
+	for row: Dictionary in covering:
+		var key: String = row["key"]
+		if not keys.has(key) and (published or (key == Threats.RULE_KEY and row.get("hero_hit", false))):
+			keys.append(key)
+	if not published: return keys
+	var board: Control = scene.board_view
+	if is_instance_valid(board):
+		var lob: Dictionary = Lob.floor_marks_for(board, state, rest if rest.has(Threats.LOB_AIM_KEY) else paint)
+		for id: int in Threats.lob_owners(lob.get(tile, {})):
+			var key: String = "enemy_%d" % id
+			if not keys.has(key): keys.append(key)
 	for enemy: Dictionary in state.get("enemies", []):
-		if int(enemy.get("hp", 0)) <= 0 or not scene._combat_engine.is_enemy_visible_to_player(state, enemy): continue
-		var covered: bool = (enemy.get("icefall_tiles", []) as Array).has(tile) or (enemy.get("lob_tiles", []) as Array).has(tile) or preload("res://scripts/boss_area_marks.gd").tiles(state, enemy).has(tile)
-		if not covered and (enemy.get("lob_tiles", []) as Array).is_empty():
-			for action: Dictionary in enemy.get("intent", {}).get("actions", []):
-				if str(action.get("type", "")) == "lob_mark":
-					covered = (preload("res://scripts/enemy_mechanics/marked_strike.gd").aiming_forecast(scene._combat_engine, state, enemy).get("tiles", []) as Array).has(tile)
-		if covered: keys.append("enemy_%d" % int(enemy["id"]))
+		if int(enemy.get("hp", 0)) <= 0: continue
+		var covered: bool = preload("res://scripts/enemy_mechanics/icefall_view.gd").held_tiles(state, enemy).has(tile) \
+			or preload("res://scripts/boss_area_marks.gd").tiles(state, enemy).has(tile)
+		var key: String = "enemy_%d" % int(enemy["id"])
+		if covered and not keys.has(key): keys.append(key)
 	for mark: Dictionary in preload("res://scripts/enemy_mechanics/burrow_view.gd").marks(state):
-		if mark["tile"] != tile: continue
-		for enemy: Dictionary in state.get("enemies", []):
-			var key: String = "enemy_%d" % int(enemy["id"])
-			if int(enemy["id"]) == int(mark["enemy_id"]) and scene._combat_engine.is_enemy_visible_to_player(state, enemy) and not keys.has(key): keys.append(key)
+		var key: String = "enemy_%d" % int(mark["enemy_id"])
+		if mark["tile"] == tile and not keys.has(key): keys.append(key)
 	return keys
 
 func retire(layer: Control) -> void:

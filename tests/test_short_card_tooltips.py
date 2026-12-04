@@ -71,6 +71,8 @@ class ShortCardTooltipsTest(unittest.TestCase):
                                 skill_makeshift_tool=VRB02["makeshift_definition"])
         # txt-42: Warbands, Guardians and dragons differ, so the tooltip says "most combats".
         self.superseding["rewards"] = "After combat, choose a reward."
+        # dmo-04: revision-9 runs have four sections.
+        self.superseding["run"] = "One journey through 4 sections, each ending in a dragon."
         self.glossary = json.loads((ROOT / "data/glossary.json").read_text())
         self.grimoire = json.loads((ROOT / "data/grimoire.json").read_text())
         self.cards = json.loads((ROOT / "data/cards.json").read_text())

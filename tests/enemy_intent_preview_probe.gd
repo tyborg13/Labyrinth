@@ -169,8 +169,8 @@ func _capture_intent_preview_states() -> void:
 	await _settle_ui()
 	var trap_threat: Dictionary = _first_threat(instance)
 	var trap_board: Control = instance.get_node(BOARD_PATH) as Control
-	var trap_effect: Dictionary = trap_board.call("_enemy_threat_ranged_effect", trap_threat)
-	_expect(trap_effect.get("to", INVALID_TILE) == Vector2i(3, 4), "Redirected ranged proof should terminate its ribbon on the planned trap")
+	_expect(trap_threat.get("projected_attack_target", INVALID_TILE) == Vector2i(3, 4), "Redirected ranged proof should target the planned trap")
+	_expect(trap_board._scene_arrows_at(Vector2i(3, 4)).is_empty(), "Redirected ranged intent should submit no legacy curve")
 	await _save_root_screenshot("%s/07_redirected_trap_target.png" % OUTPUT_DIR)
 
 	var lightning_layout: Dictionary = _layout("Elemental Ranged Preview", _open_grid())
@@ -195,8 +195,8 @@ func _capture_intent_preview_states() -> void:
 	await _settle_ui()
 	var lightning_threat: Dictionary = _first_threat(instance)
 	var lightning_board: Control = instance.get_node(BOARD_PATH) as Control
-	var lightning_effect: Dictionary = lightning_board.call("_enemy_threat_ranged_effect", lightning_threat)
-	_expect(str(lightning_effect.get("element", "")) == "lightning", "Elemental ranged proof should inherit the Lightning Wisp's element")
+	_expect(str(lightning_threat.get("projected_attack_element", "")) == "lightning", "Elemental ranged proof should inherit the Lightning Wisp's element")
+	_expect(lightning_board._scene_arrows_at(lightning_threat.get("projected_attack_target", INVALID_TILE)).is_empty(), "Lightning Wisp should submit no legacy curve")
 	await _save_root_screenshot("%s/08_enemy_element_preview.png" % OUTPUT_DIR)
 
 	var occlusion_grid: Array = _open_grid()
@@ -214,8 +214,8 @@ func _capture_intent_preview_states() -> void:
 	await _settle_ui()
 	var occlusion_threat: Dictionary = _first_threat(instance)
 	var occlusion_board: Control = instance.get_node(BOARD_PATH) as Control
-	var occlusion_effect: Dictionary = occlusion_board.call("_enemy_threat_ranged_effect", occlusion_threat)
-	_expect(occlusion_board.call("_ranged_preview_depth_tile", occlusion_effect) == Vector2i(2, 6), "Occlusion proof should submit the complete ranged arrow on its target scene layer; effect=%s threat=%s" % [occlusion_effect, occlusion_threat])
+	_expect(occlusion_threat.get("projected_attack_target", INVALID_TILE) == Vector2i(2, 6)
+		and occlusion_board._scene_arrows_at(Vector2i(2, 6)).is_empty(), "Occlusion proof should target the hero without a legacy scene-layer curve")
 	_expect(bool(occlusion_board.call("_tile_draws_before", Vector2i(5, 2), Vector2i(4, 5))), "Occlusion proof should place its pillar in front of the attacking enemy")
 	await _save_root_screenshot("%s/09_foreground_pillar_occlusion.png" % OUTPUT_DIR)
 
@@ -232,10 +232,8 @@ func _capture_intent_preview_states() -> void:
 	await _settle_ui()
 	var diagonal_threat: Dictionary = _first_threat(instance)
 	var diagonal_board: Control = instance.get_node(BOARD_PATH) as Control
-	var diagonal_effect: Dictionary = diagonal_board.call("_enemy_threat_ranged_effect", diagonal_threat)
-	var diagonal_source: Vector2 = diagonal_board.call("_ranged_preview_source_anchor", diagonal_effect)
-	var diagonal_target: Vector2 = diagonal_board.call("_ranged_preview_target_anchor", diagonal_effect)
-	_expect(diagonal_source.distance_to(diagonal_target) > 200.0, "Diagonal thin-arc proof should retain a visible source-to-target span")
+	_expect(diagonal_threat.get("projected_attack_target", INVALID_TILE) == Vector2i(5, 2)
+		and diagonal_board._scene_arrows_at(Vector2i(5, 2)).is_empty(), "Diagonal ranged threat should target the hero without a legacy curve")
 	await _save_root_screenshot("%s/10_thin_arc_isometric_direction.png" % OUTPUT_DIR)
 
 	var opposite_axis_layout: Dictionary = _layout("Opposite Isometric Axis", _open_grid())
@@ -291,8 +289,9 @@ func _assert_stationary_preview(instance: Node, expected_from: Vector2i, expecte
 	_expect(not bool(board.call("_threat_has_projected_movement", threat)), "Stationary ranged proof should have no drawable movement path")
 	_expect(not presentation.has("projected_destination"), "Stationary ranged proof should omit the legacy destination marker")
 	_expect(_enemy_destination_units(presentation).is_empty(), "Stationary ranged proof should omit translucent destination copies")
-	var effect: Dictionary = board.call("_enemy_threat_ranged_effect", threat)
-	_expect(effect.get("from", INVALID_TILE) == expected_from and effect.get("to", INVALID_TILE) == expected_target, "Stationary ranged ribbon should connect the current attacker and target tiles")
+	_expect(threat.get("projected_attack_from", INVALID_TILE) == expected_from
+		and threat.get("projected_attack_target", INVALID_TILE) == expected_target
+		and board._scene_arrows_at(expected_target).is_empty(), "Stationary ranged intent keeps its origin and target without a legacy curve")
 
 func _assert_moving_ranged_preview(instance: Node, threat: Dictionary, expected_target: Vector2i) -> void:
 	var board: Control = instance.get_node(BOARD_PATH) as Control
@@ -302,8 +301,9 @@ func _assert_moving_ranged_preview(instance: Node, threat: Dictionary, expected_
 	_expect(path.size() >= 2 and path[path.size() - 1] == destination, "Move+ranged proof should expose a real movement arrow ending at the destination")
 	var destination_units: Array[Dictionary] = _enemy_destination_units(presentation)
 	_expect(destination_units.size() == 1 and destination_units[0].get("pos", INVALID_TILE) == destination, "Move+ranged proof should show one enemy copy at the landing tile")
-	var effect: Dictionary = board.call("_enemy_threat_ranged_effect", threat)
-	_expect(effect.get("from", INVALID_TILE) == destination and effect.get("to", INVALID_TILE) == expected_target, "Move+ranged proof should launch its ribbon from the destination copy")
+	_expect(threat.get("projected_attack_from", INVALID_TILE) == destination
+		and threat.get("projected_attack_target", INVALID_TILE) == expected_target
+		and board._scene_arrows_at(expected_target).is_empty(), "Move+ranged preview keeps its post-move attack forecast without a legacy curve")
 
 func _assert_intent_target(instance: Node, expected_target: Vector2i, scenario: String) -> void:
 	var threat: Dictionary = _first_threat(instance)

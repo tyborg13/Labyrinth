@@ -30,9 +30,10 @@ func present(scene: Control, entries: Array[Dictionary]) -> void:
 	_entries = scene._turn_order_array(entries)
 	_entries_signature = ""
 	if entries.is_empty():
-		scene._clear_children(scene._turn_order_bar)
+		var hover_changed: bool = Slots.reconcile(scene, entries)
 		scene._set_turn_order_visible(false)
 		_signature = ""
+		if hover_changed: scene._refresh_rail_hover_target()
 	else:
 		scene._layout_turn_order_anchor()
 
@@ -97,11 +98,12 @@ func layout(scene: Control) -> void:
 	if scene._hand_cycle_baseline or _entries_signature.is_empty():
 		_entries_signature = scene._turn_order_signature(_entries)
 	var signature: String = _entries_signature + str(plan) + str(rail_height)
+	var hover_changed: bool = false
 	if signature != _signature:
 		_signature = signature
 		# Geometry participates in retention, so resize/scale refreshes redraw the
 		# portrait mask, health bar and brush without changing the control's input.
-		Slots.reconcile(scene, visible)
+		hover_changed = Slots.reconcile(scene, visible)
 		if not overflow_entries.is_empty():
 			var overflow: Control = Slots.overflow(scene, overflow_entries, visible.size())
 			bar.add_child(overflow)
@@ -111,6 +113,7 @@ func layout(scene: Control) -> void:
 		scene._turn_order_rendered_entries = scene._turn_order_array(_entries)
 		scene._turn_order_render_signature = "%s|overflow:%s" % [_entries_signature, scene._turn_order_signature(overflow_entries)]
 	_placing = false
+	if hover_changed: scene._refresh_rail_hover_target()
 
 func _fit_plan(scene: Node, count: int, height: float) -> Dictionary:
 	if scene._hand_cycle_baseline: return Layout.solve(scene, count, height)

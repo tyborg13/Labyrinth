@@ -1,0 +1,10 @@
+{
+  "min_images": 1,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {
+      "pattern": "case-03.png",
+      "regions": [{"rect": [360, 200, 1200, 620], "min_luma_range": 15, "min_luma_stdev": 2}]
+    }
+  ]
+}

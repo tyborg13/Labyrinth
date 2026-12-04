@@ -1,0 +1,14 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 1,
+  "required_images": [
+    {
+      "pattern": "07_controller_back.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {"rect": [384, 216, 1152, 648], "min_luma_range": 24.0, "min_luma_stdev": 4.0}
+      ]
+    }
+  ]
+}

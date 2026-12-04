@@ -47,7 +47,7 @@ func schedule(scene: Node) -> void:
 	# forecast behind the entire hand (or speculative card-target previews).
 	_prepare_hand(scene, state, generation)
 	_prepare_forecast(scene, state, generation)
-	_prepare_board(scene, state, generation)
+	scene._stage_hover_refresh.prepare(scene, state, generation)
 
 func _prepare_hand(scene: Node, state: Dictionary, generation: int) -> void:
 	var hand: Array = (state.get("deck", {}) as Dictionary).get("hand", [])
@@ -91,14 +91,6 @@ func _prepare_forecast(scene: Node, state: Dictionary, generation: int) -> void:
 	scene._committed_hand_query_forecast = {"source": source, "result": result}
 	if scene._runtime_performance_instrumentation_enabled:
 		scene._committed_hand_query_diagnostics["prepared_forecasts"] = int(scene._committed_hand_query_diagnostics.get("prepared_forecasts", 0)) + 1
-
-func _prepare_board(scene: Node, state: Dictionary, generation: int) -> void:
-	# These caches validate complete inputs on use. Preparing them publishes no
-	# board, health ghost, focus, control, RNG or analytics state.
-	scene._stage_hover_refresh.prepare(scene, state, generation)
-	await scene.get_tree().process_frame
-	if not _active(scene, generation): return
-	scene.board_view._battlefield_rule_presentation_for(state, {})
 
 func _active(scene: Node, generation: int) -> bool:
 	if not is_instance_valid(scene) or not scene._committed_hand_query_active(generation): return false

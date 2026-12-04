@@ -9,6 +9,7 @@ func enable_hand_refresh_retention() -> void:
 	_retain_hand_refresh_work = true
 
 signal activated
+signal hand_pointer_pressed
 signal empower_hover_changed(hovered: bool)
 signal empower_toggled
 signal drag_started
@@ -905,6 +906,7 @@ func _handle_hand_pointer(event: InputEventMouse, seal: HandEmpowerSeal = null) 
 		if seal == null:
 			_finish_frame_reflection()
 			accept_event()
+		hand_pointer_pressed.emit()
 	elif fan.pointer_press_card == self:
 		if not (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
 			_reset_pointer_press()

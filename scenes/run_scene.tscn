@@ -367,4 +367,5 @@ mouse_filter = 2
 [connection signal="pressed" from="UiLayer/UiRoot/Backdrop/Margin/MainVBox/TopBar/MenuButton" to="." method="_on_menu_button_pressed"]
 [connection signal="tile_clicked" from="BoardUnderlay/CombatBoard" to="." method="_on_board_tile_clicked"]
 [connection signal="tile_hovered" from="BoardUnderlay/CombatBoard" to="." method="_on_board_tile_hovered"]
+[connection signal="mouse_exited" from="BoardUnderlay/CombatBoard" to="." method="_clear_pointer_board_preview"]
 [connection signal="cancel_requested" from="BoardUnderlay/CombatBoard" to="." method="_on_board_cancel_requested"]

@@ -6,11 +6,15 @@ const Surface = preload("res://scripts/board_surface_rules.gd")
 const Base = preload("res://tests/suites/battlefield_rules_suite.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const Analytics = preload("res://scripts/battlefield_rules/analytics.gd")
+const PassRed = preload("res://scripts/pass_forecast_red_tiles.gd")
+const Discs = preload("res://scripts/pass_forecast_discs.gd")
+const ThreatTiles = preload("res://scripts/threat_tiles.gd")
 const SAVE_PATH: String = "user://area02-live-rule.save"
 const PROOF_DAMAGE: int = 2
 const PROOF_RESUMED_BEATS: int = 3
 const OLD_TILE := Vector2i(5, 5)
 const NEW_TILE := Vector2i(6, 5)
+const SAFE_HERO_TILE := OLD_TILE + Vector2i.LEFT
 
 static func run(expect: Callable) -> void:
 	for rule: String in ["lightning_storm", "frostbite", "wildfire"]: _geometry(expect, rule)
@@ -98,23 +102,51 @@ static func _presentation(expect: Callable) -> void:
 	var engine := Combat.new()
 	var state: Dictionary = fixture("lightning_storm")
 	state["battlefield_rule"]["cadence"]["every"] = 2
+	state["player"]["pos"] = SAFE_HERO_TILE
 	Surface.place(state, OLD_TILE, "electrified")
 	var view: Script = preload("res://scripts/battlefield_rule_view.gd")
-	var live: Dictionary = view.presentation_for(state, {})
-	expect.call(live["threats_at_rest"]["threats"][0]["tiles"] == [OLD_TILE], "Rule red stays drawn all turn even when the next beat is not due")
-	state = engine.finish_player_activation(state)
-	state["current_actor"] = {"kind": "enemy", "enemy_id": 1}
+	var live: Dictionary = view.presentation_for(state, pass_presentation(engine, state))
+	expect.call(painted_rule_tiles(state, live).is_empty(), "A not-due Storm without a Pass contact paints no rule red")
+	state["battlefield_rule"]["counter"] = state["battlefield_rule"]["cadence"]["every"] - 1
+	var committed: Dictionary = pass_presentation(engine, state)
+	expect.call(painted_rule_tiles(state, view.presentation_for(state, committed)) == {OLD_TILE: true}, "The due Storm paints its Pass receipt")
 	Surface.place(state, NEW_TILE, "electrified")
-	var during: Dictionary = view.presentation_for(state, {"effect": {"kind": "ranged"}})
-	expect.call(during["threats_at_rest"]["threats"][0]["tiles"] == [OLD_TILE, NEW_TILE], "Foe action red includes new Electrified ground")
+	var next: Dictionary = view.presentation_for(state, pass_presentation(engine, state))
+	expect.call(painted_rule_tiles(state, next) == {OLD_TILE: true, NEW_TILE: true}, "A fresh forecast picks up new Electrified ground")
+	var foes: Dictionary = engine.finish_player_activation(state)
+	foes["current_actor"] = {"kind": "enemy", "enemy_id": 1}
+	committed["effect"] = {"kind": "ranged"}
+	var during: Dictionary = view.presentation_for(foes, committed)
+	expect.call(painted_rule_tiles(foes, during) == {OLD_TILE: true}, "A foe effect keeps the submitted Pass receipt")
 	var board: Control = preload("res://scripts/combat_board_view.gd").new()
-	var submitted: Dictionary = board.call("_battlefield_rule_presentation_for", state, {"effect": {"kind": "ranged"}})
-	expect.call(submitted["threats_at_rest"]["threats"][0]["tiles"] == [OLD_TILE, NEW_TILE], "Board submission refreshes rule red during foes' animation")
+	var submitted: Dictionary = board.call("_battlefield_rule_presentation_for", foes, committed)
+	expect.call(painted_rule_tiles(foes, submitted) == {OLD_TILE: true}, "Board submission keeps committed rule red during foes' animation")
 	board.free()
 	state["grid"][OLD_TILE.y][OLD_TILE.x] = "wall"
-	expect.call(view.presentation_for(state, {})["threats_at_rest"]["threats"][0]["tiles"] == [NEW_TILE], "A new wall immediately clears its rule red")
+	var walled: Dictionary = view.presentation_for(state, pass_presentation(engine, state))
+	expect.call(painted_rule_tiles(state, walled) == {NEW_TILE: true}, "The refreshed forecast omits the walled conductor")
 	Surface.remove(state, NEW_TILE, "electrified", "expend")
-	expect.call(view.presentation_for(state, {}).is_empty(), "Removing the last legal conductor clears its red")
+	var cleared: Dictionary = view.presentation_for(state, pass_presentation(engine, state))
+	expect.call(painted_rule_tiles(state, cleared).is_empty(), "Removing the last legal conductor clears its rule red")
+
+static func pass_presentation(engine: RefCounted, state: Dictionary) -> Dictionary:
+	var phase: Dictionary = engine.preview_revealed_enemy_actions_before_player_turn_with_steps(PassRed.schedule(engine, state), true)
+	var summary: Dictionary = PassRed.summary_fields(phase)
+	summary.merge(PassRed.hero_fields(engine, state, phase))
+	return presentation_from_summary(state, summary)
+
+static func presentation_from_summary(state: Dictionary, summary: Dictionary) -> Dictionary:
+	var rest: Dictionary = {"hero_tile": state["player"]["pos"]}
+	Discs.add_rule_projection(rest, summary)
+	var shown: Dictionary = {ThreatTiles.REST_KEY: rest}
+	var floor: Variant = PassRed.floor_override(rest, rest, summary)
+	if floor != null: shown[PassRed.FLOOR_KEY] = floor
+	return shown
+
+static func painted_rule_tiles(state: Dictionary, shown: Dictionary) -> Dictionary:
+	ThreatTiles.include_decorations(shown, PassRed.FLOOR_KEY, [PassRed.RULE_KEY])
+	var coverage: Dictionary = ThreatTiles.coverage(PassRed.floor_rows(shown), false, state, shown)
+	return coverage["rule_region"]
 
 static func _save_and_analytics(expect: Callable) -> void:
 	var engine := Combat.new()

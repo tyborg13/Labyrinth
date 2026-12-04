@@ -162,7 +162,9 @@ static func _selection(engine: RefCounted, expect: Callable) -> void:
 
 static func _requirements(engine: RefCounted, expect: Callable) -> void:
 	var state: Dictionary = _event_state(engine)
+	state["player_max_hp"] = 24
 	var fixtures: Array = [
+		[{"type": "health_missing"}, "player_hp", 24, 23, "Your Health is full."],
 		[{"type": "hp_above", "amount": 5}, "player_hp", 5, 6, "Requires more than 5 Health."],
 		[{"type": "max_hp_above", "amount": 8}, "player_max_hp", 8, 9, "Requires more than 8 max Health."],
 		[{"type": "embers_at_least", "amount": 50}, "held_embers", 49, 50, "Requires 50 Embers."],
@@ -177,6 +179,9 @@ static func _requirements(engine: RefCounted, expect: Callable) -> void:
 		expect.call(not Events.choice_available(state, "test_requirements", "choice") and Events.choice_block_reason(state, "test_requirements", "choice") == fixture[4], "Requirement blocks at its boundary with exact copy")
 		state[fixture[1]] = fixture[3]
 		expect.call(Events.choice_available(state, "test_requirements", "choice"), "Each requirement admits a valid choice")
+	choice["requires"] = [{"type": "health_missing"}]
+	state["player_hp"] = state["player_max_hp"] + 1
+	expect.call(Events.choice_block_reason(state, "test_requirements", "choice") == "Your Health is full.", "Missing Health also blocks above max Health")
 	var equipped_fixture: Dictionary = Data.starting_equipped_equipment()
 	equipped_fixture["trinket"] = "bone_dice"
 	for slot: String in Data.EQUIPMENT_SLOTS:

@@ -59,11 +59,14 @@ static func rows(view: Control, unit: Dictionary, intent: Dictionary) -> Array:
 	return result
 
 static func marks(view: Control) -> Dictionary:
-	return _retained_marks(view)
+	return _retained_marks(view, view.combat_state)
 
 static func floor_marks(view: Control) -> Dictionary:
-	if view.presentation.has(DangerTiles.LOB_AIM_KEY): return view.presentation[DangerTiles.LOB_AIM_KEY]
-	return marks(view)
+	return floor_marks_for(view, view.combat_state, view.presentation)
+
+static func floor_marks_for(view: Control, state: Dictionary, shown: Dictionary) -> Dictionary:
+	if shown.has(DangerTiles.LOB_AIM_KEY): return shown[DangerTiles.LOB_AIM_KEY]
+	return _retained_marks(view, state)
 
 static func preview_changes_lookup(committed: Dictionary, preview: Dictionary) -> bool:
 	if is_same(committed, preview) or not (has_lob(committed) or has_lob(preview)): return false
@@ -74,10 +77,9 @@ static func preview_changes_lookup(committed: Dictionary, preview: Dictionary) -
 
 # The marker, overlay, and retained HUD layers belong to one board. Own the
 # exact inputs so mutable submissions invalidate the lookup as well.
-static func _retained_marks(view: Control) -> Dictionary:
+static func _retained_marks(view: Control, state: Dictionary) -> Dictionary:
 	var owner: Control = view._render_instrumentation_owner if is_instance_valid(view._render_instrumentation_owner) else view
 	var cache: Dictionary = owner._lob_mark_cache
-	var state: Dictionary = view.combat_state
 	if not has_lob(state):
 		cache.clear()
 		return {}
@@ -147,7 +149,16 @@ static func _add_marks(result: Dictionary, engine: RefCounted, state: Dictionary
 	for tile: Vector2i in engine._vector2i_values(affected):
 		var center: bool = centers.has(tile)
 		var mark: Dictionary = {"enemy": enemy, "damage": int(action["center_damage"] if center else action["arm_damage"]), "center": center}
-		if not result.has(tile) or int(mark["damage"]) > int(result[tile]["damage"]): result[tile] = mark
+		var prior: Dictionary = result.get(tile, {})
+		var owners: Array = prior.get("owners", [])
+		var intent_ids: Dictionary = prior.get("intent_ids", {})
+		var id: int = int(enemy["id"])
+		if not owners.has(id): owners.append(id)
+		intent_ids[id] = Rules.warning_intent_id(enemy, true)
+		if prior.is_empty() or int(mark["damage"]) > int(prior["damage"]):
+			mark["owners"] = owners
+			mark["intent_ids"] = intent_ids
+			result[tile] = mark
 
 static func action_text(state: Dictionary, enemy: Dictionary, action: Dictionary) -> String:
 	return Icons.marked_move_text(Rules.presentation_action(_engine(), state, enemy, action))

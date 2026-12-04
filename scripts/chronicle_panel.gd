@@ -4,6 +4,7 @@ signal closed
 
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Rules = preload("res://scripts/chronicle_rules.gd")
+const DemoBuild = preload("res://scripts/demo_build.gd")
 const SeedCode = preload("res://scripts/seed_code.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const Palette = preload("res://scripts/ui_palette.gd")
@@ -398,7 +399,7 @@ func _build_detail(record: Dictionary) -> void:
 	subline.add_theme_font_override("normal_font", Typography.text_font())
 	subline.add_theme_font_size_override("normal_font_size", 21)
 	subline.add_theme_color_override("default_color", Palette.TEXT_2)
-	var full: String = Rules.subline(record, true)
+	var full: String = Rules.subline(record, not DemoBuild.is_demo())
 	var where_part: String = full.get_slice(" · %d min" % floori(float(record["run_seconds"]) / 60), 0)
 	subline.text = "[color=#efe3c8]%s[/color]%s" % [_escape(where_part), _escape(full.substr(where_part.length()))]
 	var facts := HBoxContainer.new()

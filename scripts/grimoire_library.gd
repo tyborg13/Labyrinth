@@ -6,6 +6,7 @@ const CardFaces = preload("res://scripts/card_face_spec.gd")
 const GameData = preload("res://scripts/game_data.gd")
 const BoardSurfaces = preload("res://scripts/board_surface_rules.gd")
 const Glossary = preload("res://scripts/glossary.gd")
+const DemoBuild = preload("res://scripts/demo_build.gd")
 const ActionIcons = preload("res://scripts/action_icon_library.gd")
 const Omens = preload("res://scripts/omen_rules.gd")
 
@@ -167,7 +168,13 @@ static func sections() -> Array:
 	return (data().get("sections", []) as Array).duplicate(true)
 
 static func entries() -> Array:
-	return _entries_ref().duplicate(true)
+	var result: Array = _entries_ref().duplicate(true)
+	if DemoBuild.is_demo():
+		for entry: Dictionary in result:
+			if entry["id"] == "basic:run":
+				_apply_demo_run_definition(entry)
+				break
+	return result
 
 static func _entries_ref() -> Array:
 	if not _entries_cache.is_empty():
@@ -304,7 +311,10 @@ static func character_entry_id(npc_id: String) -> String:
 	return "character:%s" % npc_id
 
 static func entry_map() -> Dictionary:
-	return _entry_map_ref().duplicate(true)
+	var result: Dictionary = _entry_map_ref().duplicate(true)
+	if DemoBuild.is_demo() and result.has("basic:run"):
+		_apply_demo_run_definition(result["basic:run"])
+	return result
 
 static func _entry_map_ref() -> Dictionary:
 	if not _entry_map_cache.is_empty():
@@ -335,7 +345,13 @@ static func entry_def(entry_id: String) -> Dictionary:
 	# Backlinks from the vrb-02 merge resolve to the new page. The mrk-01
 	# move-only ids remain save aliases without a direct page.
 	var key: String = entry_id if entry_id in MARKED_MOVE_DISCOVERY_IDS else _entry_alias(entry_id)
-	return (_entry_map_ref().get(key, {}) as Dictionary).duplicate(true)
+	var result: Dictionary = (_entry_map_ref().get(key, {}) as Dictionary).duplicate(true)
+	if key == "basic:run" and DemoBuild.is_demo() and not result.is_empty():
+		_apply_demo_run_definition(result)
+	return result
+
+static func _apply_demo_run_definition(entry: Dictionary) -> void:
+	entry["body"][0] = Glossary.definition("run")
 
 static func section_def(section_id: String) -> Dictionary:
 	if _section_map_cache.is_empty():
@@ -501,7 +517,7 @@ static func entries_for_section(section_id: String, unlocked_ids: Array) -> Arra
 		var entry: Dictionary = entry_var as Dictionary
 		var entry_id: String = str(entry.get("id", ""))
 		if unlocked_set.has(entry_id) and str(entry.get("section", "")) == section_id:
-			result.append(entry.duplicate(true))
+			result.append(entry_def(entry_id) if entry_id == "basic:run" and DemoBuild.is_demo() else entry.duplicate(true))
 	return result
 
 static func first_unlocked_entry_id_for_section(section_id: String, unlocked_ids: Array) -> String:

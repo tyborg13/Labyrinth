@@ -1,0 +1,188 @@
+{
+  "min_images": 12,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "case-03-rest.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-03-attacker.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-03-hover-player.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-03-move-hit.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-03-move-safe.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-03-all-intents.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-05-rest.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-05-attacker.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-05-hover-player.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-05-move-hit.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-05-move-safe.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "case-05-all-intents.png",
+      "regions": [
+        {
+          "rect": [
+            360,
+            200,
+            1200,
+            620
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    }
+  ]
+}

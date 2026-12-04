@@ -1,6 +1,6 @@
 extends RefCounted
-## The displayed board keeps its announced footprints. Pass supplies only the
-## hero-tile contacts from its existing simulation.
+## The displayed board keeps announced creature footprints. Pass supplies
+## battlefield beat geometry and hero contacts from its existing simulation.
 ## Sequential anchor and death receipts remain available to plates.
 
 const Repeats = preload("res://scripts/pass_forecast_repeats.gd")
@@ -9,6 +9,8 @@ const HIT_PHASE: String = "pass_forecast_red_hits"
 const RULE_KEY: String = "battlefield_rule"
 const FOE_SURFACE_KEY: String = "foe_surface"
 const FLOOR_KEY: String = "floor_threats"
+const BATTLEFIELD_HERO_TILE: String = "battlefield_hero_tile"
+const BATTLEFIELD_BEAT_FIRED: String = "battlefield_beat_fired"
 const BEAT_RECEIPT: String = "_pass_forecast_red_beat_tiles"
 const CONTACT_SOURCES: String = "hero_red_contact_sources"
 const BEAT_CONTACT: String = "battlefield_beat"
@@ -48,7 +50,8 @@ static func result_fields(engine: RefCounted, cursor: Dictionary) -> Dictionary:
 			if index < 0 or int(((state.get("enemies", []) as Array)[index] as Dictionary).get("hp", 0)) <= 0: died[id] = true
 	return {"red_died_first": died, "red_relative_areas": cursor.get("red_announced_areas", {}),
 		"red_beat_tiles": state.get(BEAT_RECEIPT, {}),
-		"red_turn_start_surfaces": cursor.get("red_turn_start_surfaces", [])}
+		"red_turn_start_surfaces": cursor.get("red_turn_start_surfaces", []),
+		BATTLEFIELD_BEAT_FIRED: state.get(BATTLEFIELD_BEAT_FIRED, [])}
 
 # --- atk-11: what strikes the hero's tile itself -----------------------------------
 
@@ -68,9 +71,29 @@ static func schedule(engine: RefCounted, source: Dictionary, accepted: Callable 
 static func hurt(before: Array, after: Array) -> bool:
 	return after[0] < before[0] or after[1] < before[1] or after[2] < before[2] or after[3] > before[3] or after[4] < before[4]
 
-static func note_beat(engine: RefCounted, before: Dictionary, after: Dictionary) -> void:
+static func note_beat(engine: RefCounted, before: Dictionary, after: Dictionary, projection: Dictionary) -> void:
 	if not before.has(FORECAST_MARKER): return
 	var started: int = Time.get_ticks_usec() if engine._runtime_performance_instrumentation_enabled else 0
+	var instance: Dictionary = before["battlefield_rule"]
+	var affected: Dictionary = {}
+	# The committed resolver's projection already samples Geometry.affected_tiles
+	# at the beat. Gust instead uses the starting tiles of moved or blocked units.
+	if instance["rule"] == "gust":
+		var gust_actors: Dictionary = {}
+		for move: Dictionary in projection["moves"]: gust_actors[move["actor_key"]] = true
+		for collision: Dictionary in projection["collision_markers"]: gust_actors[collision["actor_key"]] = true
+		var disclosed: Variant = before.get("_pass_forecast_disclosed_actors")
+		for actor: Dictionary in engine._surface_actor_records(before):
+			var key: String = actor["key"]
+			if not gust_actors.has(key): continue
+			if actor["kind"] == "enemy" and disclosed is Dictionary and not disclosed.has(key): continue
+			affected[actor["unit"]["pos"]] = true
+	else:
+		var group: String = {"wildfire": "catch", "frostbite": "freeze", "lightning_storm": "strike", "upheaval": "rise"}.get(instance["rule"], "")
+		for tile: Vector2i in projection["tiles"].get(group, []): affected[tile] = true
+	var beats: Array = after.get_or_add(BATTLEFIELD_BEAT_FIRED, [])
+	beats.append({"rule": instance["rule"], "source": instance["source"], "tiles": affected.keys(),
+		"hero_tile": before["player"]["pos"]})
 	if hurt(Repeats.hero_mark(before), Repeats.hero_mark(after)):
 		var tiles: Dictionary = after.get(BEAT_RECEIPT, {})
 		tiles[before["player"]["pos"]] = true
@@ -115,7 +138,8 @@ static func summary_fields(phase_result: Dictionary) -> Dictionary:
 	var died: Dictionary = {}
 	for id: int in phase_result.get("red_died_first", {}):
 		died["enemy_%d" % id] = true
-	return {"died_first_keys": died, "relative_red_areas": phase_result.get("red_relative_areas", {})}
+	return {"died_first_keys": died, "relative_red_areas": phase_result.get("red_relative_areas", {}),
+		BATTLEFIELD_BEAT_FIRED: phase_result.get(BATTLEFIELD_BEAT_FIRED, [])}
 
 # The full forecast records turn-start contacts separately from attack red.
 static func hero_fields(engine: RefCounted, source: Dictionary, phase_result: Dictionary) -> Dictionary:
@@ -145,17 +169,29 @@ static func hero_fields(engine: RefCounted, source: Dictionary, phase_result: Di
 		var owner_sources: Dictionary = tile_sources.get_or_add(key, {})
 		owner_sources[surface["elemental"]] = true
 	return {"hero_red_owners": hero_owners(engine, source, phase_result), "hero_red_contacts": contacts,
-		CONTACT_SOURCES: sources}
+		CONTACT_SOURCES: sources, BATTLEFIELD_HERO_TILE: source.get("player", {}).get("pos", Vector2i(-1, -1))}
 
-static func floor_override(rest: Dictionary, release_rest: Dictionary, marks: Dictionary) -> Variant:
+static func rule_contacts(contacts: Dictionary) -> Dictionary:
+	var tiles: Dictionary = {}
+	for tile: Vector2i in contacts:
+		if contacts[tile].has(RULE_KEY): tiles[tile] = true
+	return tiles
+
+static func floor_override(rest: Dictionary, release_rest: Dictionary, marks: Dictionary, rule_marks: Variant = null) -> Variant:
 	var first: Array = rest.get(FLOOR_KEY, rest.get("threats", []))
 	var hero: Vector2i = rest.get("hero_tile", Vector2i(-1, -1))
 	var contacts: Dictionary = marks.get("hero_red_contacts", {}).get(hero, {})
-	if contacts.is_empty():
+	var rule_projection: Dictionary = marks if rule_marks == null else rule_marks
+	var rule_tiles: Dictionary = rule_contacts(rule_projection.get("hero_red_contacts", {}))
+	var supplement: Array[Dictionary]
+	for key: String in contacts:
+		if key != RULE_KEY: supplement.append({"key": key, "tiles": [hero], "hero_hit": true, "rule_outline": false})
+	if not rule_tiles.is_empty():
+		supplement.append({"key": RULE_KEY, "tiles": rule_tiles.keys(), "hero_hit": true, "rule_outline": true})
+	if supplement.is_empty():
 		return null if first == release_rest.get("threats", []) else first
 	var floor: Array = first.duplicate()
-	for key: String in contacts:
-		floor.append({"key": key, "tiles": [hero], "hero_hit": true, "rule_outline": key == RULE_KEY})
+	floor.append_array(supplement)
 	return floor
 
 static func floor_rows(presentation: Dictionary) -> Array:
@@ -166,14 +202,24 @@ static func floor_rows(presentation: Dictionary) -> Array:
 # Rubble and elemental ground can share a tile. Keep any untouched cause.
 static func floor_contacts_changed(presentation: Dictionary, next_contacts: Dictionary, hero: Vector2i, additions_only: bool = false) -> bool:
 	var current: Dictionary = {}
+	var current_rule: Dictionary = {}
 	for row: Dictionary in floor_rows(presentation):
-		if bool(row.get("hero_hit", false)) and (row["tiles"] as Array).has(hero): current[row["key"]] = true
-	var next: Dictionary = next_contacts.get(hero, {})
+		if not row.get("hero_hit", false): continue
+		if row["key"] == RULE_KEY:
+			for tile: Vector2i in row["tiles"]: current_rule[tile] = true
+		elif (row["tiles"] as Array).has(hero):
+			current[row["key"]] = true
+	var next: Dictionary = next_contacts.get(hero, {}).duplicate()
+	next.erase(RULE_KEY)
+	var next_rule: Dictionary = rule_contacts(next_contacts)
 	if additions_only:
 		for key: String in next:
 			if not current.has(key): return true
+		for tile: Vector2i in next_rule:
+			if not current_rule.has(tile): return true
 		return false
-	return current != next
+	return current != next or current_rule != next_rule
+
 
 static func adjust_from_summary(rest: Dictionary, summary: Dictionary) -> Dictionary:
 	var died_first: Dictionary = summary.get("died_first_keys", {})

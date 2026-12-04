@@ -14,7 +14,7 @@ const MIN_ROTATION_CANDIDATES: int = 6
 const MAGIC_REQUIREMENT_COPY: String = "Requires a spell in your deck."
 
 const EFFECT_TYPES: Array = ["hp", "heal", "heal_percent", "max_hp", "embers", "relic", "card", "card_choice", "equipment", "reforge", "item", "lose_item", "transform_magic", "omen", "defiance", "scout", "reveal"]
-const REQUIREMENT_TYPES: Array = ["hp_above", "max_hp_above", "embers_at_least", "has_item", "has_equipment", "has_attuned_magic"]
+const REQUIREMENT_TYPES: Array = ["health_missing", "hp_above", "max_hp_above", "embers_at_least", "has_item", "has_equipment", "has_attuned_magic"]
 const POOLS: Array = ["any", "earth", "fire", "air", "ice", "lightning", "shadow"]
 const EMPTY_POOL_EMBERS: int = 40
 static func art_path(id: String) -> String:
@@ -149,6 +149,8 @@ static func choice_block_reason(state: Dictionary, event_id: String, choice_id: 
 	for requirement: Dictionary in choice.get("requires", []):
 		var value: int = DepthRules.event_requirement(state, str(requirement.get("type", "")), int(requirement.get("amount", 0)))
 		match str(requirement.get("type", "")):
+			"health_missing":
+				if int(state.get("player_hp", 0)) >= int(state.get("player_max_hp", 0)): return "Your Health is full."
 			"hp_above":
 				if int(state.get("player_hp", 0)) <= value: return "Requires more than %d Health." % value
 			"max_hp_above":

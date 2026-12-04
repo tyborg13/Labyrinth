@@ -65,6 +65,7 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 	if Areas.held(action):
 		value["marks"] = Areas.strike_tiles(engine, state, action)
 		value["area_fixed"] = true
+	value[Areas.DECLARING_INTENT_ID] = "thornwall"
 	enemy["upheaval_pending"] = value
 	return state
 

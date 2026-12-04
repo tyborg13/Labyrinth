@@ -237,10 +237,10 @@ static func fire(engine: RefCounted, state: Dictionary, steps: Array[Dictionary]
 	if str(instance["rule"]) == "lightning_storm": state = LightningStorm.resolve_beat(engine, state, instance, trace)
 	elif str(instance["rule"]) == "upheaval": state = Upheaval.resolve_beat(engine, state, instance, trace)
 	else: state = RESOLVERS[instance["rule"]].resolve_beat(engine, state, instance)
-	preload("res://scripts/pass_forecast_red_tiles.gd").note_beat(engine, before, state)
 	if not state.get("battlefield_rule", {}).is_empty(): instance = state["battlefield_rule"]
 	instance["beats_fired"] = int(instance.get("beats_fired", 0)) + 1
 	var projection: Dictionary = Outcomes.project(engine, before, state, false)
+	preload("res://scripts/pass_forecast_red_tiles.gd").note_beat(engine, before, state, projection)
 	if str(source["kind"]) == "room": instance["last_beat_tiles"] = projection["tiles"].duplicate(true)
 	var event: Dictionary = Outcomes.analytics(engine, before, state, projection)
 	var actor: Dictionary = engine._surface_actor(before, "enemy", int(source.get("id", -1)))

@@ -311,6 +311,11 @@
     {
      "id": "drink",
      "label": "Drink",
+     "requires": [
+      {
+       "type": "health_missing"
+      }
+     ],
      "effects": [
       {
        "type": "heal",
@@ -378,6 +383,11 @@
     {
      "id": "pray",
      "label": "Pray beneath her",
+     "requires": [
+      {
+       "type": "health_missing"
+      }
+     ],
      "effects": [
       {
        "type": "heal_percent",
@@ -467,6 +477,11 @@
     {
      "id": "burn",
      "label": "Burn them for warmth",
+     "requires": [
+      {
+       "type": "health_missing"
+      }
+     ],
      "effects": [
       {
        "type": "heal",
@@ -1264,6 +1279,11 @@
     {
      "id": "bathe",
      "label": "Bathe",
+     "requires": [
+      {
+       "type": "health_missing"
+      }
+     ],
      "effects": [
       {
        "type": "heal",
@@ -1584,6 +1604,11 @@
     {
      "id": "wash",
      "label": "Wash your wounds",
+     "requires": [
+      {
+       "type": "health_missing"
+      }
+     ],
      "effects": [
       {
        "type": "heal_percent",
@@ -1626,6 +1651,9 @@
      ],
      "result": "He is very good. You try not to think about where he practiced.",
      "requires": [
+      {
+       "type": "health_missing"
+      },
       {
        "type": "embers_at_least",
        "amount": 35
@@ -2369,6 +2397,11 @@
     {
      "id": "warm",
      "label": "Warm your hands",
+     "requires": [
+      {
+       "type": "health_missing"
+      }
+     ],
      "effects": [
       {
        "type": "heal_percent",

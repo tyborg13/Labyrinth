@@ -1,0 +1,26 @@
+{"min_images": 22,"expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "case-08-rest.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-08-enemy-1.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-08-enemy-2.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-08-enemy-3.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-08-hover-player.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-08-move-hit.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-08-move-safe.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-08-all-intents.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-13-rest.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-13-enemy-1.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-13-enemy-2.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-13-enemy-3.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-13-hover-player.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-13-move-hit.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-13-move-safe.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-13-all-intents.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-14-rest.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-14-enemy-1.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-14-hover-player.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-14-move-hit.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-14-move-safe.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]},
+    {"pattern": "case-14-all-intents.png","width": 1920,"height": 1080,"regions": [{"rect": [560,260,800,570],"min_luma_range": 15,"min_luma_stdev": 2}]}
+  ]
+}

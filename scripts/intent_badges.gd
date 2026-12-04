@@ -158,16 +158,17 @@ static func build(engine: RefCounted, committed: Dictionary, preview: Dictionary
 		if collision_actor_key.is_empty() and not engine.is_enemy_visible_to_player(committed, enemy):
 			var concealed: Dictionary = enemy if bool(preview.get(source.FORCE_BOARD, false)) else preview_enemies.get(int(enemy["id"]), enemy)
 			if project_lob: Lob.add_held_marks(lob_aim, engine, preview, concealed)
-			Stamps.append_concealed(engine, preview, enemy, concealed, threats, floor_threats)
+			Stamps.append_held_only(engine, preview, enemy, concealed, threats, floor_threats)
 			continue
 		var projected: Dictionary = preview_enemies.get(id, {}) as Dictionary
 		var held_lob: bool = project_lob and Lob.add_held_marks(lob_aim, engine, known_preview, projected)
 		var intent: Dictionary = projected.get("intent", enemy.get("intent", {})) as Dictionary
 		intent = preload("res://scripts/enemy_mechanics/bramble.gd").presentation_intent(known_preview, enemy, intent)
-		if intent.is_empty():
-			continue
 		var primary: Dictionary = LobRules.presentation_action(engine, known_preview, enemy, primary_action(intent))
 		if primary.is_empty():
+			# A stored warning can outlive the intent badge that declared it.
+			if int(projected.get("hp", 0)) > 0:
+				Stamps.append_held_only(engine, known_preview, enemy, projected, threats, floor_threats)
 			continue
 		var threat: Dictionary = {}
 		var plan_state: Dictionary = preview if source.actions_use_force(engine, intent.get("actions", [])) else known_preview
@@ -488,6 +489,7 @@ static func _first_order(order: String) -> int:
 	return 2147483647 if order.is_empty() else int(order.get_slice("·", 0))
 
 static func ring_color(badge: Dictionary) -> Color:
+	if badge.has("ring_override"): return badge["ring_override"]
 	if bool(badge.get("danger", false)): return Palette.DANGER
 	return Palette.GOLD_DIM if str(badge.get("family", "")) in ["defense", "support", "movement"] else Palette.GOLD
 

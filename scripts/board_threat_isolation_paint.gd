@@ -2,6 +2,36 @@ extends RefCounted
 
 ## Original paint order, with retained enemy ownership at command boundaries.
 const Isolation = preload("res://scripts/board_threat_isolation.gd")
+const Threats = preload("res://scripts/threat_tiles.gd")
+const Red = preload("res://scripts/pass_forecast_red_tiles.gd")
+
+# The projected overlay can combine previews from several enemies.
+static func projected_attack_paint(board: Control) -> Dictionary:
+	var shown: Dictionary = board.presentation
+	var previews: Array = shown.get("enemy_threat_previews", [])
+	var paint: Dictionary
+	if previews.is_empty(): return paint
+	var targeting: bool = shown.get("board_targeting", false) or not shown.has(Red.FLOOR_KEY)
+	var rows: Array = Threats.floor_coverage_rows(shown, Red.FLOOR_KEY, Threats.marker_rows(shown))
+	var members: Dictionary = board._floor_threat_coverage.get("connector_members", {})
+	for preview: Dictionary in previews:
+		var key: String = preview.get("enemy_key", "")
+		var tiles: Array = preview.get("projected_attack", [])
+		for tile: Vector2i in tiles:
+			if paint.get(tile, false): continue
+			paint[tile] = tiles.size() != 1 or not members.get(tile, {}).has(key) \
+				or not _connector_only_at(board.combat_state, shown, rows, targeting, key, tile)
+	return paint
+
+static func _connector_only_at(state: Dictionary, shown: Dictionary, rows: Array, targeting: bool, key: String, tile: Vector2i) -> bool:
+	var found: bool = false
+	for row: Dictionary in rows:
+		if row.get("key", "") != key or row.get("hero_hit", false): continue
+		var tiles: Array = Threats.row_tiles(row, targeting)
+		if not tiles.has(tile): continue
+		if not Threats.uses_only_connector(row, tiles, state, shown): return false
+		found = true
+	return found
 
 static func effects(board: Control) -> void:
 	board._slice_op("_draw_effect_overlay", [], true)
@@ -44,10 +74,6 @@ static func scene(board: Control) -> void:
 		board._slice_op("_draw_elemental_scene_depth_pass", [tile, board._render_layer_scene_effect_pass > 0], true)
 		return
 	board._slice_op("_draw_board_surface", [tile])
-	if board._rule_threat_tiles.has(tile):
-		board._threat_slice_keys = Isolation.tile_keys(board, tile, true)
-		Isolation.rule_outline_operations(board, tile)
-		board._threat_slice_keys.clear()
 	for entry: Array in board._scene_paths_at(tile):
 		board._threat_slice_keys.clear()
 		for threat: Dictionary in board.presentation.get("enemy_threat_previews", []):

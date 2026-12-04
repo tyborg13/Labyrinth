@@ -80,7 +80,7 @@ static func visible_intent_sources(view: Control, mark_sources: Dictionary) -> D
 	var result: Dictionary = {}
 	for entry: Dictionary in view._hud_layout_entries_cache:
 		var key: String = entry.get("actor_key", "")
-		if not mark_sources.has(key): continue
+		if not mark_sources.has(key) or not preload("res://scripts/tooltip_loop_context.gd").actor_is_visible(view, key): continue
 		var layout: Dictionary = entry.get("layout", {})
 		if str(layout.get("intent_name", "")).is_empty() or (layout.get("line_rects", []) as Array).is_empty(): continue
 		if view._umbra_actor_clip_for_unit({"key": key}).is_empty(): result[key] = true
@@ -109,15 +109,18 @@ static func mark_entries(view: Control) -> Dictionary:
 		if not lob_texts.has(id): lob_texts[id] = preload("res://scripts/enemy_mechanics/lob_view.gd").mark_tooltip(state, enemy)
 		var text: String = "Lob Slag\n" + lob_texts[id]
 		var entry: Dictionary = from_text(text, "lob")
-		entry["loop_source"] = preload("res://scripts/tooltip_loop_context.gd").enemy_unit(enemy)
-		entry["loop_term"] = "lob"
+		if _mark_owner_visible(view, id):
+			entry["loop_source"] = preload("res://scripts/tooltip_loop_context.gd").enemy_unit(enemy)
+			entry["loop_term"] = "lob"
 		_append_mark(result, tile, [_enemy_key(id)], entry)
 	for mark: Dictionary in preload("res://scripts/enemy_mechanics/burrow_view.gd").marks(state):
 		var tile: Vector2i = mark["tile"]
 		var entry: Dictionary = from_text(Icons.tooltip("erupt") + "\n%d damage.%s" % [int(mark["damage"]), _standing_line(tile, player_tile)], "erupt")
-		entry["loop_source"] = preload("res://scripts/tooltip_loop_context.gd").enemy("burrow_grub")
-		entry["loop_term"] = "erupt"
-		_append_mark(result, tile, [_enemy_key(int(mark["enemy_id"]))], entry)
+		var id: int = mark["enemy_id"]
+		if _mark_owner_visible(view, id):
+			entry["loop_source"] = preload("res://scripts/tooltip_loop_context.gd").enemy("burrow_grub")
+			entry["loop_term"] = "erupt"
+		_append_mark(result, tile, [_enemy_key(id)], entry)
 	var fixed_marks: Dictionary = {}
 	for enemy: Dictionary in state.get("enemies", []):
 		if int(enemy.get("hp", 0)) <= 0: continue
@@ -134,6 +137,10 @@ static func mark_entries(view: Control) -> Dictionary:
 		var text: String = BossMarks.tooltip(record["group"], tile == player_tile)
 		_append_mark(result, tile, record["sources"].keys(), from_text(text, BossMarks.ICON))
 	return result
+
+static func _mark_owner_visible(view: Control, id: int) -> bool:
+	var roster: Variant = view.presentation.get("visible_enemy_ids")
+	return not (roster is Array) or roster.has(id)
 
 static func _enemy_key(id: int) -> String:
 	return "enemy_%d" % id if id >= 0 else ""
@@ -254,6 +261,16 @@ static func make_stack(values: Array[Dictionary], builder: Callable) -> VBoxCont
 		panel.set_meta("tile_tooltip_entry", entry.duplicate(true))
 		stack.add_child(panel)
 	return stack
+
+static func dismiss_hidden_actor_popups(view: Control) -> void:
+	var owners = preload("res://scripts/tooltip_loop_context.gd")
+	for popup: Node in view.get_children():
+		if not popup is Window or popup.theme_type_variation != &"TooltipPanel" or popup.is_queued_for_deletion(): continue
+		for content: Node in popup.get_children():
+			if owners.actor_is_visible(view, str(content.get_meta(owners.OWNER_KEY, "")) if content.has_meta(owners.OWNER_KEY) else ""): continue
+			popup.hide()
+			popup.queue_free()
+			break
 
 static func refresh_held_popup(view: Control) -> void:
 	if not view._tooltips_enabled: return

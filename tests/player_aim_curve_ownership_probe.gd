@@ -3,13 +3,25 @@ extends "res://tests/aoe_targeting_preview_probe.gd"
 const CombatBoardView = preload("res://scripts/combat_board_view.gd")
 const ARROW_OUTPUT := "user://probes/player_aim_curve_ownership"
 
+class CommandBoard extends CombatBoardView:
+	var curves: Array
+
+	func _draw_ranged_target_preview_curve(effect: Dictionary, from_point: Vector2, to_point: Vector2) -> void:
+		if _target_preview_curve_visible(effect):
+			curves.append(_ranged_target_preview_curve_points(from_point, to_point))
+
+var _headless: bool
 var _ownership_metrics: Dictionary = {}
 var _render_cases: Array[Dictionary]
 var _pixel_board: Control
 
 func _initialize() -> void:
 	ParallelRuntime.apply_from_environment()
-	DisplayServer.window_set_size(VIEWPORT_SIZE)
+	_headless = DisplayServer.get_name() == "headless"
+	if _headless:
+		process_frame.connect(func() -> void: RenderingServer.frame_post_draw.emit())
+	else:
+		DisplayServer.window_set_size(VIEWPORT_SIZE)
 	root.size = VIEWPORT_SIZE
 	ProgressionStore.set_storage_path("user://aim_curve_progression.json")
 	ProgressionStore.set_run_storage_path("user://aim_curve_run.save")
@@ -51,6 +63,11 @@ func _capture_states() -> void:
 		await _capture_enemy_case(instance, reduced_motion)
 	instance.queue_free()
 	await _settle()
+	if _headless:
+		for sample: Dictionary in _render_cases:
+			_verify_headless_curve_commands(sample)
+		_capture_viewport.queue_free()
+		return
 	_pixel_board = CombatBoardView.new()
 	_pixel_board.size = Vector2(VIEWPORT_SIZE)
 	_capture_viewport.add_child(_pixel_board)
@@ -114,15 +131,51 @@ func _capture_enemy_case(instance: Node, reduced_motion: bool) -> void:
 	var presentation: Dictionary = board.get("presentation") as Dictionary
 	var ranged_count: int = 0
 	for threat: Dictionary in presentation.get("enemy_threat_previews", []):
-		var effect: Dictionary = board.call("_enemy_threat_ranged_effect", threat)
-		if effect.is_empty():
-			continue
+		if threat.get("projected_attack_action", {}).get("type") != "ranged": continue
 		ranged_count += 1
-		_expect(bool(board.call("_target_preview_curve_visible", effect)), "Enemy intent must retain the airborne curve")
+		var tile: Vector2i = threat.get("projected_attack_target", Vector2i(-1, -1))
+		_expect(board._scene_arrows_at(tile).is_empty(), "Enemy intent must submit no legacy curve")
 	_expect(ranged_count > 0, "Acolyte hover must expose its actual ranged intent")
+	_expect(board._threat_connectors.parts_by_key.has("enemy_1"), "Acolyte hover retains the airborne threat arc")
 	var label: String = "reduced_enemy_intent" if reduced_motion else "normal_enemy_intent"
 	await _save_screenshot(ARROW_OUTPUT.path_join(label + ".png"))
 	_ownership_metrics[label] = {"ranged_threats": ranged_count}
+
+func _save_screenshot(output_path: String) -> void:
+	if not _headless: await super._save_screenshot(output_path)
+
+func _verify_headless_curve_commands(sample: Dictionary) -> void:
+	var board := CommandBoard.new()
+	board.size = Vector2(VIEWPORT_SIZE)
+	board.set_combat_state(sample["state"], [], sample["targets"], Vector2i(-1, -1), "", "", {}, {}, sample["presentation"])
+	var actual: Dictionary = board.presentation["effect"]
+	var label: String = sample["label"]
+	board._draw_effect_overlay()
+	var suppressed: bool = board.curves.is_empty()
+	_expect(suppressed, label + " hand-owned aim should submit no legacy board curve")
+	var positive: Dictionary = actual.merged({"target_curve_visible": true}, true)
+	board.presentation = board.presentation.merged({"effect": positive}, true)
+	board._draw_effect_overlay()
+	var positive_count: int = board.curves.size()
+	_expect(positive_count == 1 and board.curves[0].size() == 17, label + " player positive control retains the sampled curve")
+	board.curves.clear()
+	var enemy: Dictionary = positive.merged({"actor_key": "enemy_1"}, true)
+	board.presentation = board.presentation.merged({"effect": enemy}, true)
+	board._draw_effect_overlay()
+	_expect(board.curves.is_empty(), label + " enemy-owned effect must submit no legacy curve")
+
+	var echo := {"kind": "ranged", "preview": true, "from": Vector2i(2, 4), "to": Vector2i(5, 4)}
+	board.presentation = {"illusion_echo_previews": [echo]}
+	board._draw_illusion_echo_depth_pass(echo["to"])
+	var paths: Array = board._scene_arrows_at(echo["to"])
+	_expect(board.curves.size() == 1 and paths == [[echo, []]], label + " illusion echo retains fallback and retained draw routing")
+	if not paths.is_empty():
+		board._draw_isolated_arrow(paths[0][0])
+		_expect(board.curves.size() == 2 and board.curves[0] == board.curves[1],
+			label + " both illusion echo paths submit identical curve points")
+	_ownership_metrics[label]["headless_player_curve"] = {"hand_owned_suppressed": suppressed, "positive_draws": positive_count}
+	board.free()
+	print("PLAYER_CURVE_COMMAND_PROOF %s suppressed=%s positive_draws=%d" % [label, suppressed, positive_count])
 
 func _verify_native_curve_pixels(sample: Dictionary) -> void:
 	var label: String = str(sample["label"])

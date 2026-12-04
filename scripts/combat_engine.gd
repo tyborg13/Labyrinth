@@ -3518,21 +3518,16 @@ func combat_outcome(state: Dictionary) -> String:
 
 func post_combat_board_state(state: Dictionary) -> Dictionary:
 	var next_state: Dictionary = state.duplicate(true)
-	if combat_outcome(next_state) != "victory":
-		return next_state
+	var outcome: String = combat_outcome(next_state)
+	if outcome.is_empty(): return next_state
 	var objective: Dictionary = next_state.get("objective", {}) as Dictionary
-	if str(objective.get("type", CombatObjectiveRules.KILL_ALL)) == CombatObjectiveRules.REACH_EXIT:
-		return next_state
-	var enemies: Array = next_state.get("enemies", []) as Array
-	for index: int in range(enemies.size()):
-		if typeof(enemies[index]) != TYPE_DICTIONARY:
-			continue
-		var enemy: Dictionary = (enemies[index] as Dictionary).duplicate(true)
-		if int(enemy.get("hp", 0)) > 0:
-			enemy["hp"] = 0
-			enemy["objective_cleared"] = true
-		enemies[index] = enemy
-	next_state["enemies"] = enemies
+	var clear_living: bool = outcome == "victory" and str(objective.get("type", CombatObjectiveRules.KILL_ALL)) != CombatObjectiveRules.REACH_EXIT
+	preload("res://scripts/warning_declarations.gd").scrub(next_state)
+	if clear_living:
+		for entry: Variant in next_state.get("enemies", []):
+			if not entry is Dictionary or int(entry.get("hp", 0)) <= 0: continue
+			entry["hp"] = 0
+			entry["objective_cleared"] = true
 	return next_state
 
 func resolve_missed_equipment_after_victory(state: Dictionary) -> Dictionary:
@@ -4863,6 +4858,9 @@ func _damage_enemy_hit(state: Dictionary, enemy_index: int, amount: int, bypass_
 	state = _damage_enemy(state, enemy_index, damage, true, bypass_defense, apply_relic_bonus)
 	return _consume_enemy_expose(state, enemy_index)
 
+static func _retire_warning_declarations(enemy: Dictionary) -> void:
+	preload("res://scripts/warning_declarations.gd").scrub_enemy(enemy)
+
 func _damage_enemy(state: Dictionary, enemy_index: int, damage: int, absorb_with_frost_armor: bool = true, bypass_defense: bool = false, apply_relic_bonus: bool = true, _apply_direct_amplification: bool = true) -> Dictionary:
 	var next_state: Dictionary = state
 	var enemies: Array = next_state.get("enemies", [])
@@ -4900,6 +4898,7 @@ func _damage_enemy(state: Dictionary, enemy_index: int, damage: int, absorb_with
 	_record_run_stat(next_state, RUN_STAT_DAMAGE_DEALT, maxi(0, hp_before - int(enemy.get("hp", 0))))
 	if was_alive and int(enemy.get("hp", 0)) <= 0:
 		enemy.erase("erupt_tile")
+		_retire_warning_declarations(enemy)
 		if enemy.has("burrowed"): enemy["burrowed"] = false
 		enemies[enemy_index] = enemy
 		_record_run_stat(next_state, RUN_STAT_ENEMIES_KILLED, 1)
@@ -4961,6 +4960,7 @@ func _clear_remaining_enemies_for_leader_objective(state: Dictionary, leader_id:
 		if track_skill_deaths:
 			skill_deaths.append({"enemy": enemy, "on_fire": BoardSurfaceRules.unit_on(state, enemy, "fire"), "in_light": CombatSkillRules.death_in_light(self, state, enemy)})
 		enemy["hp"] = 0
+		_retire_warning_declarations(enemy)
 		enemy["objective_cleared"] = true
 		enemies[index] = enemy
 		cleared_count += 1

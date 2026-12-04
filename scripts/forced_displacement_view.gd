@@ -12,16 +12,21 @@ static func animate(scene: Control, before: Dictionary, after: Dictionary, actor
 		var progress: float = 1.0 if reduced else float(frame) / float(scene.MOVE_STEP_FRAMES)
 		var positions: Dictionary = {}
 		var landing_tiles: Dictionary = {}
+		var snapped_actors: Array[String]
 		for actor: Dictionary in actors:
 			var key: String = engine._surface_actor_key(str(actor["kind"]), int(actor["id"]))
 			var start: Vector2 = scene.board_view._tile_center(actor["unit"]["pos"])
 			var destination: Vector2i = engine._surface_actor(after, str(actor["kind"]), int(actor["id"])).get("pos", actor["unit"]["pos"])
 			var finish: Vector2 = scene.board_view._tile_center(destination)
+			if reduced and start != finish: snapped_actors.append(key)
 			landing_tiles[key] = destination
 			positions[key] = start.lerp(finish, progress)
 		var shown: Dictionary = base.duplicate()
 		shown["effect_progress"] = progress
 		shown["unit_world_positions"] = positions
+		# This sample moves the body before the settled combat state is
+		# published. Retire its old connector for that single submission.
+		if not snapped_actors.is_empty(): shown["forced_connector_transit"] = snapped_actors
 		if not displacement_started[0]:
 			displacement_started[0] = true
 			shown["displacement_starts"] = positions.keys()

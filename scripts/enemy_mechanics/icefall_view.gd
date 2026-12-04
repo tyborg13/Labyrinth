@@ -32,12 +32,15 @@ static func pillar_tooltip(terrain: Dictionary) -> String:
 static func marks(view: Control) -> Dictionary:
 	var result: Dictionary = {}
 	for enemy: Dictionary in view.combat_state.get("enemies", []):
-		var held: Array = enemy.get("icefall_tiles", [])
-		if held.is_empty() or int(enemy.get("hp", 0)) <= 0: continue
-		if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, LANDING, view.combat_state): continue
-		for tile: Vector2i in held:
+		for tile: Vector2i in held_tiles(view.combat_state, enemy):
 			result[tile] = enemy
 	return result
+
+static func held_tiles(state: Dictionary, enemy: Dictionary) -> Array:
+	var held: Array = enemy.get("icefall_tiles", [])
+	if held.is_empty() or int(enemy.get("hp", 0)) <= 0: return []
+	if ShockRules.has_activation_status(enemy) and not ShockRules.landing_allowed(enemy, LANDING, state): return []
+	return held
 
 static func draw_tile(view: Control, tile: Vector2i) -> void:
 	if not marks(view).has(tile): return

@@ -1,0 +1,98 @@
+{
+  "min_images": 6,
+  "expected_sizes": [
+    "1920x1080"
+  ],
+  "required_images": [
+    {
+      "pattern": "01_isk_shatter.png",
+      "regions": [
+        {
+          "rect": [
+            560,
+            260,
+            800,
+            570
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "02_isk_lance.png",
+      "regions": [
+        {
+          "rect": [
+            560,
+            260,
+            800,
+            570
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "03_isk_talon.png",
+      "regions": [
+        {
+          "rect": [
+            560,
+            260,
+            800,
+            570
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "04_ashen_telegraph.png",
+      "regions": [
+        {
+          "rect": [
+            560,
+            260,
+            800,
+            570
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "05_cantor_telegraph.png",
+      "regions": [
+        {
+          "rect": [
+            560,
+            260,
+            800,
+            570
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "06_craghide_telegraph.png",
+      "regions": [
+        {
+          "rect": [
+            560,
+            260,
+            800,
+            570
+          ],
+          "min_luma_range": 15,
+          "min_luma_stdev": 2
+        }
+      ]
+    }
+  ]
+}

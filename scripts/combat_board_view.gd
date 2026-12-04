@@ -196,6 +196,11 @@ signal tile_dragged(start_tile: Vector2i, current_tile: Vector2i)
 signal tile_drag_released(start_tile: Vector2i, current_tile: Vector2i)
 signal cancel_requested
 signal navigation_changed
+signal manual_navigation
+
+var compact_navigation_active: bool = false
+var compact_navigation_reset: Callable
+var docked_navigation_reset: Callable
 
 class AmbientParticleTemplate:
 	extends RefCounted
@@ -678,6 +683,7 @@ var _left_drag_moved: bool = false
 var _navigation_zoom: float = BOARD_DEFAULT_NAVIGATION_ZOOM
 var _navigation_pan: Vector2 = Vector2.ZERO
 var _navigation_uses_default_zoom: bool = true
+var _navigation_compact_framing: bool = false
 var _navigation_content_signature: String = ""
 var _navigation_pointer_button: int = MOUSE_BUTTON_NONE
 var _navigation_pointer_start: Vector2 = Vector2.ZERO
@@ -795,6 +801,7 @@ var _tooltip_regions: Array[Dictionary]
 var _tile_tooltip_regions: Dictionary = {}
 var _tile_tooltip_cache := BoardTileTooltipCache.new()
 var _tile_tooltip_refresh_pending: bool = false
+const BoardTooltipOwners = preload("res://scripts/tooltip_loop_context.gd")
 var _tooltip_loop_source: Dictionary = {}
 var _tooltip_loop_actor_key: String = ""
 var _tooltips_enabled: bool = true
@@ -813,7 +820,12 @@ var _idle_animating: bool = false
 var _rest_threat_tile_alphas: Dictionary = {}
 var _rule_threat_tiles: Dictionary = {}
 var _floor_threat_coverage: Dictionary = {}
+var _threat_connectors: RefCounted
+var _threat_floor: RefCounted
 var _marker_threat_coverage: Dictionary = {}
+var _floor_threat_inputs: Array
+var _marker_threat_inputs: Array
+var _submission_state_revision: int = 0
 var _lob_mark_cache: Dictionary = {}
 var _threat_paint_inputs_owned: bool = false
 # Borrowed only during one synchronous overlay draw; rebuilt on every draw.
@@ -973,14 +985,6 @@ var _hud_binding_revision: int = 0
 var _hud_changed_bindings: Array = []
 var _retained_asset_base_revision: int = -1
 var _retained_asset_base_ids: Dictionary = {}
-var _battlefield_presentation_inputs: Array = []
-var _battlefield_presentation_initialized: bool = false
-var _battlefield_presentation_changed: bool = false
-var _battlefield_rest_presentation: Dictionary = {}
-var _battlefield_rest_inputs: Dictionary = {}
-var _battlefield_rule_threat: Dictionary = {}
-var _submission_state_revision: int = 0
-var _battlefield_presentation_state_revision: int = -1
 var _retained_state_bindings: Dictionary = {}
 var _retained_presentation: Dictionary = {}
 var _retained_presentation_revision: int = 0
@@ -2066,6 +2070,8 @@ func _on_board_resized() -> void:
 	if is_instance_valid(_occlusion_silhouettes): _occlusion_silhouettes.invalidate()
 	queue_redraw()
 	_queue_dynamic_redraw()
+	if _threat_connectors != null: _threat_connectors.sync(self)
+	if _threat_floor != null: _threat_floor.sync(self)
 
 func _ensure_art_treatment() -> void:
 	if _art_treatment == null:
@@ -2291,6 +2297,9 @@ func _create_dynamic_render_layer() -> void:
 	_occlusion_silhouettes = preload("res://scripts/board_occlusion_silhouettes.gd").new()
 	_occlusion_silhouettes.attach(self)
 	_occlusion_silhouettes.attach_unit_attacks()
+	_threat_connectors = preload("res://scripts/board_threat_connectors.gd").new()
+	_threat_connectors.attach(self)
+	_threat_floor = preload("res://scripts/board_threat_floor.gd").new()
 	_effects_telegraph_render_layer = _create_retained_render_layer("EffectsTelegraphs", RENDER_LAYER_TELEGRAPHS)
 	_effects_render_layer = _create_retained_render_layer("EffectsRenderLayer", RENDER_LAYER_EFFECTS)
 	_hud_render_layer = _create_retained_render_layer("HudRenderLayer", RENDER_LAYER_HUD)
@@ -2303,6 +2312,8 @@ func _create_dynamic_render_layer() -> void:
 	_sync_dynamic_render_state(true)
 	_sync_enemy_shadow_dissolve_effects()
 	_queue_dynamic_redraw()
+	_threat_connectors.sync(self, true)
+	_threat_floor.sync(self)
 
 func _create_retained_render_layer(layer_name: String, layer_kind: String) -> Control:
 	var layer: Control = get_script().new() as Control
@@ -2437,6 +2448,12 @@ func _sync_scene_render_layers() -> void:
 			var stale_layer: Control = layers_by_tile.get(tile_var, null) as Control
 			layers_by_tile.erase(tile_var)
 			if stale_layer != null and is_instance_valid(stale_layer):
+				if is_instance_valid(_targeted_tile_threat) and _targeted_tile_threat.get_parent() == stale_layer:
+					# The retained aim host outlives the removed scene tile. Known limit
+					# (fel-89b review P3): only a layout that unrenders the aimed tile
+					# mid-aim reaches this; the outline then sits after the scene tiles.
+					_targeted_tile_threat.reparent(self, false)
+					_targeted_tile_threat.show_behind_parent = false
 				if _single_shot_fx != null:
 					_single_shot_fx.release_depth_parent(stale_layer)
 				remove_child(stale_layer)
@@ -2509,17 +2526,21 @@ func _targeted_tile_is_on_floor(layer: CanvasItem) -> bool:
 func _place_targeted_tile_floor_layer() -> void:
 	if not is_instance_valid(_targeted_tile_highlight) or not is_instance_valid(_action_floor_render_layer): return
 	var highlight_host: CanvasItem = _foreground_render_layer if _lifted_ground_focus else self
-	for layer: CanvasItem in [_targeted_tile_highlight, _targeted_tile_threat]:
-		if is_instance_valid(layer) and layer.get_parent() != highlight_host:
-			layer.reparent(highlight_host, false)
+	if _targeted_tile_highlight.get_parent() != highlight_host:
+		_targeted_tile_highlight.reparent(highlight_host, false)
+	# BoardThreatFloor owns the scene-depth lift. Ground-focus routing
+	# only moves the standalone target outline and the highlight.
+	var standalone: bool = is_instance_valid(_targeted_tile_threat) and not _targeted_tile_threat.show_behind_parent
+	if standalone and _targeted_tile_threat.get_parent() != highlight_host:
+		_targeted_tile_threat.reparent(highlight_host, false)
 	if _lifted_ground_focus:
 		return
 	var floor_index: int = _action_floor_render_layer.get_index()
 	var border_index: int = _targeted_tile_highlight.get_index()
 	if border_index != floor_index + 1:
 		move_child(_targeted_tile_highlight, floor_index if border_index < floor_index else floor_index + 1)
-	# atk-09: the targeted tile's red paint sits directly above the border.
-	if not is_instance_valid(_targeted_tile_threat): return
+	# atk-09: the standalone red outline sits directly above the border.
+	if not standalone: return
 	border_index = _targeted_tile_highlight.get_index()
 	var threat_index: int = _targeted_tile_threat.get_index()
 	if threat_index == border_index + 1: return
@@ -2823,7 +2844,7 @@ func _request_render_layer_redraw(layer: Control, clock_only: bool, refresh_scen
 	layer.set("_idle_elapsed", _idle_elapsed)
 	layer.set("_hover_tile", _hover_tile)
 	layer.set("_controller_focus_tile", _controller_focus_tile)
-	if LayerSlices.supports(str(layer.get("_render_layer_kind")), layer.presentation) and not bool(layer.get("_is_layer_slice_canvas")):
+	if LayerSlices.supports(str(layer.get("_render_layer_kind")), layer.presentation, layer._has_threat_floor_slot()) and not bool(layer.get("_is_layer_slice_canvas")):
 		layer.get("_layer_slices").invalidate(layer, clock_only, layer == _effects_render_layer and _submission_reuses_effect_plan)
 	else:
 		if str(layer.get("_render_layer_kind")) in [RENDER_LAYER_SCENE_TILE, RENDER_LAYER_EFFECTS, RENDER_LAYER_TELEGRAPHS]: layer.get("_layer_slices").retire(layer)
@@ -3114,6 +3135,7 @@ func _threat_overlay_needs_pulse() -> bool:
 	return not bool(presentation.get("reduced_motion", false)) and is_instance_valid(_targeted_tile_threat) and _targeted_tile_threat.has_pulsing_fill()
 
 func _queue_continuous_render_redraws(skip_effects: bool = false, skip_impact: bool = false) -> void:
+	if _threat_floor != null: _threat_floor.redraw_rule_pulse()
 	if _threat_overlay_needs_pulse() or (WindView.has_forecast(self) and not bool(presentation.get("reduced_motion", false))):
 		_queue_render_layer_redraw(_overlay_render_layer, true)
 	if IntentBadges.needs_pulse(presentation): _queue_render_layer_redraw(_hud_render_layer, true)
@@ -3396,6 +3418,7 @@ func set_targeted_tile(tile: Vector2i) -> void:
 		var lift: Vector2i = _targeted_tile_threat.tile if _targeted_tile_threat.visible else Vector2i(-1, -1)
 		if lift != _threat_lift_tile:
 			_threat_lift_tile = lift
+			if _threat_floor != null: _threat_floor.set_lift_tile(self, lift)
 			if _overlay_render_layer != null and is_instance_valid(_overlay_render_layer):
 				_overlay_render_layer.set("_threat_lift_tile", lift)
 				_queue_hover_overlay_redraw()
@@ -3410,46 +3433,35 @@ func _sync_targeted_tile_geometry() -> void:
 func set_health_ghost_source_state(next_state: Dictionary) -> void:
 	_next_health_ghost_state = next_state
 
-func _battlefield_rule_presentation_for(state: Dictionary, original: Dictionary, validated_state_revision: int = -1) -> Dictionary:
-	if not BattlefieldRuleView.eligible(state, original): return original
-	# The forecast memo hashes every raw catalog on every hit. Animation samples
-	# keep those exact inputs: compare the last owned snapshot before entering
-	# that memo. Include all its dependencies so in-place rule/catalog edits
-	# still miss. Only the rest-threat overlay is derived here; unrelated frame
-	# fields (positions, poses, clocks) always come from this submission.
-	var inputs: Array = BattlefieldRuleView.BattlefieldRules.forecast_inputs(BattlefieldRuleView._engine(), state)
-	var sight: Dictionary = BoardSurfaceVisibility.projection_input(original)
-	inputs.append(sight)
-	# RunScene's trusted animation sequence cannot mutate its combat snapshot.
-	# Reuse only the state input already owned/validated in that exact sequence;
-	# forecast_inputs still validates every catalog through its exact token.
-	# Generic/direct callers keep the complete mutable-input comparison below.
-	if validated_state_revision >= 0 and _battlefield_presentation_initialized and validated_state_revision == _battlefield_presentation_state_revision:
-		inputs[1] = _battlefield_presentation_inputs[1]
-	if not _battlefield_presentation_initialized or inputs != _battlefield_presentation_inputs:
-		# Hover changes the enemy rest overlay, not the rule forecast. Cache the
-		# rule's contribution independently, validating all forecast inputs exactly.
-		var decorated: Dictionary = BattlefieldRuleView.presentation_for(state, sight, inputs)
-		_battlefield_presentation_inputs = inputs.duplicate(true)
-		_battlefield_presentation_initialized = true
-		_battlefield_rule_threat = (decorated.get("threats_at_rest", {}) as Dictionary).duplicate(true)
-		_battlefield_presentation_changed = not _battlefield_rule_threat.is_empty()
-		_battlefield_rest_presentation = {}
-	_battlefield_presentation_state_revision = validated_state_revision
-	if not _battlefield_presentation_changed:
-		return original
-	var rest: Dictionary = original.get("threats_at_rest", {})
-	if _battlefield_rest_presentation.is_empty() or rest != _battlefield_rest_inputs:
-		_battlefield_rest_inputs = rest.duplicate(true)
-		_battlefield_rest_presentation = rest.duplicate(true)
-		var threats: Array = (_battlefield_rest_presentation.get("threats", []) as Array).filter(func(threat: Dictionary) -> bool: return str(threat.get("key", "")) != BattlefieldRuleView.THREAT_KEY)
-		threats.append_array(_battlefield_rule_threat["threats"])
-		_battlefield_rest_presentation["threats"] = threats
-		# atk-11: a hovered destination or card preview keeps its own hero tile (its pulse).
-		_battlefield_rest_presentation["hero_tile"] = rest.get("hero_tile", _battlefield_rule_threat["hero_tile"])
-	var result: Dictionary = original.duplicate(false)
-	result["threats_at_rest"] = _battlefield_rest_presentation.duplicate(true)
-	return result
+func _battlefield_rule_presentation_for(state: Dictionary, original: Dictionary) -> Dictionary:
+	return BattlefieldRuleView.presentation_for(state, original)
+
+func _compile_threat_coverage(state: Dictionary, shown: Dictionary) -> void:
+	var lob: Dictionary = LobView.floor_marks_for(self, state, shown)
+	var snare_sight: Dictionary = ThreatTiles.snare_sight(state)
+	var marker_rows: Array = ThreatTiles.marker_rows(shown)
+	var marker_inputs: Array = ThreatTiles.coverage_inputs(marker_rows, true, shown, lob, snare_sight)
+	if _marker_threat_inputs != marker_inputs:
+		_marker_threat_inputs = marker_inputs.duplicate(true)
+		_marker_threat_coverage = ThreatTiles.coverage(marker_rows, true, state, shown, lob)
+	var aiming: bool = bool(shown.get("board_targeting", false))
+	if not aiming and not shown.has(FloorRed.FLOOR_KEY) and not shown.has(ThreatTiles.MARKER_KEY):
+		_floor_threat_inputs.clear()
+		_floor_threat_coverage = _marker_threat_coverage
+	else:
+		var floor_rows: Array = ThreatTiles.floor_coverage_rows(shown, FloorRed.FLOOR_KEY, marker_rows)
+		var targeting: bool = aiming or not shown.has(FloorRed.FLOOR_KEY)
+		var floor_inputs: Array = ThreatTiles.coverage_inputs(floor_rows, targeting, shown, lob, snare_sight)
+		if _floor_threat_inputs != floor_inputs:
+			_floor_threat_inputs = floor_inputs.duplicate(true)
+			_floor_threat_coverage = ThreatTiles.coverage(floor_rows, targeting, state, shown, lob)
+	_rest_threat_tile_alphas = _floor_threat_coverage["alphas"]
+	_rule_threat_tiles = _floor_threat_coverage["rules"]
+
+func _has_threat_floor_slot() -> bool:
+	var root_board: Control = _render_instrumentation_owner
+	return _render_layer_kind == RENDER_LAYER_SCENE_TILE and _render_layer_scene_effect_pass == 0 \
+		and is_instance_valid(root_board) and root_board._threat_floor != null and root_board._threat_floor.slots.has(_render_layer_tile)
 
 func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_attack_tiles: Array = [], next_selected_tile: Vector2i = Vector2i(-1, -1), next_status_label: String = "", next_status_detail: String = "", next_exit_tiles: Dictionary = {}, next_exit_icon_ids: Dictionary = {}, next_presentation: Dictionary = {}, trust_same_reference_state: bool = false) -> void:
 	if _single_shot_fx != null:
@@ -3473,16 +3485,12 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 	# their retained aiming border on the first non-targeting submission as well.
 	if is_instance_valid(_targeted_tile_highlight) and _targeted_tile_highlight.visible and not bool(next_presentation.get("board_targeting", false)):
 		set_targeted_tile_context({}, Vector2i(-1, -1))
-	# Every untrusted boundary gets a new revision, including boundaries where
-	# active effects bypass decoration. A later trusted sample cannot reuse a
-	# pre-boundary battlefield snapshot after an in-place enemy-step commit.
-	if not trust_same_reference_state or not is_same(next_state, combat_state):
-		_submission_state_revision += 1
+	if not trust_same_reference_state or not is_same(next_state, combat_state): _submission_state_revision += 1
 	var submitted_paths: Dictionary = next_presentation.duplicate(false)
 	next_presentation = CapacitorView.presentation_for(next_state, next_presentation)
 	next_presentation = BrambleView.presentation_for(next_state, next_presentation)
 	next_presentation = SnarePressureView.presentation_for(next_state, next_presentation, true)
-	next_presentation = _battlefield_rule_presentation_for(next_state, next_presentation, _submission_state_revision)
+	next_presentation = _battlefield_rule_presentation_for(next_state, next_presentation)
 	next_presentation = preload("res://scripts/enemy_path_presentation.gd").without_enemy_paths(next_presentation, submitted_paths)
 	next_presentation = StaticEnemyFacing.presentation_for(self, next_state, next_presentation, presentation)
 	ThreatTiles.include_decorations(next_presentation, FloorRed.FLOOR_KEY, [BattlefieldRuleView.THREAT_KEY, SnarePressureView.THREAT_KEY])
@@ -3490,15 +3498,8 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 		ThreatTiles.own_paint_inputs(next_presentation, presentation, _threat_paint_inputs_owned, FloorRed.FLOOR_KEY)
 	_threat_paint_inputs_owned = not trust_same_reference_state
 	var previous_floor_threat_coverage: Dictionary = _floor_threat_coverage
-	var marker_rows: Array = ThreatTiles.marker_rows(next_presentation)
-	if _marker_threat_coverage.is_empty() or marker_rows != ThreatTiles.marker_rows(presentation):
-		_marker_threat_coverage = ThreatTiles.coverage(marker_rows, true)
-	if not next_presentation.has(FloorRed.FLOOR_KEY):
-		_floor_threat_coverage = _marker_threat_coverage if not next_presentation.has(ThreatTiles.MARKER_KEY) else ThreatTiles.coverage(FloorRed.floor_rows(next_presentation), true)
-	elif not presentation.has(FloorRed.FLOOR_KEY) or next_presentation[FloorRed.FLOOR_KEY] != presentation[FloorRed.FLOOR_KEY]:
-		_floor_threat_coverage = ThreatTiles.coverage(next_presentation[FloorRed.FLOOR_KEY])
-	_rest_threat_tile_alphas = _floor_threat_coverage["alphas"]
-	_rule_threat_tiles = _floor_threat_coverage["rules"]
+	_compile_threat_coverage(next_state, next_presentation)
+	var threat_coverage_changed: bool = not is_same(_floor_threat_coverage, previous_floor_threat_coverage)
 	submission_phase_started = _record_submission_performance_phase("decorate", submission_phase_started)
 	# The owning RunScene submits immutable copy-on-write snapshots. Pointer-only
 	# presentation changes therefore retain the exact combat dictionary reference;
@@ -3580,7 +3581,9 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 	):
 		combat_state = next_state
 		presentation = next_presentation
-		if metadata_only: _retained_presentation["hover_owner_tile"] = presentation["hover_owner_tile"]
+		if metadata_only:
+			_retained_presentation["hover_owner_tile"] = presentation["hover_owner_tile"]
+			_sync_occlusion_reveal_focus()
 		_submission_cache_combat_changed = false
 		health_ghost_tracker.observe_state(combat_state if _next_health_ghost_state.is_empty() else _next_health_ghost_state, presentation)
 		status_pop_tracker.observe_scope(combat_state)
@@ -3742,6 +3745,7 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 	_combat_door_tooltips = combat_door_tooltips
 	if tile_tooltips_changed:
 		_tile_tooltip_cache.invalidate()
+		if presentation_changes.has("visible_enemy_ids"): BoardTileTooltip.dismiss_hidden_actor_popups(self)
 		_queue_tile_tooltip_refresh()
 	elif _tile_tooltip_cache.has_enemy_marks() and (
 		presentation_changes.has("expanded_enemy_actor_keys") or presentation_changes.has("expand_enemy_intents")
@@ -3898,8 +3902,15 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 			var player_force: Dictionary = threat.get("projected_player_force", {}) as Dictionary
 			if (player_force.get("path", []) as Array).size() >= 2:
 				_projected_destination_tiles_lookup_cache[player_force.get("destination", Vector2i(-999, -999))] = true
+	if _navigation_compact_framing:
+		var previous_fight_room: Variant = previous_path_presentation.get("board_targeting_room_coord", previous_room)
+		var next_fight_room: Variant = next_presentation.get("board_targeting_room_coord", next_room)
+		if next_fight_room != previous_fight_room or presentation.get("board_framing_mode") != "combat":
+			_navigation_compact_framing = false
+			_navigation_uses_default_zoom = true
+			_navigation_pan = Vector2.ZERO
 	if not _navigation_content_signature.is_empty() and next_navigation_content_signature != _navigation_content_signature:
-		_navigation_pan = Vector2.ZERO
+		if not _navigation_compact_framing: _navigation_pan = Vector2.ZERO
 		_enemy_hud_side_by_actor.clear()
 		_clear_hud_layout_signature_cache()
 	_navigation_content_signature = next_navigation_content_signature
@@ -4060,7 +4071,7 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 			retained_sync_fields.append("exit_tiles")
 		if exit_icon_ids_changed:
 			retained_sync_fields.append("exit_icon_ids")
-		if not presentation_changes.is_empty():
+		if not presentation_changes.is_empty() or threat_coverage_changed:
 			retained_sync_fields.append_array(["presentation", "_rest_threat_tile_alphas", "_rule_threat_tiles", "_floor_threat_coverage", "_marker_threat_coverage"])
 			retained_sync_fields.append_array(["_hud_health_rects_cache", "_hud_layout_entries_cache"])
 		if presentation_changes.has("damage_preview") or presentation_changes.has("effect"):
@@ -4111,6 +4122,8 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 				_submission_reuses_effect_plan = false
 				break
 	_batching_submission_redraws = true
+	if threat_coverage_changed and not _projected_attack_tiles_lookup_cache.is_empty():
+		_queue_render_layer_redraw(_overlay_render_layer)
 	if not _is_dynamic_render_layer and (
 		presentation_changes.has("floating_texts")
 		or (combat_render_changes.has("enemies") and (
@@ -4171,10 +4184,6 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 		)
 		for surface_tile: Vector2i in surface_redraw_tiles:
 			_queue_scene_paint_redraw(surface_tile)
-		if (presentation_changes.has("threats_at_rest") or presentation_changes.has(FloorRed.FLOOR_KEY)
-			or (not _targeting_redraw_baseline() and presentation_changes.has("board_targeting"))):
-			for tile: Vector2i in LayerRedraws.rule_outline_tiles(self, previous_floor_threat_coverage, previous_path_presentation):
-				_queue_scene_paint_redraw(tile)
 	if not registration_changes.is_empty():
 		# A persistent viewport can turn without changing its actor dictionary.
 		# The retained draw command must select that view's floor registration too.
@@ -4221,12 +4230,28 @@ func set_combat_state(next_state: Dictionary, next_move_tiles: Array = [], next_
 		_hover_hud_refresh_pending = false
 	_flush_submission_redraws()
 	_submitting_focus_delta = false
+	if _threat_connectors != null and (
+		threat_coverage_changed or layout_changed or visual_framing_changed
+		or combat_render_changes.has("enemies") or presentation_changes.has("visible_enemy_ids")
+		or combat_render_changes.has("player") or combat_render_changes.has("illusions") or combat_render_changes.has("npcs")
+		or presentation_changes.has("isolated_enemy_actor_keys") or presentation_changes.has("reduced_motion")
+		or presentation_changes.has("forced_slide_actors") or presentation_changes.has("forced_resting_actors")
+		or presentation_changes.has("forced_hud_tiles") or presentation_changes.has("forced_connector_transit")
+	):
+		_threat_connectors.sync(self, combat_render_changes.has("enemies") or presentation_changes.has("visible_enemy_ids"))
+	if _threat_floor != null:
+		var floor_rebuilds: int = _threat_floor.rebuilds
+		_threat_floor.sync(self)
+		if _threat_floor.rebuilds != floor_rebuilds and is_instance_valid(_targeted_tile_highlight) and _targeted_tile_highlight.visible:
+			_sync_targeted_tile_geometry()
 	_submission_reuses_effect_plan = false
 	if retained_strike_frame:
 		LayerRedraws.bind_retained_strike_frame(self, _effects_render_layer)
 	if is_instance_valid(_occlusion_silhouettes):
 		_occlusion_silhouettes.submission_changed(state_changed or layout_changed or visual_framing_changed or biome_changed,
 			presentation_changes, registration_changes, previous_path_presentation)
+	if state_changed or presentation_changes.has("hover_owner_tile") or presentation_changes.has("isolated_enemy_actor_keys"):
+		_sync_occlusion_reveal_focus()
 	if _single_shot_fx != null:
 		_single_shot_fx.submit(true)
 	if _pixel_ground_enabled:
@@ -4425,7 +4450,7 @@ func _queue_presentation_change_redraws(
 				hud_changed = true
 			"forced_hud_tiles", "forced_hud_landing_units":
 				hud_changed = true
-			"displacement_starts", "forced_slide_actors", "forced_resting_actors", "forced_blocked_resting_actors", \
+			"displacement_starts", "forced_slide_actors", "forced_resting_actors", "forced_blocked_resting_actors", "forced_connector_transit", \
 			"forced_feedback_events", "forced_collision_events", "forced_sound_beat", "forced_recoil", "forced_intent_badges", "forced_kick":
 				# Playback, HUD, and occlusion consume these separately. The render
 				# layers take their actual positions, poses and effects below.
@@ -5201,6 +5226,9 @@ func _gui_input(event: InputEvent) -> void:
 		cancel_requested.emit()
 
 func set_navigation_zoom(next_zoom: float, focus_position: Vector2 = Vector2(-1.0, -1.0)) -> void:
+	if compact_navigation_active:
+		_navigation_compact_framing = false
+		manual_navigation.emit()
 	var clamped_zoom: float = clampf(next_zoom, BOARD_MIN_NAVIGATION_ZOOM, BOARD_MAX_NAVIGATION_ZOOM)
 	if is_equal_approx(clamped_zoom, _navigation_zoom):
 		return
@@ -5220,6 +5248,9 @@ func set_navigation_zoom(next_zoom: float, focus_position: Vector2 = Vector2(-1.
 	_navigation_transform_changed(true)
 
 func set_navigation_pan(next_pan: Vector2, update_hover: bool = true) -> void:
+	if compact_navigation_active:
+		_navigation_compact_framing = false
+		manual_navigation.emit()
 	_ensure_board_layout_cache()
 	var clamped_pan: Vector2 = _clamped_navigation_pan_for_layout(next_pan, _board_layout_cache_extents, _board_layout_cache_tile_width)
 	if clamped_pan.is_equal_approx(_navigation_pan):
@@ -5228,6 +5259,12 @@ func set_navigation_pan(next_pan: Vector2, update_hover: bool = true) -> void:
 	_navigation_transform_changed(update_hover)
 
 func reset_navigation() -> void:
+	if compact_navigation_active and compact_navigation_reset.is_valid() and compact_navigation_reset.call(): return
+	if docked_navigation_reset.is_valid(): docked_navigation_reset.call()
+	_restore_default_navigation()
+
+func _restore_default_navigation() -> void:
+	_navigation_compact_framing = false
 	var default_zoom: float = _default_navigation_zoom_for_viewport()
 	var changed: bool = not is_equal_approx(_navigation_zoom, default_zoom) or not _navigation_pan.is_zero_approx() or not _navigation_uses_default_zoom
 	_navigation_zoom = default_zoom
@@ -5235,6 +5272,22 @@ func reset_navigation() -> void:
 	_navigation_uses_default_zoom = true
 	if changed:
 		_navigation_transform_changed(true)
+
+func measure_compact_framing_content(zoom: float) -> Rect2:
+	return preload("res://scripts/compact_board_framing.gd").measure_content(self, zoom)
+
+func clamp_framing_pan(zoom: float, pan: Vector2) -> Vector2:
+	_ensure_board_layout_cache()
+	return _clamped_navigation_pan_for_layout(pan, _board_layout_cache_extents, _tile_width_for_extents(_board_layout_cache_extents) * zoom)
+
+func apply_compact_framing(zoom: float, pan: Vector2, update_hover: bool, automatic: bool = true) -> void:
+	var clamped_pan: Vector2 = clamp_framing_pan(zoom, pan)
+	_navigation_compact_framing = automatic
+	if is_equal_approx(zoom, _navigation_zoom) and clamped_pan.is_equal_approx(_navigation_pan): return
+	_navigation_uses_default_zoom = false
+	_navigation_zoom = zoom
+	_navigation_pan = clamped_pan
+	_navigation_transform_changed(update_hover and _pointer_over_board)
 
 func _default_navigation_zoom_for_viewport() -> float:
 	if bool(presentation.get("controller_combat_navigation", false)):
@@ -5492,6 +5545,8 @@ func _navigation_transform_changed(update_hover: bool) -> void:
 	if is_instance_valid(_occlusion_silhouettes): _occlusion_silhouettes.invalidate()
 	queue_redraw()
 	_queue_dynamic_redraw()
+	if _threat_connectors != null: _threat_connectors.sync(self)
+	if _threat_floor != null: _threat_floor.sync(self)
 	if update_hover:
 		_update_hover_at(_last_pointer_position)
 	_update_cursor_shape()
@@ -5558,6 +5613,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 				continue
 			var rect: Rect2 = region.get("rect", Rect2())
 			if rect.has_point(at_position):
+				if not BoardTooltipOwners.actor_is_visible(self, region.get(BoardTooltipOwners.OWNER_KEY, "")): continue
 				var tile_region: Dictionary = (source.get("_tile_tooltip_regions") as Dictionary).get(index, {})
 				if tile_region.has("tile"):
 					var region_tile: Vector2i = tile_region["tile"]
@@ -5711,8 +5767,12 @@ func _make_custom_tooltip(for_text: String, status_route: Dictionary = {}) -> Ob
 		if not equipment_id.is_empty() and equipment_tooltip_builder.is_valid():
 			return equipment_tooltip_builder.call(equipment_id)
 		return UiTooltipPanel.make_text(_equipment_loot_fallback_tooltip(equipment_id))
-	var route: Dictionary = status_route if not status_route.is_empty() else preload("res://scripts/tooltip_loop_context.gd").board_route(self, for_text)
-	return UiTooltipPanel.make_text(for_text, route.get("loop_source", {}), route.get("loop_term", ""))
+	var route: Dictionary = status_route if not status_route.is_empty() else BoardTooltipOwners.board_route(self, for_text)
+	var actor_key: String = route.get(BoardTooltipOwners.OWNER_KEY, "")
+	if not BoardTooltipOwners.actor_is_visible(self, actor_key): return null
+	var panel: Control = UiTooltipPanel.make_text(for_text, route.get("loop_source", {}), route.get("loop_term", ""))
+	if not actor_key.is_empty(): panel.set_meta(BoardTooltipOwners.OWNER_KEY, actor_key)
+	return panel
 
 func _submit_pixel_fx(element: String, draw_call: Callable, args: Array) -> void:
 	if not is_instance_valid(_pixel_fx_layer):
@@ -5786,7 +5846,7 @@ func _draw_board_commands() -> void:
 				detail_owner._add_detail_sample(detail_owner._submission_draw_categories, operation[0], Time.get_ticks_usec() - operation_started)
 		if not whole_layer: _record_dynamic_draw_time(started_usec)
 		return
-	if _is_dynamic_render_layer and LayerSlices.supports(_render_layer_kind, presentation):
+	if _is_dynamic_render_layer and LayerSlices.supports(_render_layer_kind, presentation, _has_threat_floor_slot()):
 		return # Ordered children own this layer's static and clock submissions.
 	# Canvas draw commands retain RIDs, not the ArrayMesh resources. Shared cache
 	# invalidation must not free a shadow still submitted by an unchanged layer.
@@ -5808,7 +5868,7 @@ func _draw_board_commands() -> void:
 				return
 			"content_show_through_attack_pulse":
 				var paint: Dictionary = _content_object_source["attack_paint"]
-				_draw_slice_threat_fill(paint["inner"], paint["alpha"])
+				_draw_slice_threat_fill(paint["inner"], paint["creature_alpha"], UiPaletteTokens.DANGER)
 				return
 		if _render_layer_kind == "unit_throw_shadow":
 			preload("res://scripts/displacement_throw.gd").draw_ground_shadow(self, _unit_outline_actor)
@@ -5995,9 +6055,9 @@ func _draw_slice_wind() -> void:
 func _draw_slice_threat_tag(tag: Dictionary, center: Vector2) -> void:
 	ThreatTiles.draw_zone_tag(self, tag, center)
 
-func _draw_slice_threat_fill(inner: PackedVector2Array, alpha: float) -> void:
+func _draw_slice_threat_fill(inner: PackedVector2Array, alpha: float, color: Color) -> void:
 	var fill: float = ThreatTiles.hero_fill_alpha(float(preload("res://scripts/presentation_clock.gd").ticks_msec()) / 1000.0, bool(presentation.get("reduced_motion", false)))
-	draw_colored_polygon(inner, Color(UiPaletteTokens.DANGER, fill * alpha))
+	draw_colored_polygon(inner, Color(color, fill * alpha))
 
 func _draw_slice_hud_base(units: Array[Dictionary]) -> void:
 	_draw_noctyrax_brazier_markers()
@@ -6017,7 +6077,8 @@ func _draw_slice_intent_halo(badge: Dictionary) -> void:
 	draw_texture(halo["texture"], (badge["center"] as Vector2) + (halo["offset"] as Vector2), Color(UiPaletteTokens.DANGER, IntentBadges.halo_alpha(seconds, bool(presentation.get("reduced_motion", false))) * float(badge.get("alpha", 1.0))))
 
 func _draw_slice_intent_chip(badge: Dictionary) -> void:
-	_tooltip_loop_source = preload("res://scripts/tooltip_loop_context.gd").actor_source(self, str(badge.get("key", "")))
+	_tooltip_loop_actor_key = str(badge.get("key", ""))
+	_tooltip_loop_source = BoardTooltipOwners.actor_source(self, _tooltip_loop_actor_key)
 	# Skip only the halo; keep its danger ring colour in the original renderer.
 	if bool(badge.get("contextual", false)):
 		IntentBadges.draw_contextual_chip(self, badge, _hud_triangles)
@@ -6025,8 +6086,9 @@ func _draw_slice_intent_chip(badge: Dictionary) -> void:
 		var tab: Control = get_node_or_null(NodePath("IntentTab_" + str(badge["key"])))
 		if tab != null: tab.hide()
 		LayerSlices.draw_intent_chip(self, badge, _hud_triangles)
-	preload("res://scripts/tooltip_loop_context.gd").register_badge(self, badge, _tooltip_loop_source)
+	BoardTooltipOwners.register_badge(self, badge, _tooltip_loop_source)
 	_tooltip_loop_source = {}
+	_tooltip_loop_actor_key = ""
 
 func _draw_overlay_render_layer() -> void:
 	var started_usec: int = Time.get_ticks_usec()
@@ -6046,7 +6108,8 @@ func _draw_overlay_render_layer() -> void:
 		"icefall_marks": IcefallView.marks(self),
 		"burrow_marks": BurrowView.marks(combat_state),
 		"burst_tiles": DeathBurstView.focused_tiles(self),
-		"zone_tags": ThreatTiles.zone_tags((presentation.get("threats_at_rest", {}) as Dictionary).get("threats", []))
+		"zone_tags": ThreatTiles.zone_tags((presentation.get("threats_at_rest", {}) as Dictionary).get("threats", [])),
+		"projected_attack_paint": preload("res://scripts/board_threat_isolation_paint.gd").projected_attack_paint(self)
 	}
 	if _threat_lift_tile.x >= 0:
 		_overlay_draw_sources["marker_paint"] = LayerSlices.threat_paint(self, _threat_lift_tile, {}, PackedVector2Array(), true)
@@ -6220,6 +6283,7 @@ func _draw_isolated_path(entry: Array, tile: Vector2i) -> void:
 	_path_depth_tile = Vector2i(-1, -1)
 
 func _draw_isolated_arrow(effect: Dictionary) -> void:
+	# The retained scene operation receives only illusion echo previews.
 	_draw_ranged_target_preview_curve(effect, _ranged_preview_source_anchor(effect), _ranged_preview_target_anchor(effect))
 
 func _draw_scene_tile_render_layer() -> void:
@@ -6250,7 +6314,6 @@ func _draw_scene_tile_render_layer() -> void:
 		_record_render_section_time("scene_tile_setup", phase_started_usec)
 		phase_started_usec = Time.get_ticks_usec()
 	_draw_board_surface(_render_layer_tile)
-	LayerSlices.rule_outline_operations(self, _render_layer_tile)
 	if detailed_sections:
 		_record_render_section_time("scene_tile_board_surface", phase_started_usec)
 		phase_started_usec = Time.get_ticks_usec()
@@ -6258,10 +6321,10 @@ func _draw_scene_tile_render_layer() -> void:
 	if detailed_sections:
 		_record_render_section_time("scene_tile_path", phase_started_usec)
 		phase_started_usec = Time.get_ticks_usec()
-	_draw_enemy_threat_depth_pass(_render_layer_tile)
+	_draw_illusion_echo_depth_pass(_render_layer_tile)
 	_draw_noctyrax_refuge_tile(_render_layer_tile)
 	if detailed_sections:
-		_record_render_section_time("scene_tile_enemy_threat", phase_started_usec)
+		_record_render_section_time("scene_tile_illusion_echo_and_refuge", phase_started_usec)
 		phase_started_usec = Time.get_ticks_usec()
 	_prop_command_cache.begin_draw()
 	_draw_scene_props_for_tile(_render_layer_tile, obstruction_entries)
@@ -8812,7 +8875,6 @@ func _draw_tile_overlays(tile: Vector2i) -> void:
 		if not leader.is_empty():
 			_slice_op("_draw_cached_command_glow", [tile, polygon, leader])
 	if detailed: _record_render_section_time("overlay_banner", started); started = Time.get_ticks_usec()
-	_threat_slice_keys = LayerSlices.tile_keys(self, tile, true)
 	LayerSlices.threat_operations(self, tile, polygon, _overlay_draw_sources)
 	_threat_slice_keys.clear()
 	if detailed: _record_render_section_time("overlay_rest", started); started = Time.get_ticks_usec()
@@ -8838,7 +8900,7 @@ func _draw_tile_overlays(tile: Vector2i) -> void:
 	if _attack_tiles_lookup_cache.has(tile) and not _projected_attack_tiles_lookup_cache.has(tile):
 		_slice_op("draw_colored_polygon", [polygon, ATTACK_HIGHLIGHT])
 		if bool(presentation.get("pulse_attack_tiles", false)): _slice_op("_draw_attack_target_pulse", [tile], true)
-	if _projected_attack_tiles_lookup_cache.has(tile):
+	if _projected_attack_tiles_lookup_cache.has(tile) and _overlay_draw_sources.get("projected_attack_paint", {}).get(tile, true):
 		_threat_slice_keys = LayerSlices.preview_tile_keys(self, tile, "projected_attack")
 		_slice_op("draw_colored_polygon", [polygon, Color(0.98, 0.30, 0.20, 0.18)])
 		_slice_op("_draw_tile_ring", [tile, Color(1.0, 0.42, 0.25, 0.94), 3.6, 0.78])
@@ -8878,7 +8940,6 @@ func _draw_tile_overlays(tile: Vector2i) -> void:
 		_draw_ground_focus_tile(tile, polygon, _hover_tile, _controller_focus_tile)
 	# atk-09: the targeted tile's red fill sits above its move-range and hover highlights.
 	if tile == _threat_lift_tile:
-		_threat_slice_keys = LayerSlices.tile_keys(self, tile)
 		LayerSlices.lifted_threat_operations(self, tile, polygon, _overlay_draw_sources)
 		_threat_slice_keys.clear()
 
@@ -9100,9 +9161,8 @@ func _draw_scene_objects(grid: Array, tiles: Array[Vector2i], units_to_draw: Arr
 	var obstruction_entries: Array[Dictionary] = _foreground_obstruction_entries(units_to_draw)
 	for tile: Vector2i in tiles:
 		_draw_board_surface(tile)
-		LayerSlices.rule_outline_operations(self, tile)
 		_draw_path_depth_pass(tile)
-		_draw_enemy_threat_depth_pass(tile)
+		_draw_illusion_echo_depth_pass(tile)
 		_draw_noctyrax_refuge_tile(tile)
 		_draw_scene_props_for_tile(tile, obstruction_entries)
 		_draw_tile_props(grid, tile, obstruction_entries)
@@ -12376,6 +12436,12 @@ func _enemy_intent_contour_layout(unit: Dictionary, center: Vector2, rows: Array
 		var scale_px: Vector2 = draw_size / ActorPresentation.SOURCE_SIZE
 		var legacy_bounds: Rect2 = legacy["bounds"]
 		shoulder = Rect2(origin + legacy_bounds.position * scale_px, legacy_bounds.size * scale_px).grow(ENEMY_HUD_ACTOR_CLEARANCE)
+	var noctyrax: Node = unit_cutout_renderer(unit) if unit.get("type") == "noctyrax" else null
+	if is_instance_valid(noctyrax) and noctyrax.get("facing") == "front" and noctyrax.get("mirrored"):
+		# Keep the established shoulder homes. Test the registered, reflected body
+		# as an obstacle so the existing contour search can clear its own paint.
+		external_obstacles.append(_enemy_hud_texture_clear_rect(
+			_unit_hud_anchor_texture(unit), _unit_draw_rect_for_center(unit, center), true))
 	var right: Array[Rect2] = _enemy_intent_contour_line_rects(shoulder, rows, intent_name, font, "right")
 	var viewport_bounds: Rect2 = _enemy_hud_viewport_bounds()
 	var clearance = preload("res://scripts/board_intent_clearance.gd")
@@ -12984,14 +13050,15 @@ func _register_tile_tooltip(rect: Rect2, tooltip: String, tile: Vector2i, detail
 		if owner._tile_tooltip_cache.light_region_changed(get_instance_id(), tile, detail_key, tooltip):
 			owner._queue_tile_tooltip_refresh()
 
-func _register_tooltip(rect: Rect2, tooltip: String, term: String = "") -> void:
+func _register_tooltip(rect: Rect2, tooltip: String, term: String = "", actor_key: String = "") -> void:
 	if tooltip.is_empty() or rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	_tooltip_regions.append({
 		"rect": rect,
 		"tooltip": tooltip,
 		"loop_source": _tooltip_loop_source.duplicate(),
-		"loop_term": term
+		"loop_term": term,
+		BoardTooltipOwners.OWNER_KEY: _tooltip_loop_actor_key if actor_key.is_empty() else actor_key
 	})
 
 func _token_value_color(token: Dictionary, default_color: Color) -> Color:
@@ -13232,16 +13299,9 @@ func _effect_uses_elemental_scene_depth(effect: Dictionary) -> bool:
 
 func _elemental_scene_depth_tiles_for_presentation(source_presentation: Dictionary) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = _vector2i_array([])
-	# Static intent ribbons use the target scene layer so the merged arrow sits
-	# below its target and below board objects that are visually in front of it.
+	# Illusion echo previews stay on the destination's scene layer.
 	for echo: Dictionary in source_presentation.get("illusion_echo_previews", []):
 		_elemental_append_unique_depth_tile(tiles, _ranged_preview_depth_tile(echo))
-	for threat_var: Variant in source_presentation.get("enemy_threat_previews", []):
-		if typeof(threat_var) != TYPE_DICTIONARY:
-			continue
-		var threat_effect: Dictionary = _enemy_threat_ranged_effect(threat_var as Dictionary)
-		if not threat_effect.is_empty():
-			_elemental_append_unique_depth_tile(tiles, _ranged_preview_depth_tile(threat_effect))
 	var effect: Dictionary = source_presentation.get("effect", {}) as Dictionary
 	if not _effect_uses_elemental_scene_depth(effect):
 		return tiles
@@ -13743,30 +13803,14 @@ func _ranged_target_preview_curve_points(from_point: Vector2, to_point: Vector2)
 	return _sample_quadratic_points(start, preview_control, end, 16)
 
 func _target_preview_curve_visible(effect: Dictionary) -> bool:
-	# Player card previews explicitly yield line ownership to the segmented arrow
-	# anchored in the hand. Enemy intent previews omit the flag and retain this
-	# familiar airborne trajectory when they are shown independently.
-	return bool(effect.get("target_curve_visible", true))
+	# Enemy attacks use the threat connectors. Player card previews may yield
+	# line ownership to the segmented hand arrow.
+	return not str(effect.get("actor_key", "")).begins_with("enemy_") and bool(effect.get("target_curve_visible", true))
 
-func _draw_enemy_threat_depth_pass(tile: Vector2i) -> void:
+func _draw_illusion_echo_depth_pass(tile: Vector2i) -> void:
 	for echo: Dictionary in presentation.get("illusion_echo_previews", []):
 		if _ranged_preview_depth_tile(echo) == tile:
 			_draw_ranged_target_preview_curve(echo, _ranged_preview_source_anchor(echo), _ranged_preview_target_anchor(echo))
-	for threat_var: Variant in presentation.get("enemy_threat_previews", []):
-		if typeof(threat_var) != TYPE_DICTIONARY:
-			continue
-		var effect: Dictionary = _enemy_threat_ranged_effect(threat_var as Dictionary)
-		if effect.is_empty() or _ranged_preview_depth_tile(effect) != tile:
-			continue
-		var from_tile: Vector2i = effect.get("from", Vector2i(-1, -1))
-		var to_tile: Vector2i = effect.get("to", Vector2i(-1, -1))
-		if from_tile.x < 0 or to_tile.x < 0 or from_tile == to_tile:
-			continue
-		_draw_ranged_target_preview_curve(
-			effect,
-			_ranged_preview_source_anchor(effect),
-			_ranged_preview_target_anchor(effect)
-		)
 
 func _ranged_preview_depth_tile(effect: Dictionary) -> Vector2i:
 	return effect.get("to", Vector2i(-1, -1))
@@ -13850,29 +13894,6 @@ func _ranged_preview_projected_board_vector(delta: Vector2) -> Vector2:
 		(delta.x - delta.y) * _tile_width() * 0.5,
 		(delta.x + delta.y) * _tile_width() * 0.25
 	)
-
-func _enemy_threat_ranged_effect(threat: Dictionary) -> Dictionary:
-	var projected_attack: Array[Vector2i] = _vector2i_array(threat.get("projected_attack", []))
-	var action: Dictionary = threat.get("projected_attack_action", {}) as Dictionary
-	if projected_attack.is_empty() or str(action.get("type", "")) != "ranged":
-		return {}
-	var from_tile: Vector2i = threat.get(
-		"projected_attack_from",
-		threat.get("projected_destination", Vector2i(-1, -1))
-	)
-	var to_tile: Vector2i = threat.get("projected_attack_target", Vector2i(-1, -1))
-	if to_tile.x < 0:
-		to_tile = projected_attack[0]
-	if from_tile.x < 0 or to_tile.x < 0:
-		return {}
-	return {
-		"kind": "ranged",
-		"action_type": "ranged",
-		"from": from_tile,
-		"to": to_tile,
-		"preview": true,
-		"element": str(threat.get("projected_attack_element", action.get("element", ElementData.NONE)))
-	}
 
 func _draw_ranged_target_preview_curve(effect: Dictionary, from_point: Vector2, to_point: Vector2) -> void:
 	# Every preview caller, including AOE, must respect the hand arrow's ownership.

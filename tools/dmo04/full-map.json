@@ -1,0 +1,15 @@
+{
+  "min_images": 1,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {
+      "pattern": "*/full-map.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {"rect": [48, 44, 540, 100], "min_luma_range": 16},
+        {"rect": [1480, 44, 390, 100], "min_luma_range": 16}
+      ]
+    }
+  ]
+}

@@ -138,6 +138,8 @@ class TextBudgetTest(unittest.TestCase):
         for retired in vrb02["merges"].keys() | vrb02["plain_cards"].keys() | {"surface_relocate"}:
             live.pop(retired)
         short_copy.update(item=vrb02["item_definition"], element_earth=vrb02["earth_definition"])
+        # dmo-04 (owner APPROVED 2026-12-04, demo-map-one-section): full-game runs have 4 sections.
+        short_copy["run"] = "One journey through 4 sections, each ending in a dragon."
         live = {key: row for key, row in live.items() if not key.startswith("skill_") or key == "skill_point"}
         expected_skill_ids = {"skill_" + key for key in read("data/skills.json")["skills"]}
         self.assertEqual(set(self.glossary), set(live) | expected_skill_ids)

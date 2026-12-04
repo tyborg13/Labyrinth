@@ -2,6 +2,7 @@ extends RefCounted
 const Registry = preload("res://scripts/tooltip_loop_registry.gd")
 const Glossary = preload("res://scripts/glossary.gd")
 const Icons = preload("res://scripts/action_icon_library.gd")
+const OWNER_KEY := "tooltip_actor_key"
 
 static func enemy(type: String) -> Dictionary:
 	return {"kind": "enemy", "id": type}
@@ -54,7 +55,8 @@ static func _status_route(view: Control, text: String) -> Dictionary:
 	for unit: Dictionary in view.plate_visibility.actors():
 		for entry: Dictionary in view.plate_visibility.status_entries(unit):
 			if str(entry.get("tooltip", "")) == text and (entry["rect"] as Rect2).has_point(view._last_pointer_position):
-				return {"loop_source": actor_source(view, str(unit.get("key", ""))), "loop_term": entry.get("icon", "")}
+				var key: String = unit.get("key", "")
+				return {OWNER_KEY: key, "loop_source": actor_source(view, key), "loop_term": entry.get("icon", "")}
 	return {}
 
 static func board_source(view: Control, text: String) -> Dictionary:
@@ -68,8 +70,15 @@ static func board_route(view: Control, text: String) -> Dictionary:
 		for index: int in range(canvas._tooltip_regions.size() - 1, -1, -1):
 			var region: Dictionary = canvas._tooltip_regions[index]
 			if str(region.get("tooltip", "")) == text and (region.get("rect", Rect2()) as Rect2).has_point(view._last_pointer_position):
-				return _status_route(view, text) if region.get("loop_term", "").is_empty() and region.get("loop_source", {}).is_empty() else region
+				if region.get(OWNER_KEY, "").is_empty() and region.get("loop_term", "").is_empty() and region.get("loop_source", {}).is_empty():
+					return _status_route(view, text)
+				return region
 	return {}
+
+static func actor_is_visible(view: Control, key: String) -> bool:
+	if not key.begins_with("enemy_"): return true
+	var roster: Variant = view.presentation.get("visible_enemy_ids")
+	return not roster is Array or roster.has(int(key.trim_prefix("enemy_")))
 
 static func actor_source(view: Control, key: String) -> Dictionary:
 	for unit: Dictionary in view.combat_state.get("enemies", []):
@@ -86,7 +95,7 @@ static func badge_term(view: Control, key: String, source: Dictionary) -> String
 static func register_badge(view: Control, badge: Dictionary, source: Dictionary) -> void:
 	var key: String = str(badge.get("key", ""))
 	var term: String = badge_term(view, key, source)
-	if not term.is_empty(): view._register_tooltip(badge.get("rect", Rect2()), view.enemy_intent_tooltip(key), term)
+	if not term.is_empty(): view._register_tooltip(badge.get("rect", Rect2()), view.enemy_intent_tooltip(key), term, key)
 
 static func intent_term(title: String, source: Dictionary, move_rows: Variant = null) -> String:
 	for row: Dictionary in Registry.entries():

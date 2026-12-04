@@ -9,6 +9,7 @@ const Retaliate = preload("res://scripts/retaliate_rules.gd")
 const Illusions = preload("res://scripts/illusion_card_rules.gd")
 const CommonRelics = preload("res://scripts/common_relic_rules.gd")
 const Ice = preload("res://scripts/ice_contact_rules.gd")
+const DECLARING_INTENT := preload("res://scripts/warning_declarations.gd").BURROW
 
 static func handles(action: Dictionary) -> bool:
 	return str(action.get("type", "")) in ["burrow", "erupt"]
@@ -37,6 +38,7 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 	if str(action.get("type", "")) == "burrow":
 		enemy["burrowed"] = true
 		enemy["erupt_tile"] = state["player"]["pos"]
+		enemy[DECLARING_INTENT] = str(enemy.get("intent", {}).get("id", "burrow"))
 		enemy.erase("erupt_resolved")
 		return state
 	if not bool(enemy.get("burrowed", false)):
@@ -72,6 +74,7 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 	enemy["pos"] = destination
 	enemy["burrowed"] = false
 	enemy.erase("erupt_tile")
+	enemy.erase(DECLARING_INTENT)
 	enemy["erupt_resolved"] = true
 	# Landing relocation never cancels the marked strike.
 	for actor: Dictionary in occupants:
@@ -104,6 +107,7 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 	enemy["pos"] = destination
 	enemy["burrowed"] = false
 	enemy.erase("erupt_tile")
+	enemy.erase(DECLARING_INTENT)
 	# The Grub enters Ice when it surfaces, even at its old mound.
 	Ice.contact_on_placement(engine, state, "enemy", enemy)
 	var source_tiles: Dictionary = {destination: true}

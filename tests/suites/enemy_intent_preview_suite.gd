@@ -7,7 +7,7 @@ const RunSceneScript = preload("res://scripts/run_scene.gd")
 static func run(expect: Callable) -> void:
 	_test_stationary_ranged_preview_has_no_move_echo(expect)
 	_test_move_then_ranged_preview_uses_destination_origin(expect)
-	_test_ranged_preview_uses_familiar_thin_arc_renderer(expect)
+	_test_player_echo_keeps_thin_arc_renderer(expect)
 	_test_redirected_ranged_previews_use_resolved_aim_tile(expect)
 	_test_ranged_preview_inherits_enemy_element(expect)
 	_test_intent_state_tracks_hover_later_action_and_cancel(expect)
@@ -35,8 +35,9 @@ static func _test_stationary_ranged_preview_has_no_move_echo(expect: Callable) -
 	expect.call(destination_units.is_empty(), "Stationary enemy intents should not create a destination echo or movement-circle stub")
 	var board := CombatBoardView.new()
 	expect.call(not bool(board.call("_threat_has_projected_movement", threat)), "Board movement rendering should reject one-tile stationary enemy plans")
-	var effect: Dictionary = board.call("_enemy_threat_ranged_effect", threat)
-	expect.call(not effect.is_empty() and effect.get("from", Vector2i.ZERO) == Vector2i(5, 4), "Stationary ranged intents should still render their attack ribbon")
+	board.presentation = {"enemy_threat_previews": previews}
+	expect.call(board._scene_arrows_at(Vector2i(2, 4)).is_empty(), "Stationary enemy intents submit no legacy curve")
+	expect.call(board._elemental_scene_depth_tiles_for_presentation(board.presentation).is_empty(), "Stationary enemy intents allocate no legacy curve depth tile")
 	board.free()
 	run_scene.free()
 
@@ -75,12 +76,12 @@ static func _test_move_then_ranged_preview_uses_destination_origin(expect: Calla
 		expect.call(preview_unit.get("pos", Vector2i.ZERO) == destination, "Enemy destination copies should occupy the planned landing tile")
 		expect.call(str(preview_unit.get("type", "")) == "harrier", "Enemy destination copies should retain the source enemy art identity")
 	var board := CombatBoardView.new()
-	var effect: Dictionary = board.call("_enemy_threat_ranged_effect", threat)
-	expect.call(effect.get("from", Vector2i.ZERO) == destination, "Board ranged-ribbon rendering should use the post-move attack origin")
+	board.presentation = {"enemy_threat_previews": previews}
+	expect.call(board._scene_arrows_at(Vector2i(2, 4)).is_empty(), "Moving enemy intents submit no legacy curve")
 	board.free()
 	run_scene.free()
 
-static func _test_ranged_preview_uses_familiar_thin_arc_renderer(expect: Callable) -> void:
+static func _test_player_echo_keeps_thin_arc_renderer(expect: Callable) -> void:
 	var combat := CombatEngine.new()
 	var state: Dictionary = _state(
 		combat,
@@ -89,11 +90,13 @@ static func _test_ranged_preview_uses_familiar_thin_arc_renderer(expect: Callabl
 		_open_grid(),
 		_stationary_ranged_intent()
 	)
-	var threat: Dictionary = combat.enemy_threat_tiles(state, 0)
 	var board := CombatBoardView.new()
 	board.size = Vector2(1920.0, 1080.0)
 	board.call("set_combat_state", state)
-	var effect: Dictionary = board.call("_enemy_threat_ranged_effect", threat)
+	var effect := {"kind": "ranged", "preview": true, "from": Vector2i(5, 4), "to": Vector2i(2, 4), "element": "light"}
+	board.presentation = {"illusion_echo_previews": [effect]}
+	expect.call(board._scene_arrows_at(Vector2i(2, 4)) == [[effect, []]], "Player echoes keep their unowned target-depth curve")
+	expect.call(board._elemental_scene_depth_tiles_for_presentation(board.presentation) == [Vector2i(2, 4)], "Player echoes retain their destination depth tile")
 	var from_point: Vector2 = board.call("_ranged_preview_source_anchor", effect)
 	var to_point: Vector2 = board.call("_ranged_preview_target_anchor", effect)
 	var curve_points: Array[Vector2] = board.call(
@@ -157,8 +160,8 @@ static func _test_redirected_ranged_previews_use_resolved_aim_tile(expect: Calla
 	var trap_threat: Dictionary = combat.enemy_threat_tiles(trap_state, 0)
 	expect.call(trap_threat.get("projected_attack_target", Vector2i.ZERO) == Vector2i(2, 4), "A trap beside the actor cannot improve center-only damage, so the enemy aims directly at the actor")
 	var board := CombatBoardView.new()
-	var trap_effect: Dictionary = board.call("_enemy_threat_ranged_effect", trap_threat)
-	expect.call(trap_effect.get("to", Vector2i.ZERO) == Vector2i(2, 4), "The rendered ranged ribbon terminates on the actual direct target")
+	board.presentation = {"enemy_threat_previews": [trap_threat]}
+	expect.call(board._scene_arrows_at(Vector2i(2, 4)).is_empty(), "Direct enemy attack submits no legacy curve")
 
 	var terrain_state: Dictionary = _state(
 		combat,
@@ -179,8 +182,8 @@ static func _test_redirected_ranged_previews_use_resolved_aim_tile(expect: Calla
 	}]
 	var terrain_threat: Dictionary = combat.enemy_threat_tiles(terrain_state, 0)
 	expect.call(terrain_threat.get("projected_attack_target", Vector2i.ZERO) == Vector2i(3, 4), "A ranged preview blocked from its actor target should aim at the terrain it will actually attack")
-	var terrain_effect: Dictionary = board.call("_enemy_threat_ranged_effect", terrain_threat)
-	expect.call(terrain_effect.get("to", Vector2i.ZERO) == Vector2i(3, 4), "The rendered ranged ribbon should terminate on its planned blocking-terrain strike")
+	board.presentation = {"enemy_threat_previews": [terrain_threat]}
+	expect.call(board._scene_arrows_at(Vector2i(3, 4)).is_empty(), "Terrain-directed enemy attack submits no legacy curve")
 	board.free()
 
 static func _test_ranged_preview_inherits_enemy_element(expect: Callable) -> void:
@@ -209,8 +212,8 @@ static func _test_ranged_preview_inherits_enemy_element(expect: Callable) -> voi
 	var threat: Dictionary = combat.enemy_threat_tiles(state, 0)
 	expect.call(str(threat.get("projected_attack_element", "")) == "lightning", "Ranged preview payloads should inherit an enemy's element when the action omits one")
 	var board := CombatBoardView.new()
-	var effect: Dictionary = board.call("_enemy_threat_ranged_effect", threat)
-	expect.call(str(effect.get("element", "")) == "lightning", "The rendered ranged ribbon should use the same enemy-element fallback as attack execution")
+	board.presentation = {"enemy_threat_previews": [threat]}
+	expect.call(board._scene_arrows_at(threat["projected_attack_target"]).is_empty(), "Elemental enemy attack submits no legacy curve")
 	board.free()
 
 static func _test_intent_state_tracks_hover_later_action_and_cancel(expect: Callable) -> void:
@@ -242,7 +245,7 @@ static func _test_intent_state_tracks_hover_later_action_and_cancel(expect: Call
 	var hover_state: Dictionary = run_scene.call("_enemy_intent_preview_state", committed_state)
 	expect.call((hover_state.get("player", {}) as Dictionary).get("pos", Vector2i.ZERO) == hover_tile, "Visible enemy intents should retarget to the currently hovered player move")
 	var hover_threat: Dictionary = combat.enemy_threat_tiles(hover_state, 0)
-	expect.call(hover_threat.get("projected_attack_target", Vector2i.ZERO) == hover_tile, "Enemy attack ribbons should aim at the hovered future player position")
+	expect.call(hover_threat.get("projected_attack_target", Vector2i.ZERO) == hover_tile, "Enemy projected attacks should aim at the hovered future player position")
 
 	var later_state: Dictionary = combat.apply_player_action(committed_state.duplicate(true), actions[0], hover_tile)
 	run_scene.set("_preview_combat_state", later_state)

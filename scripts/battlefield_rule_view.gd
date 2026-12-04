@@ -1,7 +1,7 @@
 extends RefCounted
 ## The next battlefield beat's tiles, marked like any other threat at rest (el-04).
-## Snares keep their own pressure view; Warband orders and ordinary sources preview
-## here. Each board update shows the geometry the beat would affect now.
+## Snares keep their own pressure view. Ordinary rule paint reads the same
+## resolved beat receipt as the currently presented Pass forecast.
 const EnemyActivation = preload("res://scripts/enemy_activation_rules.gd")
 const Combat = preload("res://scripts/combat_engine.gd")
 const BattlefieldRules = preload("res://scripts/battlefield_rules/dispatcher.gd")
@@ -9,7 +9,8 @@ const WindView = preload("res://scripts/enemy_mechanics/wind_view.gd")
 const UiPalette = preload("res://scripts/ui_palette.gd")
 const AssetLoader = preload("res://scripts/asset_loader.gd")
 const SurfaceVisibility = preload("res://scripts/board_surface_visibility.gd")
-const THREAT_KEY: String = "battlefield_rule"
+const THREAT_KEY: String = preload("res://scripts/threat_tiles.gd").RULE_KEY
+const PassRed = preload("res://scripts/pass_forecast_red_tiles.gd")
 const TURN_ORDER_SCAN: int = 12
 # Gust keeps WindView's landing ghosts. Upheaval sets units down like the wind does, so it uses the same pale
 # ghost. Shadowstep is enemies moving, so it uses the enemy-move ghost, drawn as the Umbra shade: the movers are
@@ -24,7 +25,6 @@ const SHADE_LIGHTEN: float = 0.6
 const SHADE_BODY_MAX_VALUE: float = 0.22
 const SHADE_FRAME_SHARE: float = 0.45
 static var _shade_texture: Texture2D
-static var _memo := preload("res://scripts/combat_preview_memo.gd").new()
 static var _ghost_memo := preload("res://scripts/combat_preview_memo.gd").new()
 # Initialize on first use in case CombatEngine is still loading this script.
 static var _engine_instance: RefCounted = null
@@ -33,53 +33,68 @@ static func _engine() -> RefCounted:
 	if _engine_instance == null: _engine_instance = Combat.new()
 	return _engine_instance
 
-static func eligible(state: Dictionary, original: Dictionary) -> bool:
-	if state.is_empty() or str(state.get("objective", {}).get("special_type", "")) == "umbral_snare": return false
-	var instance: Dictionary = BattlefieldRules.active(state)
-	if instance.is_empty(): return false
-	if str(instance["rule"]) == "shadowstep":
-		var effect: Dictionary = original.get("effect", {})
-		return str(state.get("current_actor", {}).get("kind", "player")) == "player" and (effect.is_empty() or bool(effect.get("preview", false)))
-	return true
+static func presentation_for(state: Dictionary, original: Dictionary) -> Dictionary:
+	var rest: Dictionary = original.get("threats_at_rest", {})
+	var beats: Array = rest.get(PassRed.BATTLEFIELD_BEAT_FIRED, [])
+	var has_rule_paint: bool = not beats.is_empty()
+	for field: String in ["threats", PassRed.FLOOR_KEY, "marker_threats"]:
+		var rows: Array = rest.get(field, []) if field == "threats" else original.get(field, [])
+		if rows.any(_is_rule_row): has_rule_paint = true
+	if not has_rule_paint: return original
 
-static func presentation_for(state: Dictionary, original: Dictionary, accepted_inputs: Variant = null) -> Dictionary:
-	if not eligible(state, original): return original
-	# Same pure inputs as the rule forecast itself: the board state and every catalog it reads.
-	var board_sight: Dictionary = SurfaceVisibility.projection_input(original) if original.has("umbra_visible_tiles") else {}
-	var inputs: Array
-	if accepted_inputs is Array:
-		inputs = accepted_inputs
-	else:
-		inputs = BattlefieldRules.forecast_inputs(_engine(), state)
-		inputs.append(board_sight)
-	var tiles: Array = _memo.resolve(inputs, func() -> Array: return _due_tiles(state, board_sight))
-	if tiles.is_empty(): return original
+	var active: bool = not state.is_empty() and _engine().combat_outcome(state).is_empty()
+	# The Snare pressure view owns this room's announcement.
+	if active and state.get("objective", {}).get("special_type") == "umbral_snare": return original
 	var result: Dictionary = original.duplicate(false)
-	var rest: Dictionary = original.get("threats_at_rest", {}).duplicate(false)
-	var threats: Array = rest.get("threats", []).duplicate(false)
-	threats = threats.filter(func(threat: Dictionary) -> bool: return str(threat.get("key", "")) != THREAT_KEY)
-	threats.append({"key": THREAT_KEY, "area": true, "tiles": tiles, "rule_outline": true})
-	rest["threats"] = threats
-	rest["hero_tile"] = rest.get("hero_tile", state["player"]["pos"])
-	result["threats_at_rest"] = rest
+	var next_rest: Dictionary = rest.duplicate(false)
+	var contacts: Dictionary = {}
+	for row: Dictionary in PassRed.floor_rows(original):
+		if _is_rule_row(row) and row.get("hero_hit", false):
+			for tile: Vector2i in row["tiles"]: contacts[tile] = true
+	var tiles: Array = _due_tiles(state, original, beats, contacts) if active else []
+	var icon: String = BattlefieldRules.panel(state).get("icon", "") if active else ""
+	var threats: Array = rest.get("threats", []).filter(func(row: Dictionary) -> bool: return not _is_rule_row(row) or (active and row.get("hero_hit", false)))
+	if not tiles.is_empty():
+		threats.append({"key": THREAT_KEY, "area": true, "tiles": tiles, "rule_outline": true, "rule_icon": icon})
+		next_rest["hero_tile"] = rest.get("hero_tile", state["player"]["pos"])
+	next_rest["threats"] = threats
+	result["threats_at_rest"] = next_rest
+	for field: String in [PassRed.FLOOR_KEY, "marker_threats"]:
+		if not original.has(field): continue
+		var rows: Array = []
+		for row: Dictionary in original[field]:
+			if not _is_rule_row(row):
+				rows.append(row)
+			elif active and row.get("hero_hit", false):
+				rows.append(row.merged({"rule_icon": icon}, true))
+		result[field] = rows
 	return result
 
-static func _due_tiles(state: Dictionary, board_sight: Dictionary = {}) -> Array:
-	var tiles: Array = []
+static func _is_rule_row(row: Dictionary) -> bool:
+	return row.get("key") == THREAT_KEY
+
+static func _due_tiles(state: Dictionary, shown: Dictionary = {}, beats: Array = [], contacts: Dictionary = {}) -> Array:
+	var tiles: Dictionary = {}
+	if beats.is_empty() or state.get("objective", {}).get("special_type") == "umbral_snare": return []
 	var instance: Dictionary = BattlefieldRules.active(state)
-	if instance.get("cadence", {}).get("anchor") == "on_intent" and not EnemyActivation.bound_beat_available(_engine(), state, instance):
-		return tiles
-	var rule: String = str(instance.get("rule", ""))
-	if rule in ["wildfire", "frostbite", "lightning_storm"]:
-		var visible: Variant = board_sight["umbra_visible_tiles"] if board_sight.has("umbra_visible_tiles") else _engine().umbra_visible_tiles(state)
-		for tile: Vector2i in BattlefieldRules.Geometry.affected_tiles(_engine(), state, instance):
-			if SurfaceVisibility.tile_is_drawn(state, tile, visible): tiles.append(tile)
-		return tiles
-	if str(instance.get("rule", "")) == "shadowstep" and not beat_before_next_player_turn(state): return tiles
-	for group: Array in BattlefieldRules.forecast(_engine(), state, board_sight).get("tiles", {}).values():
-		for tile: Vector2i in group:
-			if not tiles.has(tile): tiles.append(tile)
-	return tiles
+	if instance.is_empty(): return []
+	var visible: Variant = shown.get("umbra_visible_tiles")
+	var rest: Dictionary = shown.get("threats_at_rest", {})
+	var displayed_hero: Vector2i = state["player"]["pos"]
+	var forecast_hero: Vector2i = rest.get(PassRed.BATTLEFIELD_HERO_TILE, displayed_hero)
+	var hero_tiles: Dictionary = {displayed_hero: true, forecast_hero: true}
+	for beat: Dictionary in beats:
+		if beat["rule"] != instance["rule"] or beat["source"] != instance["source"]: continue
+		hero_tiles[beat.get("hero_tile", forecast_hero)] = true
+		for tile: Vector2i in beat["tiles"]:
+			if SurfaceVisibility.tile_is_drawn(state, tile, visible): tiles[tile] = true
+	# Hero positions get their warnings from actual contacts, even when the
+	# simulation moves the hero between beats.
+	for tile: Vector2i in hero_tiles:
+		if not contacts.has(tile): tiles.erase(tile)
+	if not tiles.is_empty() and instance["cadence"]["anchor"] == "on_intent":
+		if not EnemyActivation.bound_beat_available(_engine(), state, instance): return []
+	return tiles.keys()
 
 ## True when the rail shows the rule's beat before the hero acts again.
 static func beat_before_next_player_turn(state: Dictionary) -> bool:

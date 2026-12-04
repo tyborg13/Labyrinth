@@ -1311,6 +1311,8 @@ var _board_encounter_key: String = ""
 var _board_encounter_roster: Array[String]
 var _board_encounter_started: bool = false
 var _board_hud_budget := preload("res://scripts/board_hud_budget.gd").new()
+var _compact_board_framing := preload("res://scripts/compact_board_framing.gd").new()
+var _restore_navigation_after_hud_budget: bool = false
 var _restored_board_hud_budget := preload("res://scripts/board_hud_budget.gd").new()
 var _board_hud_budget_queued: bool = false
 var _boss_health_candidate_revision: int = -1
@@ -1481,6 +1483,8 @@ var _animation_lock: bool = false:
 		_animation_lock = value
 		if value and _target_click_feedback != null:
 			_suspend_no_followup_hint_if_blocked()
+		elif not value and _rail_hover_refresh_pending:
+			_flush_rail_hover_target.call_deferred()
 var _card_follow_through: CardFollowThrough
 var _buffered_hero_commit: Dictionary = {}
 var _restoring_buffered_aim: bool = false
@@ -1636,6 +1640,10 @@ var _boss_status_cells: Dictionary = {}
 var _turn_order_animating: bool = false
 var _turn_order_hovered_enemy_key: String = ""
 var _turn_order_hover_shows_light: bool = true
+var _turn_order_hover_tile: Vector2i = INVALID_TARGET_TILE
+var _turn_order_hover_inputs: Dictionary = {}
+var _turn_order_hover_over_board: bool = false
+var _rail_hover_refresh_pending: bool = false
 var _show_all_enemy_intents: bool = false
 var _turn_order_panel_locked_width: float = -1.0
 var _turn_order_source_signature: String = "<unset>"
@@ -1895,6 +1903,7 @@ var _controller_focus_candidate: Dictionary = {}
 var _controller_analog_cursor
 var _controller_loadout_tooltip: Control
 var _controller_loadout_tooltip_anchor: Control
+var _character_inspection_dismissed_with_back: bool = false
 var _controller_layout_revision: int = 0
 var _board_centering_tween: Tween
 var _board_centering_target := Vector2.INF
@@ -2165,15 +2174,18 @@ func initial_asset_preparation_target() -> Control:
 func initial_presentation_is_ready() -> bool:
 	# Initial viewport/hand refreshes schedule further container fitting. The
 	# menu must cover that work even when reduced motion omits its reveal fade.
-	return is_node_ready() and _initial_ui_complete and has_installed_run() and (
+	var ready: bool = is_node_ready() and _initial_ui_complete and has_installed_run() and (
 		(str(_run_state.get("mode", "")) != "combat" or _hand_layout_pending_revision < 0)
 		and not _treasure_reveal_active
 	)
+	if not ready or not board_view.compact_navigation_active or not _initial_ui_staging_requested: return ready
+	return _compact_board_framing.prepare_initial_view(self)
 
 func has_installed_run() -> bool:
 	return preload("res://scripts/run_persistence.gd").has_checkpoint(_run_state)
 
 func _on_hand_viewport_size_changed() -> void:
+	_refresh_compact_navigation_viewport()
 	_prepare_acquisition_bursts()
 	_combat_hud_layout.viewport_changed(self)
 	_hud_refresh_layout.request(self, &"_layout_combat_objective_hud")
@@ -2220,6 +2232,33 @@ func _refresh_hand_panel_after_viewport_change() -> void:
 		_refresh_controller_interface()
 	_sync_card_targeting_arrow_after_layout()
 	call_deferred("_sync_card_targeting_arrow_after_layout")
+
+func _refresh_compact_navigation_viewport() -> void:
+	var was_active: bool = board_view.compact_navigation_active
+	_set_compact_navigation_active()
+	if not board_view.compact_navigation_active: return
+	_restore_navigation_after_hud_budget = false
+	if not was_active: _compact_board_framing.viewport_activated(self)
+
+func _restore_navigation_after_compact() -> void:
+	# A viewport change needs the new HUD fit before it can resolve the default zoom.
+	if _board_hud_budget.key == _board_hud_budget.environment(self):
+		board_view._restore_default_navigation()
+	else:
+		_restore_navigation_after_hud_budget = true
+		_queue_board_hud_budget()
+
+func _set_compact_navigation_active() -> void:
+	var was_active: bool = board_view.compact_navigation_active
+	var in_combat: bool = _run_state.get("mode") == "combat"
+	var authored: bool = in_combat and GuidedCombatScenario.is_authored(_combat_state)
+	board_view.compact_navigation_active = in_combat and not authored and _compact_board_layout()
+	if not was_active or not in_combat or board_view.compact_navigation_active: return
+	if authored:
+		_compact_board_framing.leave_fight(self)
+	else:
+		_compact_board_framing.viewport_changed(self)
+	_restore_navigation_after_compact()
 
 func _process(delta: float) -> void:
 	_refresh_card_follow_through_input()
@@ -2321,6 +2360,12 @@ func _physics_process(delta: float) -> void:
 				_note_combat_focus_input()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not preload("res://scripts/board_hover_actor.gd").rail_position_turn_key(self).is_empty():
+		# The viewport updates GUI hover after _input. Recheck with that
+		# result so a scrim or a newly entered portrait owns the motion.
+		preload("res://scripts/turn_order_slots.gd").track_position_pointer.call_deferred(self)
+	if _character_inspection_dismissed_with_back and ControllerNavigationScript.gui_action(event) != &"":
+		_character_inspection_dismissed_with_back = false
 	if _skill_reset_animating():
 		var skip: bool = event.is_pressed()
 		if event is InputEventJoypadMotion:
@@ -2729,6 +2774,7 @@ func _on_input_modality_changed(modality: String) -> void:
 	board_view.set_pointer_tooltips_suppressed(modality == InputRouterScript.MODALITY_CONTROLLER)
 	_move_attack_approach.clear()
 	if modality == InputRouterScript.MODALITY_POINTER:
+		if board_view.compact_navigation_active: _compact_board_framing.release_pointer_tuck()
 		# An explicit X / board-focus hide survives a device handoff. Otherwise
 		# the newly exposed mouse tile can be covered by a reopened hand.
 		_pointer_hand_tucked = _controller_region == "board" and not _controller_hand_focused \
@@ -2743,6 +2789,7 @@ func _on_input_modality_changed(modality: String) -> void:
 		_controller_layout_revision += 1
 		var pointer_layout_revision: int = _controller_layout_revision
 		_controller_clear_hand_hover()
+		_character_inspection_dismissed_with_back = false
 		_clear_controller_loadout_tooltip()
 		_controller_stick = Vector2.ZERO
 		_controller_reset_stick_repeat()
@@ -3423,6 +3470,10 @@ func _controller_candidate_for_tile(tile: Vector2i) -> Dictionary:
 func _controller_candidate_for_control(control: Control) -> Dictionary:
 	return preload("res://scripts/controller_focus_candidates.gd").for_control(self, control)
 
+func _replace_rail_focus_candidate(previous: Control, replacement: Control) -> void:
+	if _controller_focus_candidate.get("control") != previous: return
+	_controller_focus_candidate = _controller_candidate_for_control(replacement)
+
 func _controller_equipment_pickup_detail(equipment_id: String) -> String:
 	var item: Dictionary = GameData.equipment_def(equipment_id)
 	if item.is_empty():
@@ -3907,6 +3958,7 @@ static func _wait_for_controller_modal_layout(tree: SceneTree, owner: WeakRef, i
 	owner.get_ref()._finish_controller_modal_refresh(input_revision)
 
 func _finish_controller_modal_refresh(input_revision: int) -> void:
+	if board_view.compact_navigation_active: _compact_board_framing.update(self)
 	_refresh_controller_prompts()
 	var router: Node = get_node_or_null("/root/InputRouter")
 	if router != null and router.has_method("using_controller") and bool(router.call("using_controller")):
@@ -4130,6 +4182,10 @@ func _connect_board_aim_signals() -> void:
 		board_view.tile_dragged.connect(_on_board_tile_dragged)
 	if board_view.has_signal("tile_drag_released") and not board_view.tile_drag_released.is_connected(_on_board_tile_drag_released):
 		board_view.tile_drag_released.connect(_on_board_tile_drag_released)
+	var manual_navigation: Callable = _compact_board_framing.manual_input.bind(self)
+	if not board_view.manual_navigation.is_connected(manual_navigation):
+		board_view.manual_navigation.connect(manual_navigation)
+	board_view.compact_navigation_reset = _compact_board_framing.reset_requested.bind(self)
 
 var _board_view_rect_sync_queued: bool = false
 
@@ -4191,6 +4247,7 @@ func _board_encounter_types() -> Array[String]:
 		_board_encounter_roster = BoardFraming.possible_enemy_types(source)
 		_board_encounter_key = key
 		_board_encounter_started = in_combat
+		if is_instance_valid(board_view) and board_view.is_inside_tree(): _set_compact_navigation_active()
 	# Victory replaces current_room_layout with an enemy-free display layout.
 	# Keep the initial budget through that replacement and every reward view.
 	return _board_encounter_roster
@@ -4244,6 +4301,9 @@ func _freeze_board_hud_budget() -> void:
 	if board_view != null and not (board_view.combat_state as Dictionary).is_empty():
 		board_view.set_room_framing(_board_fit_rect(), budget.exclusions, _legacy_board_fit_rect())
 		_sync_board_view_rect()
+		if _restore_navigation_after_hud_budget:
+			_restore_navigation_after_hud_budget = false
+			board_view._restore_default_navigation()
 		if str(_run_state.get("mode", "")) == "combat" and not _combat_objective_dock_home.has_area():
 			_layout_combat_objective_hud()
 
@@ -4274,6 +4334,10 @@ func _notification(what: int) -> void:
 			if hand_box == null or hand_box.pointer_press_card == null:
 				_on_card_hover_ended(_hovered_card_index)
 			_clear_pointer_board_preview()
+		# Godot exits only portraits it entered; a position-acquired owner leaves here.
+		var rail_pointer: Array = _turn_order_hover_inputs.get("pointer", [])
+		if rail_pointer.size() > 4 and preload("res://scripts/board_hover_actor.gd").release_rail_focus(self, rail_pointer[0], rail_pointer[1], rail_pointer[3]):
+			_refresh_rail_hover_target()
 		var cursor: Node = get_node_or_null("/root/CursorFeedback")
 		if cursor != null: cursor.clear_pointer_position()
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
@@ -9622,6 +9686,9 @@ func _load_run_state(next_run_state: Dictionary) -> void:
 	# Combat playback can span a load on this same mounted scene. Its
 	# continuations must retain the generation of the run they resolved.
 	_run_load_generation += 1
+	if is_instance_valid(board_view) and board_view.docked_navigation_reset.is_valid():
+		_compact_board_framing.leave_fight(self)
+	_restore_navigation_after_hud_budget = false
 	_clear_death_reward_popups()
 	_save_in_progress = false
 	_frame_sliced_ui_refresh_active = false
@@ -9819,6 +9886,8 @@ func _queue_loaded_run_continuation() -> void:
 func initial_presentation_revealed() -> void:
 	_npc_greeting.reveal(self)
 	_watch_skill_notice_paint()
+	if board_view.compact_navigation_active and _initial_ui_staging_requested:
+		_compact_board_framing.update(self)
 
 func _watch_skill_notice_paint() -> void:
 	if _skill_notice_paint_pending or not _visible_control(_upgrade_scrim) or _progression_overlay_mode != "skills":
@@ -10266,6 +10335,7 @@ func _refresh_ui_finish() -> void:
 	performance_phase_started = _record_runtime_performance_phase("refresh_ui_auto_dialogue", performance_phase_started)
 	_update_performance_telemetry_context()
 	_record_runtime_performance_phase("refresh_ui_telemetry_context", performance_phase_started)
+	if board_view.compact_navigation_active: _compact_board_framing.update(self)
 
 func _maybe_queue_umbra_tutorial() -> void:
 	if (
@@ -11340,6 +11410,17 @@ func _refresh_turn_order_bar(accepted_display_state: Dictionary = {}, prepared_e
 	if _turn_order_bar == null:
 		return
 	_refresh_enemy_intent_toggle()
+	var mode: String = str(_run_state.get("mode", "room"))
+	if mode != "combat" or _combat_state.is_empty():
+		_refresh_boss_health_overlay({}, {})
+		var hover_changed: bool = preload("res://scripts/board_hover_actor.gd").clear_rail_focus(self)
+		_clear_children(_turn_order_bar)
+		_turn_order_source_signature = "<unset>"
+		_turn_order_render_signature = "<unset>"
+		_turn_order_panel_locked_width = -1.0
+		_set_turn_order_visible(false)
+		if hover_changed: _refresh_rail_hover_target()
+		return
 	if _hero_playback != null and _hero_playback.ready and not _hero_playback.rail_finished:
 		preload("res://scripts/turn_order_slots.gd").retire_defeated_interactions(self, _turn_order_bar)
 		if _turn_order_card_time_preview().is_empty():
@@ -11347,15 +11428,6 @@ func _refresh_turn_order_bar(accepted_display_state: Dictionary = {}, prepared_e
 			return
 		_finish_hero_rail_for_forecast()
 	if _turn_order_animating:
-		return
-	var mode: String = str(_run_state.get("mode", "room"))
-	if mode != "combat" or _combat_state.is_empty():
-		_refresh_boss_health_overlay({}, {})
-		_clear_children(_turn_order_bar)
-		_turn_order_source_signature = "<unset>"
-		_turn_order_render_signature = "<unset>"
-		_turn_order_panel_locked_width = -1.0
-		_set_turn_order_visible(false)
 		return
 	# The stage/animation submission owns the boss overlay's live preview.
 	# _board_presentation is only base chrome: refreshing from it here erases
@@ -11876,34 +11948,27 @@ func _add_combat_hud_textures(paths: Dictionary) -> void:
 func _hero_rail_actor_interactive(actor_key: String) -> bool:
 	return _hero_playback == null or not _hero_playback.ready or int(_animation_actor_unit(_combat_state, actor_key).get("hp", 0)) > 0
 
-func _on_turn_order_enemy_hovered(tile: Vector2i, actor_key: String, show_light: bool = true) -> void:
+func _on_turn_order_enemy_hovered(tile: Vector2i, actor_key: String, show_light: bool = true, input: String = "") -> void:
+	if tile.x < 0 or not _hero_rail_actor_interactive(actor_key): return
+	var hover = preload("res://scripts/board_hover_actor.gd")
+	if not hover.rail_focus_valid(self, _combat_state, actor_key): return
+	if not hover.set_rail_focus(self, tile, actor_key, show_light, input): return
+	_refresh_rail_hover_target()
+
+func _on_turn_order_enemy_unhovered(tile: Vector2i, actor_key: String, input: String = "") -> void:
+	if not preload("res://scripts/board_hover_actor.gd").release_rail_focus(self, tile, actor_key, input): return
+	_refresh_rail_hover_target()
+
+func _refresh_rail_hover_target() -> void:
 	_move_attack_approach.clear()
-	if tile.x < 0:
-		return
-	if not _hero_rail_actor_interactive(actor_key):
-		return
-	_turn_order_hovered_enemy_key = actor_key
-	_turn_order_hover_shows_light = show_light
-	_hovered_board_tile = tile
-	if _animation_lock:
-		return
+	_rail_hover_refresh_pending = true
+	_flush_rail_hover_target()
+
+func _flush_rail_hover_target() -> void:
+	if _animation_lock or _turn_order_animating or not _rail_hover_refresh_pending: return
+	_rail_hover_refresh_pending = false
 	_refresh_stage_view()
 	_refresh_turn_order_hover_forecast()
-
-func _on_turn_order_enemy_unhovered(tile: Vector2i, actor_key: String) -> void:
-	var hover_changed: bool = false
-	if _turn_order_hovered_enemy_key == actor_key:
-		_turn_order_hovered_enemy_key = ""
-		_turn_order_hover_shows_light = true
-		hover_changed = true
-	if _hovered_board_tile == tile:
-		_hovered_board_tile = Vector2i(-1, -1)
-		hover_changed = true
-	if _animation_lock:
-		return
-	if hover_changed:
-		_refresh_stage_view()
-		_refresh_turn_order_hover_forecast()
 
 # gfix-23: a rail portrait moves the aim like a board hover does, so the
 # selected action's Pass forecast follows it.
@@ -12239,7 +12304,7 @@ func _animate_turn_order_transition(
 		if supersede != _turn_order_supersede_serial:
 			return
 		_turn_order_motion_tweens.clear()
-		_turn_order_animating = false
+		_settle_turn_order_pointer()
 		return
 	_begin_turn_order_motion(after_order)
 	var working_order: Array[Dictionary] = _turn_order_array(before_order)
@@ -12370,7 +12435,12 @@ func _animate_turn_order_transition(
 	_turn_order_motion_tweens.clear()
 	_turn_order_panel_locked_width = -1.0
 	_set_turn_order_bar_entries(after_order)
+	_settle_turn_order_pointer()
+
+func _settle_turn_order_pointer() -> void:
+	preload("res://scripts/turn_order_slots.gd").refresh_pointer(self)
 	_turn_order_animating = false
+	_flush_rail_hover_target()
 
 func _begin_turn_order_motion(after_order: Array[Dictionary]) -> void:
 	_turn_order_animating = true
@@ -12402,6 +12472,7 @@ func _finish_turn_order_transition_now() -> void:
 	# slide, faded for insertion or dissolving.
 	_combat_hud_layout.right_column.invalidate()
 	_set_turn_order_bar_entries(_turn_order_motion_after)
+	preload("res://scripts/turn_order_slots.gd").refresh_pointer(self)
 	_turn_order_resume_from_rendered = true
 
 func _animate_turn_order_alongside_defeats(
@@ -13868,23 +13939,25 @@ func _note_rest_pass_disc_marks(summary: Dictionary) -> Dictionary:
 	var marks: Dictionary = Discs.record(summary, _combat_preview_revision)
 	if marks == _rest_pass_disc_marks: return summary
 	_rest_pass_disc_marks = marks
-	if _rest_pass_disc_refresh_queued or _animation_lock or _enemy_round_handoff.submitting_stage or board_view == null: return summary
+	if _rest_pass_disc_refresh_queued or _hero_input_blocked() or _enemy_round_handoff.submitting_stage or board_view == null: return summary
 	var rest: Dictionary = board_view.presentation.get("threats_at_rest", {})
-	if Discs.stale(rest, marks, _combat_preview_revision) or Discs.has_floor_supplements(rest, marks):
+	var Red: GDScript = preload("res://scripts/pass_forecast_red_tiles.gd")
+	if Discs.stale(rest, marks, _combat_preview_revision) or Red.floor_contacts_changed(board_view.presentation, marks["hero_red_contacts"], rest.get("hero_tile", INVALID_TARGET_TILE)):
 		_rest_pass_disc_refresh_queued = true
 		call_deferred("_refresh_rest_pass_discs")
 	return summary
 
 func _refresh_rest_pass_discs() -> void:
 	_rest_pass_disc_refresh_queued = false
-	if _animation_lock or str(_run_state.get("mode", "")) != "combat": return
+	if _hero_input_blocked() or str(_run_state.get("mode", "")) != "combat": return
 	_refresh_stage_view()
 
 # The matching forecast supplies repeat counts and announced stamp corrections
 # when ready. The cache schedules a refresh when the result arrives.
 func _hover_red_forecast() -> Dictionary:
 	var hovering_move: bool = _player_movement_selected and _player_movement_target_tiles.has(_hovered_board_tile)
-	if _hero_input_blocked() or _selected_pass_pending() or not (hovering_move or (_selected_card_index >= 0 and not _preview_combat_state.is_empty())):
+	var previewing_card: bool = (_selected_card_index >= 0 and not _preview_combat_state.is_empty()) or _pass_preview_drag_play_active()
+	if _hero_input_blocked() or _selected_pass_pending() or not (hovering_move or previewing_card):
 		_hover_red_forecast_key = ""
 		return {}
 	_hover_red_forecast_key = _pass_preview_key(_hovered_board_tile)
@@ -16307,6 +16380,7 @@ func _new_hand_card_pool_entry(card_id: String, card_size: Vector2) -> Dictionar
 	widget.set_meta("sfx_cue_owns_click", true)
 	widget.set_meta("sfx_cue_owns_focus", true)
 	widget.activated.connect(_on_hand_card_widget_activated.bind(widget))
+	widget.hand_pointer_pressed.connect(_on_tucked_hand_pointer_pressed)
 	widget.drag_started.connect(_on_hand_card_widget_drag_started.bind(widget))
 	widget.empower_hover_changed.connect(_on_hand_empower_hover_changed.bind(widget))
 	widget.mouse_entered.connect(_on_hand_card_widget_hover_started.bind(widget))
@@ -16434,12 +16508,26 @@ func _on_hand_card_widget_drag_started(widget: CardWidget) -> void:
 	if index >= 0:
 		_on_card_drag_started(index)
 
+func _on_tucked_hand_pointer_pressed() -> void:
+	if not board_view.compact_navigation_active or not _pointer_hand_tucked or _controller_is_active(): return
+	_raise_tucked_pointer_hand()
+
+func _raise_tucked_pointer_hand() -> void:
+	_pointer_hand_tucked = false
+	if board_view.compact_navigation_active: _compact_board_framing.release_pointer_tuck()
+	_apply_controller_hand_layout()
+
 func _observe_hand_pointer(event: InputEvent) -> bool:
 	if not event is InputEventMouse:
 		return false
+	var tucked_press: bool = false
+	if board_view.compact_navigation_active:
+		_compact_board_framing.observe_hand_pointer(event)
+		# Let the card under the press latch the gesture before the fan moves.
+		tucked_press = _pointer_hand_tucked and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	var pressed: CardWidget = hand_box.pointer_press_card as CardWidget if hand_box != null else null
 	var moved: bool = not _hand_pointer_position_valid or not event.position.is_equal_approx(_hand_pointer_position)
-	if moved and pressed == null:
+	if moved and pressed == null and not tucked_press:
 		var previous: int = _hovered_card_index
 		preload("res://scripts/hand_pointer_input.gd").observe(self, event)
 		# A layout recheck can wait for the fan to settle. Real pointer motion
@@ -16891,6 +16979,8 @@ func _refresh_stage_view_with_state(accepted_display_state: Dictionary = {}, han
 	var performance_phase_started: int = performance_total_started
 	_exit_destinations_by_tile = _exit_tile_lookup()
 	var display_state: Dictionary = _board_display_state() if accepted_display_state.is_empty() else accepted_display_state
+	if _run_state.get("mode") == "defeat":
+		display_state = preload("res://scripts/warning_declarations.gd").defeat_snapshot(display_state)
 	var visibility_state: Dictionary = _board_visibility_state(display_state)
 	var post_combat_board_visible: bool = _post_combat_board_state_is_visible()
 	var move_tiles: Array[Vector2i]
@@ -17054,7 +17144,7 @@ func _refresh_stage_view_with_state(accepted_display_state: Dictionary = {}, han
 					# outline, plate and unfurled intent mark it.
 		if pinned_intent_tile != INVALID_TARGET_TILE:
 			presentation["expanded_enemy_actor_keys"] = ["enemy_%d" % _focused_intent_enemy_id]
-		if not _turn_order_hovered_enemy_key.is_empty() and not guided_intent_focus_active:
+		if not guided_intent_focus_active and preload("res://scripts/board_hover_actor.gd").rail_focus_valid(self, display_state, _turn_order_hovered_enemy_key):
 			presentation["expanded_enemy_actor_keys"] = [_turn_order_hovered_enemy_key]
 		_intent_callouts.observe(_combat_engine, _combat_state)
 		presentation["show_all_enemy_intents"] = render_all_enemy_intents
@@ -20690,9 +20780,9 @@ func _on_card_hover_started(index: int, pointer_hover: bool = true, play_hover_c
 	if _hero_input_blocked() or _player_movement_selected or _selected_card_index >= 0 or _drag_card_index >= 0 or str(_run_state.get("mode", "room")) != "combat":
 		return
 	if _pointer_hand_tucked and not _controller_is_active():
+		if board_view.compact_navigation_active and _compact_board_framing.pointer_parked: return
 		# Reaching the visible card strip gives the pointer the hand again.
-		_pointer_hand_tucked = false
-		_apply_controller_hand_layout()
+		_raise_tucked_pointer_hand()
 	var owner_changed: bool = _hovered_card_index != index
 	if owner_changed:
 		if play_hover_cue:
@@ -20785,12 +20875,12 @@ func _refresh_hand_hover_presentation() -> bool:
 	_refresh_contextual_combat_tutorial()
 	return true
 
-# HUD controls consume GUI motion before the board receives an exit. Retire
-# both hover owners on this shared pointer path so returning emits a new entry.
-# Native window exit calls the same path; controller focus owns no pointer exit.
+# Board GUI and native window exits both retire the pointer hover owners so
+# returning to the same tile emits a new entry. Controller focus owns no exit.
 func _clear_pointer_board_preview() -> void:
 	if _controller_is_active() or _hovered_board_tile.x < 0: return
-	if _selected_card_index < 0 and not _player_movement_selected: return
+	if _dialogue_active or _drag_card_index >= 0: return
+	if _selected_card_index < 0 and not _player_movement_selected and _run_state.get("mode") != "combat": return
 	board_view.call("_clear_hover_for_navigation")
 	if _hovered_board_tile.x >= 0: _on_board_tile_hovered(INVALID_TARGET_TILE)
 
@@ -20819,6 +20909,11 @@ func _on_board_tile_hovered(tile: Vector2i) -> void:
 		if presented_tile.x >= 0 and not pinned_tiles.has(presented_tile): _clear_focused_enemy_intent(false)
 	_move_attack_approach.observe(presented_tile, self)
 	if _target_click_feedback != null: _target_click_feedback.observe_no_target_hover(presented_tile)
+	if not _turn_order_hover_inputs.is_empty():
+		var changed: bool = preload("res://scripts/board_hover_actor.gd").set_board_hover_active(self, presented_tile.x >= 0)
+		if presented_tile.x < 0 and not _turn_order_hovered_enemy_key.is_empty():
+			if not changed: return
+			presented_tile = _turn_order_hover_tile
 	_hovered_board_tile = presented_tile
 	# Fixtures may run the scene without a full board view.
 	if board_view != null and board_view.has_method("set_targeted_tile"): board_view.set_targeted_tile(presented_tile)
@@ -20897,7 +20992,10 @@ func _board_hover_stage_refresh_needed(tile: Vector2i) -> bool:
 	if _player_movement_selected or _selected_card_index >= 0 or _hovered_card_index >= 0 or _drag_card_index >= 0:
 		_board_hover_threat_active = false
 		return true
-	var threat_active: bool = _hovered_tile_has_visible_enemy(tile) or not preload("res://scripts/board_threat_isolation.gd").tile_keys(board_view, tile).is_empty() or not preload("res://scripts/board_threat_isolation.gd").marked_keys(self, _combat_state, tile).is_empty()
+	var isolation = preload("res://scripts/board_threat_isolation.gd")
+	var threat_active: bool = _hovered_tile_has_visible_enemy(tile) or not isolation.tile_keys(board_view, tile).is_empty() \
+		or not isolation.tile_keys(board_view, tile, true).is_empty() \
+		or not isolation.marked_keys(self, _combat_state, tile, {}, board_view.presentation).is_empty()
 	var refresh_needed: bool = threat_active or _board_hover_threat_active or not _turn_order_hovered_enemy_key.is_empty()
 	_board_hover_threat_active = threat_active
 	return refresh_needed
@@ -26867,6 +26965,7 @@ func _render_board_state(display_state: Dictionary, presentation: Dictionary, st
 		sound_state = display_state.duplicate(false)
 		sound_state["deck"] = _combat_state.get("deck", {})
 	board_view.present_sound_snapshot(sound_state, presentation)
+	display_state = preload("res://scripts/warning_declarations.gd").defeat_snapshot(display_state)
 	var rendered_presentation: Dictionary = presentation.duplicate(false)
 	_apply_guardian_props(display_state, rendered_presentation)
 	var cutout_effect: Dictionary = presentation.get("effect", {})
@@ -30973,6 +31072,7 @@ func _open_character_overlay(mode: String = "equipment") -> void:
 	_character_row_preparation_revision += 1
 	if _upgrade_scrim == null or _pending_umbra_commit_locked:
 		return
+	_character_inspection_dismissed_with_back = false
 	_finish_hero_trailing_beats()
 	_cancel_drag_play()
 	if _card_follow_through_open():
@@ -31213,6 +31313,7 @@ func _close_card_upgrade_overlay() -> void:
 	_clear_magic_drag_state(true)
 	_clear_item_drag_state(true)
 	_clear_controller_magic_selection(false)
+	_character_inspection_dismissed_with_back = false
 	_clear_controller_loadout_tooltip()
 	_sync_pre_battle_overlay_layering()
 	if _pre_battle_scrim != null and _pre_battle_scrim.visible:
@@ -33100,6 +33201,10 @@ func _on_controller_loadout_focus_changed(tile: PanelContainer, focused: bool) -
 	_refresh_controller_prompts()
 
 func _show_controller_loadout_tooltip(tile: Control) -> void:
+	# Deferred default focus can arrive after Back consumes the pinned inspection.
+	# Resume focus inspections on the next navigation input.
+	if _character_inspection_dismissed_with_back:
+		return
 	if not _controller_is_active() or (_upgrade_scrim == null or not _upgrade_scrim.visible) and not is_instance_valid(_magic_purge_overlay):
 		return
 	var tooltip: Control
@@ -35358,6 +35463,14 @@ func _sync_combat_state_from_run() -> void:
 		):
 			_finish_draw_hand_transition_for_refresh(true)
 	_combat_state = _combat_engine.normalize_player_movement_pool(source) if not source.is_empty() else {}
+	if is_instance_valid(board_view) and board_view.is_inside_tree():
+		if _run_state.get("mode") != "combat":
+			_restore_navigation_after_hud_budget = false
+			if board_view.compact_navigation_active or board_view.docked_navigation_reset.is_valid():
+				_compact_board_framing.leave_fight(self)
+			board_view.compact_navigation_active = false
+		else:
+			_set_compact_navigation_active()
 	if entering_combat or room_changed: _death_reward_cursor = _death_reward_journal(_combat_state).size()
 	if entering_combat or str(_run_state.get("mode", "")) != "combat":
 		_reset_combat_objective_dock()

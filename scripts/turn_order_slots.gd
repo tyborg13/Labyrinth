@@ -1,6 +1,7 @@
 extends RefCounted
 
 const UiTooltipControl = preload("res://scripts/ui_tooltip_control.gd")
+const HoverActor = preload("res://scripts/board_hover_actor.gd")
 const TurnOrderInk = preload("res://scripts/turn_order_ink.gd")
 const AssetLoader = preload("res://scripts/asset_loader.gd")
 const GameData = preload("res://scripts/game_data.gd")
@@ -24,8 +25,11 @@ static func controller_controls(scene: Node) -> Array[Control]:
 # Reconcile in place instead of rebuilding all six portrait subtrees whenever
 # the clock, health or selection changes. Animated transitions and shape
 # changes retain the original fresh-control lifecycle (including tween teardown).
-static func reconcile(scene: Node, entries: Array[Dictionary]) -> void:
-	var available: Array[Node] = scene._turn_order_bar.get_children()
+static func reconcile(scene: Node, entries: Array[Dictionary]) -> bool:
+	var rail: Control = scene._turn_order_bar
+	var available: Array[Node] = rail.get_children()
+	var focused: Control = rail.get_viewport().gui_get_focus_owner() if rail.is_inside_tree() else null
+	var focused_index: int = available.find(focused) if focused != null and focused.has_meta("rail_hover_entry") else -1
 	for index: int in range(entries.size()):
 		var entry: Dictionary = entries[index]
 		var shape: Array = _shape(scene, entry)
@@ -52,11 +56,108 @@ static func reconcile(scene: Node, entries: Array[Dictionary]) -> void:
 		slot.rotation = 0.0
 		if slot.has_meta("turn_order_removal_style"): slot.remove_meta("turn_order_removal_style")
 		slot.position = scene._turn_order_slot_position(index)
+	var retired: Dictionary
+	for obsolete: Node in available:
+		retired[str(obsolete.get_instance_id())] = true
+	if focused_index >= 0 and available.has(focused):
+		_restore_portrait_focus(scene, rail, focused, focused_index, entries.size())
+	var pointer_changed: bool = HoverActor.stage_rail_pointer(scene, _portrait_at_pointer(scene, rail, entries.size()))
+	var hover_changed: bool = HoverActor.prune_rail_focus(scene, func(key: String, input: String) -> bool:
+		return not retired.has(input.get_slice(":", 0)) and entries.any(func(entry: Dictionary) -> bool:
+			return str(entry.get("actor_key", "")) == key and not bool(entry.get("hidden_by_umbra", false))))
 	for obsolete: Node in available:
 		scene._turn_order_bar.remove_child(obsolete)
 		obsolete.queue_free()
 	if scene.board_view != null:
 		preload("res://scripts/board_threat_isolation.gd").update_rail(scene, scene.board_view.presentation.get("isolated_enemy_actor_keys", []))
+	# The locked stage could have displayed an unisolated playback snapshot.
+	# Republish the settled pointer/forecast once on unlock, even when the
+	# actor did not change during the handoff.
+	return hover_changed or (scene._animation_lock and pointer_changed)
+
+# Animations can move the same controls without another reconciliation.
+static func refresh_pointer(scene: Node, allow_handoff: bool = true) -> void:
+	var rail: Control = scene._turn_order_bar
+	if rail == null: return
+	var changed: bool = HoverActor.stage_rail_pointer(scene, _portrait_at_pointer(scene, rail, rail.get_child_count(), allow_handoff))
+	var owner_changed: bool = HoverActor.prune_rail_focus(scene, func(key: String, _input: String) -> bool:
+		return HoverActor.rail_focus_valid(scene, scene._combat_state, key))
+	if owner_changed or (scene._animation_lock and changed): scene._refresh_rail_hover_target()
+
+static func track_position_pointer(scene: Node) -> void:
+	if not HoverActor.rail_position_turn_key(scene).is_empty(): refresh_pointer(scene, false)
+
+static func _portrait_at_pointer(scene: Node, rail: Control, count: int, allow_handoff: bool = true) -> Control:
+	if not rail.is_visible_in_tree(): return null
+	# GUI hover goes stale under a stationary pointer; a visible modal scrim always wins.
+	for scrim_name: StringName in [&"_menu_scrim", &"_grimoire_scrim", &"_pile_scrim", &"_upgrade_scrim", &"_large_map_scrim", &"_pre_battle_scrim", &"_pinned_tooltip_scrim"]:
+		var scrim: Control = scene.get(scrim_name) as Control
+		if scrim != null and scrim.visible: return null
+	var hovered: Control = rail.get_viewport().gui_get_hovered_control()
+	if hovered == null:
+		# Replacing the hovered control can clear Godot's hover until motion.
+		# Carry the same authorized turn through a rebuild without hit-testing
+		# or selecting a new portrait. Motion always uses the viewport's hit.
+		if allow_handoff: return _position_handoff(scene, rail, count)
+		return null
+	if hovered != rail and not rail.is_ancestor_of(hovered): return null
+	var pointer: Vector2 = scene._current_mouse_position()
+	if not _contains_pointer(rail, pointer): return null
+	# Rebuilt controls occupy the first count slots while old ones still exist.
+	# Traverse in hit-test order and respect non-enemy slots that stop the mouse.
+	for index: int in range(count - 1, -1, -1):
+		var slot: Control = rail.get_child(index)
+		if not slot.is_visible_in_tree() or slot.mouse_filter == Control.MOUSE_FILTER_IGNORE: continue
+		if not _contains_pointer(slot, pointer): continue
+		var entry: Array = slot.get_meta("rail_hover_entry", [])
+		if entry.is_empty(): return null
+		if scene._hero_rail_actor_interactive(entry[1]) and HoverActor.rail_focus_valid(scene, scene._combat_state, entry[1]):
+			return slot
+		return null
+	return null
+
+static func _position_handoff(scene: Node, rail: Control, count: int) -> Control:
+	var turn_key: String = HoverActor.rail_position_turn_key(scene)
+	if turn_key.is_empty(): return null
+	for index: int in count:
+		var slot: Control = rail.get_child(index)
+		if not slot.is_visible_in_tree() or slot.mouse_filter == Control.MOUSE_FILTER_IGNORE: continue
+		if slot.get_meta("turn_order_key", "") != turn_key: continue
+		var entry: Array = slot.get_meta("rail_hover_entry", [])
+		if not entry.is_empty() and scene._hero_rail_actor_interactive(entry[1]) and HoverActor.rail_focus_valid(scene, scene._combat_state, entry[1]):
+			return slot
+	return null
+
+static func _contains_pointer(control: Control, pointer: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, control.size).has_point(control.get_global_transform_with_canvas().affine_inverse() * pointer)
+
+static func _restore_portrait_focus(scene: Node, rail: Control, previous: Control, previous_index: int, count: int) -> void:
+	var previous_entry: Array = previous.get_meta("rail_hover_entry")
+	var key: String = previous_entry[1]
+	if not HoverActor.rail_focus_valid(scene, scene._combat_state, key): return
+	var turn_key: String = previous.get_meta("turn_order_key")
+	var replacement: Control
+	var distance: int = count + previous_index + 1
+	for index: int in count:
+		var slot: Control = rail.get_child(index)
+		var entry: Array = slot.get_meta("rail_hover_entry", [])
+		if entry.is_empty() or entry[1] != key or not slot.is_visible_in_tree(): continue
+		if slot.get_meta("turn_order_key") == turn_key:
+			replacement = slot
+			break
+		var gap: int = absi(index - previous_index)
+		if gap < distance:
+			replacement = slot
+			distance = gap
+	if replacement == null: return
+	# Preserve input precedence. Reconciliation publishes the effective owner
+	# after pruning any pointer input whose control retired.
+	HoverActor.transfer_rail_focus(scene, previous.get_instance_id(), replacement.get_instance_id(), replacement.get_meta("rail_hover_entry"))
+	replacement.focus_mode = previous.focus_mode
+	replacement.set_meta("rail_focus_handoff", true)
+	replacement.grab_focus()
+	replacement.remove_meta("rail_focus_handoff")
+	scene._replace_rail_focus_candidate(previous, replacement)
 
 static func _shape(scene: Node, entry: Dictionary) -> Array:
 	return [entry.get("kind"), entry.get("actor_key"), entry.get("pos"), entry.get("type"), entry.get("hidden_by_umbra", false),
@@ -73,6 +174,8 @@ static func _attach(parent: Node, child: Node) -> void:
 	if child.get_parent() == null: parent.add_child(child)
 
 static func retire_defeated_interactions(scene: Node, rail: Control) -> void:
+	var hover_changed: bool = HoverActor.prune_rail_focus(scene, func(key: String, _input: String) -> bool:
+		return HoverActor.rail_focus_valid(scene, scene._combat_state, key))
 	for slot: Control in rail.get_children():
 		var key: String = str(slot.get_meta("turn_order_actor_key", ""))
 		if not key.begins_with("enemy:") or scene._hero_rail_actor_interactive(key.trim_prefix("enemy:")):
@@ -82,6 +185,7 @@ static func retire_defeated_interactions(scene: Node, rail: Control) -> void:
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.tooltip_text = ""
 		slot.set_meta("turn_order_tooltip", "")
+	if hover_changed: scene._refresh_rail_hover_target()
 
 static func update(scene: Node, entry: Dictionary, index: int, frame: Control = null) -> Control:
 	if str(entry.get("kind", "")) == "beat": return _update_beat(scene, entry, index, frame)
@@ -98,6 +202,7 @@ static func update(scene: Node, entry: Dictionary, index: int, frame: Control = 
 	frame.tooltip_text = scene._turn_order_tooltip(entry, index)
 	frame.set_meta("turn_order_key", scene._turn_order_entry_key(entry))
 	frame.set_meta("turn_order_actor_key", scene._turn_order_actor_key(entry))
+	frame.set_meta("turn_order_hidden_by_umbra", bool(entry.get("hidden_by_umbra", false)))
 	frame.set_meta("turn_order_animation_role", scene._turn_order_animation_role(entry))
 	frame.set_meta("turn_order_size", slot_size)
 	frame.set_meta("turn_order_projected", bool(entry.get("projected", false)))
@@ -264,14 +369,24 @@ static func update(scene: Node, entry: Dictionary, index: int, frame: Control = 
 
 	if scene.board_view != null: _highlight(frame, scene.board_view.plate_visibility)
 	if str(entry.get("kind", "")) == "enemy" and not bool(entry.get("hidden_by_umbra", false)):
-		var tile: Vector2i = entry.get("pos", Vector2i(-1, -1))
-		var actor_key: String = str(entry.get("actor_key", ""))
-		var enter: Callable = scene._on_turn_order_enemy_hovered.bind(tile, actor_key, bool(entry.get("next_enemy_turn", false)))
-		if not frame.focus_entered.is_connected(enter): frame.focus_entered.connect(enter)
-		if not frame.focus_exited.is_connected(scene._on_turn_order_enemy_unhovered.bind(tile, actor_key)): frame.focus_exited.connect(scene._on_turn_order_enemy_unhovered.bind(tile, actor_key))
-		if not frame.mouse_entered.is_connected(enter): frame.mouse_entered.connect(enter)
-		if not frame.mouse_exited.is_connected(scene._on_turn_order_enemy_unhovered.bind(tile, actor_key)): frame.mouse_exited.connect(scene._on_turn_order_enemy_unhovered.bind(tile, actor_key))
+		frame.set_meta("rail_hover_entry", [entry.get("pos", Vector2i(-1, -1)), str(entry.get("actor_key", "")), bool(entry.get("next_enemy_turn", false))])
+		if not frame.has_meta("rail_hover_connected"):
+			frame.set_meta("rail_hover_connected", true)
+			var prefix: String = str(frame.get_instance_id()) + ":"
+			frame.focus_entered.connect(_rail_hover_entered.bind(scene, frame, prefix + "focus"))
+			frame.focus_exited.connect(_rail_hover_exited.bind(scene, frame, prefix + "focus"))
+			frame.mouse_entered.connect(_rail_hover_entered.bind(scene, frame, prefix + "pointer"))
+			frame.mouse_exited.connect(_rail_hover_exited.bind(scene, frame, prefix + "pointer"))
 	return frame
+
+static func _rail_hover_entered(scene: Node, frame: Control, input: String) -> void:
+	if frame.has_meta("rail_focus_handoff") and input.ends_with(":focus"): return
+	var entry: Array = frame.get_meta("rail_hover_entry")
+	scene._on_turn_order_enemy_hovered(entry[0], entry[1], entry[2], input)
+
+static func _rail_hover_exited(scene: Node, frame: Control, input: String) -> void:
+	var entry: Array = frame.get_meta("rail_hover_entry")
+	scene._on_turn_order_enemy_unhovered(entry[0], entry[1], input)
 
 # A battlefield rule's beat: a round rule token in the rail, at the clock of the turn it follows.
 class BeatToken extends Control:

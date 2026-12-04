@@ -8,6 +8,8 @@ const Rules = preload("res://scripts/battlefield_rules/dispatcher.gd")
 const Commit = preload("res://scripts/battlefield_rules/committed.gd")
 const Surface = preload("res://scripts/board_surface_rules.gd")
 const View = preload("res://scripts/battlefield_rule_view.gd")
+const PaintFixture = preload("res://tests/suites/battlefield_fuel_suite.gd")
+const EnemyActivation = preload("res://scripts/enemy_activation_rules.gd")
 const ShadowstepTruth = preload("res://tools/qa154/shadowstep_truth.gd")
 const Bot = preload("res://tools/encounter_bot.gd")
 const Store = preload("res://scripts/analytics_store.gd")
@@ -89,7 +91,7 @@ func _fight(id: String, sample: Dictionary, output: String) -> void:
 		_check_forecast(forecast_observer, id, sample, pass_state, committed["state"], summary, committed["steps"])
 		for step: Dictionary in sampled["steps"]:
 			if not bool(step.get("battlefield_rule_step", false)): continue
-			_check_beat(engine, id, sample, pass_state, step)
+			_check_beat(engine, id, sample, pass_state, step, summary)
 		# Persist only the first qualifying native witness, without staging actors.
 		if bool(proof_witnesses.get(id, false)):
 			var folder: String = output.get_base_dir().path_join("fixtures/" + id)
@@ -152,7 +154,7 @@ func _check_forecast(engine: RefCounted, id: String, sample: Dictionary, before:
 		_exception_repro(id + "-pass", sample, before, before, after, TypedArrays.dictionaries([{"summary": summary, "rows": rows}]))
 	passes.append({"instance": id, "seed": sample["seed"], "clock": before.get("initiative_clock", 0), "shown_loss": shown, "realized_loss": loss, "shown_hp": summary.get("projected_hp", -1), "realized_hp": actual_hp, "safe": safe, "actual_hurt": hurt, "hidden": hidden, "mismatch": mismatch})
 
-func _check_beat(engine: RefCounted, id: String, sample: Dictionary, passed: Dictionary, step: Dictionary) -> void:
+func _check_beat(engine: RefCounted, id: String, sample: Dictionary, passed: Dictionary, step: Dictionary, summary: Dictionary) -> void:
 	var before: Dictionary = step["before"]
 	var instance: Dictionary = before["battlefield_rule"]
 	var rule: String = str(instance["rule"])
@@ -191,17 +193,25 @@ func _check_beat(engine: RefCounted, id: String, sample: Dictionary, passed: Dic
 				if impact["rule"] == rule and int(impact["clock"]) == int(before.get("initiative_clock", 0)) and int(impact["sequence"]) == int(before.get("surface_event_sequence", 0)) and int(impact["beat"]) == int(instance.get("beats_fired", 0)):
 					actual.assign(impact["tiles"])
 		mismatch = mismatch or not _same(expected, actual)
-	# The stage supplies the renderer's mask. For Gust the affected tiles are
-	# the visible units' original locations, including units that only collide.
+	# During playback the resolved step supplies the current board and sight.
+	# The paint still uses the submitted Pass forecast.
 	var board_presentation: Dictionary = scene.call("_stage_visibility_presentation", before)
-	var shown: Array[Vector2i] = _rule_red(before, board_presentation)
-	var drawn_but_not_red: Array[Vector2i]
-	if rule != "shadowstep":
-		var drawn: Array[Vector2i]
+	var shown: Array[Vector2i]
+	var drawn: Array[Vector2i]
+	if str(before.get("objective", {}).get("special_type", "")) == "umbral_snare":
+		var pressure: Dictionary = preload("res://scripts/snare_pressure_view.gd").presentation_for(before, board_presentation)
+		for threat: Dictionary in pressure.get("threats_at_rest", {}).get("threats", []):
+			if threat["key"] == "snare_pressure": shown.assign(threat["tiles"])
 		var visible_tiles: Array = board_presentation["umbra_visible_tiles"]
 		if rule == "gust":
 			expected = _gust_origins(engine, before, step["after"], board_presentation["visible_enemy_ids"])
 		drawn.assign(expected.filter(func(tile: Vector2i) -> bool: return visible_tiles.has(tile)))
+	else:
+		board_presentation.merge(PaintFixture.presentation_from_summary(passed, summary))
+		shown.assign(PaintFixture.painted_rule_tiles(before, View.presentation_for(before, board_presentation)).keys())
+		drawn.assign(_expected_pass_rule_tiles(engine, before, summary, board_presentation["umbra_visible_tiles"]).keys())
+	var drawn_but_not_red: Array[Vector2i]
+	if rule != "shadowstep":
 		drawn_but_not_red.assign(drawn.filter(func(tile: Vector2i) -> bool: return not shown.has(tile)))
 		coverage[id]["drawn_but_not_red"] += drawn_but_not_red.size()
 		mismatch = mismatch or not _same(drawn, shown)
@@ -220,7 +230,8 @@ func _check_beat(engine: RefCounted, id: String, sample: Dictionary, passed: Dic
 	if not actual.is_empty() or rule == "gust": coverage[id]["nonempty_beats"] += 1
 	if mismatch:
 		coverage[id]["mismatches"] += 1
-		failures.append("%s seed=%d clock=%d expected=%s actual=%s shown=%s" % [id, int(sample["seed"]), int(before.get("initiative_clock", 0)), str(expected), str(actual), str(shown)])
+		failures.append("%s seed=%d clock=%d expected=%s actual=%s expected_red=%s shown=%s" %
+			[id, int(sample["seed"]), int(before.get("initiative_clock", 0)), str(expected), str(actual), str(drawn), str(shown)])
 	if not exceptions.is_empty() or mismatch: _exception_repro(id, sample, passed, before, step["after"], exceptions)
 	records.append({"instance": id, "seed": sample["seed"], "clock": before.get("initiative_clock", 0), "expected": expected, "actual": actual, "mismatch": mismatch, "upheaval_outcomes": step.get("upheaval_outcomes", []), "direction": step.get("action_direction", Vector2i.ZERO), "red_at_beat": shown, "drawn_but_not_red": drawn_but_not_red})
 
@@ -237,18 +248,20 @@ func _gust_origins(engine: RefCounted, before: Dictionary, after: Dictionary, vi
 			result.append(tile)
 	return result
 
-func _rule_red(state: Dictionary, board_presentation: Dictionary) -> Array[Vector2i]:
-	var key: String = View.THREAT_KEY
-	var presentation: Dictionary
-	if str(state.get("objective", {}).get("special_type", "")) == "umbral_snare":
-		key = "snare_pressure"
-		presentation = preload("res://scripts/snare_pressure_view.gd").presentation_for(state, board_presentation)
-	else:
-		presentation = View.presentation_for(state, board_presentation)
-	var tiles: Array[Vector2i]
-	for threat: Dictionary in presentation.get("threats_at_rest", {}).get("threats", []):
-		if threat["key"] == key: tiles.assign(threat["tiles"])
-	return tiles
+func _expected_pass_rule_tiles(engine: RefCounted, state: Dictionary, summary: Dictionary, visible: Array) -> Dictionary:
+	var contacts: Dictionary = Red.rule_contacts(summary.get("hero_red_contacts", {}))
+	var instance: Dictionary = Rules.active(state)
+	if instance.is_empty() or (instance["cadence"]["anchor"] == "on_intent" and not EnemyActivation.bound_beat_available(engine, state, instance)):
+		return contacts
+	var hero_tiles: Dictionary = {state["player"]["pos"]: true, summary.get(Red.BATTLEFIELD_HERO_TILE): true}
+	var region: Dictionary
+	for beat: Dictionary in summary.get(Red.BATTLEFIELD_BEAT_FIRED, []):
+		if beat["rule"] != instance["rule"] or beat["source"] != instance["source"]: continue
+		hero_tiles[beat["hero_tile"]] = true
+		for tile: Vector2i in beat["tiles"]:
+			if visible.has(tile): region[tile] = true
+	for tile: Variant in hero_tiles: region.erase(tile)
+	return region.merged(contacts)
 
 func _sentence_tiles(engine: RefCounted, state: Dictionary, instance: Dictionary) -> Array[Vector2i]:
 	var tiles: Array[Vector2i]

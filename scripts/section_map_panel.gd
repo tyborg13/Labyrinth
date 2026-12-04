@@ -5,6 +5,8 @@ const PREVIEW_ABSOLUTE_Z: int = 1290
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Specials = preload("res://scripts/special_encounter_library.gd")
 const Length = preload("res://scripts/descent_length_rules.gd")
+const DemoBuild = preload("res://scripts/demo_build.gd")
+const DemoRules = preload("res://scripts/demo_rules.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Objectives = preload("res://scripts/combat_objective_rules.gd")
 const Assets = preload("res://scripts/asset_loader.gd")
@@ -439,6 +441,9 @@ func set_run_state(source: Dictionary) -> void:
 	if _built:
 		_refresh()
 
+func _shown_section_count() -> int:
+	return DemoRules.last_section_index() + 1 if DemoBuild.is_demo() else Length.sections_total(run_state)
+
 func _refresh() -> void:
 	if not _built or run_state.is_empty():
 		return
@@ -449,7 +454,10 @@ func _refresh() -> void:
 	if not modern:
 		_legacy.call("set_run_state", run_state)
 		return
-	viewed_section = clampi(viewed_section, 0, Graph.active_section(run_state))
+	var count: int = _shown_section_count()
+	var active_section: int = Graph.active_section(run_state)
+	var last_reached_tab: int = mini(active_section, count - 1)
+	viewed_section = clampi(viewed_section, 0, last_reached_tab)
 	var info: Dictionary = Graph.section(run_state, viewed_section)
 	_title.text = str(info.get("title", "Map"))
 	_refresh_legend()
@@ -457,8 +465,10 @@ func _refresh() -> void:
 	for node: Dictionary in (run_state.get("rooms", {}) as Dictionary).values():
 		if int(node.get("section_index", -1)) == viewed_section and bool(node.get("visited", false)) and str(node.get("type", "")) != "start":
 			visited += 1
-	var count: int = Length.sections_total(run_state)
-	_progress.text = "SECTION %s/%s · %d/%d ROOMS EXPLORED%s" % [_roman(viewed_section), _roman(count - 1), visited, int(info.get("room_count", 11)), " · HISTORY" if viewed_section < Graph.active_section(run_state) else ""]
+	var section_caption: String = _roman(viewed_section)
+	if count > 1:
+		section_caption += "/" + _roman(count - 1)
+	_progress.text = "SECTION %s · %d/%d ROOMS EXPLORED%s" % [section_caption, visited, int(info.get("room_count", 11)), " · HISTORY" if viewed_section < active_section else ""]
 	while _tabs.get_child_count() > count:
 		var tab: Node = _tabs.get_child(_tabs.get_child_count() - 1)
 		_tabs.remove_child(tab)
@@ -476,14 +486,14 @@ func _refresh() -> void:
 	for index: int in range(count):
 		var tab: Button = _tabs.get_child(index) as Button
 		tab.button_pressed = index == viewed_section
-		tab.disabled = index > Graph.active_section(run_state)
+		tab.disabled = index > last_reached_tab
 		tab.tooltip_text = str(Graph.section(run_state, index).get("title", "")) if not tab.disabled else "Unreached section"
 		tab.focus_neighbor_bottom = NodePath("")
 		var left: Control = _tabs.get_child(maxi(0, index - 1))
-		var right: Control = _tabs.get_child(index + 1) if index < Graph.active_section(run_state) else _close
+		var right: Control = _tabs.get_child(index + 1) if index < last_reached_tab else _close
 		tab.focus_neighbor_left = tab.get_path_to(left)
 		tab.focus_neighbor_right = tab.get_path_to(right)
-	_close.focus_neighbor_left = _close.get_path_to(_tabs.get_child(Graph.active_section(run_state)))
+	_close.focus_neighbor_left = _close.get_path_to(_tabs.get_child(last_reached_tab))
 	_close.focus_neighbor_bottom = _close.get_path_to(_scout)
 	if is_visible_in_tree(): _refresh_section_background()
 	_layout_nodes()
@@ -508,7 +518,7 @@ func available_destinations() -> Array[Vector2i]:
 	return result
 
 func select_section(index: int) -> void:
-	if index < 0 or index > Graph.active_section(run_state):
+	if index < 0 or index >= _shown_section_count() or index > Graph.active_section(run_state):
 		return
 	# Like set_run_state, history selection may arrive before _ready builds the
 	# controls. Retain it for _ready's refresh without touching unbuilt tabs.

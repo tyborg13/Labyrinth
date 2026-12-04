@@ -65,17 +65,12 @@ func _sync_paths(board: Control) -> void:
 func arrows_at(board: Control, tile: Vector2i, revision: int = -1) -> Array:
 	if revision < 0 or revision != _arrow_revision:
 		_arrow_revision = revision
-		var inputs: Array = [board.presentation.get("illusion_echo_previews", []), board.presentation.get("enemy_threat_previews", [])]
-		if inputs != _arrow_inputs:
-			_arrow_inputs = inputs.duplicate(true)
+		var echoes: Array = board.presentation.get("illusion_echo_previews", [])
+		if echoes != _arrow_inputs:
+			_arrow_inputs = echoes.duplicate(true)
 			_arrows_by_tile.clear()
-			# Keep echoes before threats and preserve the source order on each tile.
-			for echo: Dictionary in _arrow_inputs[0]:
+			for echo: Dictionary in _arrow_inputs:
 				(_arrows_by_tile.get_or_add(board._ranged_preview_depth_tile(echo), []) as Array).append([echo, []])
-			for threat: Dictionary in _arrow_inputs[1]:
-				var effect: Dictionary = board._enemy_threat_ranged_effect(threat)
-				if effect.is_empty(): continue
-				(_arrows_by_tile.get_or_add(board._ranged_preview_depth_tile(effect), []) as Array).append([effect, [str(threat.get("enemy_key", ""))]])
 	return _arrows_by_tile.get(tile, [])
 
 func begin_redraw_batch(shown: Dictionary) -> void:

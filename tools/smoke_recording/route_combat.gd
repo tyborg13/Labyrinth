@@ -154,7 +154,16 @@ func hover_enemy_and_threat() -> void:
 			route.witness("red_tile_hover " + str(red))
 			await route.hold()
 			return
-	route.require(false, "Opening combat supplies a visible red threat tile: " + str(threats))
+	# fel-94: a visible single-target attack draws no red square; hovering its target isolates the attacker.
+	for threat: Dictionary in threats:
+		for target: Vector2i in ([] if bool(threat.get("area", true)) else threat.get("tiles", [])):
+			await aim(target)
+			if route.failed: return
+			if not (board().get("presentation").get("isolated_enemy_actor_keys", []) as Array).has(threat["key"]): continue
+			route.witness("single_target_hover " + str(target))
+			await route.hold()
+			return
+	route.require(false, "Opening combat supplies a hoverable threat (red tile or single-target target): " + str(threats))
 
 func controller_select(index: int) -> bool:
 	if not bool(scene().call("_controller_is_active")) or scene().get("_controller_region") != "hand":

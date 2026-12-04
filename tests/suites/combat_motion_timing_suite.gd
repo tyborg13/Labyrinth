@@ -2,7 +2,9 @@ extends RefCounted
 
 const TestClock = preload("res://tests/helpers/presentation_test_clock.gd")
 const CombatEngine = preload("res://scripts/combat_engine.gd")
+const Surface = preload("res://scripts/board_surface_rules.gd")
 const OUTPUT_DIR: String = "user://probes/combat_motion_polish_v1"
+const SURFACE_TILE: Vector2i = Vector2i(3, 4)
 
 static func run(tree: SceneTree, expect: Callable, capture: bool = false) -> void:
 	await TestClock.run_scoped(tree, func(scope: TestClock.GlobalScope) -> void:
@@ -31,6 +33,8 @@ static func _run_scoped(_globals: TestClock.GlobalScope, tree: SceneTree, expect
 		for _frame: int in range(3):
 			await tree.process_frame
 		await _test_card_resolution_overlap(tree, instance, expect, capture, reduced_motion)
+		# 752b522a3 leaves trailing playback after input opens. Finish it at the next commit boundary.
+		instance.call("_finish_hero_trailing_beats")
 		await _test_combined_counter_rewards(tree, instance, expect, capture, reduced_motion)
 		await _test_surface_motion(tree, instance, expect, reduced_motion)
 		instance.queue_free()
@@ -81,30 +85,44 @@ static func _test_combined_counter_rewards(tree: SceneTree, instance: Node, expe
 		{"embers": 7, "card_plays": 1}
 	]
 	var before_plays: int = int(instance.call("_card_play_count_for_resolution_state", before))
+	var expected_plays: int = before_plays + 3
+	var expected_label: String = "%d Card Plays" % expected_plays
+	var count_label: Label = instance.get("_play_meter_count") as Label
 	var completion: Dictionary = {"done": false}
 	_track_death_rewards(instance, before, after, completion)
-	expect.call(int(instance.get("_card_play_count_override")) == before_plays + 3, "A multi-kill must expose its final card-play budget immediately, without counting each kill serially")
+	# ec4ad562e retires presentation overrides at adoption. Check the label that players read.
+	var immediate_label: String = count_label.text
 	var gain_label: Label = _gain_label(instance)
 	expect.call(gain_label != null and gain_label.text == "+18", "The combined ember reward must begin alongside the card-play reward")
 	var meter: Control = instance.get("_play_meter") as Control
 	var deadline: int = Time.get_ticks_msec() + 10000
 	var sampled: bool = false
+	var wrong_labels: Dictionary = {}
 	while not bool(completion.get("done", false)) and Time.get_ticks_msec() < deadline:
+		if count_label.text != expected_label:
+			wrong_labels[count_label.text] = true
 		if reduced_motion:
 			expect.call(meter.scale.is_equal_approx(Vector2.ONE), "Reduced-motion card-play feedback must keep stable geometry")
 		if capture and not sampled and meter.modulate != Color.WHITE:
 			sampled = true
 			await _capture(instance, "combined_rewards_%s.png" % _motion_name(reduced_motion))
 		await tree.process_frame
+	expect.call(immediate_label == expected_label and wrong_labels.is_empty(), (
+		"A multi-kill must expose its final card-play budget immediately, without counting each kill serially "
+		+ "(%s motion, observed %s, expected %s, unexpected labels during feedback %s)"
+	) % [_motion_name(reduced_motion), immediate_label, expected_label, wrong_labels.keys()])
 	expect.call(bool(completion.get("done", false)), "Timeout waiting for combined death rewards presentation")
-	expect.call(int(instance.get("_card_play_count_override")) == before_plays + 3, "The aggregate card-play reward must retain its exact total after feedback")
+	expect.call(count_label.text == expected_label, (
+		"The aggregate card-play reward must retain its exact total after feedback "
+		+ "(%s motion, observed %s, expected %s)"
+	) % [_motion_name(reduced_motion), count_label.text, expected_label])
 	expect.call(meter.scale.is_equal_approx(Vector2.ONE) and meter.modulate.is_equal_approx(Color.WHITE), "The play meter must settle cleanly after the aggregate reward")
 	expect.call(int(instance.get("_ember_count_override")) == -1, "The ember presentation override must be released after feedback")
 
 static func _test_surface_motion(tree: SceneTree, instance: Node, expect: Callable, reduced_motion: bool) -> void:
 	var before: Dictionary = (instance.get("_combat_state") as Dictionary).duplicate(true)
 	var after: Dictionary = before.duplicate(true)
-	preload("res://scripts/board_surface_rules.gd").place(after, Vector2i(3, 4), "fire")
+	Surface.place(after, SURFACE_TILE, "fire")
 	var completion: Dictionary = {"done": false}
 	_track_surface(instance, before, after, completion)
 	var deadline: int = Time.get_ticks_msec() + 10000
@@ -113,25 +131,37 @@ static func _test_surface_motion(tree: SceneTree, instance: Node, expect: Callab
 		if reduced_motion: expect.call(board.scale.is_equal_approx(Vector2.ONE), "Reduced ground feedback never displaces the board")
 		await tree.process_frame
 	expect.call(bool(completion.get("done", false)), "Timeout waiting for ground feedback")
-	expect.call((board.get("combat_state") as Dictionary).get("surfaces", {}) == after.get("surfaces", {}), "Ground feedback must settle on the exact committed surface state")
-	# An overwrite lands the new ground and breaks the old in the same frame.
-	var Surface = preload("res://scripts/board_surface_rules.gd")
+	var shown_surfaces: Dictionary = (board.get("combat_state") as Dictionary).get("surfaces", {})
+	var expected_surfaces: Dictionary = after.get("surfaces", {})
+	expect.call(shown_surfaces == expected_surfaces, (
+		"Ground feedback must settle on the exact committed surface state (%s motion, observed %s, expected %s)"
+	) % [_motion_name(reduced_motion), shown_surfaces, expected_surfaces])
+	# 3161974ec lands the new ground and breaks the old in the same frame.
 	var iced: Dictionary = before.duplicate(true)
-	Surface.place(iced, Vector2i(3, 4), "ice")
+	Surface.place(iced, SURFACE_TILE, "ice")
+	instance.call("_render_board_state", iced, {})
+	var starting_element: String = Surface.element_at(board.get("combat_state") as Dictionary, SURFACE_TILE)
 	var kindled: Dictionary = iced.duplicate(true)
-	Surface.place(kindled, Vector2i(3, 4), "fire")
+	Surface.place(kindled, SURFACE_TILE, "fire")
 	completion = {"done": false}
 	_track_surface(instance, iced, kindled, completion)
-	var saw_break: bool = false
-	var break_without_fire: bool = false
+	var break_elements: Array[String]
 	deadline = Time.get_ticks_msec() + 10000
 	while not bool(completion.get("done", false)) and Time.get_ticks_msec() < deadline:
 		var shown: Array = (board.get("presentation") as Dictionary).get("surface_feedback_events", []) as Array
-		if shown.any(func(event: Dictionary) -> bool: return str(event.get("break_surface", "")) == "ice" and event.get("tile") == Vector2i(3, 4)):
-			saw_break = true
-			if Surface.element_at(board.get("combat_state") as Dictionary, Vector2i(3, 4)) != "fire": break_without_fire = true
+		if shown.any(func(event: Dictionary) -> bool: return event.get("break_surface") == "ice" and event.get("tile") == SURFACE_TILE):
+			var element: String = Surface.element_at(board.get("combat_state") as Dictionary, SURFACE_TILE)
+			if not break_elements.has(element):
+				break_elements.append(element)
 		await tree.process_frame
-	expect.call(bool(completion.get("done", false)) and saw_break and not break_without_fire, "Timeout waiting for Ice overwrite; old Ice breaks while new Fire is shown")
+	var done: bool = bool(completion.get("done", false))
+	shown_surfaces = (board.get("combat_state") as Dictionary).get("surfaces", {})
+	expected_surfaces = kindled.get("surfaces", {})
+	expect.call(done and starting_element == "ice" and break_elements == ["fire"] and shown_surfaces == expected_surfaces, (
+		"Ice overwrite must complete with old Ice breaking while new Fire is shown "
+		+ "(%s motion, observed done=%s, starting element=%s, elements during break=%s, settled surfaces=%s. "
+		+ "Expected done=true, starting element=ice, elements during break=[fire], settled surfaces=%s)"
+	) % [_motion_name(reduced_motion), done, starting_element, break_elements, shown_surfaces, expected_surfaces])
 
 static func _track_death_rewards(instance: Node, before: Dictionary, after: Dictionary, completion: Dictionary) -> void:
 	await instance.call("_animate_death_rewards", before, after)

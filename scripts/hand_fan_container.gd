@@ -277,6 +277,18 @@ func _slot_for_surface(surface: Control) -> Control:
 func slide_remaining(child: Control) -> Vector2:
 	return get_global_transform().basis_xform((_laid_out.get(child, {}) as Dictionary).get("offset", Vector2.ZERO))
 
+## Canvas bounds of each card at rest, including the authored fan rotation.
+func resting_fan_rects() -> Array[Rect2]:
+	var rects: Array[Rect2]
+	var canvas := get_global_transform_with_canvas()
+	for slot: Control in _layout_children():
+		var pose: Dictionary = _laid_out.get(slot, {})
+		if pose.is_empty(): continue
+		var card_size: Vector2 = _child_layout_size(slot)
+		var rest: Transform2D = pose["title_transform"]
+		rects.append(canvas * rest * Rect2(Vector2.ZERO, card_size))
+	return rects
+
 ## The resting slot excludes emphasis and any in-progress slide.
 func resting_slot_rect(child: Control) -> Rect2:
 	var pose: Dictionary = _laid_out.get(child, {})

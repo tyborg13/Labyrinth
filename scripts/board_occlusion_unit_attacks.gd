@@ -11,9 +11,10 @@ const MOTION_POSITIONS := ["unit_world_positions", "unit_footprint_world_positio
 
 class AttackOutline extends Control:
 	var paint: Dictionary
+	var isolated: Array = []
 
 	func _draw() -> void:
-		Threats.draw_tile_outline(self, paint)
+		Threats.draw_tile_outline(self, paint, isolated, Isolation.DIM_ALPHA)
 
 var tiles: Dictionary = {}
 var pack_atlas: Callable
@@ -175,7 +176,6 @@ func sync(manager: Node2D, sources: Array[Dictionary], masks: Array[Dictionary],
 		if paint.is_empty(): continue
 		_sync_tile(tile, prior, source, paint, on, units, props, plan["covered"])
 		var owners: Array[String] = Isolation.tile_keys(board, tile, true)
-		if lob.has(tile): owners.append("enemy_%d" % int(lob[tile]["enemy"]["id"]))
 		var entry: Dictionary = tiles[tile]
 		if entry.get("owners", []) != owners:
 			entry["owners"] = owners
@@ -318,8 +318,15 @@ static func _in_action(renderer: Variant) -> bool:
 	return clip not in ["idle", "rest"]
 
 func _apply_owner_alpha(board: Control, entry: Dictionary) -> void:
-	board._overlay_render_layer._layer_slices._apply_alpha(entry["canvas"], entry.get("owners", []),
-		board.presentation.get("isolated_enemy_actor_keys", []))
+	var canvas: AttackOutline = entry["canvas"]
+	var owners: Array = entry.get("owners", [])
+	var selected: Array = board.presentation.get("isolated_enemy_actor_keys", [])
+	var splittable: bool = owners.size() > 1 and Isolation.alpha_for(owners, selected) == 1.0
+	var per_source: Array = selected if splittable else []
+	if per_source != canvas.isolated:
+		canvas.isolated = per_source
+		canvas.queue_redraw()
+	board._overlay_render_layer._layer_slices._apply_alpha(canvas, owners, selected)
 
 func _sync_live_atlas(draws: Dictionary) -> void:
 	if not draws.is_empty() and not is_instance_valid(_live_atlas):

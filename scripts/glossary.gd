@@ -5,6 +5,11 @@ extends RefCounted
 const DATA_PATH: String = "res://data/glossary.json"
 const MAX_RELIC_PANELS: int = 6
 const TokenSyntax = preload("res://scripts/inline_token_syntax.gd")
+const DemoBuild = preload("res://scripts/demo_build.gd")
+const DemoRules = preload("res://scripts/demo_rules.gd")
+# Director 2026-12-04: the demo plays Section I only (dmo-04).
+const RUN_DEFINITION_ONE_SECTION: String = "One journey through one section, ending in a dragon."
+const RUN_DEFINITION_MULTI_SECTION: String = "One journey through %d sections, each ending in a dragon."
 
 static var _entries: Dictionary = {}
 static var _aliases: Dictionary = {}
@@ -79,14 +84,25 @@ static func canonical_id(id_or_alias: String) -> String:
 	return str(_entry(id_or_alias).get("id", id_or_alias))
 
 static func lookup(id_or_alias: String) -> Dictionary:
-	return _entry(id_or_alias).duplicate(true)
+	var entry: Dictionary = _entry(id_or_alias).duplicate(true)
+	if entry.get("id") == "run" and DemoBuild.is_demo():
+		entry["definition"] = _demo_run_definition()
+	return entry
 
 static func all_entries() -> Array:
 	_ensure_loaded()
-	return _entries.values().duplicate(true)
+	var entries: Array = _entries.values().duplicate(true)
+	if DemoBuild.is_demo():
+		for entry: Dictionary in entries:
+			if entry.get("id") == "run":
+				entry["definition"] = _demo_run_definition()
+				break
+	return entries
 
 static func definition(id: String, fallback_label: String = "", amount: Variant = null) -> String:
 	var entry: Dictionary = _entry(id)
+	if entry.get("id") == "run" and DemoBuild.is_demo():
+		return _demo_run_definition()
 	var text: String = str(entry.get("definition", "")).strip_edges()
 	if not text.is_empty():
 		return fill_amount(text, amount)
@@ -95,6 +111,10 @@ static func definition(id: String, fallback_label: String = "", amount: Variant 
 		_missing_definitions[key] = true
 		push_warning("Missing glossary definition: " + key)
 	return name_for(id, fallback_label)
+
+static func _demo_run_definition() -> String:
+	var count: int = DemoRules.last_section_index() + 1
+	return RUN_DEFINITION_ONE_SECTION if count == 1 else RUN_DEFINITION_MULTI_SECTION % count
 
 ## Use the same definitions in the board popup and card keyword column.
 static func combat_definition(id: String, state: Dictionary, fire_source: Dictionary = {}, fireproof: bool = false) -> String:

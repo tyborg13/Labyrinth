@@ -9,6 +9,7 @@ const Combat = preload("res://scripts/combat_engine.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const BattlefieldRules = preload("res://scripts/battlefield_rules/dispatcher.gd")
 const RuleView = preload("res://scripts/battlefield_rule_view.gd")
+const PaintFixture = preload("res://tests/suites/battlefield_fuel_suite.gd")
 const Slots = preload("res://scripts/turn_order_slots.gd")
 const LandingStrip = preload("res://scripts/turn_order_landing_strip.gd")
 const SceneScript = preload("res://scripts/run_scene.gd")
@@ -157,22 +158,20 @@ func _test_board_preview() -> void:
 	var engine := Combat.new()
 	var due: Dictionary = _warband("earth", true)
 	_expect(RuleView.beat_before_next_player_turn(due), "A primed Thornmother beat lands before the hero acts again")
-	var expected: Array = []
+	var expected: Dictionary
 	for group: Array in BattlefieldRules.forecast(engine, due)["tiles"].values():
-		for tile: Vector2i in group:
-			if not expected.has(tile): expected.append(tile)
-	_expect(not expected.is_empty() and _rule_threat_tiles(due) == expected, "A due Upheaval marks exactly the forecast tiles as a threat at rest")
+		for tile: Vector2i in group: expected[tile] = true
+	var committed: Dictionary = PaintFixture.pass_presentation(engine, due)
+	_expect(not expected.is_empty() and _rule_threat_tiles(due, committed) == expected, "A due Upheaval marks exactly the Pass forecast tiles as a threat at rest")
 	var later: Dictionary = _warband("earth", false)
-	_expect(not RuleView.beat_before_next_player_turn(later) and _rule_threat_tiles(later) == expected, "Upheaval marks the same tiles before the beat is due")
+	var later_pass: Dictionary = PaintFixture.pass_presentation(engine, later)
+	_expect(not RuleView.beat_before_next_player_turn(later) and _rule_threat_tiles(later, later_pass).is_empty(), "A not-due Upheaval paints no rule region without a Pass contact")
 	var enemy_turn: Dictionary = due.duplicate(true)
-	enemy_turn["current_actor"] = {"kind": "enemy", "id": 1}
-	_expect(_rule_threat_tiles(enemy_turn) == expected, "Upheaval marks the same tiles during enemy turns")
+	enemy_turn["current_actor"] = {"kind": "enemy", "enemy_id": 1}
+	_expect(_rule_threat_tiles(enemy_turn, committed) == expected, "Upheaval retains the submitted Pass footprint during enemy turns")
 
-func _rule_threat_tiles(state: Dictionary) -> Array:
-	var shown: Dictionary = RuleView.presentation_for(state, {})
-	for threat: Dictionary in shown.get("threats_at_rest", {}).get("threats", []):
-		if str(threat.get("key", "")) == RuleView.THREAT_KEY: return threat["tiles"]
-	return []
+func _rule_threat_tiles(state: Dictionary, original: Dictionary) -> Dictionary:
+	return PaintFixture.painted_rule_tiles(state, RuleView.presentation_for(state, original))
 
 # The three board members the ghost builder reads; every tile counts as visible here.
 class GhostView extends Control:

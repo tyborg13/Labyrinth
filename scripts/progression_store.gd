@@ -946,6 +946,10 @@ static func _migrate_run_dictionary(data: Dictionary) -> Dictionary:
 	for checkpoint: Variant in data.get("pending_combat_checkpoints", []):
 		if checkpoint is Dictionary:
 			areas.migrate_combat(checkpoint.get("state"))
+	for field: String in ["pending_escape", "pending_reward"]:
+		var pending: Variant = data.get(field)
+		if pending is Dictionary and pending.has("board_state"):
+			preload("res://scripts/warning_declarations.gd").scrub(pending["board_state"])
 	preload("res://scripts/umbra_combat_migration.gd").migrate_run(data)
 	if data.get("progression") is Dictionary: data["progression"].erase(SKILL_MIGRATION_NOTICE_KEY)
 	data[StarterDecks.STATE_KEY] = StarterDecks.run_deck(data)

@@ -34,18 +34,19 @@ static func append_visible(engine: RefCounted, known: Dictionary, enemy: Diction
 		release = Areas.announced_tiles(enemy, null, known)
 		floor = release
 	var marker_held: Variant = floor if stopped and floor != release else null
-	var rows: Array[Dictionary] = _rows(row, intent, release, live, area, marker_held)
+	var travel_kind: String = Areas.announced_travel_kind(enemy)
+	var rows: Array[Dictionary] = _rows(row, intent, travel_kind, release, live, area, marker_held)
 	release_rows.append_array(rows)
-	floor_rows.append_array(rows if release == floor else _rows(row, intent, floor, live, area))
+	floor_rows.append_array(rows if release == floor else _rows(row, intent, travel_kind, floor, live, area))
 
-static func append_concealed(engine: RefCounted, state: Dictionary, committed: Dictionary, enemy: Dictionary, release_rows: Array[Dictionary], floor_rows: Array[Dictionary]) -> void:
+static func append_held_only(engine: RefCounted, state: Dictionary, committed: Dictionary, enemy: Dictionary, release_rows: Array[Dictionary], floor_rows: Array[Dictionary]) -> void:
 	if ShockRules.has_activation_status(enemy): enemy = _support_stamp_enemy(enemy, state)
 	var release: Array[Vector2i] = Areas.announced_tiles(enemy, engine, state)
 	var floor: Array[Vector2i] = Areas.announced_tiles(enemy, null, state) if _movement_stopped(enemy) else release
 	if release.is_empty() and floor.is_empty(): return
 	var row: Dictionary = {"key": "enemy_%d" % int(committed["id"]), "tiles": release, "alpha": 1.0,
 		"area": true, "area_announced": true, "area_signature": Areas.forecast_signature(committed.get("intent", {})),
-		"order": "", "attacker_tile": committed["pos"]}
+		"order": "", "attacker_tile": committed["pos"], "connector_kind": Areas.announced_travel_kind(enemy)}
 	if floor != release:
 		var release_row: Dictionary = row.duplicate(false)
 		release_row["marker_tiles"] = floor
@@ -57,11 +58,12 @@ static func append_concealed(engine: RefCounted, state: Dictionary, committed: D
 			row["tiles"] = floor
 		floor_rows.append(row)
 
-static func _rows(row: Dictionary, intent: Dictionary, held: Array[Vector2i], live: bool, area: bool, marker_held: Variant = null) -> Array[Dictionary]:
+static func _rows(row: Dictionary, intent: Dictionary, travel_kind: String, held: Array[Vector2i], live: bool, area: bool, marker_held: Variant = null) -> Array[Dictionary]:
 	var rows: Array[Dictionary]
 	if not held.is_empty() or (marker_held != null and not marker_held.is_empty()):
 		var announced: Dictionary = row.duplicate(false)
-		announced.merge({"tiles": held, "area": true, "area_announced": true, "area_signature": Areas.forecast_signature(intent)})
+		announced.merge({"tiles": held, "area": true, "area_announced": true, "area_signature": Areas.forecast_signature(intent),
+			"connector_kind": travel_kind})
 		if marker_held != null: announced["marker_tiles"] = marker_held
 		rows.append(announced)
 	if live:

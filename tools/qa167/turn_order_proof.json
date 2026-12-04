@@ -1,0 +1,12 @@
+{
+  "expected_sizes": ["1920x1080"],
+  "min_images": 6,
+  "required_images": [
+    {"pattern": "turn_order_motion_v5_07_enemy_board_death_active.png", "width": 1920, "height": 1080},
+    {"pattern": "turn_order_motion_v6_08_enemy_overlapping_dissolve.png", "width": 1920, "height": 1080},
+    {"pattern": "turn_order_motion_v6_09_enemy_board_settled.png", "width": 1920, "height": 1080},
+    {"pattern": "turn_order_motion_v5_13_fire_board_death_active.png", "width": 1920, "height": 1080},
+    {"pattern": "turn_order_motion_v6_14_fire_overlapping_dissolve.png", "width": 1920, "height": 1080},
+    {"pattern": "turn_order_motion_v6_15_fire_board_settled.png", "width": 1920, "height": 1080}
+  ]
+}

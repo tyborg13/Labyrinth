@@ -17,19 +17,30 @@ const FIXTURE_SEED: int = 2902
 const FIXTURE_LOW_HP: int = 9
 const PROMPT_FIXTURE_RUN_INDEX: int = 50
 const DEMO_ENV: String = "LABYRINTH_DEMO"
-# Preserve full-build serialization and routing pins with schema-8 ranks.
+const FULL_GOLDEN_REFERENCE: String = "res://tests/demo_boundary_reference.json"
+const FIXTURE_PRIOR_ACHIEVEMENT: String = "ACH_SLAY_VYRAKETH"
+const FIXTURE_PRIOR_ACHIEVEMENT_UTC: String = "2026-12-04T00:00:00Z"
 # Hash the complete Variant bytes, including field order and nested values.
 const FULL_GOLDEN := {
-	"saved_profile_json": "3cf02dd6df2cfd5e0eba8c2d7b013918dae1b3f271401cd13210f5dabe30ada6",
-	"resumed_profile": "83bd5d0bb0751f6438cc4e257036c54dfb1b5cfef848fdd2fba33ae557d0cae5",
-	"profile": "ca5e843b2a3d18e3cecbc755b086f7b4f17133715e2b3782f9508730b80573c5",
-	"new_run": "5c2189e7afddf69c4e8d0caf00b722e32b8d37a438b00df5905742c13ff6062b",
-	"resumed_run": "924a5a68c3d7f7960902ef12dafd7175243274de81fd5ebe22f4497066968476",
-	"continued": "abee902adc16861f985b8b16e33ee30ac8d88696d90be138cb43abdd326ab7eb",
+	# Changed in 18d71c845, 46126250f.
+	"saved_profile_json": "91e9b4a7b71c7d10c00f236c5b76df2e27dc83714630f191bac51db4112e9853",
+	# Changed in 18d71c845, 46126250f.
+	"resumed_profile": "c5b7b9ba0d1f12e62c3a35ee5b8faab7061d08b60d12c76d5a36e23f301e883c",
+	# Changed in 18d71c845, 46126250f.
+	"profile": "6a424a25828f74a615a5c8e199a5526a15e5da854f9c23a1509d3bfcabf77786",
+	# Changed in e93d2c820, ebf2543ac, 18d71c845, 46126250f.
+	"new_run": "8462e059c479dee9c84f94f494164310144c830bd1d5c011f4f90f22331e5043",
+	# Changed in e93d2c820, ebf2543ac, 18d71c845, 46126250f.
+	"resumed_run": "cf74a6f7fb7c2eaf4058ca90265bdd0a76d94181b813bd68f51d2562c9611774",
+	# Changed in e93d2c820, ebf2543ac, 18d71c845, 46126250f.
+	"continued": "bc82028c43ea263fc9507e08e08ee4e80a3137debcd4465c65ac7e25cd8e6752",
 	"continued_mode": "room", "continued_section": 0,
-	"next_section": "6787cc1544d00ee97a626352062048b5c4abee5cfa57f9a39d8b271dc48cfd15",
+	# Changed in e93d2c820, ebf2543ac, 18d71c845, 46126250f.
+	"next_section": "1e96b4332dd948e5327d06b81d6da8c0ccc5704fa11621955aa2608a27a3c902",
 	"next_mode": "room", "next_section_index": 1,
 }
+
+var _full_golden_references: Dictionary
 
 func _initialize() -> void:
 	_initialize_test_storage()
@@ -68,29 +79,33 @@ func _test_full_golden() -> void:
 	var engine := RunEngine.new()
 	var profile: Dictionary = ProgressionStore.default_data()
 	var state: Dictionary = _release_run(engine, profile)
-	_assert(_fingerprint(profile) == FULL_GOLDEN["profile"], "Full new profile bytes match the before-change golden")
-	_assert(_fingerprint(state) == FULL_GOLDEN["new_run"], "Full new run bytes match the release golden")
-	_assert(_fingerprint(engine.repair_loaded_run_state(state)) == FULL_GOLDEN["resumed_run"], "Full resumed run bytes match the release golden")
+	_assert(_matches_full_golden("profile", profile), "Full new profile bytes match the before-change golden")
+	_assert(_matches_full_golden("new_run", state), "Full new run bytes match the release golden")
+	_assert(_matches_full_golden("resumed_run", engine.repair_loaded_run_state(state)), "Full resumed run bytes match the release golden")
 	_assert(not state.has("build_kind") and not profile.has("build_kind") and not profile.has(DemoRules.LINKS_PROMPT_RUN_KEY), "Full state has no new demo fields")
 	_assert(ProgressionStore.save_data(profile), "Full profile saves")
-	_assert(FileAccess.get_file_as_string(ProgressionStore._storage_path).sha256_text() == FULL_GOLDEN["saved_profile_json"], "Full saved profile JSON bytes match the original store golden")
-	_assert(_fingerprint(ProgressionStore.load_data()) == FULL_GOLDEN["resumed_profile"], "Full resumed profile Variant bytes match the original store golden")
+	_assert(_matches_full_golden("saved_profile_json", FileAccess.get_file_as_string(ProgressionStore._storage_path)), "Full saved profile JSON bytes match the original store golden")
+	_assert(_matches_full_golden("resumed_profile", ProgressionStore.load_data()), "Full resumed profile Variant bytes match the original store golden")
 	_assert(not ProgressionStore.load_data().has("build_kind"), "Full save does not stamp a profile")
-	_assert(ProgressionStore.save_run_state(state) and _fingerprint(ProgressionStore.load_saved_run()) == FULL_GOLDEN["new_run"], "Full run round-trips with identical bytes")
+	_assert(ProgressionStore.save_run_state(state) and _matches_full_golden("new_run", ProgressionStore.load_saved_run()), "Full run round-trips with identical bytes")
 	var resumed: Dictionary = engine.repair_loaded_run_state(ProgressionStore.load_saved_run())
-	_assert(_fingerprint(resumed) == FULL_GOLDEN["resumed_run"], "Full save resume keeps golden bytes")
+	_assert(_matches_full_golden("resumed_run", resumed), "Full save resume keeps golden bytes")
 	_test_analytics(engine, state, "full")
 	state = _dragon_fixture(engine, profile, state)
+	# Continue with a previously earned achievement so its UTC date is a fixture input.
+	var embedded: Dictionary = state["progression"]
+	ProgressionStore.Achievements.earn(embedded, {"dragons": [DemoGraph.section(state, 0)["boss_id"]]})
+	ProgressionStore.Achievements.ledger(embedded)[FIXTURE_PRIOR_ACHIEVEMENT] = FIXTURE_PRIOR_ACHIEVEMENT_UTC
 	state = engine.finish_combat(state, state["combat_state"])
 	state = engine.continue_dragon_reward(state)
 	_assert(state["mode"] == FULL_GOLDEN["continued_mode"] and DemoGraph.active_section(state) == FULL_GOLDEN["continued_section"], "Full dragon Continue keeps its original mode and section")
-	_assert(_fingerprint(state) == FULL_GOLDEN["continued"], "Full dragon reward/Continue bytes match the release golden")
+	_assert(_matches_full_golden("continued", state), "Full dragon reward/Continue bytes match the release golden")
 	for coord: Vector2i in engine.available_moves(state):
 		if int(engine.room_metadata(state, coord).get("section_index", 0)) == 1:
 			state = engine.move_to_room(state, coord)
 			break
 	_assert(state["mode"] == FULL_GOLDEN["next_mode"] and DemoGraph.active_section(state) == FULL_GOLDEN["next_section_index"], "Full first dragon opens section 2 exactly as before")
-	_assert(_fingerprint(state) == FULL_GOLDEN["next_section"], "Full section transition bytes match the release golden")
+	_assert(_matches_full_golden("next_section", state), "Full section transition bytes match the release golden")
 
 func _test_config_and_cutoff() -> void:
 	var config: Dictionary = DemoRules.config()
@@ -363,3 +378,65 @@ func _dragon_fixture(engine: RunEngine, profile: Dictionary, state: Dictionary =
 
 func _fingerprint(value: Variant) -> String:
 	return var_to_bytes(value).hex_encode().sha256_text()
+
+func _matches_full_golden(key: String, value: Variant) -> bool:
+	var saved_json: bool = key == "saved_profile_json"
+	var actual_sha: String = value.sha256_text() if saved_json else _fingerprint(value)
+	var expected_sha: String = FULL_GOLDEN[key]
+	if actual_sha == expected_sha:
+		return true
+	if _full_golden_references.is_empty():
+		var loaded: Variant = JSON.parse_string(FileAccess.get_file_as_string(FULL_GOLDEN_REFERENCE))
+		if loaded is Dictionary:
+			_full_golden_references = loaded
+	var difference: String = "$ (decoded reference unavailable)"
+	if _full_golden_references.has(key):
+		var expected: Variant = JSON.to_native(_full_golden_references[key])
+		if saved_json:
+			difference = _first_golden_difference(JSON.parse_string(expected), JSON.parse_string(value), "$")
+		else:
+			difference = _first_golden_difference(expected, value, "$")
+		if difference.is_empty():
+			difference = "$ (decoded values match; serialized bytes differ)"
+	print("Full golden %s first difference at %s. SHA-256 expected %s, got %s." % [key, difference, expected_sha, actual_sha])
+	return false
+
+func _first_golden_difference(expected: Variant, actual: Variant, path: String) -> String:
+	if typeof(expected) != typeof(actual):
+		return "%s (expected %s, got %s)" % [path, type_string(typeof(expected)), type_string(typeof(actual))]
+	if expected is Dictionary:
+		if not expected.is_same_typed(actual):
+			return "%s (dictionary key or value type changed)" % path
+		for key: Variant in expected:
+			var key_path: String = _golden_key_path(path, key)
+			if not actual.has(key):
+				return "%s (missing key)" % key_path
+			var nested: String = _first_golden_difference(expected[key], actual[key], key_path)
+			if not nested.is_empty():
+				return nested
+		for key: Variant in actual:
+			if not expected.has(key):
+				return "%s (unexpected key)" % _golden_key_path(path, key)
+		var expected_keys: Array = expected.keys()
+		var actual_keys: Array = actual.keys()
+		for index: int in expected_keys.size():
+			if expected_keys[index] != actual_keys[index]:
+				return "%s (key order changed; got %s here)" % [_golden_key_path(path, expected_keys[index]), var_to_str(actual_keys[index])]
+	elif expected is Array:
+		if not expected.is_same_typed(actual):
+			return "%s (array element type changed)" % path
+		var common_size: int = mini(expected.size(), actual.size())
+		for index: int in common_size:
+			var nested: String = _first_golden_difference(expected[index], actual[index], "%s[%d]" % [path, index])
+			if not nested.is_empty():
+				return nested
+		if expected.size() != actual.size():
+			return "%s[%d] (expected length %d, got %d)" % [path, common_size, expected.size(), actual.size()]
+	elif var_to_bytes(expected) != var_to_bytes(actual):
+		return "%s (expected %s, got %s)" % [path, var_to_str(expected), var_to_str(actual)]
+	return ""
+
+func _golden_key_path(path: String, key: Variant) -> String:
+	if key is String and key.is_valid_identifier():
+		return "%s.%s" % [path, key]
+	return "%s[%s]" % [path, var_to_str(key)]

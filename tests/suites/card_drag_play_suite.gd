@@ -381,6 +381,14 @@ static func _test_targetless_board_and_outside_releases(tree: SceneTree, expect:
 	if play_instance == null:
 		return
 	var stoneskin_before: int = int(((play_instance.get("_combat_state") as Dictionary).get("player", {}) as Dictionary).get("stoneskin", 0))
+	# On compact output the card's full rect initially extends below the viewport.
+	# Move onto its visible strip just as a player does before starting a drag.
+	if play_instance.get("_pointer_hand_tucked"):
+		var card: Rect2 = play_instance.call("_hand_card_global_rect", 0)
+		var strip: Rect2 = card.intersection((play_instance as Control).get_viewport_rect())
+		expect.call(strip.has_area(), "A tucked hand exposes a strip to start the drag")
+		_move_pointer(tree, strip.get_center())
+		await tree.process_frame
 	play_instance.call("_on_card_drag_started", 0, _drag_start_position(play_instance, 0))
 	await tree.process_frame
 	var board_position: Vector2 = (play_instance.get("board_view") as Control).get_global_rect().get_center()

@@ -1,0 +1,124 @@
+extends "res://scripts/board_threat_connectors.gd"
+## Director scratch mock (thr-4, owner threats-built verdict 2026-12-04): moves only
+## where airborne arcs start and end. Floor arrows, chevrons and paint are unchanged.
+##   now   = the built pass (start at waist height over the body, end on the tile)
+##   lift  = Fire Emblem style: start just above the painted head, leaning toward the
+##           target, faint at the source; end above the head of a unit on the target tile
+##   front = start on the floor just outside the footprint on the target's side; dashes
+##           behind the attacker are hidden by its body; same landing as lift
+
+var variant: String = "now"
+
+const LIFT_GAP := 10.0
+const LIFT_LEAN := 0.22
+const LAND_GAP := 8.0
+const FRONT_OUT := 0.06
+const FADE_PX := 70.0
+const FADE_FLOOR := 0.30
+
+func _build_group(board: Control, key: String, group: Dictionary, kind: String, projection: Transform2D,
+		inverse: Transform2D, zoom: float, arc_commands: Array, floor_commands: Dictionary) -> void:
+	var hidden: bool = group["hidden"]
+	var alphas: Dictionary = group["tiles_by_kind"][kind]
+	var footprint: Vector2i = group["footprint"]
+	var bounds := Rect2(Vector2(group["position"]), Vector2(footprint))
+	var center: Vector2 = bounds.get_center()
+	var footprint_size: float = sqrt(footprint.x * footprint.y)
+	for part: Array in connected_parts(alphas):
+		var group_alpha: float = 0.0
+		for tile: Vector2i in part: group_alpha = maxf(group_alpha, alphas[tile])
+		if group_alpha <= 0.0: continue
+		var target: Vector2 = _nearest(part, _centroid(part)) if kind in ["shot", "leap"] else center
+		var part_kind: String = kind_at_target(kind, bounds, target)
+		var airborne: bool = part_kind in ["shot", "leap"]
+		if hidden and not airborne: continue
+		var shapes: Array[Dictionary]
+		if airborne:
+			shapes = _mock_arc(board, key, bounds, center, target, footprint_size, zoom, hidden, projection)
+		elif part_kind == "self":
+			var chevrons: Array[PackedVector2Array] = Floor.radial(center, footprint_size, part, projection)
+			if chevrons.is_empty(): chevrons = Floor.footprint_chevrons(bounds, part, projection)
+			if chevrons.is_empty():
+				var nearest: Vector2 = _nearest(part, center)
+				var away: Vector2 = (nearest - center).normalized() if nearest != center else Vector2.DOWN
+				chevrons.append(Floor._chevron(nearest, away, projection))
+			for polygon: PackedVector2Array in chevrons:
+				shapes.append({"polygon": polygon, "alpha": 1.0})
+		else:
+			var polygon: PackedVector2Array = Floor.arrow(center, footprint, _nearest(part, center), part_kind == "melee", projection)
+			if not polygon.is_empty(): shapes.append({"polygon": polygon, "alpha": 1.0})
+		var parts: Array = parts_by_key.get_or_add(key, [])
+		parts.append({"kind": part_kind, "tiles": part, "shapes": shapes, "alpha": group_alpha})
+		var paint: Array = _paint(key, part_kind, shapes, group_alpha, zoom)
+		if not airborne:
+			_clip_floor(board, key, paint, projection, inverse, floor_commands)
+		elif hidden:
+			for pass_index: int in PASS_COUNT:
+				for command: Array in paint[pass_index]:
+					for piece: PackedVector2Array in FootprintClip.outside(command[1], bounds, projection, inverse):
+						arc_commands[pass_index].append([key, piece, command[2]])
+		else:
+			for pass_index: int in PASS_COUNT: arc_commands[pass_index].append_array(paint[pass_index])
+
+func _mock_arc(board: Control, key: String, bounds: Rect2, center: Vector2, target: Vector2, footprint_size: float,
+		zoom: float, hidden: bool, projection: Transform2D) -> Array[Dictionary]:
+	var tile_h: float = _projection_inputs.x * 0.5
+	var lift_px: float = tile_h * (Style.ARC_START_TILE_HEIGHT + Style.ARC_FOOTPRINT_LIFT * (footprint_size - 1.0))
+	var attacker: Dictionary = _unit_by_key(board, key)
+	if variant == "now" or attacker.is_empty() or hidden:
+		return Arc.build(projection * center, projection * target, footprint_size, tile_h, zoom, hidden)
+	var offset: Vector2 = air.position
+	var feet: Vector2 = board._unit_center(attacker) - offset
+	var used: Rect2 = board._texture_used_draw_rect(board._unit_hud_anchor_texture(attacker), board._unit_draw_rect(attacker))
+	used.position -= offset
+	var head_top: float = board._unit_art_top_y(attacker, board._unit_center(attacker)) - offset.y
+	var end: Vector2 = projection * target
+	var occupant: Dictionary = _unit_on(board, Vector2i(floori(target.x), floori(target.y)), key)
+	if not occupant.is_empty():
+		var occupant_feet: Vector2 = board._unit_center(occupant)
+		end = Vector2(occupant_feet.x, board._unit_art_top_y(occupant, occupant_feet) - LAND_GAP * zoom) - offset
+	var start: Vector2
+	if variant == "lift":
+		var lean: float = signf(end.x - feet.x)
+		start = Vector2(feet.x + lean * LIFT_LEAN * used.size.x * 0.5, head_top - LIFT_GAP * zoom)
+	else:
+		var direction: Vector2 = target - center
+		var half: Vector2 = bounds.size * 0.5
+		var reach: float = minf(half.x / maxf(absf(direction.x), 0.0001), half.y / maxf(absf(direction.y), 0.0001))
+		start = projection * (center + direction * reach + direction.normalized() * FRONT_OUT)
+	var shapes: Array[Dictionary] = Arc.build(start + Vector2(0.0, lift_px), end, footprint_size, tile_h, zoom, false)
+	if variant == "lift":
+		for shape: Dictionary in shapes:
+			if shape.has("arc_to"):
+				shape["alpha"] = clampf(FADE_FLOOR + (1.0 - FADE_FLOOR) * float(shape["arc_from"]) / (FADE_PX * zoom), FADE_FLOOR, 1.0)
+	elif target.x + target.y < center.x + center.y:
+		# The arc leaves from behind the attacker: its body covers the first dashes.
+		var body := PackedVector2Array([used.position, Vector2(used.end.x, used.position.y), used.end, Vector2(used.position.x, used.end.y)])
+		var kept: Array[Dictionary]
+		for shape: Dictionary in shapes:
+			if not shape.has("arc_to"):
+				kept.append(shape)
+				continue
+			for piece: PackedVector2Array in Geometry2D.clip_polygons(shape["polygon"], body):
+				var copy: Dictionary = shape.duplicate()
+				copy["polygon"] = piece
+				kept.append(copy)
+		shapes = kept
+	print("THRMOCK arc %s variant=%s feet=%s start=%s end=%s occupant=%s head_top=%.1f used=%s" % [
+		key, variant, feet, start, end, str(occupant.get("key", "")), head_top, used])
+	return shapes
+
+func _unit_by_key(board: Control, key: String) -> Dictionary:
+	for unit: Dictionary in board._visible_units():
+		if str(unit.get("key", "")) == key: return unit
+	return {}
+
+func _unit_on(board: Control, tile: Vector2i, exclude: String) -> Dictionary:
+	for unit: Dictionary in board._visible_units():
+		var unit_key: String = str(unit.get("key", ""))
+		if unit_key == exclude or str(unit.get("role", "")) == "illusion_preview": continue
+		# Land above a head only for the side the attack threatens; an enemy-held tile keeps the floor landing.
+		if unit_key.begins_with("enemy"): continue
+		if not unit.has("pos"): continue
+		if Rect2i(unit["pos"], board._resolved_unit_footprint(unit)).has_point(tile): return unit
+	return {}

@@ -10,7 +10,9 @@ static func record(summary: Dictionary, revision: int) -> Dictionary:
 		"unknown": summary.get("unknown_repeat_keys", {}), "died_first_keys": summary.get("died_first_keys", {}),
 		"relative_red_areas": summary.get("relative_red_areas", {}),
 		"hero_red_contacts": summary.get("hero_red_contacts", {}),
-		RedTiles.CONTACT_SOURCES: summary.get(RedTiles.CONTACT_SOURCES, {})}
+		RedTiles.CONTACT_SOURCES: summary.get(RedTiles.CONTACT_SOURCES, {}),
+		RedTiles.BATTLEFIELD_BEAT_FIRED: summary.get(RedTiles.BATTLEFIELD_BEAT_FIRED, []),
+		RedTiles.BATTLEFIELD_HERO_TILE: summary.get(RedTiles.BATTLEFIELD_HERO_TILE, Vector2i(-1, -1))}
 
 static func apply(rest: Dictionary, marks: Dictionary, revision: int, at_rest: bool) -> Dictionary:
 	if not at_rest or marks.is_empty() or int(marks.get("revision", -1)) != revision: return rest
@@ -18,6 +20,7 @@ static func apply(rest: Dictionary, marks: Dictionary, revision: int, at_rest: b
 	var result: Dictionary = projection.duplicate(false)
 	var stagger_limits: Dictionary = marks.get("enemy_stagger_limits", {})
 	if not stagger_limits.is_empty(): result["enemy_stagger_limits"] = stagger_limits
+	add_rule_projection(result, marks)
 	var shifted: Dictionary = {}
 	for threat: Dictionary in projection.get("threats", []):
 		if threat.has("area_forecast_anchor"):
@@ -39,10 +42,17 @@ static func apply(rest: Dictionary, marks: Dictionary, revision: int, at_rest: b
 	result["badges"] = badges
 	return result
 
+static func add_rule_projection(rest: Dictionary, marks: Dictionary) -> void:
+	var beats: Array = marks.get(RedTiles.BATTLEFIELD_BEAT_FIRED, [])
+	if not beats.is_empty():
+		rest[RedTiles.BATTLEFIELD_BEAT_FIRED] = beats
+		rest[RedTiles.BATTLEFIELD_HERO_TILE] = marks.get(RedTiles.BATTLEFIELD_HERO_TILE, Vector2i(-1, -1))
+
 static func stale(board_rest: Dictionary, marks: Dictionary, revision: int) -> bool:
 	var projection: Dictionary = apply(board_rest, marks, revision, true)
-	return projection.get("badges", []) != board_rest.get("badges", []) or projection.get("threats", []) != board_rest.get("threats", []) or projection.get("enemy_stagger_limits", {}) != board_rest.get("enemy_stagger_limits", {})
-
-# Supplements are published with the same exact-revision forecast as the plates.
-static func has_floor_supplements(rest: Dictionary, marks: Dictionary) -> bool:
-	return marks.get("hero_red_contacts", {}).has(rest.get("hero_tile"))
+	return (projection.get("badges", []) != board_rest.get("badges", [])
+		or projection.get("threats", []) != board_rest.get("threats", [])
+		or projection.get("enemy_stagger_limits", {}) != board_rest.get("enemy_stagger_limits", {})
+		or marks.get(RedTiles.BATTLEFIELD_BEAT_FIRED, []) != board_rest.get(RedTiles.BATTLEFIELD_BEAT_FIRED, [])
+		or (board_rest.has(RedTiles.BATTLEFIELD_HERO_TILE)
+			and marks.get(RedTiles.BATTLEFIELD_HERO_TILE) != board_rest[RedTiles.BATTLEFIELD_HERO_TILE]))

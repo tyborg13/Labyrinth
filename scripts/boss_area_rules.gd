@@ -4,6 +4,7 @@ extends RefCounted
 const ShockRules = preload("res://scripts/shock_rules.gd")
 const Typed = preload("res://scripts/typed_arrays.gd")
 const Surfaces = preload("res://scripts/board_surface_rules.gd")
+const TravelKinds = preload("res://scripts/threat_intent_kinds.gd")
 const BurstRules = preload("res://scripts/burst_rules.gd")
 const MOVES: Dictionary = {
 	"tharokh": ["stonewake", "worldspine_claw", "bedrock_breath", "faultline"],
@@ -17,6 +18,8 @@ const MOVES: Dictionary = {
 	"last_lamplighter": ["mourning_hook"], "craghide": ["groundsplit"],
 	"bell_tender": ["connector"], "briar_weaver": ["thornwall"]}
 const FIELD: String = "area_fixed_tiles"
+const Warnings = preload("res://scripts/warning_declarations.gd")
+const DECLARING_INTENT_ID: String = Warnings.AREA
 const RELATIVE: Dictionary = {
 	"tharokh": ["stonewake", "worldspine_claw", "bedrock_breath"],
 	"vyraketh": ["cinderfall"], "vaeloryx": ["razor_dive", "hollow_gale", "eye_of_storm"],
@@ -112,7 +115,7 @@ static func strike_tiles(engine: RefCounted, state: Dictionary, action: Dictiona
 		result.append(tile)
 	return result
 
-static func freeze(engine: RefCounted, state: Dictionary, enemy: Dictionary, intent: Dictionary) -> Dictionary:
+static func freeze(engine: RefCounted, state: Dictionary, enemy: Dictionary, intent: Dictionary, stamp_declaration: bool = true) -> Dictionary:
 	if not selected(enemy, intent): return intent
 	for action: Dictionary in intent.get("actions", []):
 		if not area_action(action): continue
@@ -127,6 +130,7 @@ static func freeze(engine: RefCounted, state: Dictionary, enemy: Dictionary, int
 		elif str(action["type"]) == "lightning_strikes": affected = engine._lightning_strike_tiles(state, enemy, action)
 		else: affected = engine._boss_action_threat_tiles(state, enemy, action)
 		action[FIELD] = affected
+		if stamp_declaration and Warnings.health(enemy) > 0: action[DECLARING_INTENT_ID] = str(intent["id"])
 		_stamp_metadata(enemy, intent, action)
 		action["area_terrain_at_declaration"] = {}
 		for tile: Vector2i in affected:
@@ -170,6 +174,68 @@ static func _stamp_metadata(enemy: Dictionary, intent: Dictionary, action: Dicti
 	action["area_announcement_origin"] = announced
 	action["area_planned_origin"] = planned
 	action["area_origin_basis"] = "stored_announcement" if known else "current_position_fallback"
+
+# This lookup serves connector presentation only. The current intent still
+# supplies the rules metadata for legacy held areas.
+static func declaring_intent_id(enemy: Dictionary, action: Dictionary) -> String:
+	var stored: String = str(action.get(DECLARING_INTENT_ID, ""))
+	if not stored.is_empty(): return stored
+	var candidates: Array[String] = _declaring_candidates(enemy, action)
+	return candidates[0] if candidates.size() == 1 else ""
+
+static func _declaring_candidates(enemy: Dictionary, action: Dictionary) -> Array[String]:
+	var candidates: Array[String]
+	var matching: Array[String]
+	var signature: Array = _mechanic_signature(action)
+	var intent: Dictionary = enemy.get("intent") if enemy.get("intent") is Dictionary else {}
+	var saved_actions: Array = Warnings.actions(enemy)
+	var saved_types: Array = saved_actions.map(_action_type)
+	for candidate: Dictionary in preload("res://scripts/game_data.gd").enemies().get(enemy.get("type", ""), {}).get("intents", []):
+		var actions: Array = candidate["actions"]
+		if not actions.any(func(authored: Dictionary) -> bool: return signature == _mechanic_signature(authored)): continue
+		var id: String = candidate["id"]
+		candidates.append(id)
+		# A list of held attacks could be the complete move or what survived
+		# Shock. Keep both readings until the saved ID can resolve the match.
+		var held_attacks: Array = actions.filter(func(authored: Dictionary) -> bool:
+			return area_action(authored) and ShockRules.is_attack(authored, {}))
+		if actions.map(_action_type) == saved_types or held_attacks.map(_action_type) == saved_types:
+			matching.append(id)
+	if candidates.size() <= 1 or matching.is_empty(): return candidates
+	var saved_id: String = str(intent.get("id", ""))
+	if matching.has(saved_id):
+		var matched: Array[String]
+		matched.append(saved_id)
+		return matched
+	return matching
+
+static func _action_type(action: Variant) -> String:
+	return str(action.get("type", "")) if action is Dictionary else ""
+
+static func shared_travel_kind(candidates: Array[String], kinds: Dictionary) -> String:
+	if candidates.is_empty(): return ""
+	var kind: String = kinds.get(candidates[0], "")
+	for id: String in candidates:
+		if kinds.get(id, "") != kind: return ""
+	return kind
+
+static func _mechanic_signature(action: Dictionary) -> Array:
+	# Keep authored shape discriminators that survive range/status scaling.
+	return [action.get("type"), action.get("committed_shape"), action.get("guardian_shape"),
+		action.get("range_status"), action.get("minimum_range"), action.get("surface")]
+
+static func announced_travel_kind(enemy: Dictionary) -> String:
+	# All held actions in one intent share a declaration. Delayed Thornwall
+	# has a separate stamp that can outlive that intent's action sequence.
+	for action: Dictionary in enemy.get("intent", {}).get("actions", []):
+		if not held(action) or is_wall_declaration(action): continue
+		var stored: String = str(action.get(DECLARING_INTENT_ID, ""))
+		if not stored.is_empty(): return TravelKinds.KINDS.get(stored, "")
+		return shared_travel_kind(_declaring_candidates(enemy, action), TravelKinds.KINDS)
+	return ""
+
+static func pending_wall_intent_id(enemy: Dictionary) -> String:
+	return str(enemy.get("upheaval_pending", {}).get(DECLARING_INTENT_ID, "thornwall"))
 
 static func stone_fuel(engine: RefCounted, state: Dictionary, action: Dictionary) -> Array[Vector2i]:
 	var result: Array[Vector2i]
@@ -230,19 +296,32 @@ static func migrate_combat(value: Variant) -> void:
 	var state: Dictionary = value
 	if state.is_empty() or not state.has("grid"): return
 	var engine: RefCounted = load("res://scripts/combat_engine.gd").new()
-	for enemy: Dictionary in state.get("enemies", []):
-		var intent: Dictionary = enemy.get("intent", {})
-		if not selected(enemy, intent): continue
+	for enemy: Variant in Warnings.enemies(state):
+		if not enemy is Dictionary or not enemy.get("intent") is Dictionary: continue
+		var intent: Dictionary = enemy["intent"]
+		if not selected(enemy, intent) or not intent.get("actions") is Array: continue
+		var actions: Array = Warnings.actions(enemy)
+		if actions.any(func(action: Variant) -> bool:
+			return not action is Dictionary or (action.has("declared_tiles") and not action["declared_tiles"] is Array)):
+			continue
 		# Pending Thornwall already owns its stored marks. A raw Thornwall
 		# action carries no announcement to recover from the load-time board.
-		if str(enemy.get("type", "")) == "briar_weaver" and not (intent.get("actions", []) as Array).any(_has_stored_tiles): continue
-		freeze(engine, state, enemy, intent)
-		for action: Dictionary in intent.get("actions", []):
+		if str(enemy.get("type", "")) == "briar_weaver" and not actions.any(_has_stored_tiles): continue
+		freeze(engine, state, enemy, intent, false)
+		for action: Dictionary in actions:
 			_migrate_burst_stamp(action)
 		# Some older saves held tiles without a route. Seal the existing planner's
 		# saved-board offset once, before a hover can re-aim the missing body plan.
 		if not intent.has("committed_plan") and not forecast_signature(intent).is_empty():
 			enemy["intent"] = engine.GuardianCombatRules.commit(engine,state,engine._enemy_index_for_id(state,int(enemy["id"])),intent)
+	# Recover presentation stamps after release's rules migration.
+	Warnings.scrub(state, true)
+	for enemy: Variant in Warnings.enemies(state):
+		if not enemy is Dictionary or Warnings.health(enemy) <= 0: continue
+		for action: Variant in Warnings.actions(enemy):
+			if not action is Dictionary or not held(action) or action.has(DECLARING_INTENT_ID): continue
+			var declaring: String = declaring_intent_id(enemy, action)
+			if not declaring.is_empty(): action[DECLARING_INTENT_ID] = declaring
 
 static func _has_stored_tiles(action: Dictionary) -> bool:
 	return held(action) or action.has("declared_tiles")

@@ -6,6 +6,8 @@ extends RefCounted
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Paths = preload("res://scripts/path_utils.gd")
 const Surfaces = preload("res://scripts/board_surface_rules.gd")
+const LOB_DECLARING_INTENT := preload("res://scripts/warning_declarations.gd").LOB
+const ICEFALL_DECLARING_INTENT := preload("res://scripts/warning_declarations.gd").ICEFALL
 
 static func handles(action: Dictionary) -> bool:
 	return str(action.get("type", "")) in ["icefall_mark", "icefall_land", "lob_mark", "lob_land"]
@@ -15,6 +17,10 @@ static func is_lob(action: Dictionary) -> bool:
 
 static func _held_field(action: Dictionary) -> String:
 	return "lob_tiles" if is_lob(action) else "icefall_tiles"
+
+static func warning_intent_id(enemy: Dictionary, lob: bool) -> String:
+	var field: String = LOB_DECLARING_INTENT if lob else ICEFALL_DECLARING_INTENT
+	return str(enemy.get(field, "lob_slag" if lob else "icefall"))
 
 # Missing dials in old saves use the current authored pattern. Never replace
 # a saved resolved damage/range value with a fresh scaled definition.
@@ -84,7 +90,10 @@ static func resolve(engine: RefCounted, state: Dictionary, index: int, action: D
 	if str(action["type"]).ends_with("_mark"):
 		if is_lob(action) and not available(engine, state, enemy, {"actions": [action]}): return state
 		enemy[_held_field(action)] = tiles(engine, state, enemy, action)
-		if is_lob(action):
+		var lob: bool = is_lob(action)
+		var field: String = LOB_DECLARING_INTENT if lob else ICEFALL_DECLARING_INTENT
+		enemy[field] = str(enemy.get("intent", {}).get("id", "lob_slag" if lob else "icefall"))
+		if lob:
 			enemy["lob_center"] = state["player"]["pos"]
 			if cross_count(state, enemy) > 1: enemy["lob_centers"] = centers(engine, state, enemy)
 		return state
@@ -228,6 +237,7 @@ static func _resolve_icefall_land(engine: RefCounted, state: Dictionary, index: 
 	for tile: Vector2i in affected:
 		state = engine._place_action_surface(state, {"type": "surface", "surface": str(action.get("surface", "ice")), "_enemy_id": int(enemy["id"])}, tile)
 	state["enemies"][index].erase("icefall_tiles")
+	state["enemies"][index].erase(ICEFALL_DECLARING_INTENT)
 	return state
 
 static func _resolve_lob_land(engine: RefCounted, state: Dictionary, index: int, action: Dictionary) -> Dictionary:
@@ -267,6 +277,7 @@ static func _resolve_lob_land(engine: RefCounted, state: Dictionary, index: int,
 	for tile: Vector2i in affected:
 		Surfaces.place(state, tile, str(action["surface"]), {"actor_kind": "enemy", "actor_id": enemy["id"], "source_kind": "lob_land", "player_card": false})
 	state["enemies"][index].erase("lob_tiles")
+	state["enemies"][index].erase(LOB_DECLARING_INTENT)
 	state["enemies"][index].erase("lob_center")
 	state["enemies"][index].erase("lob_centers")
 	return state

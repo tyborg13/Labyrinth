@@ -130,6 +130,7 @@ static func break_followers(engine: RefCounted, state: Dictionary, leader_id: in
 		enemy["warband_fled"] = true
 		enemy["objective_cleared"] = true
 		enemy["hp"] = 0
+		engine._retire_warning_declarations(enemy)
 		blocked[path.back()] = true
 		cleared += 1
 	objective["completed_by_leader"] = true
