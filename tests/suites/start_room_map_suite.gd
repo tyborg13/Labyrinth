@@ -40,7 +40,7 @@ class FlowHost extends Node:
 static func run(expect: Callable) -> void:
 	var host := FlowHost.new()
 	var initial: Dictionary = Run.new().create_new_run(FIXTURE_SEED, Store.default_data())
-	for section_index: int in range(6):
+	for section_index: int in range(initial["map_sections"].size()):
 		var flow := Flow.new()
 		host._run_state = initial.duplicate(true)
 		var entry: Vector2i = Graph.section(host._run_state, section_index)["entry"]
@@ -69,7 +69,7 @@ static func run(expect: Callable) -> void:
 	expect.call(host.requests == before and flow.allows_auto_open(host), "Other rooms retain their existing automatic-map policy")
 	expect.call(flow.opening_dialogue({"type": "start"}, {}).is_empty(), "Missing later-section narration remains an empty design placeholder")
 	host.free()
-	print("START ROOM MAP RULES: completed (6 sections)")
+	print("START ROOM MAP RULES: completed (%d sections)" % initial["map_sections"].size())
 
 static func prepare_storage() -> void:
 	Store.set_storage_path(STORAGE_PREFIX + "_profile.json")
@@ -189,7 +189,7 @@ static func run_live(tree: SceneTree, expect: Callable) -> void:
 			expect.call(focused == panel.get("node_buttons")[first], "Controller starts on the left-most available lane")
 	print("START ROOM MAP CLOSE PATHS: completed (pointer, Enter, A, Esc, B, exhausted lines)")
 	var panel: Control = host.get("_large_map_view")
-	for section_index: int in range(6):
+	for section_index: int in range(initial["map_sections"].size()):
 		var section_state: Dictionary = initial.duplicate(true)
 		section_state["current_room"] = Graph.section(section_state, section_index)["entry"]
 		Graph.refresh_knowledge(section_state)
@@ -200,7 +200,7 @@ static func run_live(tree: SceneTree, expect: Callable) -> void:
 		for coord: Vector2i in choices:
 			if float(Graph.room(section_state, coord)["map_lane"]) < float(Graph.room(section_state, first)["map_lane"]): first = coord
 		expect.call(host.get_viewport().gui_get_focus_owner() == panel.get("node_buttons")[first], "Section %d controller focus starts on its lowest available lane" % section_index)
-	print("START ROOM MAP CONTROLLER FOCUS: completed (6 sections)")
+	print("START ROOM MAP CONTROLLER FOCUS: completed (%d sections)" % initial["map_sections"].size())
 
 	for close_kind: String in ["escape", "controller", "button"]:
 		await install(tree, host, initial)

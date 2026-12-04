@@ -1,6 +1,7 @@
 extends RefCounted
 class_name EventRules
 
+const Length = preload("res://scripts/descent_length_rules.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const DepthRules = preload("res://scripts/depth_rules.gd")
 const GameData = preload("res://scripts/game_data.gd")
@@ -19,7 +20,7 @@ const EMPTY_POOL_EMBERS: int = 40
 static func art_path(id: String) -> String:
 	return "res://assets/art/events/%s.png" % id
 
-static func validate_data() -> Array[String]:
+static func validate_data(revision: int = Graph.LAYOUT_REVISION) -> Array[String]:
 	var problems: Array[String]
 	for id: String in GameData.omens():
 		var omen: Dictionary = GameData.omen_def(id)
@@ -35,6 +36,9 @@ static func validate_data() -> Array[String]:
 			problems.append("Invalid event text: %s" % id)
 		if str(event.get("pool", "")) not in POOLS or not event.has("min_section") or not event.has("max_section") or int(event.get("min_section", -1)) < 0 or int(event.get("max_section", 6)) > 5 or int(event.get("min_section", 0)) > int(event.get("max_section", 0)) or float(event.get("weight", 0)) <= 0:
 			problems.append("Invalid event selection: %s" % id)
+		var bounds: Vector2i = section_bounds(event, revision)
+		if bounds.x < 0 or bounds.y >= Length.section_count(revision) or bounds.x > bounds.y:
+			problems.append("Invalid event section range: %s" % id)
 		var choices: Array = event.get("choices", [])
 		if choices.size() < 2 or choices.size() > 3: problems.append("Invalid choice count: %s" % id)
 		var seen: Dictionary = {}
@@ -70,6 +74,13 @@ static func rng_for(state: Dictionary, purpose: String) -> RandomNumberGenerator
 	rng.seed = ("%d|%d,%d|%s" % [int(state.get("seed", 0)), coord.x, coord.y, purpose]).hash()
 	return rng
 
+static func section_bounds(event: Dictionary, revision: int) -> Vector2i:
+	return Vector2i(Length.event_index(int(event.get("min_section", -1)), revision), Length.event_index(int(event.get("max_section", 6)), revision))
+
+static func eligible_in_section(event: Dictionary, index: int, element: String, revision: int) -> bool:
+	var bounds: Vector2i = section_bounds(event, revision)
+	return index >= bounds.x and index <= bounds.y and str(event["pool"]) in ["any", element]
+
 static func select_event(state: Dictionary) -> String:
 	var ids: Array = GameData.events().keys()
 	ids.sort()
@@ -77,11 +88,13 @@ static func select_event(state: Dictionary) -> String:
 	var fallback: Array[String]
 	var index: int = section_index(state)
 	var element: String = section_element(state)
+	var revision: int = Length.revision(state)
 	for id: String in ids:
 		if (state.get("seen_events", []) as Array).has(id): continue
 		var event: Dictionary = GameData.event_def(id)
-		if str(event["pool"]) == "any": fallback.append(id)
-		if str(event["pool"]) in ["any", element] and index >= int(event["min_section"]) and index <= int(event["max_section"]): candidates.append(id)
+		var eligible: bool = eligible_in_section(event, index, element, revision)
+		if str(event["pool"]) == "any" and (revision < Length.FOUR_SECTION_REVISION or eligible): fallback.append(id)
+		if eligible: candidates.append(id)
 	var rotated: Array[String]
 	for id: String in candidates:
 		if not (state.get("event_memory", []) as Array).has(id): rotated.append(id)
@@ -157,8 +170,7 @@ static func reveal_targets(state: Dictionary, hops: int) -> Array[Vector2i]:
 	var mysteries_only: bool = Graph.full_visibility(state, section_index(state))
 	for coord: Vector2i in Graph.descendants(state, state.get("current_room", Vector2i.ZERO), hops):
 		var room: Dictionary = Graph.room(state, coord)
-		# I–V already expose topology: surveys identify the remaining mysteries.
-		# VI and stored older layouts retain the original reveal horizon.
+		# On exposed maps, surveys identify the remaining mysteries.
 		if mysteries_only:
 			if str(room.get("type", "")) == "mystery" and not bool(room.get("visited", false)) and not bool(room.get("scouted", false)):
 				result.append(coord)

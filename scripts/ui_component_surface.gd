@@ -37,12 +37,15 @@ static func style_kit_health_bar(bar: ProgressBar, tint: Color = Palette.ALLY) -
 	fill.bg_color = tint
 	bar.add_theme_stylebox_override("fill", fill)
 
-static func texture_material(fade_start: float = 1.0) -> ShaderMaterial:
+static func icon_shader() -> Shader:
 	if _icon_shader == null:
 		_icon_shader = Shader.new()
 		_icon_shader.code = ICON_SHADER_CODE
+	return _icon_shader
+
+static func texture_material(fade_start: float = 1.0) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = _icon_shader
+	material.shader = icon_shader()
 	material.set_shader_parameter("fade_start", fade_start)
 	return material
 

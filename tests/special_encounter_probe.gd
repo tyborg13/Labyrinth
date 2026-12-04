@@ -89,12 +89,12 @@ func _run() -> void:
 	for item: Control in panel._legend.get_children():
 		_check(item.get_rect().position.x >= 0 and item.get_rect().end.x <= panel._legend.size.x + 0.01, "Full legend has no clipped entries")
 	var fog: Dictionary = original.duplicate(true)
-	fog["current_room"] = Graph.section(fog, 5)["entry"]
+	fog["current_room"] = Graph.section(fog, fog["map_sections"].size() - 1)["entry"]
 	Graph.refresh_knowledge(fog)
 	var landmark: Vector2i = Fixture.special_coord(fog, 5)
 	panel.set_run_state(fog)
 	await _capture("08_section_vi_fog.png")
-	_check(panel._fog.visible and panel.node_buttons.has(landmark) and Graph.room(fog, landmark)["revealed"], "Section VI fog preserves the special landmark")
+	_check(panel._fog.visible and panel.node_buttons.has(landmark) and Graph.room(fog, landmark)["revealed"], "Section IV fog preserves the special landmark")
 	if not _logic_only: print("SPX map captures: " + ProjectSettings.globalize_path(OUTPUT))
 	print("SPX special %s probe: %s" % ["headless input" if _logic_only else "visual", "FAIL" if failed else "PASS"])
 	quit(1 if failed else 0)

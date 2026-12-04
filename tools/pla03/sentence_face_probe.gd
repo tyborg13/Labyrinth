@@ -287,17 +287,22 @@ func _capture_light_vision_previews() -> void:
 	var lit: bool = (presentation.get("umbra_light_sources", []) as Array).any(func(source: Dictionary) -> bool:
 		return source.get("pos") == LIGHT_CENTER and int(source.get("remaining_activations", 0)) == -1)
 	var board_row: bool = false
+	var floating_row_clear: bool = false
 	for unit: Dictionary in board.call("_visible_units"):
 		if str(unit.get("key", "")) != "enemy_1": continue
-		var rows: Array = board.call("_enemy_intent_rows_for_display", unit, unit.get("intent", {}))
+		var intent: Dictionary = unit.get("intent", {})
+		var rows: Array = board.call("_intent_rows_for_unit", unit, intent)
 		for row: Array in rows:
-			if row.any(func(token: Dictionary) -> bool: return token.get("icon") == "expose" and int(token.get("value", 0)) == 2):
+			if row.size() == 2 and row[0].get("icon") == "illuminate" and row[1].get("icon") == "expose" and int(row[1].get("value", 0)) == 2:
 				board_row = true
+		var floating: Array = board.call("_enemy_intent_rows_for_display", unit, intent)
+		floating_row_clear = not floating.any(func(row: Array) -> bool:
+			return row.any(func(token: Dictionary) -> bool: return token.get("icon") == "illuminate"))
 	var order: Array = instance.call("_turn_order_entries_from_state", instance.get("_combat_state"))
 	var rail: bool = order.any(func(entry: Dictionary) -> bool:
 		return int(entry.get("enemy_id", -1)) == 1 and int(entry.get("light_start_expose", 0)) == 2)
 	var paints_in_clear: bool = presentation.get("umbra_stage") == "clear" and LayerRedraws.world_has_paint(presentation)
-	_check_proof(forecast and lit and rail and board_row and paints_in_clear, "Light radius and Expose 2 agree in the rail and board forecast, including in a Clear room")
+	_check_proof(forecast and lit and rail and board_row and paints_in_clear and floating_row_clear, "Light radius and Expose 2 agree in the rail and board forecast, including in a Clear room")
 	_manifest["light_expose_preview"] = {"board_expose": forecast, "intent_row": board_row, "lasting_source": lit, "rail_expose": rail, "paints_in_clear": paints_in_clear}
 	await _shoot("light_expose_preview")
 

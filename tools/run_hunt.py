@@ -180,7 +180,11 @@ def render_report(runs: list[dict], args: argparse.Namespace, elapsed: float, st
     visits: Counter = Counter()
     sections: Counter = Counter()
     outcomes: Counter = Counter()
+    section_counts = set()
     for run in runs:
+        final = (run.get("finish") or {}).get("context", {})
+        context = next((room for room in run["rooms"] if "sections_total" in room), {})
+        section_counts.add(int(final.get("sections_total", context.get("sections_total", 6))))
         seen = set()
         for room in run["rooms"]:
             visits[room["room_kind"]] += 1
@@ -206,11 +210,14 @@ def render_report(runs: list[dict], args: argparse.Namespace, elapsed: float, st
             text.append(f"| {action['decision']} | {action['kind']} | {detail.replace('|', chr(92) + '|')} |")
         if not group.get("last_20_decisions"): text.append("| — | startup | No decisions preceded this marker |")
     text.extend(("", "## Coverage", "", "| Section (zero based) | Runs reaching section |", "|---|---:|"))
-    for section in range(6): text.append(f"| {section} | {sections[section]} |")
+    for section in range(max(section_counts, default=0)): text.append(f"| {section} | {sections[section]} |")
     text.extend(("", "| Room kind | Entries |", "|---|---:|"))
     for kind in sorted(set(REQUIRED_KINDS) | set(visits)):
         text.append(f"| {kind} | {visits[kind]}{' — NEVER VISITED' if not visits[kind] else ''} |")
-    text.extend(("", "Aliases retain both the brief's label and the generator's key: dragon = `boss`, Snare = `umbral_snare`, Hoarder = `ember_hoarder`. These paired rows describe the same entries. Blacksmith and arcanist are legacy shop kinds: current new-run generation uses Scavenger (`scripts/run_engine.gd:59–65`). No fixtures were substituted to manufacture coverage.", "", "Node and orphan censuses are retained at every room entry in each seed's summary and trace. The leak detector compares the first section 0 entry with the first section 5 entry; a zero orphan baseline flags any increase. Runs that do not reach section 5 provide no section-5 leak proof.", "", "Every raw marker is retained, including startup/platform errors and shutdown warnings. A nonzero runner status is reported separately; it can mean the runner detected a script error despite a native exit of zero. Per-seed command.json and godot.log retain that distinction.", ""))
+    final_sections = {4: "Section IV (index 3)", 6: "Section VI (index 5)"}
+    endpoints = ", ".join(final_sections[count] for count in sorted(section_counts) if count in final_sections)
+    leak_description = f"The leak detector compares the first Section I entry with the first final-section entry at {endpoints}." if endpoints else "The leak detector compares the first Section I entry with the first final-section entry."
+    text.extend(("", "Aliases retain both the brief's label and the generator's key: dragon = `boss`, Snare = `umbral_snare`, Hoarder = `ember_hoarder`. These paired rows describe the same entries. Blacksmith and arcanist are legacy shop kinds: current new-run generation uses Scavenger (`scripts/run_engine.gd:59–65`). No fixtures were substituted to manufacture coverage.", "", f"Node and orphan censuses are retained at every room entry in each seed's summary and trace. {leak_description} A zero orphan baseline flags any increase. The check requires a sample at both endpoints.", "", "Every raw marker is retained, including startup/platform errors and shutdown warnings. A nonzero runner status is reported separately; it can mean the runner detected a script error despite a native exit of zero. Per-seed command.json and godot.log retain that distinction.", ""))
     if getattr(args, "health", 9999) != 9999:
         text = [line.replace("starting Health 9,999", "starting Health " + ("normal" if args.health == 0 else f"{args.health:,}")) for line in text]
     if getattr(args, "demo", False):

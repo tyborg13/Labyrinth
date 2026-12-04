@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Daily = preload("res://scripts/daily_descent.gd")
 const GuidedCombatScenario = preload("res://scripts/guided_combat_scenario.gd")
 const ParallelRuntime = preload("res://scripts/parallel_runtime.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
@@ -38,6 +39,21 @@ func _initialize() -> void:
 	):
 		_fail("guided tutorial fixture is not at the authored pre-action combat state")
 		return
+	if str(metadata.get("scenario", "")) == "daily":
+		var date: String = str(run_state.get(Daily.DATE_KEY, ""))
+		var recipe: Dictionary = Daily.recipe(date)
+		if recipe.is_empty() or run_state.get("mode") != "room" or run_state.get("current_room") != Vector2i.ZERO:
+			_fail("Daily fixture is not at the start of a valid recipe.")
+			return
+		var expected_fields: Dictionary = Daily.run_fields(recipe, bool(run_state.get(Daily.PRACTICE_KEY, false)))
+		for key: String in expected_fields:
+			if run_state.get(key) != expected_fields[key]:
+				_fail("Daily fixture has mismatched " + key)
+				return
+		if not run_state.get("seeded", false) or run_state.get("seed") != recipe["seed"] or run_state.get("starter_deck") != recipe["deck"] or progression.get(Daily.ATTEMPTS_KEY, {}).get(date, {}).get("status") != "started":
+			_fail("Daily fixture has mismatched seed, deck or attempt.")
+			return
+		print("DAILY FIXTURE: date=%s practice=%s room=start" % [date, run_state[Daily.PRACTICE_KEY]])
 	if str(metadata.get("scenario", "")) == "graftwright":
 		# A serialized contract alone does not prove that Continue is available.
 		# Use the same predicate that enables the production main-menu action.

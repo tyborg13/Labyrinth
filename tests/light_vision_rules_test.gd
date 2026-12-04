@@ -87,6 +87,15 @@ func _run() -> void:
 	_expect(migrated["pending_combat_checkpoints"][0]["state"]["umbra"] == saved["umbra"], "pending combat checkpoint migrates Vision and Light")
 	for file: String in ["cards", "relics", "skills", "glossary", "grimoire", "pattern_rule_text"]:
 		var source: String = FileAccess.get_file_as_string("res://data/%s.json" % file).to_lower()
+		if file == "glossary":
+			# vrb-02 keeps the old storage key as Vision's lookup-only alias.
+			var entries: Variant = JSON.parse_string(source)
+			_expect(entries is Array, "Glossary entries can be inspected for removed rules terms")
+			if entries is Array:
+				for entry: Dictionary in entries:
+					if entry.get("id") == "vision" and entry.get("legacy_ids") == ["truesight"]:
+						entry.erase("legacy_ids")
+				source = JSON.stringify(entries)
 		_expect(not source.contains("truesight") and not source.contains("dispel_umbra") and not source.contains("dispel umbra"), "%s removes Truesight and Dispel Umbra" % file)
 	for failure: String in _failures:
 		print("FAIL " + failure)

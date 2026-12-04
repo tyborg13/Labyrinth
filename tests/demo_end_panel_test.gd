@@ -353,16 +353,17 @@ func _test_surfaces(demo: bool) -> void:
 	await _settle()
 	var locked: int = 0
 	for skill_id: String in SkillLibrary.ordered_ids():
-		var row: Dictionary = tree._rows[skill_id]
+		tree._on_socket_focus(skill_id)
+		_check(tree.focused_skill_id() == skill_id, "The skill plate shows the focused socket")
 		var mastery: bool = SkillLibrary.definition(skill_id)["kind"] == "mastery"
-		var reason: Label = row["reason"]
-		var learn: Button = row["learn"]
+		var reason: Label = tree.plate.state_line
+		var learn: Button = tree.plate.learn
 		if reason.text == "Full game":
 			locked += 1
 			_check(mastery and demo and learn.disabled, "Only demo masteries show Full game and disable Learn")
 		if skill_id == "firestorm":
 			_check(learn.disabled == demo, "A build that qualifies for Firestorm can only learn it in the full game")
-	_check(locked == (6 if demo else 0), "The six mastery rows carry the demo lock")
+	_check(locked == (6 if demo else 0), "The six mastery plates carry the demo lock")
 	await _free(tree)
 
 func _test_settings(panel: Control, demo: bool) -> void:

@@ -62,6 +62,14 @@ void fragment() {
 }
 """
 
+static var _text_band_shader: Shader
+
+static func text_band_shader() -> Shader:
+	if _text_band_shader == null:
+		_text_band_shader = Shader.new()
+		_text_band_shader.code = TEXT_BAND_SHADER
+	return _text_band_shader
+
 var elapsed: float = 0.0
 var reduced_motion: bool = false
 var active: bool = false
@@ -249,10 +257,8 @@ func _build(info: Dictionary) -> void:
 	_text_band.name = "SectionTextBand"
 	_text_band.color = Color.BLACK
 	_fill(_text_band, _card)
-	var band_shader := Shader.new()
-	band_shader.code = TEXT_BAND_SHADER
 	var band_material := ShaderMaterial.new()
-	band_material.shader = band_shader
+	band_material.shader = text_band_shader()
 	_text_band.material = band_material
 	_eyebrow = Label.new()
 	_eyebrow.name = "SectionNumeral"

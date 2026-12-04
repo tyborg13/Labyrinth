@@ -30,7 +30,7 @@ static func run(expect: Callable) -> void:
 	_test_large_dragon_footprints_use_actor_level_target_highlighting(expect)
 	_test_last_eclipse_uses_a_dedicated_icon(expect)
 	_test_boss_death_ends_encounter_with_hazards_remaining(expect)
-	_test_complete_run_can_clear_all_six_bosses(expect)
+	_test_complete_run_can_clear_all_four_bosses(expect)
 	_test_depth_twenty_four_victory_is_terminal(expect)
 	_test_boss_assets_and_grimoire_entries_exist(expect)
 	_test_boss_animation_sheets_and_death_presentations(expect)
@@ -277,7 +277,7 @@ static func _test_boss_death_ends_encounter_with_hazards_remaining(expect: Calla
 	expect.call(not (earth_after.get("terrain", []) as Array).is_empty(), "Boss-outcome fixture should retain Worldspine hazards")
 	expect.call(combat.combat_outcome(earth_after) == "victory", "Defeating the boss should end its encounter even when authored hazards remain")
 
-static func _test_complete_run_can_clear_all_six_bosses(expect: Callable) -> void:
+static func _test_complete_run_can_clear_all_four_bosses(expect: Callable) -> void:
 	var engine := RunEngine.new()
 	var progression: Dictionary = ProgressionStore.default_data()
 	var state: Dictionary = engine.create_new_run(TEST_SEED, progression)
@@ -292,7 +292,7 @@ static func _test_complete_run_can_clear_all_six_bosses(expect: Callable) -> voi
 		match mode:
 			"room":
 				var moves: Array[Vector2i] = engine.available_moves(state)
-				expect.call(not moves.is_empty(), "The traversed run should always expose an onward map move before depth 24")
+				expect.call(not moves.is_empty(), "The traversed run should expose an onward map move before Noctyrax")
 				if moves.is_empty():
 					break
 				var destination: Vector2i = _farthest_available_move(engine, state, moves)
@@ -342,10 +342,11 @@ static func _test_complete_run_can_clear_all_six_bosses(expect: Callable) -> voi
 	ProgressionStore.set_run_storage_path(ProgressionStore.DEFAULT_RUN_STORAGE_PATH)
 	expect.call(safety < 240, "The available-move traversal should reach the final boss without looping")
 	expect.call(save_round_trip_proved, "The available-move traversal should prove a mid-run, mid-boss save and resume")
-	expect.call(str(state.get("mode", "")) == "victory" and bool(state.get("victory", false)), "The sixth boss should complete the same map-traversed run")
+	expect.call(str(state.get("mode", "")) == "victory" and bool(state.get("victory", false)), "The fourth boss should complete the same map-traversed run")
 	var expected_order: Array[String] = DragonBossLibrary.elemental_boss_order(TEST_SEED)
+	expected_order.resize(3)
 	expected_order.append("noctyrax")
-	expect.call(defeated_bosses == expected_order, "A single run should clear the seeded five-dragon order before Noctyrax")
+	expect.call(defeated_bosses == expected_order, "A single run should clear the first three seeded elemental dragons before Noctyrax")
 
 static func _test_depth_twenty_four_victory_is_terminal(expect: Callable) -> void:
 	var engine := RunEngine.new()
@@ -506,7 +507,9 @@ static func _farthest_available_move(engine: RunEngine, state: Dictionary, moves
 	return best
 
 static func _run_state_at_boss(engine: RunEngine, progression: Dictionary, depth: int) -> Dictionary:
-	var state: Dictionary = engine.create_new_run(TEST_SEED, progression)
+	var graph: Dictionary = {"seed": TEST_SEED, "section_map_layout_revision": 8}
+	preload("res://scripts/section_map_graph.gd").initialize(graph)
+	var state: Dictionary = engine.create_new_run(TEST_SEED, progression, true, -1, graph)
 	return _place_existing_run_at_boss(engine, state, depth)
 
 static func _place_existing_run_at_boss(engine: RunEngine, state: Dictionary, depth: int) -> Dictionary:

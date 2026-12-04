@@ -36,6 +36,8 @@ const NEW_TAG_RESERVE: float = NEW_TAG_SIZE.x + 10.0
 const UNLOCK_HINT_FONT_SIZE: int = 17
 
 class DialogMaterial extends Control:
+	const TITLE_SHADOW := Color("2b1d3d")
+
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
 		Frame.draw_shadow(self, rect, 80.0, 0.8, Vector2(0, 30), 3.0)
@@ -92,7 +94,7 @@ func _build() -> void:
 	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title = _label("DepthTitle", "", Typography.display_font(), 64, Palette.GOLD_BRIGHT, Rect2(146, 78, 568, 76))
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_color_override("font_shadow_color", Color("2b1d3d"))
+	_title.add_theme_color_override("font_shadow_color", DialogMaterial.TITLE_SHADOW)
 	_title.add_theme_constant_override("shadow_offset_y", 3)
 	_title.add_theme_constant_override("shadow_offset_x", 0)
 	_title_glow = Control.new()

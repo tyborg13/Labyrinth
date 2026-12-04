@@ -14,7 +14,7 @@ LADDER_WALL_SECONDS = 45 * 60
 COMPLETION_POLL_SECONDS = 10
 
 
-def collect_ladder(output: Path, scratch: Path, runs: int | None, wall_seconds: float, workers: int) -> None:
+def collect_ladder(output: Path, scratch: Path, runs: int | None, wall_seconds: float, workers: int, *, report: bool = True) -> None:
     if not 1 <= workers <= MAX_WORKERS or not 0 < wall_seconds <= LADDER_WALL_SECONDS:
         raise ValueError("Use 1–3 workers and a positive launch budget of at most 45 minutes")
     if runs is not None and runs < 1:
@@ -64,7 +64,7 @@ def collect_ladder(output: Path, scratch: Path, runs: int | None, wall_seconds: 
                 if len(rows) != 1 or rows[0]["seed"] != seed:
                     raise RuntimeError(f"Invalid ladder seed record: {seed}")
                 row = rows[0]
-                if not row.get("completed_ladder") or row["end_section"] != 5:
+                if not row.get("completed_ladder") or row["end_section"] != row["sections_total"] - 1:
                     raise RuntimeError(f"Ladder failed to finish all sections: {seed}")
                 if row["policy_sha256"] != frozen or not row.get("ladder") or row["policy"] != "best":
                     raise RuntimeError("Ladder provenance mismatch")
@@ -87,6 +87,7 @@ def collect_ladder(output: Path, scratch: Path, runs: int | None, wall_seconds: 
               "forced_victories": sum(r["forced_victories"] for r in records),
               "turn_cap_fights": sum(r["turn_cap_fights"] for r in records)}
     (output / "ladder_sample.json").write_text(json.dumps(sample, indent=2) + "\n")
-    from run_curve_ladder_report import write_ladder_report
-    write_ladder_report(output)
+    if report:
+        from run_curve_ladder_report import write_ladder_report
+        write_ladder_report(output)
     print(f"RUN_CURVE_LADDER_SAMPLE_PASS n={len(records)} raw_bytes={sample['raw_bytes']}", flush=True)

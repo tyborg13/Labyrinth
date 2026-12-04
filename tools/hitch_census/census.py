@@ -34,6 +34,7 @@ QUICK_TOUR_SECONDS = 210
 QUICK_TOUR_SEED = 83
 QUICK_RUNNER_MARGIN_SECONDS = 15
 QUICK_DEADLINE_SECONDS = 1770  # Leave 30 seconds for owned-process termination.
+FIRST_SESSION_TASK_ID = 'perf-174'
 RUNNER_TIMEOUT_EXIT = 124
 WINDOW_CORNER_POSITION = "24,24"  # Existing visual-probe corner, without resizing.
 CEL_REFERENCE_FOLDER = 'spec/peer_benchmark/staged/cel-01'
@@ -142,15 +143,30 @@ def command(args, driver, seed, profile, run_id, directory, trace_mode):
     quick = getattr(args, 'mode', None) == 'quick'
     headless = getattr(args, 'headless_standin', False)
     project = getattr(args, 'project', args.output / 'project')
+    first_session = getattr(args, 'fresh_metal_bundle', False)
     display = ['--headless'] if headless else ['--resolution', '1280x800', '--windowed', '--position', WINDOW_CORNER_POSITION]
+    if first_session and not headless:
+        display = ['--resolution', '1920x1080', '--windowed', '--position', WINDOW_CORNER_POSITION,
+                   '--display-driver', 'macos', '--audio-driver', 'Dummy',
+                   '--rendering-method', 'mobile', '--rendering-driver', 'metal']
     margin = QUICK_RUNNER_MARGIN_SECONDS if quick else RUNNER_MARGIN_SECONDS
     cmd = [*prefix, sys.executable, 'tools/godot_task_runner.py', '--task-id', getattr(args, 'task_id', DEFAULT_TASK_ID), '--run-id', run_id,
            '--godot-home-root', str(args.output / 'homes'), '--project', str(project),
-           '--timeout', str(args.seconds + margin), '--stream', '--', 'godot', '--path', str(project),
+           '--timeout', str(args.seconds + margin), '--stream', '--', getattr(args, 'binary', 'godot'), '--path', str(project),
            *display, '--script', 'res://tools/hitch_census/driver.gd', '--',
            f'--output={directory}', f'--driver={driver}', f'--seed={seed}', f'--seconds={args.seconds}']
     if quick: cmd.append('--quick')
-    if headless: cmd.append('--headless-smoke')
+    if headless:
+        cmd.append('--headless-smoke')
+        if getattr(args, 'mode', None) in ('smoke', 'first-session'):
+            cmd.append('--external-run-metadata')
+    if first_session:
+        cmd.extend(['--first-session', '--size=1920x1080', '--ui-scale=1.0'])
+        if getattr(args, 'title_dwell', 0.0):
+            cmd.append(f'--title-dwell={args.title_dwell}')
+        if args.mode == 'first-session':
+            cmd.append('--compact-first-session')
+            if driver == 'demo': cmd.append('--quick')
     if driver == 'whole':
         cmd.append(f'--starting-health={getattr(args, "starting_health", 9999)}')
         if getattr(args, 'allow_voluntary_ends', False): cmd.append('--allow-voluntary-ends')
@@ -214,8 +230,24 @@ def run_one(args, driver, seed, profile, cache, run_id, trace_mode='on', primer=
                 'trace_mode': trace_mode, 'viewport': None, 'command': cmd, 'env': {k: env[k] for k in ('LABYRINTH_HITCH_TRACE', 'LABYRINTH_CEL_LOOK', 'SteamDeck', 'LABYRINTH_DEMO', 'LABYRINTH_PROBE_WINDOW')},
                 'cache_before': before, 'qos': 'taskpolicy -c background (preference, not pinned cores)' if profile == 'background' else 'inherited normal QoS',
                 'replay': 'cd ' + shlex.quote(str(ROOT)) + ' && ' + shlex.join(replay_args)}
+    first_session = getattr(args, 'fresh_metal_bundle', False)
+    if first_session:
+        baseline = directory / 'shader-cache-before.json'
+        files = {}
+        for path in before:
+            components = Path(path).parts
+            if 'shader_cache' in components:
+                files['/'.join(components[components.index('shader_cache') + 1:])] = before[path]['bytes']
+        write_json(baseline, files)
+        env['LABYRINTH_FIRST_SESSION_CACHE_BASELINE'] = str(baseline)
+        metadata.update(bundle_id=args.bundle_id, home=str(home), take=getattr(args, 'take', None),
+                        headless_standin=args.headless_standin, seconds_cap=args.seconds,
+                        shader_cache_baseline=str(baseline),
+                        replay='cd ' + shlex.quote(str(ROOT)) + ' && ' + shlex.join(args.replay))
     if quick:
         metadata.update(preset='quick', headless_standin=args.headless_standin, seconds_cap=args.seconds, host_load_samples=[])
+    if getattr(args, 'mode', None) == 'smoke' and args.headless_standin:
+        metadata['headless_standin'] = True
     write_json(directory / 'run.json', metadata)
     started = time.monotonic()
     with (directory / 'godot.log').open('w') as log:
@@ -263,7 +295,8 @@ def run_one(args, driver, seed, profile, cache, run_id, trace_mode='on', primer=
         raise RuntimeError(f'failed run (missing RESULT or SCRIPT ERROR): {directory}; see godot.log')
     if driver == 'tour' and metadata['tour_failure']:
         raise RuntimeError(f"{metadata['tour_failure']}: {directory}; see godot.log and receipt.json")
-    if quick and driver == 'demo' and (metadata['errors'] or metadata['outcome'] not in ('tharokh_fight_end', 'time_limit', 'runner_time_limit')):
+    if (quick or getattr(args, 'mode', None) == 'first-session') and driver == 'demo' and (
+            metadata['errors'] or metadata['outcome'] not in ('tharokh_fight_end', 'time_limit', 'runner_time_limit')):
         raise RuntimeError(f"quick demo stopped before Tharokh or its time cap: {directory}; see godot.log and receipt.json")
     guard(args.output, args.disk_cap_gb * 1e9)
     return directory
@@ -280,7 +313,14 @@ def validate_prepared(output):
 
 
 def collect(args):
-    validate_prepared(args.output)
+    if getattr(args, 'fresh_metal_bundle', False):
+        from first_session import collect_fresh
+        return collect_fresh(args)
+    if getattr(args, 'headless_standin', False):
+        args.output.mkdir(parents=True, exist_ok=True)
+        args.project = ROOT
+    else:
+        validate_prepared(args.output)
     for driver in args.drivers:
         seeds = range(args.seed, args.seed + args.seeds) if driver == 'whole' else [7 if driver == 'demo' else args.seed]
         for seed in seeds:
@@ -291,7 +331,10 @@ def collect(args):
                     if args.cache in ('warm', 'both'):
                         run_one(args, driver, seed, profile, 'warm', run_id, trace_mode)
     from report import generate
-    result = generate(args.output.glob('runs/*/run.json'), args.output / 'catalog')
+    headless = getattr(args, 'headless_standin', False)
+    result = generate(args.output.glob('runs/*/run.json'), args.output / 'catalog', headless_standin=headless)
+    if headless and result['rejected']:
+        raise RuntimeError(f"headless smoke catalog rejected {len(result['rejected'])} takes; see report.md")
     print(f'HITCH CENSUS: runs={len(result["runs"])} clusters={len(result["clusters"])} catalog={args.output / "catalog"}', flush=True)
 
 
@@ -337,7 +380,7 @@ def quick_collect(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('prepare', 'run', 'smoke', 'calibrate', 'quick'))
+    parser.add_argument('mode', choices=('prepare', 'run', 'smoke', 'calibrate', 'quick', 'first-session'))
     parser.add_argument('--output', type=Path)
     parser.add_argument('--task-id')
     parser.add_argument('--import-cache', type=Path)
@@ -355,19 +398,44 @@ def main():
     parser.add_argument('--first-boss', action='store_true')
     parser.add_argument('--stop-after', type=int, default=0)
     parser.add_argument('--disk-cap-gb', type=float, default=10.0)
-    parser.add_argument('--headless-standin', action='store_true', help='quick only: catalog process-frame intervals')
+    parser.add_argument('--headless-standin', action='store_true', help='quick, smoke or first-session: use headless process intervals')
+    parser.add_argument('--fresh-metal-bundle', action='store_true', help='create an isolated Metal bundle for demo/tour takes')
+    parser.add_argument('--covered-ab', action='store_true',
+                        help='first-session: compare covered time with the merge base of codex/release')
+    parser.add_argument('--baseline-rev', help='pin the covered A/B release revision')
+    parser.add_argument('--covered-budget-ms', type=float, help='override the cold covered A/B budget')
+    parser.add_argument('--title-dwells', type=float, nargs=2, metavar=('QUICK', 'LONG'),
+                        help='covered A/B title dwell seconds (default: 1.0 6.0)')
     args = parser.parse_args()
-    args.task_id = args.task_id or (QUICK_TASK_ID if args.mode == 'quick' else DEFAULT_TASK_ID)
-    if args.mode == 'quick' and args.output is None:
-        parser.error('quick mode requires --output')
+    if args.title_dwells is not None and (not args.covered_ab or
+            not all(math.isfinite(dwell) and dwell > 0 for dwell in args.title_dwells) or
+            args.title_dwells[0] >= args.title_dwells[1]):
+        parser.error('--title-dwells requires --covered-ab and two increasing positive dwell times')
+    if args.covered_ab and args.mode != 'first-session':
+        parser.error('--covered-ab requires first-session')
+    if args.baseline_rev and not args.covered_ab:
+        parser.error('--baseline-rev requires --covered-ab')
+    if args.covered_budget_ms is not None and (not args.covered_ab or
+            not math.isfinite(args.covered_budget_ms) or args.covered_budget_ms <= 0):
+        parser.error('--covered-budget-ms requires --covered-ab and a positive finite budget')
+    if args.mode == 'first-session':
+        args.fresh_metal_bundle = True
+    args.task_id = args.task_id or (FIRST_SESSION_TASK_ID if args.fresh_metal_bundle else
+                                    QUICK_TASK_ID if args.mode == 'quick' else DEFAULT_TASK_ID)
+    if (args.mode == 'quick' or args.fresh_metal_bundle or args.headless_standin) and args.output is None:
+        parser.error('this mode requires --output')
     args.output = (args.output or DEFAULT_OUTPUT).resolve()
     if (args.starting_health <= 0 or not math.isfinite(args.seconds) or args.seconds <= 0 or args.seeds < 1
             or args.stop_after < 0 or not math.isfinite(args.disk_cap_gb) or args.disk_cap_gb <= 0):
         parser.error('seconds, seeds and disk cap must be positive; stop-after nonnegative')
-    if args.trace_mode != 'on' and args.mode != 'calibrate' and args.drivers != ['calibration']:
+    if args.trace_mode != 'on' and (args.fresh_metal_bundle or (args.mode != 'calibrate' and args.drivers != ['calibration'])):
         parser.error('trace off is only for calibration')
-    if args.headless_standin and args.mode != 'quick':
-        parser.error('--headless-standin requires quick mode')
+    if args.headless_standin and args.mode not in ('quick', 'smoke', 'first-session'):
+        parser.error('--headless-standin requires quick, smoke or first-session mode')
+    if args.fresh_metal_bundle and args.mode not in ('run', 'first-session'):
+        parser.error('--fresh-metal-bundle requires run or first-session mode')
+    if args.mode == 'run' and args.fresh_metal_bundle and set(args.drivers) - {'demo', 'tour'}:
+        parser.error('--fresh-metal-bundle requires --drivers demo and/or tour')
     if args.mode == 'quick' and (platform.system() != 'Darwin' or not shutil.which('taskpolicy')):
         parser.error('quick mode requires macOS taskpolicy for the background take')
     if args.mode == 'smoke':
@@ -379,8 +447,11 @@ def main():
     try:
         if args.mode == 'prepare': prepare(args.output, args.import_cache, args.cel_cache, args.task_id)
         elif args.mode == 'quick': quick_collect(args)
+        elif args.mode == 'first-session':
+            from first_session import collect_first_session
+            collect_first_session(args)
         else: collect(args)
-    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f'HITCH CENSUS STOP: {error}\n')
 
 

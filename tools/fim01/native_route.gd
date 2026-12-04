@@ -260,13 +260,18 @@ func _keep_new_gear() -> bool:
 		"Equip prompt or path lesson"): return false
 	while not failed and is_instance_valid(scene.get("_equip_prompt")):
 		var prompt: Control = scene.get("_equip_prompt")
-		if not await until(func() -> bool: return not is_instance_valid(prompt) or (bool(prompt.call("input_live")) and driver.usable(prompt.get("keep_button"))), "Equip prompt ready"): return false
+		var prompt_ref: WeakRef = weakref(prompt)
+		if not await until(func() -> bool:
+			var current: Control = prompt_ref.get_ref()
+			return current == null or (bool(current.call("input_live")) and driver.usable(current.get("keep_button"))),
+			"Equip prompt ready"): return false
 		if not is_instance_valid(prompt): continue
 		if not require(not driver.usable(_prompt()), "Lesson card hidden under the equip prompt"): return false
 		await _still("equip-prompt")
 		await _hold()
 		await driver.click(driver.point(prompt.get("keep_button")))
-		if not await until(func() -> bool: return not is_instance_valid(prompt) or scene.get("_equip_prompt") != prompt, "Equip prompt closed"): return false
+		if not await until(func() -> bool: return scene.get("_equip_prompt") != prompt_ref.get_ref() or prompt_ref.get_ref() == null,
+			"Equip prompt closed"): return false
 	return not failed
 
 func _prompt() -> Control:
@@ -362,6 +367,12 @@ func require(condition: bool, detail: String) -> bool:
 		push_error("FIM01 ROUTE: " + detail)
 		quit(1)
 	return condition
+
+func require_click_target(condition: bool, target: Control, detail: String) -> bool:
+	if not condition:
+		var point: Variant = driver.point(target) if is_instance_valid(target) else null
+		driver.diagnostics.remember(point, target, detail)
+	return require(condition, detail)
 
 func witness(detail: String) -> void:
 	print("FIM01 ROUTE " + detail)

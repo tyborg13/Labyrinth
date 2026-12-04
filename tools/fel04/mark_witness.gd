@@ -250,7 +250,7 @@ static func _check_intent_source_filter(tree: SceneTree, board: Control, engine:
 	await tree.process_frame
 	var tile_text: String = board.controller_tooltip_for_tile(EDGE_FLOOR)
 	var visible: bool = board.enemy_intent_visual_global_rect("enemy_1").has_area()
-	var player_kept: bool = visible and _has_icon(tile_text, "cinder_marks") and not _has_icon(tile_text, "icefall")
+	var player_kept: bool = visible and _has_icon(tile_text, "marked") and not _has_icon(tile_text, "icefall")
 
 	state = state.duplicate(true)
 	state["meteor_marks"][0]["source"] = {"actor_kind": "enemy", "actor_id": 1}
@@ -263,7 +263,7 @@ static func _check_intent_source_filter(tree: SceneTree, board: Control, engine:
 	_submit(board, state, shown)
 	await tree.process_frame
 	tile_text = board.controller_tooltip_for_tile(EDGE_FLOOR)
-	var hidden_kept: bool = not board.enemy_intent_visual_global_rect("enemy_1").has_area() and _has_icon(tile_text, "icefall") and _has_icon(tile_text, "cinder_marks")
+	var hidden_kept: bool = not board.enemy_intent_visual_global_rect("enemy_1").has_area() and _has_icon(tile_text, "icefall") and _has_icon(tile_text, "marked")
 
 	state = state.duplicate(true)
 	state["meteor_marks"] = []
@@ -291,11 +291,14 @@ static func _edge_badges(board: Control) -> Dictionary:
 	for region: Dictionary in badge_regions(board, tiles):
 		var tooltip: String = region["tooltip"]
 		var title: String = tooltip.get_slice("\n", 0)
-		if title not in ["Icefall", "Meteorfall"]: continue
+		if title not in ["Icefall", "Marked"]: continue
 		if not result.has(title): result[title] = []
 		result[title].append({"anchor": region["tile"], "standing": tooltip.ends_with(STANDING_LINE)})
 	return result
 
 static func _edge_badges_match(badges: Dictionary, anchor: Vector2i, standing: bool) -> bool:
-	var record: Dictionary = {"anchor": anchor, "standing": standing}
-	return badges.get("Meteorfall") == [record] and badges.get("Icefall") == [record]
+	# vrb-02 names Meteorfall tiles Marked. The badge describes its own
+	# square under pol-90; Icefall still describes the whole marked area.
+	var marked: Dictionary = {"anchor": anchor, "standing": standing and anchor == EDGE_FRONT}
+	var icefall: Dictionary = {"anchor": anchor, "standing": standing}
+	return badges.get("Marked") == [marked] and badges.get("Icefall") == [icefall]

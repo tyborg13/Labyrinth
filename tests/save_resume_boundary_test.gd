@@ -9,6 +9,7 @@ const CombatEngine = preload("res://scripts/hero_facing_combat.gd")
 const GameData = preload("res://scripts/game_data.gd")
 const ParallelRuntime = preload("res://scripts/parallel_runtime.gd")
 const PathUtils = preload("res://scripts/path_utils.gd")
+const Daily = preload("res://scripts/daily_descent.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
 const RunScene = preload("res://scripts/run_scene.gd")
@@ -107,6 +108,7 @@ func _initialize() -> void:
 	_test_transactional_corrupt_recovery()
 	_test_transactional_replacement_failure_recovery()
 	_test_profile_transactional_recovery()
+	_test_daily_upload_receipt_round_trip()
 	_test_legacy_save_repair()
 	_test_legacy_skill_equipment_and_boards()
 	await _test_map_intro_save()
@@ -135,6 +137,31 @@ func _initialize() -> void:
 	_run_scene.free()
 	ProgressionStore.clear_saved_run()
 	_finish(user_namespace)
+
+func _test_daily_upload_receipt_round_trip() -> void:
+	const PATH := "user://save_resume_daily_upload_receipt.json"
+	const LEGACY_DATE := "2026-12-02"
+	const UPLOADED_DATE := "2026-12-03"
+	ProgressionStore.set_storage_path(PATH)
+	var profile: Dictionary = ProgressionStore.default_data()
+	profile[Daily.ATTEMPTS_KEY] = {
+		LEGACY_DATE: {"status": "ended", "score": 0, "run_seconds": 30, "outcome": "defeat"},
+		UPLOADED_DATE: {"status": "ended", "score": 310, "run_seconds": 2160, "outcome": "victory", "uploaded": true},
+	}
+	var legacy := FileAccess.open(PATH, FileAccess.WRITE)
+	if legacy == null:
+		_assert(false, "Could not write day-01a profile fixture")
+	else:
+		legacy.store_string(JSON.stringify(profile))
+		legacy.close()
+		var loaded := ProgressionStore.load_data()
+		_assert(loaded[Daily.ATTEMPTS_KEY][LEGACY_DATE].get("uploaded") == false, "A day-01a attempt defaults to not uploaded")
+		_assert(ProgressionStore.save_data(loaded), "Could not save daily upload receipts")
+		var round_trip: Dictionary = ProgressionStore.load_data()[Daily.ATTEMPTS_KEY]
+		_assert(round_trip == loaded[Daily.ATTEMPTS_KEY] and round_trip[UPLOADED_DATE]["uploaded"], "Daily attempts and the upload acknowledgment round-trip")
+		ProgressionStore.save_data(profile)
+		_assert(ProgressionStore.load_data()[Daily.ATTEMPTS_KEY][UPLOADED_DATE]["uploaded"], "A stale profile write preserves the upload acknowledgment")
+	ProgressionStore.set_storage_path(PROGRESSION_PATH)
 
 func _finish(user_namespace: String) -> void:
 	print("SAVE NAMESPACE: %s" % user_namespace)

@@ -42,7 +42,7 @@ func _run() -> void:
 	_viewport.add_child(panel)
 	var state: Dictionary = {"seed": FIXTURE_SEED, "current_room": Vector2i.ZERO, "mode": "room"}
 	Graph.initialize(state)
-	_check(int(state["section_map_layout_revision"]) == 8, "New runs use layout revision 8")
+	_check(int(state["section_map_layout_revision"]) == 9, "New runs use layout revision 9")
 	var info: Dictionary = Graph.section(state, SECTION)
 	state["current_room"] = info["entry"]
 	Graph.room(state, info["entry"])["visited"] = true
@@ -93,12 +93,12 @@ func _run() -> void:
 	await _capture("05_scrolled_end.png")
 	_check(is_equal_approx(panel.scroll_offset(), panel.scroll_limit()), "The map scrolls to its boss end")
 	var fog: Dictionary = state.duplicate(true)
-	fog["current_room"] = Graph.section(fog, 5)["entry"]
+	fog["current_room"] = Graph.section(fog, state["map_sections"].size() - 1)["entry"]
 	Graph.room(fog, fog["current_room"])["visited"] = true
 	Graph.refresh_knowledge(fog)
 	panel.set_run_state(fog)
 	await _capture("06_section_vi_fog.png")
-	_check(panel._fog.visible, "Section VI keeps its fog on a scrolling map")
+	_check(panel._fog.visible, "Section IV keeps its fog on a scrolling map")
 	# A stepped scroll from the threshold to the boss, for the review clip.
 	panel.set_run_state(state)
 	await process_frame

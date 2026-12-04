@@ -235,44 +235,48 @@ static func _test_mysteries(expect: Callable) -> void:
 			if metadata["room"] == target: found = metadata["type"] == hidden
 		expect.call(found, "Route analytics record the scouted identity the player knows")
 
-static func _test_knowledge(expect: Callable, revision: int = 4) -> void:
-	var state: Dictionary = {"seed": FIXTURE_SEED, "current_room": Vector2i.ZERO, "mode": "room"}
-	if revision == 4: Graph._initialize_revision_4(state)
-	else: Graph.initialize(state)
-	for index: int in range(6):
+static func _test_knowledge(expect: Callable, revision: int = 4, section_count: int = 6) -> void:
+	var state: Dictionary = {"seed": FIXTURE_SEED, "current_room": Vector2i.ZERO, "mode": "room", "section_map_layout_revision": revision}
+	Graph.initialize(state)
+	var sections: Array = state["map_sections"]
+	expect.call(sections.size() == section_count, "Revision %d generates exactly %d sections" % [revision, section_count])
+	if sections.size() != section_count: return
+	for index: int in range(section_count):
+		var is_final_section: bool = index == section_count - 1
 		state["current_room"] = Graph.section(state, index)["entry"]
 		Graph.refresh_knowledge(state)
 		var distances: Dictionary = Graph.descendants(state, state["current_room"])
 		for coord: Vector2i in distances:
 			var node: Dictionary = Graph.room(state, coord)
 			var landmark: bool = node.get("map_landmark", false) or node["type"] == "boss"
-			if index == 5 and node["type"] in ["treasure", "campfire", "guardian", "boss"]:
-				expect.call(landmark and node["revealed"] and node["map_outline"], "All VI treasure, Hearth, Guardian and boss nodes are visible landmarks")
-			expect.call(node["revealed"] == (index < 5 or distances[coord] <= 2 or landmark), "I–V reveal the complete section; VI preserves the two-transition horizon")
-			expect.call(node["map_outline"] == (index < 5 or distances[coord] <= 3 or landmark), "VI retains the third-transition outline and landmarks")
+			if is_final_section and node["type"] in ["treasure", "campfire", "guardian", "boss"]:
+				expect.call(landmark and node["revealed"] and node["map_outline"], "Final-section treasure, Hearth, Guardian and boss nodes are visible landmarks")
+			expect.call(node["revealed"] == (not is_final_section or distances[coord] <= 2 or landmark), "Before the final section all rooms are revealed; the final section preserves the two-transition horizon")
+			expect.call(node["map_outline"] == (not is_final_section or distances[coord] <= 3 or landmark), "The final section retains the third-transition outline and landmarks")
 		var targets: Array[Vector2i] = Graph.scout_options(state)
 		for coord: Vector2i in distances:
 			var candidate: Dictionary = Graph.room(state, coord)
-			var eligible: bool = not candidate.get("sealed", false) and (candidate["map_outline"] and not candidate["revealed"] if index == 5 else candidate["type"] == "mystery" and not candidate.get("scouted", false) and not candidate["visited"])
+			var eligible: bool = not candidate.get("sealed", false) and (candidate["map_outline"] and not candidate["revealed"] if is_final_section else candidate["type"] == "mystery" and not candidate.get("scouted", false) and not candidate["visited"])
 			expect.call(targets.has(coord) == eligible, "Scout includes exactly the revision and section's eligible reachable rooms")
 		for target: Vector2i in targets:
 			var node: Dictionary = Graph.room(state, target)
-			expect.call(distances.has(target) and (node["map_outline"] and not node["revealed"] if index == 5 else node["type"] == "mystery" and not node["visited"]), "VI Scout retains outlined unknown targets; I–V Scout targets mysteries")
-		if index == 5:
-			expect.call(not targets.is_empty(), "VI has outlined unknown Scout targets at entry")
+			expect.call(distances.has(target) and (node["map_outline"] and not node["revealed"] if is_final_section else node["type"] == "mystery" and not node["visited"]), "Final-section Scout targets outlined unknown rooms; earlier Scout targets mysteries")
+		if is_final_section:
+			expect.call(not targets.is_empty(), "The final section has outlined unknown Scout targets at entry")
+			if targets.is_empty(): continue
 			for hidden: String in ["event", "combat", "treasure", "scavenger"]:
 				var fixture: Dictionary = state.duplicate(true)
 				var target: Vector2i = targets[0]
 				Graph.room(fixture, target).merge({"type": "mystery", "mystery_type": hidden}, true)
 				var scouted: Dictionary = Graph.scout(fixture, target)
 				var known: Dictionary = Graph.room(scouted, target)
-				expect.call(known["type"] == "mystery" and known["scouted"] and known["revealed"] and Graph.display_type(known) == hidden, "VI scouting a mystery reveals its hidden identity without conversion")
-				expect.call(scouted["map_events"].back()["payload"]["scope"] == "mystery", "VI mystery scouting has additive mystery analytics scope")
+				expect.call(known["type"] == "mystery" and known["scouted"] and known["revealed"] and Graph.display_type(known) == hidden, "Final-section scouting reveals a mystery's hidden identity without conversion")
+				expect.call(scouted["map_events"].back()["payload"]["scope"] == "mystery", "Final-section mystery scouting has additive mystery analytics scope")
 			var ordinary: Dictionary = state.duplicate(true)
 			Graph.room(ordinary, targets[0])["type"] = "event"
 			var surveyed: Dictionary = Graph.scout(ordinary, targets[0])
-			expect.call(Graph.room(surveyed, targets[0])["revealed"] and surveyed["map_events"].back()["payload"]["scope"] == "room", "VI ordinary unknown-room scouting retains room scope")
-		if index < 5:
+			expect.call(Graph.room(surveyed, targets[0])["revealed"] and surveyed["map_events"].back()["payload"]["scope"] == "room", "Final-section ordinary unknown-room scouting retains room scope")
+		else:
 			for node: Dictionary in state["rooms"].values():
 				if int(node["section_index"]) > index: expect.call(not node["revealed"] and not node["map_outline"], "Future sections stay hidden")
 

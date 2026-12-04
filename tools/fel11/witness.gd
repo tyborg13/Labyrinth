@@ -180,6 +180,11 @@ func _map_case(opened: Dictionary, sealed: Dictionary, timed: Dictionary, jailer
 	_expect(panel.can_activate_room(coord) and panel.can_activate_room(jailer_coord), "Map offers either open destination before the seal")
 	panel.set_run_state(sealed)
 	await process_frame
+	# The first map presentation gates controller focus until its intro ends.
+	var deadline: int = Time.get_ticks_msec() + READY_TIMEOUT_MSEC
+	while panel.intro_input_locked() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_expect(not panel.intro_input_locked(), "The map finishes opening before controller inspection")
 	var button: Control = panel.node_buttons.get(coord)
 	_expect(button != null and button.is_visible_in_tree(), "Sealed destination remains visible for inspection")
 	if button != null: button.grab_focus()

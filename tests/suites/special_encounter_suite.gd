@@ -60,7 +60,7 @@ static func run(expect: Callable, seed_begin: int = 0, seed_end: int = SEED_COUN
 		var again: Dictionary = {"seed": seed_value, "current_room": Vector2i.ZERO, "mode": "room"}
 		Graph.initialize(again)
 		expect.call(state == again and state["section_map_layout_revision"] == Graph.LAYOUT_REVISION, "The current map revision is deterministic")
-		for index: int in range(6): _test_section(state, index, expect)
+		for index: int in range(state["map_sections"].size()): _test_section(state, index, expect)
 	if include_cases:
 		_test_future_placement(expect)
 		_test_rewards_and_resume(expect)
@@ -68,7 +68,7 @@ static func run(expect: Callable, seed_begin: int = 0, seed_end: int = SEED_COUN
 		_test_reward_floor(expect)
 		_test_names(expect)
 		_test_door_names(expect)
-	print("SPX revision 6 maps: checked %d seeds x 6 sections, exhaustive routes" % [seed_end - seed_begin])
+	print("SPX current maps: checked %d seeds x %d sections, exhaustive routes" % [seed_end - seed_begin, Graph.Length.section_count(Graph.LAYOUT_REVISION)])
 
 static func _test_golden(expect: Callable) -> void:
 	var hashes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/spx_legacy_graphs.json"))
@@ -99,7 +99,8 @@ static func _test_section(state: Dictionary, index: int, expect: Callable) -> vo
 			for edge: Dictionary in other["connections"]:
 				if edge["coord"] == coord or other["coord"] == coord:
 					expect.call(str(other["type"]) != "guardian" and str(Graph.room(state, edge["coord"])["type"]) != "guardian", "No edge joins a Guardian and special")
-		if index == 5: expect.call(node.get("map_landmark", false), "Section VI special is a landmark through fog")
+		if index == state["map_sections"].size() - 1:
+			expect.call(node.get("map_landmark", false), "Final-section special is a landmark through fog")
 	var section_budget: int = mini(3, Specials.enabled_types().size())
 	expect.call(specials.size() >= 1 and specials.size() <= section_budget, "The enabled catalog retains the authored two/three special section budget, capped by enabled types")
 	for coord: Vector2i in specials:

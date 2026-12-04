@@ -1,6 +1,7 @@
 extends Control
 class_name RunEndRecapOverlay
 
+const Length = preload("res://scripts/descent_length_rules.gd")
 const AssetLoader = preload("res://scripts/asset_loader.gd")
 const ChroniclePanel = preload("res://scripts/chronicle_panel.gd")
 const CombatEngine = preload("res://scripts/combat_engine.gd")
@@ -243,7 +244,7 @@ static func result_stats(run_state: Dictionary) -> Dictionary:
 	if outcome in ["victory", "defeat", "embrace"]:
 		var scored: Dictionary = RunScoreRules.score(run_state, outcome)
 		var location: Dictionary = RunScoreRules.location(run_state)
-		metrics["_score_result"] = {"scored": scored, "killer": combat_stats["killer"], "section": location["section"], "biome": location["biome"], "outcome": outcome, "context": RunScoreRules.analytics_context(run_state), "escaped_noctyrax": (combat_stats["dragons_slain"] as Array).has("noctyrax")}
+		metrics["_score_result"] = {"scored": scored, "killer": combat_stats["killer"], "section": location["section"], "biome": location["biome"], "outcome": outcome, "context": RunScoreRules.analytics_context(run_state), "sections_total": Length.sections_total(run_state), "run_seconds": Length.run_seconds(run_state), "escaped_noctyrax": (combat_stats["dragons_slain"] as Array).has("noctyrax")}
 		if bool(run_state.get("seeded", false)): metrics["_score_result"]["seeded"] = true
 	return metrics
 
@@ -324,7 +325,7 @@ static func build_model(run_state: Dictionary, progression: Dictionary, outcome:
 	var biome_copy: String = " · %s" % location["biome_name"] if not str(location["biome_name"]).is_empty() else ""
 	model["eyebrow"] = "Section %s%s · Room %d of %d" % [RunScoreRules.roman(int(location["section"])), biome_copy, int(location["step"]), int(location["room_count"])] if int(location["section"]) > 0 else "Depth %d" % int(model["depth"])
 	if DepthRules.depth(run_state) > 0: model["eyebrow"] += " · Umbra Depth %d" % DepthRules.depth(run_state)
-	model["new_best_score"] = not bool(run_state.get("seeded", false)) and bool(run_result.get("new_best_score", int(scored["total"]) > int(progression.get("best_score", 0))))
+	model["new_best_score"] = not bool(run_state.get("seeded", false)) and Length.sections_total(run_state) == Length.FOUR_SECTIONS and bool(run_result.get("new_best_score", int(scored["total"]) > ProgressionStore.best_score(progression)))
 	model["embers_text"] = "Embers carried %s." % RunScoreRules.grouped_number(ember_amount)
 	if normalized_outcome == "defeat":
 		model["embers_text"] = "Embers lost %s. They wait in Section %s of your next run." % [RunScoreRules.grouped_number(ember_amount), RunScoreRules.roman(int(location["section"]))] if ember_amount > 0 else "No Embers lost."

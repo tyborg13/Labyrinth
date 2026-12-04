@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Daily = preload("res://scripts/daily_descent.gd")
 const EventRules = preload("res://scripts/event_rules.gd")
 
 const CombatEngine = preload("res://scripts/combat_engine.gd")
@@ -18,7 +19,7 @@ const DEFAULT_SEED: int = 7262026
 const INVALID_COORD: Vector2i = Vector2i(-999999, -999999)
 const DEFAULT_REWARD_CARDS: Array = ["quick_stab", "pale_spark", "sidestep_slash"]
 const DEFAULT_RELIC_CHOICES: Array = ["iron_lung", "ember_lens", "pilgrim_boots"]
-const VALID_SCENARIOS: Array = ["snare", "warband", "last_light", "ember_hoarder", "dragon", "guardian","start", "pre_battle", "combat", "reach_exit", "guided_tutorial", "reward", "campfire", "treasure", "character", "blacksmith", "arcanist", "scavenger", "graftwright", "boss", "victory", "defeat", "event"]
+const VALID_SCENARIOS: Array = ["daily", "snare", "warband", "last_light", "ember_hoarder", "dragon", "guardian","start", "pre_battle", "combat", "reach_exit", "guided_tutorial", "reward", "campfire", "treasure", "character", "blacksmith", "arcanist", "scavenger", "graftwright", "boss", "victory", "defeat", "event"]
 const INSPECTION_TERRAIN_KINDS: Array = ["wooden_box", "wooden_crate", "powder_keg"]
 const VALID_UMBRA_STAGES: Array = ["clear", "fringe", "advancing", "pressing", "deep", "heart", "eclipse"]
 const MAX_ROUTE_DEPTH: int = RunEngine.MAX_DEPTH - 1
@@ -50,6 +51,12 @@ func _initialize() -> void:
 	if bool(_options.get("route_depth_provided", false)) and scenario != "start":
 		_fail("--route-depth is only available with --scenario start.")
 		return
+	if scenario != "daily" and (_options.has("daily_date") or _options.has("daily_practice")):
+		_fail("--daily-date and --daily-practice require --scenario daily.")
+		return
+	if scenario == "daily" and preload("res://scripts/demo_build.gd").is_demo():
+		_fail("Demo builds can't start a daily descent.")
+		return
 	var progression: Dictionary = _build_progression()
 	var run_state: Dictionary = _build_run_state(scenario, progression)
 	if _failed:
@@ -57,7 +64,7 @@ func _initialize() -> void:
 	if scenario == "guided_tutorial" and not GuidedCombatScenario.is_authored(run_state.get("combat_state", {}) as Dictionary):
 		_fail("Guided tutorial fixture did not reach the authored pre-action combat state.")
 		return
-	if scenario == "dragon": progression = run_state["progression"]
+	if scenario in ["dragon", "daily"]: progression = run_state["progression"]
 	run_state["inspection_fixture"] = _fixture_metadata(scenario, user_namespace, run_state)
 	if not str(_options.get("notice", "")).is_empty():
 		run_state["notice"] = str(_options.get("notice", ""))
@@ -164,6 +171,11 @@ func _parse_args() -> Dictionary:
 				index += 1
 				parsed["hero_facing"] = _required_arg(args, index, arg)
 				if parsed["hero_facing"] not in ["persist", "snap"]: _fail("--hero-facing requires persist or snap")
+			"--daily-date":
+				index += 1
+				parsed["daily_date"] = _required_arg(args, index, arg)
+			"--daily-practice":
+				parsed["daily_practice"] = true
 			"--scenario":
 				index += 1
 				parsed["scenario"] = _required_arg(args, index, arg)
@@ -349,6 +361,7 @@ func _print_help() -> void:
 	print("Scenarios: %s" % ", ".join(VALID_SCENARIOS))
 	print("Common options:")
 	print("  --seed N")
+	print("  --scenario daily --daily-date YYYY-MM-DD [--daily-practice]")
 	print("  --umbra-warning (start with the one-time Emaciated Man Umbra warning due)")
 	print("  --embers N --held-embers N --level N --skills id_a,id_a,id_b --moltshards N")
 	print("    --skills may contain one ID per learned rank up to the level's earned point cap; omitted points remain unspent.")
@@ -448,6 +461,15 @@ func _build_progression() -> Dictionary:
 
 func _build_run_state(scenario: String, progression: Dictionary) -> Dictionary:
 	match scenario:
+		"daily":
+			var recipe: Dictionary = Daily.recipe(str(_options.get("daily_date", "")))
+			if recipe.is_empty():
+				_fail("--scenario daily needs a valid --daily-date at or after the epoch.")
+				return {}
+			var prepared: Dictionary = ProgressionStore.prepare_for_new_run(progression, {}, true)
+			Daily.start_attempt(prepared, recipe[Daily.DATE_KEY])
+			var practice: bool = bool(_options.get("daily_practice", false))
+			return _run_engine.create_daily_run(recipe, prepared, practice)
 		"snare":
 			var fixture = preload("res://tools/snare_inspection.gd")
 			var error: String = fixture.validate(_options)

@@ -198,13 +198,13 @@ Encounter calibration is also important:
   `3/3/4/5/5/6` for k `1–6`; later fights retain the final cap. The global
   `max_units` remains an additional bound. Count the
   guided tutorial, specials, Guardians and resolved mystery fights, excluding
-  bosses. Enemy stats still use depth; intrinsic card coefficients are unchanged. The first five gates draw Zekarion and the earth, fire, air, and
-  ice dragons in a seeded random order without repeats. Noctyrax, the Shadow
-  Dragon, is always the sixth and final gate at depth `24`. New section-map runs
-  budget 66 room visits and 40 fights including bosses across six sections;
-  see [section_map.md](section_map.md). Branches preserve each section's fight
-  budget and vary service order. This changes run pacing without changing
-  combat/action coefficients in the scorer. Legacy saved circular-map runs
+  bosses. Enemy stats still use depth; intrinsic card coefficients are unchanged. Revision 9 takes three distinct elemental dragons from the existing seeded
+  shuffle and ends at Noctyrax at depth `16`. Route fight targets, bosses
+  included, are `6/6/7/7` with the existing solver tolerance. Older section
+  maps retain all five elemental dragons and Noctyrax at depth `24`.
+  Use `--show-assumptions --run-context <run.json>` to report the supplied
+  run's shape. Branches preserve fight-budget bounds and vary service order.
+  Legacy saved circular-map runs
   retain lateral deck-building choices. Once the player has visited three
   rooms at the current depth in a legacy run, a room with no available outward
   move gains a deterministic
@@ -256,10 +256,11 @@ Encounter calibration is also important:
   three-tile line-thrust enemies with a one-tile approach that can move sideways to set up a lane, so
   lateral movement and blocker-aware positioning can appear from the opener band.
 - Later sequences keep the same local density and elemental room-pressure curve,
-  but raise enemy max HP by only `+8%` per completed sequence. Direct-damage
-  bonuses across the six sequences are `0/1/1/2/2/3`; support bonuses are
-  `0/0/1/1/2/2`. This keeps late fights viable without returning to multi-card
-  health sponges.
+  with revision 9 shared Health factors `1.00/1.08/1.24/1.32`, direct-damage
+  additions `0/1/2/2` and support additions `0/0/1/2`. Guardian Health tiers are
+  `115/120/125/125%` and dragon Health tiers are `125/135/135/135%`.
+  Older descents retain their completed-section HP steps of `+8%` and
+  original damage and support additions `0/1/1/2/2/3` and `0/0/1/1/2/2`.
 - Zekarion's 2x2 footprint makes attack reach feel larger than printed range.
   Overload keeps a direct bolt for 3 and fires Lightning Storm across every
   Electrified tile on the board when Overload fires for 6 (7 at half Health),
@@ -329,7 +330,8 @@ Encounter calibration is also important:
   neighbors outward. Placement
   does not cause immediate Fire/Chill contact; diagonals are unaffected.
 - Generated traps retain fixed `6/7/8` damage at local depths `1/2/3` and `5`
-  in first-sequence boss rooms, with later sequence bonuses `0/1/1/2/2/3`.
+  in first-sequence boss rooms. Revision 9 adds `0/1/2/2` by section. Older
+  runs retain `0/1/1/2/2/3`.
   There is no multiplier, direct status rider or adjacent crate damage.
 - Combat and boss rooms scatter consumable item cards: `15%` have none, `65%`
   have one, and `20%` have two. Equipment eligibility and drop rates are unchanged.

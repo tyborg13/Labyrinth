@@ -15,6 +15,9 @@ static var _open_batch: Dictionary = {}
 static var _pending_batches: Array[Dictionary]
 static var _append_ready_paths: Dictionary = {}
 static var _receipt_orders: Dictionary = {}
+const ACHIEVEMENT_WRITER_PUMP := &"achievement_writer_pump"
+# Disabled outside the headless I/O proof.
+static var _history_opens_for_test: int = -1
 var deferred_writes: bool = false
 
 var _install_id: String = ""
@@ -78,6 +81,7 @@ static func _read_all_events() -> Array[Dictionary]:
 	dir.list_dir_end()
 	filenames.sort()
 	for filename: String in filenames:
+		if _history_opens_for_test >= 0: _history_opens_for_test += 1
 		var file: FileAccess = FileAccess.open(absolute_dir.path_join(filename), FileAccess.READ)
 		if file == null:
 			continue
@@ -111,6 +115,7 @@ static func has_durable_rows_at(keys: Array, absolute_dir: String, accept_combat
 		if name.get_extension() == "jsonl": filenames.append(name)
 	filenames.sort()
 	for index: int in range(filenames.size() - 1, -1, -1):
+		if _history_opens_for_test >= 0: _history_opens_for_test += 1
 		var text: String = FileAccess.get_file_as_string(absolute_dir.path_join(filenames[index]))
 		for key: String in remaining.keys():
 			if _has_complete_row(text, "\"idempotency_key\":" + JSON.stringify(key), key):
@@ -139,7 +144,11 @@ static func _has_complete_row(text: String, needle: String, key: String, combat_
 		at = text.find(needle, end)
 	return false
 
-func _init() -> void:
+func _init(achievement_directory: String = "") -> void:
+	if not achievement_directory.is_empty():
+		_install_id = _ensure_installation_id(achievement_directory)
+		_session_id = _random_id("session")
+		return
 	_install_id = _ensure_installation_id()
 	_session_id = _random_id("session")
 	flush_pending_events()
@@ -424,6 +433,49 @@ static func _prepare_queued_batch(batch: Dictionary) -> Callable:
 static func _settle_queued_batch(succeeded: bool, batch: Dictionary) -> void:
 	if succeeded: _pending_batches.erase(batch)
 
+static func queue_achievement_receipts(receipts: Array[Dictionary], acknowledge: Callable) -> void:
+	if receipts.is_empty(): return
+	var directory := ProjectSettings.globalize_path(_storage_dir)
+	_writer.submit(_append_achievement_receipts_at.bind(directory, receipts, acknowledge))
+	if not _writer.has_meta(ACHIEVEMENT_WRITER_PUMP):
+		_writer.set_meta(ACHIEVEMENT_WRITER_PUMP, true)
+		_poll_achievement_writer_at_title.call_deferred(_writer)
+
+static func _poll_achievement_writer_at_title(writer: RefCounted) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	while tree != null and writer.busy():
+		var scene := tree.current_scene
+		if scene != null and scene.has_node("RunPersistence"): break
+		await tree.process_frame
+		if not writer.poll(): break
+	writer.remove_meta(ACHIEVEMENT_WRITER_PUMP)
+
+static func _append_achievement_receipts_at(directory: String, receipts: Array[Dictionary], acknowledge: Callable) -> bool:
+	var store := new(directory)
+	var logged: Dictionary = {}
+	for row: Dictionary in receipts:
+		var api_name: String = row["payload"]["api_name"]
+		# The immutable single-row file is an atomic append to the JSONL
+		# ledger. Its name also covers a crash after append but before ack.
+		var path := directory.path_join("achievement-%s.jsonl" % api_name.sha256_text())
+		if not FileAccess.file_exists(path):
+			store._sequence += 1
+			var record := store._event_record(row["event_type"], row["context"], row["payload"], row["idempotency_key"])
+			if not _publish_achievement_row(path, (JSON.stringify(record) + "\n").to_utf8_buffer()): return false
+		logged[api_name] = true
+	return acknowledge.call(logged)
+
+static func _publish_achievement_row(path: String, bytes: PackedByteArray) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var temporary := path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null: return false
+	file.store_buffer(bytes)
+	file.flush()
+	var succeeded := file.get_error() == OK
+	file.close()
+	return succeeded and DirAccess.rename_absolute(temporary, path) == OK
+
 static func _serialize_records(records: Array) -> Array[Dictionary]:
 	var lines: Array[Dictionary]
 	for record: Dictionary in records:
@@ -472,6 +524,7 @@ static func _append_jsonl_at(path: String, lines: Array[Dictionary]) -> bool:
 		return _append_failed(path)
 	var recovered: Dictionary = {}
 	if not _append_ready_paths.has(path):
+		if _history_opens_for_test >= 0 and file.get_length() > 0: _history_opens_for_test += 1
 		# Preserve every byte, including an interrupted tail, but put the next
 		# record on its own line. Complete records from a failed batch are skipped
 		# on retry using their original event IDs (even without idempotency keys).
@@ -516,8 +569,8 @@ static func _event_file_path() -> String:
 static func _meta_file_path() -> String:
 	return ProjectSettings.globalize_path(_storage_dir).path_join(META_FILE_NAME)
 
-static func _ensure_installation_id() -> String:
-	var meta_path: String = _meta_file_path()
+static func _ensure_installation_id(worker_directory: String = "") -> String:
+	var meta_path: String = _meta_file_path() if worker_directory.is_empty() else worker_directory.path_join(META_FILE_NAME)
 	if FileAccess.file_exists(meta_path):
 		var file: FileAccess = FileAccess.open(meta_path, FileAccess.READ)
 		if file != null:
@@ -532,7 +585,8 @@ static func _ensure_installation_id() -> String:
 		"install_id": install_id,
 		"created_at_utc": _timestamp_utc_iso()
 	}, "\t").to_utf8_buffer()
-	PersistenceDisk.run(_write_installation_meta.bind(meta_path, bytes))
+	if worker_directory.is_empty(): PersistenceDisk.run(_write_installation_meta.bind(meta_path, bytes))
+	else: _write_installation_meta(meta_path, bytes)
 	return install_id
 
 static func _write_installation_meta(path: String, bytes: PackedByteArray) -> bool:

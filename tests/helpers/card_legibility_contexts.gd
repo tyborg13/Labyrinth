@@ -130,7 +130,12 @@ func open(context: Dictionary) -> Array:
 		elif id.begins_with("scavenger"):
 			var shop: Control = scene.get("_scavenger_shop_view")
 			match id:
-				"scavenger_offer": face = Audit.find_card(shop.find_child("MagicOffer_" + FIXTURE_MAGIC, true, false))
+				"scavenger_offer":
+					var stock: Array = engine.merchant_offer_ids(scene.get("_run_state"), Run.MERCHANT_SCAVENGER)
+					for item_id: String in stock:
+						if engine.merchant_item_kind(item_id) != Run.MERCHANT_ITEM_KIND_MAGIC: continue
+						face = Audit.find_card(shop.find_child("MagicOffer_" + item_id, true, false))
+						break
 				"scavenger_sell":
 					shop.configure(state, engine, true)
 					shop.call("_set_pack_mode", true)

@@ -139,7 +139,16 @@ static func _test_integration(check: Callable, state: Dictionary, grafted: Dicti
 	sale = engine.sell_merchant_item(sale, "scavenger", "undertaker_plate")
 	check.call(not Rules.owned(sale).has("undertaker_plate") and not sale["equipment_grafts"].has("undertaker_plate"), "Selling removes the owned item and its run-only graft")
 	check.call(Data.equipment_cards("undertaker_plate", sale) == Data.equipment_cards("undertaker_plate"), "A later copy starts with authored cards")
-	check.call(grafted["progression"] == state["progression"], "Grafting changes no metaprogression")
+	# ach-01a earns ACH_GRAFT (ledger + analytics receipt) at the graft's own commit; nothing else in the profile may change.
+	var progression_before: Dictionary = (state["progression"] as Dictionary).duplicate(true)
+	var progression_after: Dictionary = (grafted["progression"] as Dictionary).duplicate(true)
+	var earned_before: Dictionary = progression_before.get("achievements_earned", {}) as Dictionary
+	var earned_new: Array = (progression_after.get("achievements_earned", {}) as Dictionary).keys().filter(func(id: Variant) -> bool: return not earned_before.has(id))
+	for key: String in ["achievements_earned", "achievement_analytics_receipts"]:
+		progression_before.erase(key)
+		progression_after.erase(key)
+	check.call(progression_after == progression_before, "Grafting changes no metaprogression beyond its achievement")
+	check.call(earned_new == ["ACH_GRAFT"], "Grafting earns only the Grafted achievement")
 	var new_run: Dictionary = engine.create_new_run(2, grafted["progression"])
 	check.call(not new_run.has("equipment_grafts") and Data.equipment_cards("patched_cloak", new_run) == Data.equipment_cards("patched_cloak"), "A new run starts with authored equipment")
 

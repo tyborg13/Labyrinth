@@ -21,7 +21,7 @@ const WALK_WAIT_SECONDS: float = 0.85
 
 static func run(expect: Callable) -> void:
 	preload("res://tests/ptf02_saved_map_test.gd").check_saved_map(expect)
-	test_new_runs_use_revision_7(expect)
+	test_new_runs_use_revision_9(expect)
 	test_saved_revisions_regenerate(expect)
 	test_fallback_sections(expect)
 	await test_panel_pointer(expect)
@@ -29,18 +29,18 @@ static func run(expect: Callable) -> void:
 	for seed_value: int in range(1, SEEDS + 1):
 		var state: Dictionary = {"seed": seed_value, "current_room": Vector2i.ZERO, "mode": "room"}
 		Graph.initialize(state)
-		for index: int in range(6):
+		for index: int in range(state["map_sections"].size()):
 			test_section_rules(state, index, expect)
 			test_doors(state, index, expect)
 			test_layout(state, index, expect)
 			checked += 1
-	print("Section map revision 7: %d sections checked" % checked)
+	print("Section map revision 9: %d sections checked" % checked)
 
-static func test_new_runs_use_revision_7(expect: Callable) -> void:
+static func test_new_runs_use_revision_9(expect: Callable) -> void:
 	var state: Dictionary = {"seed": 83, "current_room": Vector2i.ZERO, "mode": "room"}
 	Graph.initialize(state)
-	expect.call(int(state["section_map_layout_revision"]) == 8, "New runs use layout revision 8")
-	for index: int in range(6):
+	expect.call(int(state["section_map_layout_revision"]) == 9 and state["map_sections"].size() == 4, "New runs use layout revision 9 and four sections")
+	for index: int in range(state["map_sections"].size()):
 		var info: Dictionary = Graph.section(state, index)
 		expect.call(int(info["lane_count"]) == Graph.V7_LANE_COUNT and bool(info.get("scroll", false)), "Revision 7 sections have seven lanes and scroll")
 
@@ -57,7 +57,7 @@ static func test_saved_revisions_regenerate(expect: Callable) -> void:
 # The stored fallback sections (exhausted generation or special placement) obey
 # every revision-7 rule, and special encounters place on each.
 static func test_fallback_sections(expect: Callable) -> void:
-	var state: Dictionary = {"seed": 83, "current_room": Vector2i.ZERO, "mode": "room"}
+	var state: Dictionary = {"seed": 83, "current_room": Vector2i.ZERO, "mode": "room", "section_map_layout_revision": 8}
 	Graph.initialize(state, {"force_v7_fallback": true})
 	for index: int in range(6):
 		test_section_rules(state, index, expect)

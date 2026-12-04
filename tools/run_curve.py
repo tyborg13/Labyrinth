@@ -47,7 +47,7 @@ def write_scores(path: Path) -> None:
 
 def worker(policy: str, seed: int, runs: int, scores: Path, output: Path,
            log: Path, deadline: float = 0, ladder: bool = False) -> int:
-    command = [sys.executable, "tools/godot_task_runner.py", "--task-id", "meas-06",
+    command = [sys.executable, "tools/godot_task_runner.py", "--task-id", os.environ.get("LABYRINTH_TASK_ID", "meas-06"),
                "--timeout", "0", "--stream", "--", "godot", "--headless", "--path", ".",
                "--script", "tools/run_curve.gd", "--", "--policy", policy,
                "--seed", str(seed), "--runs", str(runs), "--scores", str(scores),

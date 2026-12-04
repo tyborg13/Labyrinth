@@ -38,9 +38,13 @@ func fight_started(_initial: Dictionary) -> void:
 func fight_finished(_initial: Dictionary, _fought: Dictionary) -> void:
 	pass
 
-func whole_run(seed_value: int, draft: String, scores: Dictionary, ladder: bool = false) -> Dictionary:
+func whole_run(seed_value: int, draft: String, scores: Dictionary, ladder: bool = false, map_revision: int = Graph.LAYOUT_REVISION) -> Dictionary:
 	var engine: RefCounted = new_run_engine(ladder)
-	var state: Dictionary = engine.create_new_run(seed_value, Progression.default_data(), true)
+	var graph: Dictionary = {}
+	if map_revision != Graph.LAYOUT_REVISION:
+		graph = {"seed": seed_value, "section_map_layout_revision": map_revision}
+		Graph.initialize(graph)
+	var state: Dictionary = engine.create_new_run(seed_value, Progression.default_data(), true, -1, graph)
 	assert(int(state["player_hp"]) == 24 and int(state["player_max_hp"]) == 24)
 	var choices := Choices.new(engine, scores, draft, seed_value, ladder)
 	var record: Dictionary = {"schema_version": 1, "seed": seed_value, "policy": draft, "policy_sha256": FileAccess.get_sha256("res://tools/encounter_bot.gd"), "map_revision": state["section_map_layout_revision"], "entries": [entry(state, 0 if ladder else -1)], "fights": [], "route": [], "choices": [], "uncovered_rooms": {}, "turn_cap_deaths": 0}
@@ -132,6 +136,7 @@ func whole_run(seed_value: int, draft: String, scores: Dictionary, ladder: bool 
 		record["card_reward_picks"] = reward_picks
 		record["completed_ladder"] = bool(state.get("victory", false))
 	record["escaped"] = bool(state.get("victory", false))
+	record["sections_total"] = Graph.Length.sections_total(state)
 	record["end_section"] = Graph.active_section(state)
 	record["end_hp"] = state["player_hp"]
 	record["end_max_hp"] = state["player_max_hp"]

@@ -8,9 +8,11 @@ const DemoBuild = preload("res://scripts/demo_build.gd")
 const OfflineCarry = preload("res://scripts/steam_offline_carry.gd")
 const PlayStats = preload("res://scripts/play_stats.gd")
 const MIN_STORE_INTERVAL_USEC := 60000000
+const STATS_STORE_TIMEOUT_SECONDS := 30.0
 const PLAY_SESSION_PATH := "user://steam_play_session_%s.json"
 const InputRouterScript = preload("res://scripts/input_router.gd")
 const RunPersistence = preload("res://scripts/run_persistence.gd")
+const Progression = preload("res://scripts/progression_store.gd")
 # Tests can substitute an absent feature to exercise the exported-build path.
 const TEST_OVERRIDE_FEATURE: String = "editor"
 
@@ -39,6 +41,11 @@ var _stats_store_elapsed: float = 0.0
 var _stats_dirty: bool = false
 var _stats_store_callback_connected: bool = false
 var _stats_store_in_flight: bool = false
+var _stats_store_callback_elapsed: float = 0.0
+var _achievement_sync_requested: bool = false
+var _achievement_cache_dirty: bool = false
+var _submitted_achievements: bool = false
+var _achievement_retry_seconds: float = 0.0
 var _stats_ready: bool = false
 var _stats_request_in_flight: bool = false
 var _stats_request_retry_elapsed: float = 0.0
@@ -86,12 +93,23 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_child(preload("res://scripts/settings_runtime.gd").new())
+	if is_steam_available() and not DemoBuild.is_demo():
+		_attach_daily_leaderboards.call_deferred()
+
+func _attach_daily_leaderboards() -> void:
+	load("res://scripts/steam_leaderboards.gd").for_tree(get_tree())
 
 func _process(delta: float) -> void:
 	if _steam == null:
 		return
 	if _steam.has_method("run_callbacks"):
 		_steam.call("run_callbacks")
+	if _stats_store_in_flight:
+		_stats_store_callback_elapsed += delta
+		if _stats_store_callback_elapsed >= STATS_STORE_TIMEOUT_SECONDS:
+			_stats_store_in_flight = false
+			var failures := _retry_submitted_store()
+			_last_stats_status = {"attempted": true, "ok": false, "reason": "store_callback_timeout", "reapply_failures": failures}
 	if not _stats_ready:
 		if _stats_request_in_flight:
 			_stats_request_elapsed += delta
@@ -108,6 +126,9 @@ func _process(delta: float) -> void:
 			_stats_request_retry_elapsed += delta
 			if _stats_request_retry_elapsed >= STATS_REQUEST_RETRY_SECONDS:
 				_request_current_stats()
+	if _achievement_sync_requested:
+		_achievement_retry_seconds = maxf(0.0, _achievement_retry_seconds - delta)
+		if _achievement_retry_seconds == 0.0: _sync_achievements()
 	if _play != null:
 		if preload("res://scripts/application_shutdown.gd").quit_requested(get_tree()):
 			capture_clean_quit(get_tree().current_scene)
@@ -134,7 +155,7 @@ func _exit_tree() -> void:
 		_finish_clean_quit()
 	else:
 		_persist_queued_stat_deltas()
-		if _stats_dirty:
+		if _stats_dirty or _achievement_cache_dirty:
 			store_pending_stats()
 
 func is_steam_available() -> bool:
@@ -145,6 +166,17 @@ func is_steam_active() -> bool:
 
 func _has_steam_user() -> bool:
 	return _initialized and not _steam_id.is_empty()
+
+func uses_steam_account_dir() -> bool:
+	var account_dir: String = steam_user_dir_name()
+	return (not account_dir.is_empty() and bool(ProjectSettings.get_setting("application/config/use_custom_user_dir", false))
+		and ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == account_dir
+		and ProjectSettings.globalize_path("user://").replace("\\", "/").trim_suffix("/").ends_with("/" + account_dir))
+
+func steam_server_time() -> int:
+	if _steam != null and _steam.has_method("getServerRealTime"):
+		return int(_steam.call("getServerRealTime"))
+	return 0
 
 func open_store_page() -> void:
 	var config: Dictionary = preload("res://scripts/demo_rules.gd").config()
@@ -280,6 +312,39 @@ func accumulate_int_stats(deltas: Dictionary) -> Dictionary:
 	}
 	return _last_stats_status.duplicate(true)
 
+func request_achievement_sync() -> void:
+	if DemoBuild.is_demo() or not _initialized: return
+	_achievement_sync_requested = true
+	_achievement_retry_seconds = 0.0
+
+func _sync_achievements() -> void:
+	if DemoBuild.is_demo() or not _stats_ready or not is_steam_active() or _stats_store_in_flight: return
+	if _store_interval_active():
+		_achievement_sync_requested = true
+		return
+	_achievement_sync_requested = false
+	if not _steam.has_method("getAchievement") or not _steam.has_method("setAchievement") or not _steam.has_method("storeStats"): return
+	for api_name: String in _load_achievement_ledger():
+		var status: Dictionary = _steam.call("getAchievement", api_name)
+		# Not configured in Steamworks yet: nothing to set and nothing to retry; the next stats receipt syncs it.
+		if not status.get("ret", false) or status.get("achieved", false): continue
+		if bool(_steam.call("setAchievement", api_name)):
+			_achievement_cache_dirty = true
+		else:
+			_achievement_sync_requested = true
+	if _achievement_cache_dirty and not store_pending_stats().get("ok", false):
+		_achievement_sync_requested = true
+	if _achievement_sync_requested: _achievement_retry_seconds = STATS_REQUEST_RETRY_SECONDS
+
+func _load_achievement_ledger() -> Dictionary:
+	return Progression.Achievements.ledger(Progression.load_data())
+
+func _store_clock_usec() -> int:
+	return Time.get_ticks_usec()
+
+func _store_interval_active() -> bool:
+	return _store_clock_usec() - _last_store_usec < MIN_STORE_INTERVAL_USEC
+
 func store_pending_stats() -> Dictionary:
 	if DemoBuild.is_demo() and _queued_play_batches.is_empty() and _play_only(_queued_stat_deltas).is_empty() and _play_only(_pending_stat_targets).is_empty():
 		_last_stats_status = {"accepted": [], "failed": {}, "reason": "demo_build"}
@@ -296,17 +361,17 @@ func store_pending_stats() -> Dictionary:
 			"request_in_flight": _stats_request_in_flight,
 		}
 		return _last_stats_status.duplicate(true)
-	if not _stats_dirty:
+	if not _stats_dirty and not _achievement_cache_dirty:
 		_last_stats_status = {"attempted": false, "reason": "demo_build" if DemoBuild.is_demo() else "no_pending_stats"}
 		return _last_stats_status.duplicate(true)
 	if not is_steam_active() or not _steam.has_method("storeStats"):
 		_last_stats_status = {"attempted": false, "reason": "steam_store_unavailable"}
 		return _last_stats_status.duplicate(true)
-	if is_inside_tree() and not clean_quit and Time.get_ticks_usec() - _last_store_usec < MIN_STORE_INTERVAL_USEC:
+	if (_achievement_cache_dirty or (is_inside_tree() and not clean_quit)) and _store_interval_active():
 		_last_stats_status = {"attempted": false, "reason": "store_throttled"}
 		return _last_stats_status.duplicate(true)
 	var reapply_failures: Dictionary = _reapply_pending_stat_targets()
-	if _applied_stat_targets.is_empty():
+	if _applied_stat_targets.is_empty() and not _achievement_cache_dirty:
 		_stats_store_elapsed = 0.0
 		_last_stats_status = {
 			"attempted": false,
@@ -314,7 +379,7 @@ func store_pending_stats() -> Dictionary:
 			"reapply_failures": reapply_failures,
 		}
 		return _last_stats_status.duplicate(true)
-	_last_store_usec = Time.get_ticks_usec()
+	_last_store_usec = _store_clock_usec()
 	var succeeded: bool = bool(_steam.call("storeStats"))
 	_stats_store_elapsed = 0.0
 	if succeeded:
@@ -322,8 +387,11 @@ func store_pending_stats() -> Dictionary:
 		# by this StoreStats callback. Desired targets whose SetStat reapply failed
 		# stay pending but must not enter the submitted generation.
 		_submitted_stat_targets = _applied_stat_targets.duplicate(true)
+		_submitted_achievements = _stats_store_callback_connected and _achievement_cache_dirty
+		_achievement_cache_dirty = false
 		if _stats_store_callback_connected:
 			_stats_store_in_flight = true
+			_stats_store_callback_elapsed = 0.0
 		else:
 			_confirm_submitted_stat_targets()
 			_stats_dirty = not _pending_stat_targets.is_empty()
@@ -417,6 +485,7 @@ func _request_current_stats() -> void:
 		_stats_ready = true
 		_stats_request_in_flight = false
 		_apply_queued_stat_deltas()
+		_sync_achievements()
 		return
 	var requested: bool = bool(_steam.call("requestCurrentStats"))
 	# A test double may complete synchronously; the real SDK callback is normally
@@ -444,6 +513,7 @@ func _on_user_stats_received(game_id: int, result: int, user_id: int) -> void:
 		}
 		return
 	_apply_queued_stat_deltas()
+	_sync_achievements()
 
 func _on_user_stats_stored(game_id: int, result: int) -> void:
 	if not _stats_callback_matches_active_identity(game_id):
@@ -458,6 +528,7 @@ func _on_user_stats_stored(game_id: int, result: int) -> void:
 		return
 	_stats_store_in_flight = false
 	if result == STEAM_RESULT_OK:
+		_submitted_achievements = false
 		# Remove only the exact targets covered by this callback. A newer window may
 		# already have raised a key while StoreStats was in flight; keep and reapply
 		# that newer target to Steam's local cache for the next batch.
@@ -472,20 +543,27 @@ func _on_user_stats_stored(game_id: int, result: int) -> void:
 			"reapply_failures": reapply_failures,
 		}
 		return
-	_submitted_stat_targets.clear()
-	_applied_stat_targets.clear()
 	# Valve may replace rejected local values with the server's corrected values.
 	# Reapply every still-pending desired absolute value before the next retry so
 	# telemetry deltas (including the once-per-session key) survive that refresh.
-	var reapply_failures: Dictionary = _reapply_pending_stat_targets()
-	_stats_dirty = true
 	_last_stats_status = {
 		"attempted": true,
 		"ok": false,
 		"reason": "store_callback_rejected",
 		"result": result,
-		"reapply_failures": reapply_failures,
+		"reapply_failures": _retry_submitted_store(),
 	}
+
+func _retry_submitted_store() -> Dictionary:
+	_submitted_stat_targets.clear()
+	_applied_stat_targets.clear()
+	var failures := _reapply_pending_stat_targets()
+	_stats_dirty = not _pending_stat_targets.is_empty()
+	if _submitted_achievements:
+		_achievement_cache_dirty = true
+		request_achievement_sync()
+	_submitted_achievements = false
+	return failures
 
 func _reapply_pending_stat_targets() -> Dictionary:
 	var failed: Dictionary = {}
@@ -670,6 +748,7 @@ func _refresh_user_info() -> void:
 	if was_active != is_active:
 		if is_active: _apply_queued_stat_deltas()
 		steam_status_changed.emit(is_active)
+		if is_active: request_achievement_sync()
 
 func _apply_steam_user_directory() -> void:
 	if not _has_steam_user():
@@ -927,7 +1006,10 @@ func _finish_clean_quit() -> void:
 	if _stats_store_in_flight:
 		_stats_store_in_flight = false
 		_submitted_stat_targets.clear()
-	store_pending_stats()
+		_achievement_cache_dirty = _achievement_cache_dirty or _submitted_achievements
+		_submitted_achievements = false
+	if _achievement_sync_requested: _sync_achievements()
+	if not _stats_store_in_flight: store_pending_stats()
 	_persist_queued_stat_deltas()
 	var path := _play_marker_path()
 	if str(_read_play_json(path).get("id", "")) == _play_session_id:

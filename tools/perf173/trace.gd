@@ -29,7 +29,7 @@ func _enter_tree() -> void:
 
 func start(label: String) -> void:
 	phase = label
-	_cache_before = _shader_cache_files("user://shader_cache")
+	_cache_before = shader_cache_files("user://shader_cache")
 	frames.clear()
 	Spans.take()
 	Spans.active = true
@@ -48,7 +48,7 @@ func finish() -> Array[Dictionary]:
 	_active = false
 	Spans.active = false
 	Work.active = false
-	new_shader_cache_files = _shader_cache_files("user://shader_cache")
+	new_shader_cache_files = shader_cache_files("user://shader_cache")
 	for path: String in _cache_before:
 		new_shader_cache_files.erase(path)
 	return frames.duplicate()
@@ -139,14 +139,14 @@ func _visibility(host: Node) -> String:
 			return "board_visible"
 	return "title"
 
-static func _shader_cache_files(directory: String, relative: String = "") -> Dictionary:
+static func shader_cache_files(directory: String, relative: String = "") -> Dictionary:
 	var files: Dictionary = {}
 	for leaf: String in DirAccess.get_files_at(directory):
 		var file: FileAccess = FileAccess.open(directory.path_join(leaf), FileAccess.READ)
 		if file != null:
 			files[relative.path_join(leaf)] = file.get_length()
 	for child: String in DirAccess.get_directories_at(directory):
-		files.merge(_shader_cache_files(directory.path_join(child), relative.path_join(child)))
+		files.merge(shader_cache_files(directory.path_join(child), relative.path_join(child)))
 	return files
 
 static func summarize(rows: Array[Dictionary]) -> Dictionary:

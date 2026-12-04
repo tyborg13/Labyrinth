@@ -11,9 +11,9 @@ standard-enemy density before each boss gate. Section-map table fights use the
 minimum of depth-band tier and section fight-number tier (1-2:1, 3-4:2, 5+:3),
 with post-expansion tier ceilings 3/5/5 and fight-number caps 3/3/4/5/5/5
 (the final fight cap continues for later fights). Tutorial, special, Guardian and resolved
-mystery fights count; bosses do not. Intrinsic card coefficients are unchanged. The first five gates use the five
-non-shadow elemental dragons in seeded random order, including Zekarion, while
-Noctyrax is fixed at depth 24. Boss health, primary attacks and support use completed-sequence scaling;
+mystery fights count; bosses do not. Intrinsic card coefficients are unchanged.
+Revision 9 ends at Noctyrax at depth 16 after three of the five shuffled
+elemental dragons. Older runs use all five and end at depth 24. Boss health, primary attacks and support use completed-sequence scaling;
 the six battlefield rules retain their authored dials. Lateral rooms
 remain deck-building route choices, but a guaranteed outward route appears after
 three visited rooms at the current depth when no outward route is otherwise
@@ -70,9 +70,9 @@ Conservative threat unions are supplemented by the exact current route,
 destination, and projected attack, including action-denying statuses and
 deterministic lightning-strike tiles.
 Later sequences keep the local curve while raising
-enemy HP by 8% per completed sequence. Damaging intents add
-0/1/1/2/2/3 points and support intents add 0/0/1/1/2/2 points across the six
-sequences. Zekarion's 2x2 footprint makes printed reach feel larger. Its
+enemy HP by factors 1.00/1.08/1.24/1.32 in revision 9. Damaging intents add
+0/1/2/2 and support adds 0/0/1/2. Six-section runs retain the 8% per-section
+steps and damage 0/1/1/2/2/3 and support 0/0/1/1/2/2. Zekarion's 2x2 footprint makes printed reach feel larger. Its
 Overload keeps a live shot 3 and fires Lightning Storm 6 (7 at half Health), Chain 0, across the live Electrified field. Storm Lash retains its live shot and
 Electrified fuel without the former charge pulse. All six dragons use one
 source-owned battlefield rule, replacing their bespoke secondary riders.
@@ -95,7 +95,8 @@ component discharge and optional intrinsic Chain relays. Setup is finite geometr
 not permanent uptime. The scorer values expected useful contact, connectivity,
 placement constraints and consumed fuel separately; no relics or prebuilt board
 are assumed. First-sequence trap damage remains 6/7/8 at depths 1/2/3 and 5 in
-first-boss rooms; subsequent sequences add 0/1/1/2/2/3.
+first-boss rooms. Revision 9 section bonuses are 0/1/2/2, with
+0/1/1/2/2/3 retained on older layouts.
 Combat and boss rooms scatter 0/1/2 consumable item cards at
 15/65/20 percent, spacing them away from equipment and each other. A free item
 slot grants the pickup to hand (or the top of draw at the seven-card hand cap);
@@ -135,9 +136,9 @@ DEFAULT_CARDS_PATH = REPO_ROOT / "data" / "cards.json"
 DEFAULT_EQUIPMENT_PATH = REPO_ROOT / "data" / "equipment.json"
 
 DEPTHS_PER_SEQUENCE = 4
-SEQUENCES_PER_RUN = 6
-RANDOMIZED_ELEMENTAL_BOSSES = 5
-FINAL_BOSS_DEPTH = DEPTHS_PER_SEQUENCE * SEQUENCES_PER_RUN
+FOUR_SECTION_REVISION = 9
+DEFAULT_SEQUENCES_PER_RUN = 4
+LEGACY_SEQUENCES_PER_RUN = 6
 PLAYER_BASE_INITIATIVE = 9
 BASE_CARDS_PER_TURN = 2
 BASE_DRAW_PER_TURN = 2
@@ -206,7 +207,7 @@ ENEMY_TACTICAL_ROLES = {
 
 
 GUARDIAN_ASSUMPTIONS = {
-    "map": "one optional named Guardian in each section, replacing a middle-group combat; 66 rooms and 40 fight opportunities remain",
+    "map": "one optional named Guardian on a route, replacing another fight in the section budget",
     "roster": "one 30–66 HP bespoke leader plus one or two initial 4–6 HP helpers; all have 1x1 footprints",
     "clock": "Guardians initiative 9–12 plus Time 4–7; Cantor 11, Roc 9; Guardian Tender/Fledgling 12, Wisp 19; other helpers 8–10 plus Time 4–6; ordinary Wisp remains 7 plus 4",
     "telegraphs": "authored directional patterns hold orientation and relative approach; displacement and surviving interrupted approaches reanchor their footprint; ordinary attacks use live targets; skipped slots advance",
@@ -230,8 +231,18 @@ GUARDIAN_ASSUMPTIONS = {
 }
 
 
-def encounter_assumptions() -> dict[str, Any]:
-    """Return the run structure that contextualizes card-score coefficients."""
+def encounter_assumptions(run: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Read the section count from a run snapshot or Chronicle/analytics record."""
+    if run is None:
+        sections_total = DEFAULT_SEQUENCES_PER_RUN
+    elif run.get("map_sections"):
+        sections_total = len(run["map_sections"])
+    elif "sections_total" in run:
+        sections_total = int(run["sections_total"])
+    elif int(run.get("section_map_layout_revision", 0)) >= FOUR_SECTION_REVISION:
+        sections_total = DEFAULT_SEQUENCES_PER_RUN
+    else:
+        sections_total = LEGACY_SEQUENCES_PER_RUN
     return {
         "cloudstep_loop_crd11": {
             "card": "Time2 Blink3 then draw1; Follow-up appends Card Play1 after a prior card finishes this turn",
@@ -281,9 +292,9 @@ def encounter_assumptions() -> dict[str, Any]:
             "intrinsic_card_coefficients": "unchanged",
         },
         "depths_per_sequence": DEPTHS_PER_SEQUENCE,
-        "sequences_per_run": SEQUENCES_PER_RUN,
-        "randomized_elemental_bosses": RANDOMIZED_ELEMENTAL_BOSSES,
-        "final_boss_depth": FINAL_BOSS_DEPTH,
+        "sequences_per_run": sections_total,
+        "randomized_elemental_bosses": sections_total - 1,
+        "final_boss_depth": DEPTHS_PER_SEQUENCE * sections_total,
         "boss_encounter_roles": BOSS_ENCOUNTER_ROLES,
         "section_enemy_roster": SECTION_ENEMY_ROSTER,
         "dragon_feedback_rules": {
@@ -1780,6 +1791,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_EQUIPMENT_PATH,
         help="Path to equipment JSON for card source annotation. Defaults to data/equipment.json.",
     )
+    parser.add_argument("--run-context", type=Path, help="Run snapshot or Chronicle record JSON for --show-assumptions.")
     parser.add_argument(
         "--card-id",
         help="Show only one card by id.",
@@ -1931,7 +1943,8 @@ def print_text(rows: list[dict[str, Any]], show_breakdown: bool, show_source: bo
 def main() -> int:
     args = build_parser().parse_args()
     if args.show_assumptions:
-        print(json.dumps(encounter_assumptions(), indent=2))
+        run = json.loads(args.run_context.read_text()) if args.run_context else None
+        print(json.dumps(encounter_assumptions(run), indent=2))
         return 0
     cards = load_cards(args.cards_path)
     equipment_sources = equipment_card_sources(args.equipment_path)

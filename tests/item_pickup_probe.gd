@@ -5,6 +5,7 @@ const GameData = preload("res://scripts/game_data.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
 const CombatEngine = preload("res://scripts/combat_engine.gd")
 const InputRouter = preload("res://scripts/input_router.gd")
+const BoardTileTooltip = preload("res://scripts/board_tile_tooltip.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const SettingsStore = preload("res://scripts/settings_store.gd")
 const ItemSuite = preload("res://tests/suites/item_pickup_suite.gd")
@@ -79,8 +80,7 @@ func _initialize() -> void:
 		return
 	var board: Control = _scene.get("board_view")
 	for loot: Dictionary in (_scene.get("_combat_state") as Dictionary).get("loot", []):
-		var rect: Rect2 = board.call("_loot_rect_for_tile", loot["pos"], board.call("_loot_texture", loot), loot)
-		_require(not str(board.call("_get_tooltip", rect.get_center())).is_empty(), "Pointer can hit the actual floating pickup")
+		_assert_pointer_pickup(board, loot)
 	var pointer_panel: Control = board.call("_make_custom_tooltip", "item:crimson_draught")
 	pointer_panel.position = Vector2(300, 150)
 	var pointer_layer := CanvasLayer.new()
@@ -204,11 +204,35 @@ func _focus_pickup(tile: Vector2i, key: String, filename: String) -> void:
 func _assert_rich_panel(key: String) -> void:
 	var cursor: Control = _scene.get("_controller_analog_cursor")
 	var panel: Control = cursor.get("_detail_panel")
-	_require(cursor.get("_detail_key") == key, "Controller inspection keeps the selected pickup identity")
+	_require(_pickup_keys(cursor.get("_detail_key")) == PackedStringArray([key]), "Controller inspection keeps the selected pickup identity")
 	_require(_panel_has_card_widget(panel), "Controller inspection contains actual CardWidgets")
 	if panel != null:
 		var rect: Rect2 = panel.get_global_rect()
 		_require(Rect2(Vector2.ZERO, Vector2(_logical_size())).encloses(rect), "Rich tooltip is fully inside the target viewport")
+
+func _assert_pointer_pickup(board: Control, loot: Dictionary) -> void:
+	var tile: Vector2i = loot["pos"]
+	var rect: Rect2 = board.call("_loot_rect_for_tile", tile, board.call("_loot_texture", loot), loot)
+	var corners := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	# The pickup can extend over another square. Only the overlap with its own
+	# square routes to its tooltip (fel-07).
+	var overlap := Geometry2D.intersect_polygons(corners, board.call("_tile_polygon", tile))
+	_require(overlap.size() == 1, "The floating pickup overlaps its own square")
+	if overlap.size() != 1:
+		return
+	var point := Vector2.ZERO
+	for vertex: Vector2 in overlap[0]:
+		point += vertex
+	point /= overlap[0].size()
+	var key: String = board.call("_loot_tooltip_text", loot)
+	_require(not key.is_empty() and _pickup_keys(board.call("_get_tooltip", point)) == PackedStringArray([key]), "Pointer can hit the actual floating pickup")
+
+func _pickup_keys(detail: String) -> PackedStringArray:
+	var keys := PackedStringArray()
+	for entry: Dictionary in BoardTileTooltip.decode(detail):
+		if entry.has("builder_key"):
+			keys.append(str(entry["builder_key"]))
+	return keys
 
 func _panel_has_card_widget(panel: Control) -> bool:
 	if panel == null:

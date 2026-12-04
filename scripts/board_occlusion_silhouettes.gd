@@ -172,18 +172,20 @@ var sources_revision: int = 0
 var _sources_stale: bool = true
 var edge_mode: String = _launch_edge_mode()
 var _edge_atlas: ImageTexture
+var _edge_atlas_pixels: Image
 var _edge_regions: Dictionary = {}
 var _edge_asset_keys: Array
 var _edge_image_cache: Dictionary = {}
 var _edge_sprites: Dictionary = {}
 var _edges: Array[Dictionary]
 var _edge_strengths: Dictionary = {}
-var _rim_edge_shader: Shader
+static var _rim_edge_shader: Shader
 var _fill_atlas: ImageTexture
+var _fill_atlas_pixels: Image
 var _fill_regions: Dictionary = {}
 var _fill_signature: Array
 var _fill_room: Variant
-var _attack_shader: Shader
+static var _attack_shader: Shader
 var _attack_prop_geometry: Array = []
 var _attack_coverage: Dictionary = {}
 var _content_tiles: Dictionary = {}
@@ -219,7 +221,8 @@ var _rim_targets: Array[int]
 var _rim_braziers: Array[int]
 var _object_rim_bodies: Dictionary
 var _object_standing_cache: Dictionary
-var _object_rim_shader: Shader
+var _campfire_pass: bool
+static var _object_rim_shader: Shader
 var _destroying_terrain: Dictionary
 var _registered_bodies: Dictionary
 var _body_row_inputs: Dictionary
@@ -290,6 +293,8 @@ func _collect_sources() -> Array[Dictionary]:
 		for key: String in _content_entries.keys():
 			if _content_entries[key]["source"].has("attack_paint"): _content_entries.erase(key)
 		_mask_room = room
+		_campfire_pass = (board.presentation.get("scene_props", []) as Array).any(
+			func(prop: Dictionary) -> bool: return prop.get("kind") == "campfire_bonfire")
 	latest_sources = Sources.collect(board, _content_entries)
 	_rim_candidates.clear()
 	_rim_units.clear()
@@ -308,7 +313,10 @@ func _collect_sources() -> Array[Dictionary]:
 		elif kind in ["unit", "trap"] or source.has("object_xray"): _rim_targets.append(index)
 		if kind in ["prop", "terrain"]: _rim_props.append(index)
 	alpha_masks._actions.wake_preparation = _wake_preparation
-	alpha_masks.prepare(latest_sources)
+	if _campfire_pass:
+		alpha_masks.prepare_campfire(latest_sources)
+	else:
+		alpha_masks.prepare(latest_sources)
 	if board.has_method("unit_cutout_renderer"):
 		var player: Dictionary = combat.get("player", {})
 		if not player.is_empty(): alpha_masks.prepare_actor(board.unit_cutout_renderer(player.merged({"type": "player"}, true)))
@@ -792,6 +800,7 @@ func _fill_blockers(source: Dictionary, index: int, masks: Array[Dictionary]) ->
 func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 	var masks: Array[Dictionary]
 	var assets: Dictionary = {}
+	var opening_key: Array
 	var grid: Array = (board.get("combat_state") as Dictionary).get("grid", [])
 	for index: int in range(sources.size()):
 		var source: Dictionary = sources[index]
@@ -827,6 +836,7 @@ func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 					mask["coverage_override"] = alpha_masks.mask_for(door)
 					texture = door["mask_texture"]
 					region = Rect2i()
+					opening_key = [texture, region]
 			if texture == null: continue
 			key = [texture, region]
 			if not assets.has(key): assets[key] = {"texture": texture, "region": region}
@@ -838,9 +848,11 @@ func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 	var signature: Array = assets.keys()
 	if _fill_room != _mask_room or signature != _fill_signature:
 		_object_standing_cache.clear()
-		_fill_room = _mask_room
+		if _fill_room != _mask_room or not _refresh_door_atlases(assets, signature, opening_key):
+			_fill_room = _mask_room
+			_build_fill_atlas(assets)
 		_fill_signature = signature
-		_build_fill_atlas(assets)
+	if _campfire_pass: alpha_masks.retain_campfire_regions(assets)
 	var drawable: Array[Dictionary]
 	for mask: Dictionary in masks:
 		var asset: Dictionary = _fill_regions.get(mask["key"], {})
@@ -876,9 +888,60 @@ func _fill_sources(sources: Array[Dictionary]) -> Array[Dictionary]:
 		drawable.append(mask)
 	return drawable
 
+# The eight opening masks share one canvas size. If just that key changes
+# in place, the release layout gives it the same slot in both atlases.
+# Keep that layout and its clear gutters, and replace only the door texels.
+# Other keys are compared by texture identity: a prop whose pixels change in
+# place would stay stale until the door stops. No shipped path does that.
+func _refresh_door_atlases(assets: Dictionary, signature: Array, door: Array) -> bool:
+	if door.is_empty() or _fill_signature.size() != signature.size() or _fill_regions.size() != signature.size():
+		return false
+	var slot: int = signature.find(door)
+	if slot < 0 or _fill_regions.has(door): return false
+	for index: int in signature.size():
+		if index != slot and signature[index] != _fill_signature[index]: return false
+	var previous: Array = _fill_signature[slot]
+	var standing: Dictionary = _fill_regions[previous]
+	if standing.has("coverage") or standing.has("outcrop_silhouette"): return false
+	var region: Rect2i = standing["region"]
+	var pixels: Image = _fill_texture_image(assets[door])
+	if pixels == null or pixels.get_size() != region.size: return false
+	if edge_mode != EDGE_OFF:
+		var edge_slot: int = _edge_asset_keys.find(previous)
+		if edge_slot < 0 or not assets[door].get("edge", false): return false
+		var edges: Array = signature.filter(func(key: Variant) -> bool: return assets[key].get("edge", false))
+		var expected: Array = _edge_asset_keys.duplicate()
+		expected[edge_slot] = door
+		if edges != expected: return false
+		var edge: Image = _edge_pixels(door, pixels)
+		var edge_region: Rect2i = _edge_regions[previous]
+		if edge.get_size() != edge_region.size: return false
+		_update_atlas_region(_edge_atlas, _edge_atlas_pixels, edge_region, edge)
+		_edge_regions.erase(previous)
+		_edge_regions[door] = edge_region
+		_edge_asset_keys = edges
+	_update_atlas_region(_fill_atlas, _fill_atlas_pixels, region, pixels)
+	_fill_regions.erase(previous)
+	_fill_regions[door] = standing
+	return true
+
+static func _update_atlas_region(texture: ImageTexture, atlas: Image, region: Rect2i, pixels: Image) -> void:
+	atlas.blit_rect(pixels, Rect2i(Vector2i.ZERO, region.size), region.position)
+	texture.update(atlas)
+
+func _fill_texture_image(asset: Dictionary) -> Image:
+	var image: Image = alpha_masks._actions.source_images.image_for(asset["texture"])
+	if image == null or image.is_empty(): return null
+	image = image.duplicate() as Image
+	if image.is_compressed() and image.decompress() != OK: return null
+	if (asset["region"] as Rect2i).has_area(): image = image.get_region(asset["region"])
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
 func _build_fill_atlas(assets: Dictionary) -> void:
 	_fill_regions.clear()
 	_fill_atlas = null
+	_fill_atlas_pixels = null
 	var images: Dictionary = {}
 	for key: Variant in assets:
 		var asset: Dictionary = assets[key]
@@ -889,17 +952,17 @@ func _build_fill_atlas(assets: Dictionary) -> void:
 			image = shape["image"]
 			_fill_regions[key] = {"bounds": shape["bounds"], "coverage": alpha_masks.mask_from_image(image, str(key))}
 		else:
-			image = alpha_masks._actions.source_images.image_for(asset["texture"])
-			if image == null or image.is_empty(): continue
-			image = image.duplicate() as Image
-			if image.is_compressed() and image.decompress() != OK: continue
-			if (asset["region"] as Rect2i).has_area(): image = image.get_region(asset["region"])
-			image.convert(Image.FORMAT_RGBA8)
+			if _campfire_pass and alpha_masks.uses_campfire_crop(key):
+				image = alpha_masks.campfire_region(asset["texture"], asset["region"])
+			else:
+				image = _fill_texture_image(asset)
+			if image == null: continue
 		images[key] = image
 	if edge_mode != EDGE_OFF: _sync_edge_atlas(assets, images)
 	if images.is_empty(): return
 	var packed: Dictionary = _pack_atlas(images)
 	_fill_atlas = packed["texture"]
+	_fill_atlas_pixels = packed["pixels"]
 	for key: Variant in packed["regions"]:
 		var asset: Dictionary = _fill_regions.get(key, {})
 		asset["region"] = packed["regions"][key]
@@ -916,16 +979,20 @@ func _sync_edge_atlas(assets: Dictionary, body_images: Dictionary) -> void:
 	if keys == _edge_asset_keys: return
 	_edge_asset_keys = keys
 	_edge_atlas = null
+	_edge_atlas_pixels = null
 	_edge_regions.clear()
 	if keys.is_empty(): return
 	var edge_images: Dictionary = {}
-	for key: Variant in keys:
-		if not _edge_image_cache.has(key):
-			_edge_image_cache[key] = Alpha.occluder_edge_image(body_images[key])
-		edge_images[key] = _edge_image_cache[key]
+	for key: Variant in keys: edge_images[key] = _edge_pixels(key, body_images[key])
 	var atlas: Dictionary = _pack_atlas(edge_images)
 	_edge_atlas = atlas["texture"]
+	_edge_atlas_pixels = atlas["pixels"]
 	_edge_regions = atlas["regions"]
+
+func _edge_pixels(key: Variant, body: Image) -> Image:
+	if not _edge_image_cache.has(key):
+		_edge_image_cache[key] = Alpha.occluder_edge_image(body)
+	return _edge_image_cache[key]
 
 func _procedural_mask(asset: Dictionary) -> Dictionary:
 	return Sources.procedural_mask(board, asset)
@@ -962,7 +1029,7 @@ static func _pack_atlas(images: Dictionary) -> Dictionary:
 	for key: Variant in images:
 		var region: Rect2i = regions[key]
 		atlas.blit_rect(images[key], Rect2i(Vector2i.ZERO, region.size), region.position)
-	return {"texture": ImageTexture.create_from_image(atlas), "regions": regions}
+	return {"texture": ImageTexture.create_from_image(atlas), "regions": regions, "pixels": atlas}
 
 func _later_rim_blockers(sources: Array[Dictionary], index: int) -> Array[Dictionary]:
 	var blockers: Array[Dictionary]
@@ -1917,6 +1984,13 @@ func _configure_content_painter(tile: Vector2i, screen: Dictionary, art_paramete
 	painter.visible = content_show_through_enabled
 	floor_painter.queue_redraw()
 
+static func content_attack_shader() -> Shader:
+	if _attack_shader == null:
+		_attack_shader = Shader.new()
+		_attack_shader.code = "shader_type canvas_item;\nrender_mode unshaded;\n" + CONTENT_MASK_CODE + (
+			"void vertex() { %s }\nvoid fragment() {%s%s}" % [CONTENT_VERTEX, CONTENT_FRAGMENT_START, CONTENT_FRAGMENT_END])
+	return _attack_shader
+
 func _sync_content_attack(tile: Vector2i, screen: Dictionary) -> void:
 	var child: Control = screen.get("attack")
 	var row: int = screen["attack_layer"]
@@ -1931,11 +2005,7 @@ func _sync_content_attack(tile: Vector2i, screen: Dictionary) -> void:
 	if not is_instance_valid(child):
 		child = _content_painter(screen["painter"], tile, CONTENT_ATTACK, "Attack")
 		var ink := ShaderMaterial.new()
-		if _attack_shader == null:
-			_attack_shader = Shader.new()
-			_attack_shader.code = "shader_type canvas_item;\nrender_mode unshaded;\n" + CONTENT_MASK_CODE + (
-				"void vertex() { %s }\nvoid fragment() {%s%s}" % [CONTENT_VERTEX, CONTENT_FRAGMENT_START, CONTENT_FRAGMENT_END])
-		ink.shader = _attack_shader
+		ink.shader = content_attack_shader()
 		child.material = ink
 		screen["attack"] = child
 	# Floor and elemental stamps keep their existing child order behind the
@@ -2256,7 +2326,7 @@ func _configure_rim_edges(entry: Dictionary, index: int) -> void:
 	_bind_rim_edge_geometry(entry, ink)
 	if edge_mode == EDGE_ALWAYS: _update_rim_edge_opacity(entry)
 
-func _hidden_object_outline() -> Shader:
+static func _hidden_object_outline() -> Shader:
 	if _object_rim_shader == null:
 		_object_rim_shader = Shader.new()
 		_object_rim_shader.code = Outline.code.replace(
@@ -2269,7 +2339,7 @@ func _hidden_object_outline() -> Shader:
 	COLOR = vec4(rim_color.rgb, residual + fill * (1.0 - residual));""")
 	return _object_rim_shader
 
-func _outline_with_edge() -> Shader:
+static func _outline_with_edge() -> Shader:
 	if _rim_edge_shader == null:
 		_rim_edge_shader = Shader.new()
 		var code: String = Outline.code.replace("void fragment() {", RIM_EDGE_CLIP + "\nvoid fragment() {")

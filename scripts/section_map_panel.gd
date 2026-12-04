@@ -4,6 +4,7 @@ class_name SectionMapPanel
 const PREVIEW_ABSOLUTE_Z: int = 1290
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Specials = preload("res://scripts/special_encounter_library.gd")
+const Length = preload("res://scripts/descent_length_rules.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Objectives = preload("res://scripts/combat_objective_rules.gd")
 const Assets = preload("res://scripts/asset_loader.gd")
@@ -456,21 +457,23 @@ func _refresh() -> void:
 	for node: Dictionary in (run_state.get("rooms", {}) as Dictionary).values():
 		if int(node.get("section_index", -1)) == viewed_section and bool(node.get("visited", false)) and str(node.get("type", "")) != "start":
 			visited += 1
-	_progress.text = "SECTION %s/VI · %d/%d ROOMS EXPLORED%s" % [_roman(viewed_section), visited, int(info.get("room_count", 11)), " · HISTORY" if viewed_section < Graph.active_section(run_state) else ""]
-	# Tabs are a fixed six-control surface. Refresh their current state instead
-	# of discarding native controls and their complete theme notifications.
-	if _tabs.get_child_count() == 0:
-		for index: int in range(6):
-			var tab := TooltipButton.new()
-			tab.text = _roman(index)
-			tab.pressed.connect(select_section.bind(index))
-			tab.focus_entered.connect(interaction_changed.emit)
-			tab.name = "Section%d" % (index + 1)
-			tab.custom_minimum_size = Vector2(62, 62)
-			tab.toggle_mode = true
-			MapSkin.section_tab(tab)
-			_tabs.add_child(tab)
-	for index: int in range(6):
+	var count: int = Length.sections_total(run_state)
+	_progress.text = "SECTION %s/%s · %d/%d ROOMS EXPLORED%s" % [_roman(viewed_section), _roman(count - 1), visited, int(info.get("room_count", 11)), " · HISTORY" if viewed_section < Graph.active_section(run_state) else ""]
+	while _tabs.get_child_count() > count:
+		var tab: Node = _tabs.get_child(_tabs.get_child_count() - 1)
+		_tabs.remove_child(tab)
+		tab.queue_free()
+	for index: int in range(_tabs.get_child_count(), count):
+		var tab := TooltipButton.new()
+		tab.text = _roman(index)
+		tab.pressed.connect(select_section.bind(index))
+		tab.focus_entered.connect(interaction_changed.emit)
+		tab.name = "Section%d" % (index + 1)
+		tab.custom_minimum_size = Vector2(62, 62)
+		tab.toggle_mode = true
+		MapSkin.section_tab(tab)
+		_tabs.add_child(tab)
+	for index: int in range(count):
 		var tab: Button = _tabs.get_child(index) as Button
 		tab.button_pressed = index == viewed_section
 		tab.disabled = index > Graph.active_section(run_state)

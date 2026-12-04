@@ -12,6 +12,7 @@ const Guide = preload("res://scripts/contextual_combat_tutorial.gd")
 const Skills = preload("res://scripts/skill_tree_library.gd")
 const READ_S: float = 4.0
 const CARD_READ_S: float = 1.0
+const HEADLESS_READ_SECONDS: float = 0.5
 const CARD_STEP_LIMIT: int = 32
 const CHARACTER_TAB_LIMIT: int = 8
 const SHORT_WAIT_S: float = 0.1
@@ -42,12 +43,18 @@ var merchant_plans: Dictionary
 var board_audit_decisions: int = 0
 var board_audit_targets: int = 0
 var board_proof_seen: bool = false
-func _init(owner_session) -> void:
+var first_session: bool
+var headless_proof: bool
+
+func _init(owner_session, census_mode: bool = false, headless: bool = false) -> void:
 	s = owner_session
+	first_session = census_mode
+	headless_proof = census_mode and headless
 	pad = Joy.new(s)
 	inputs = pad.counts
 func run() -> void:
-	await wait_ready()
+	var interactive_us: int = await wait_ready()
+	var fixed_dwell: bool = s.host.title_dwell > 0.0
 	await pad.pulse(Vector2.DOWN)
 	await s.mark("title")
 	var settings: Dictionary = preload("res://scripts/settings_store.gd").load_settings()
@@ -55,16 +62,21 @@ func run() -> void:
 	s.log_event("deck_configuration", {"physical_size": str(s.root.size), "logical_size": str(s.root.get_visible_rect().size), "window_ui_scale": s.root.content_scale_factor, "family": family, "joy_name": Input.get_joy_name(0), "joy_info": Input.get_joy_info(0), "modality": s.root.get_node("InputRouter").modality(), "deck_env": OS.get_environment("SteamDeck"), "settings": settings})
 	if s.input_gate.accepted != int(inputs["joypad_button"]) + int(inputs["joypad_motion"]): s.fail("Proof input gate order mismatch at title"); return
 	if family != "steam_deck" or str(settings["edge_smoothing"]) != "off" or not is_equal_approx(float(settings["ui_scale"]), s.host.target_ui_scale): s.fail("Deck configuration mismatch"); return
-	await s.hold(READ_S)
-	await control(scene.get("continue_button" if s.host.resume_demo else "start_button"))
-	await pad.button(JOY_BUTTON_A)
+	var title_button: Control = scene.get("continue_button" if s.host.resume_demo else "start_button")
+	if fixed_dwell:
+		await control(title_button)
+		await s.host.hold_title_from(interactive_us)
+	else:
+		await _read_pause(READ_S)
+		await control(title_button)
+	await pad.button(JOY_BUTTON_A, 0.0 if fixed_dwell else pad.SETTLE_S)
 	while s.failure.is_empty():
 		await wait_ready()
 		scene = s.current_scene
 		if returning and scene.scene_file_path.ends_with("main_menu.tscn"):
 			if not teaser_done: s.fail("Keystone teaser not inspected"); return
 			await s.mark("title_return")
-			await s.hold(READ_S)
+			await _read_pause(READ_S)
 			var required: Array = ["title", "guided_complete", "section_map", "fight", "event", "reward", "dragon", "demo_boundary", "demo_end", "links_focused", "keystone_teaser", "title_return"]
 			for id: String in required:
 				if not s.milestones.has(id): s.fail("Missing milestone: " + id); return
@@ -89,7 +101,7 @@ func run() -> void:
 			await ending()
 			continue
 		if bool(scene.get("_dialogue_active")):
-			await s.hold(READ_S)
+			await _read_pause(READ_S)
 			await pad.button(JOY_BUTTON_A)
 			continue
 		var phase: String = str(scene.get("_guided_tutorial_phase_id"))
@@ -99,11 +111,12 @@ func run() -> void:
 			if await equip_drops(state): continue
 			var room: Dictionary = scene.get("_run_engine").room_metadata(state, state["current_room"])
 			if str(room.get("type")) == "boss": await s.mark("dragon")
-			await s.hold(READ_S)
+			await _read_pause(READ_S)
 			var buttons: Array[Control] = controls(scene.get("_pre_battle_scrim"))
 			var start: Control = match_text(buttons, ["start", "begin", "fight", "enter"])
 			if start == null: dump("pre_battle", buttons); s.fail("Pre-battle start button absent"); return
 			await control(start)
+			if first_session: s.host.first_session_step("combat", "begin_combat")
 			await pad.button(JOY_BUTTON_A)
 			continue
 		var scope: Control = scene.call("_controller_focus_scope")
@@ -117,6 +130,7 @@ func run() -> void:
 			continue
 		match str(state.get("mode", "")):
 			"combat":
+				if first_session: s.host.first_session_step("combat", "play")
 				await s.mark("fight")
 				await combat()
 			"reward": await reward(state)
@@ -132,15 +146,20 @@ func run() -> void:
 				s.log_event("route_wait", {"mode": state.get("mode")})
 				await s.hold(SHORT_WAIT_S)
 
-func wait_ready() -> void:
+func _read_pause(seconds: float) -> void:
+	await s.hold(minf(seconds, HEADLESS_READ_SECONDS) if headless_proof else seconds)
+
+func wait_ready() -> int:
 	var ready_started_us: int = Time.get_ticks_usec()
 	while Time.get_ticks_usec() - ready_started_us < int(Gate.READY_TIMEOUT_S * 1000000):
 		scene = s.current_scene
 		if Gate.ready(scene):
+			var interactive_us: int = Time.get_ticks_usec()
 			await s.hold(READY_SETTLE_S)
-			if scene == s.current_scene and Gate.ready(scene): return
+			if scene == s.current_scene and Gate.ready(scene): return interactive_us
 		await s.process_frame
 	s.fail("Scene readiness timeout")
+	return 0
 
 func visible(node: Variant) -> bool:
 	return is_instance_valid(node) and node is Control and node.is_visible_in_tree()
@@ -276,7 +295,7 @@ func tutorial(phase: String) -> bool:
 	if phase_read != phase:
 		phase_read = phase
 		s.log_event("lesson_read", {"phase": phase})
-		await s.hold(READ_S)
+		await _read_pause(READ_S)
 		if phase != str(scene.get("_guided_tutorial_phase_id")): return true
 	if phase in ["choose_reward", "choose_path"]: return false
 	if phase == "cancel_card_preview":
@@ -338,20 +357,41 @@ func combat() -> void:
 		if not await move_player(destination): return
 		await wait_ready()
 		if str(scene.get("_run_state").get("mode")) != "combat" or int(scene.get("_combat_state").get("turn", 0)) != activation_turn: return
-	if str(scene.get("_controller_region")) != "hand": await pad.button(JOY_BUTTON_X)
 	var index: int = int(plan["index"])
+	if not first_session and str(scene.get("_controller_region")) != "hand": await pad.button(JOY_BUTTON_X)
 	var live_hand: Array = scene.get("_combat_state").get("deck", {}).get("hand", [])
 	if index >= live_hand.size() or str(live_hand[index]) != str(pending_plan["card"]):
 		s.log_event("stale_card_plan_cancelled", {"card": pending_plan["card"], "index": index})
 		return
-	for step: int in range(FOCUS_LIMIT):
-		if int(scene.get("_controller_hand_index")) == index: break
-		await pad.button(JOY_BUTTON_LEFT_SHOULDER)
+	if first_session:
+		if not await _focus_planned_card(index, activation_turn): return
+	else:
+		for step: int in range(FOCUS_LIMIT):
+			if int(scene.get("_controller_hand_index")) == index: break
+			await pad.button(JOY_BUTTON_LEFT_SHOULDER)
 	if int(scene.get("_controller_hand_index")) != index: s.fail("Policy card index not reachable in hand"); return
-	await s.hold(CARD_READ_S)
+	await _read_pause(CARD_READ_S)
 	targets = plan["targets"].duplicate()
 	await pad.button(JOY_BUTTON_A)
 	await resolve_card()
+
+func _focus_planned_card(index: int, turn: int) -> bool:
+	for step: int in range(FOCUS_LIMIT):
+		await wait_ready()
+		if not s.failure.is_empty(): return false
+		var state: Dictionary = scene.get("_run_state")
+		var combat_state: Dictionary = scene.get("_combat_state")
+		if state.get("mode") != "combat" or combat_state.get("turn") != turn: return false
+		var hand: Array = combat_state.get("deck", {}).get("hand", [])
+		if index >= hand.size() or hand[index] != pending_plan["card"]: return false
+		if str(scene.get("_controller_region")) != "hand":
+			await pad.button(JOY_BUTTON_X)
+		elif int(scene.get("_controller_hand_index")) == index:
+			return true
+		else:
+			await pad.button(JOY_BUTTON_LEFT_SHOULDER)
+	s.fail("Policy card index not reachable in hand")
+	return false
 
 func move_player(tile: Vector2i) -> bool:
 	var player: Vector2i = scene.get("_combat_state")["player"]["pos"]
@@ -410,7 +450,7 @@ func resolve_card() -> void:
 
 func reward(state: Dictionary) -> void:
 	await s.mark("reward")
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
 	var buttons: Array[Control] = controls(scene.get("ui_root"))
 	var scores: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/hitch_census/demo/card-scores.json"))
 	var choices = Choices.new(scene.get("_run_engine"), scores, "best", s.proof_seed, true)
@@ -431,7 +471,7 @@ func modal(scope: Control, state: Dictionary) -> void:
 	var buttons: Array[Control] = controls(scope)
 	if visible(scene.get("_large_map_scrim")):
 		await s.mark("section_map")
-		await s.hold(READ_S)
+		await _read_pause(READ_S)
 		await pad.button(JOY_BUTTON_B)
 		map_seen = true
 		return
@@ -440,7 +480,7 @@ func modal(scope: Control, state: Dictionary) -> void:
 		return
 	if visible(scene.get("_event_view")):
 		await s.mark("event")
-		await s.hold(READ_S)
+		await _read_pause(READ_S)
 		var choices = Choices.new(scene.get("_run_engine"), {}, "none", s.proof_seed, true)
 		var choice_id: String = "continue" if str(state.get("event_state", {}).get("page")) == "result" else choices.event_choice(state.duplicate(true))
 		s.log_event("ladder_event_choice", {"id": choice_id})
@@ -460,7 +500,13 @@ func modal(scope: Control, state: Dictionary) -> void:
 	if str(state.get("mode")) == "campfire":
 		await hearth(scope, state)
 		return
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
+	if first_session:
+		# An event result can dismiss or replace its scope while the route
+		# waits to read it. Recheck the live scope before using its controls.
+		if not is_instance_valid(scope) or scope != scene.call("_controller_focus_scope"): return
+		buttons = controls(scope)
+		if buttons.is_empty() and not Gate.ready(scene): return
 	var target: Control = match_text(buttons, ["leave", "continue", "take", "claim", "begin", "return", "close"])
 	if target == null and not buttons.is_empty(): target = buttons[0]
 	if target == null: dump("modal", buttons); s.fail("Modal has no controller route"); return
@@ -475,7 +521,7 @@ func show_map() -> void:
 	await wait_ready()
 	if not visible(scene.get("_large_map_scrim")): s.fail("Controller Map action did not open map"); return
 	await s.mark("section_map")
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
 	await pad.button(JOY_BUTTON_B)
 	map_seen = true
 
@@ -501,7 +547,7 @@ func travel(state: Dictionary) -> void:
 		var proof_input: String = s.host.demo_board_proof if not board_proof_seen and BoardProof.matches(state, best, tile) else ""
 		var candidate: Dictionary = scene.call("_controller_candidate_for_tile", tile)
 		if not await candidate_focus(str(candidate.get("key")), proof_input): return
-		await s.hold(READ_S)
+		await _read_pause(READ_S)
 		if not proof_input.is_empty() and not await BoardProof.capture(s, scene): return
 		var expected: Vector2i = state["current_room"]
 		await pad.button(JOY_BUTTON_A)
@@ -534,13 +580,13 @@ func ending() -> void:
 		await s.process_frame
 	await s.mark("demo_boundary")
 	await s.mark("demo_end")
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
 	var links: Array[Button]
 	links.assign(panel.get("links"))
 	links.push_front(panel.get("wishlist_plate"))
 	for link: Button in links:
 		if not await control(link): return
-		await s.hold(READ_S)
+		await _read_pause(READ_S)
 		s.log_event("end_link_focus", {"name": str(link.name), "text": link.text})
 		var requests_before: int = s.external_request_count
 		await pad.button(JOY_BUTTON_A)
@@ -556,24 +602,24 @@ func ending() -> void:
 func inspect_teaser() -> void:
 	await control(scene.get("loadout_button"))
 	await pad.button(JOY_BUTTON_A)
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
 	for step: int in range(CHARACTER_TAB_LIMIT):
 		if str(scene.get("_progression_overlay_mode")) == "skills": break
 		await pad.button(JOY_BUTTON_RIGHT_SHOULDER)
 	var tree = scene.get("_skill_tree_view")
 	if tree == null or not tree.is_visible_in_tree(): s.fail("Skills tree not visible through Character"); return
 	for id: String in Skills.visible_ids():
-		if not Skills.is_keystone(id): continue
+		if Skills.definition(id).get("kind") != "mastery": continue
 		var button: Button = tree.node_for_skill(id)
 		if not await control(button): return
-		await s.hold(READ_S)
+		await _read_pause(READ_S)
 		s.log_event("keystone_focus", {"id": id, "focused": tree.focused_skill_id(), "demo_locked": Skills.is_demo_locked(id)})
 	await s.mark("keystone_teaser")
 	teaser_done = true
 	await pad.button(JOY_BUTTON_B)
 	await control(scene.get("menu_button"))
 	await pad.button(JOY_BUTTON_A)
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
 	var scope: Control = scene.call("_controller_focus_scope")
 	var buttons: Array[Control] = controls(scope)
 	dump("return-menu", buttons)
@@ -590,7 +636,7 @@ func hearth(scope: Control, state: Dictionary) -> void:
 	purge_pick = str(preview.get("last_magic_purge", {}).get("card_id", ""))
 	var choice_id: String = "purge" if int(preview.get("magic_purges_this_run", 0)) > int(state.get("magic_purges_this_run", 0)) else "linger"
 	s.log_event("ladder_hearth_choice", {"choice": choice_id, "card": purge_pick})
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
 	for target: Control in controls(scope):
 		if str(target.get_meta("choice_id", "")) == choice_id:
 			await control(target)
@@ -604,13 +650,13 @@ func purge(scope: Control) -> void:
 		for target: Control in controls(scope):
 			if str(target.get("card_id")) == purge_pick:
 				await control(target)
-				await s.hold(READ_S)
+				await _read_pause(READ_S)
 				await pad.button(JOY_BUTTON_A)
 				return
 		s.fail("Ladder purge card not offered")
 		return
 	await control(overlay.get("_confirm"))
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
 	await pad.button(JOY_BUTTON_A)
 
 func equip_drops(state: Dictionary) -> bool:
@@ -633,10 +679,13 @@ func equip_drops(state: Dictionary) -> bool:
 		await pad.button(JOY_BUTTON_RIGHT_SHOULDER)
 	var tile: Control = scene.get("_equipment_inventory_tiles").get(pick)
 	if not await control(tile): return true
-	await s.hold(CARD_READ_S)
-	var equip: Control = match_text(controls(tile), ["equip"])
-	if equip == null: s.fail("Inventory equipment action absent"); return true
-	await control(equip)
+	await _read_pause(CARD_READ_S)
+	if not first_session:
+		var equip: Control = match_text(controls(tile), ["equip"])
+		if equip == null: s.fail("Inventory equipment action absent"); return true
+		await control(equip)
+	# The focused equipment row accepts A directly. Its pointer action
+	# button is outside the row's controller navigation path.
 	await pad.button(JOY_BUTTON_A)
 	await wait_ready()
 	s.log_event("ladder_equip", {"id": pick, "actual": scene.get("_run_state").get("equipped_equipment")})
@@ -667,10 +716,10 @@ func merchant(shop: Control, state: Dictionary) -> void:
 	var source: Control = shop.get("_offer_sources").get("buy:" + pick)
 	if source == null: s.fail("Ladder merchant offer absent: " + pick); return
 	await control(source)
-	await s.hold(CARD_READ_S)
+	await _read_pause(CARD_READ_S)
 	await pad.button(JOY_BUTTON_A)
 	await control(shop.get("_detail_action"))
-	await s.hold(READ_S)
+	await _read_pause(READ_S)
 	await pad.button(JOY_BUTTON_A)
 	await wait_ready()
 	s.log_event("ladder_purchase", {"id": pick, "kind": kind})

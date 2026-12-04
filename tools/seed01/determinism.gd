@@ -56,7 +56,15 @@ func _run() -> void:
 		return
 	profile = Store.load_data()
 	var prepared: Dictionary = Store.prepare_for_new_run(profile, {}, true)
-	var state: Dictionary = Guided.mark_run_eligible(_engine.create_new_run(PROOF_SEED, prepared, true, PROOF_DEPTH, {}, "steel", true))
+	var code: String = SeedCode.encode(PROOF_SEED)
+	var state: Dictionary = Guided.mark_run_eligible(_engine.create_new_run(int(SeedCode.decode(code)), prepared, true, PROOF_DEPTH, {}, "steel", true))
+	var revision: int = int(state["section_map_layout_revision"])
+	if revision != 9 or state["map_sections"].size() != 4:
+		_fail("Typed code must start a four-section revision-9 descent")
+		return
+	var dragon_order: Array[String]
+	for section: Dictionary in state["map_sections"]: dragon_order.append(section["boss_id"])
+	print("SEED01 SHAPE: code=%s revision=%d dragons=%s" % [code, revision, dragon_order])
 	var saved: Dictionary = state["progression"]
 	if _engine.held_embers(state) != 0 or not state["relics"].is_empty() or state.has(Guided.RUN_ELIGIBILITY_KEY):
 		_fail("Seeded state applied a carry-in")
@@ -92,7 +100,7 @@ func _run() -> void:
 	if file == null:
 		_fail("Could not write proof JSON at " + args[1])
 		return
-	file.store_string(JSON.stringify({"map": map, "first_section": _rooms, "opening_boons": opening, "path": _fixed_path}, "\t") + "\n")
+	file.store_string(JSON.stringify({"layout_revision": revision, "dragon_order": dragon_order, "map": map, "first_section": _rooms, "opening_boons": opening, "path": _fixed_path}, "\t") + "\n")
 	file.close()
 	print("SEED01 FIXTURE: profile=%s code=%s depth=%d level=%d sections=%d first_section_rooms=%d encounter_rooms=%d opening_boons=%d reward_offers=%d event_picks=%d" % [args[0], SeedCode.encode(PROOF_SEED), PROOF_DEPTH, PROOF_LEVEL, map["sections"].size(), _rooms.size() + 1, fights, opening.size(), _fixed_path["rewards"].size(), _fixed_path["events"].size()])
 	print("SEED01 PATH: ", JSON.stringify(_fixed_path))
@@ -121,13 +129,16 @@ func _walk(state: Dictionary, path: Array, offers: Array, events: Array) -> void
 		if not combat.is_empty(): entry["player_tile"] = Graph.key(combat["player"]["pos"])
 		_rooms[key].append(entry)
 		if room["type"] == "boss":
-			if next_path == FIXED_ROUTE and next_offers.size() >= FIRST_REWARDS and not next_events.is_empty():
+			if _captures_route(next_path, next_offers, next_events):
 				_fixed_path = {"rooms": next_path, "rewards": next_offers.slice(0, FIRST_REWARDS), "events": next_events}
 			continue
 		var next: Dictionary = _settle(entered, next_offers, next_events)
 		if _failed: return
 		_walk(next, next_path, next_offers, next_events)
 		if _failed: return
+
+func _captures_route(path: Array, offers: Array, events: Array) -> bool:
+	return path == FIXED_ROUTE and offers.size() >= FIRST_REWARDS and not events.is_empty()
 
 func _settle(state: Dictionary, offers: Array, events: Array) -> Dictionary:
 	var next: Dictionary = state

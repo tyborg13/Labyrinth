@@ -39,12 +39,17 @@ func _run() -> void:
 	ApprovedFx.include_held(PackedStringArray(["vyraketh", "zekarion", "iskaldra"]))
 	for dragon: String in ["vyraketh", "zekarion", "iskaldra"]:
 		await _check_dragon(dragon)
+	# dfx-03 declared Tharokh. Keep an undeclared rig for this negative case.
+	var definitions: Dictionary = Fx.Data.data["dragons"]
+	var tharokh: Variant = definitions.get("tharokh")
+	definitions.erase("tharokh")
 	var other: Board = _board()
 	_submit(other, _state("tharokh"), {})
 	var renderer: Node = other.unit_cutout_renderer(_unit("tharokh"))
 	_check(renderer != null and renderer.body_fx == null, "Undeclared dragon allocates no FX node")
 	other.free()
-	print("DFX-02 UNDECLARED: Tharokh has no FX node")
+	if tharokh != null: definitions["tharokh"] = tharokh
+	print("DFX-02 UNDECLARED: Tharokh fixture has no FX node")
 	var path: String = _out.path_join("witness.json")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	_check(file != null, "Write witness report")

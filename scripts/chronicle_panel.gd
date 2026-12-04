@@ -226,6 +226,7 @@ func open(profile: Dictionary = {}, log_event: bool = true) -> void:
 	_clear(_chips)
 	var totals: Dictionary = Store.chronicle_totals(data)
 	for key: String in ["runs", "escapes", "best_score", "dragons_slain", "deepest_depth"]:
+		if key == "best_score" and int(totals.get(key, 0)) == 0: continue
 		if key == "deepest_depth" and not totals.has(key):
 			continue
 		var row := HBoxContainer.new()
@@ -397,7 +398,7 @@ func _build_detail(record: Dictionary) -> void:
 	subline.add_theme_font_override("normal_font", Typography.text_font())
 	subline.add_theme_font_size_override("normal_font_size", 21)
 	subline.add_theme_color_override("default_color", Palette.TEXT_2)
-	var full: String = Rules.subline(record)
+	var full: String = Rules.subline(record, true)
 	var where_part: String = full.get_slice(" · %d min" % floori(float(record["run_seconds"]) / 60), 0)
 	subline.text = "[color=#efe3c8]%s[/color]%s" % [_escape(where_part), _escape(full.substr(where_part.length()))]
 	var facts := HBoxContainer.new()

@@ -41,6 +41,7 @@ static func load_resumable_checkpoint(recover_terminal_profile: bool = false) ->
 	return ProgressionStore.read_resumable_checkpoint(recover_terminal_profile).get("state", {})
 
 static func replay_run_closing_receipts(profile: Dictionary, checkpoint: Dictionary, hidden_wins: Array = [], hidden_ranked: Array = []) -> void:
+	ProgressionStore.replay_achievement_analytics(profile, checkpoint)
 	var recovered: Array[Dictionary] = RankedSkills.records({"progression": profile})
 	recovered.append_array(hidden_ranked)
 	RankedSkills.deliver(AnalyticsStore.new(), checkpoint, recovered)
@@ -278,6 +279,7 @@ static func _save_terminal_for_departure(tree: SceneTree, scene: Node, state: Di
 	var settlement: Dictionary = prepare_terminal_departure(scene, state, disk)
 	var terminal: Dictionary = settlement["state"]
 	var retained: Dictionary = ProgressionStore.merge_progression_analytics_outbox(terminal["progression"], disk)
+	ProgressionStore.Achievements.earn_settled_result(retained, terminal)
 	ProgressionStore.merge_run_completion_ids(retained, disk)
 	ProgressionStore.merge_run_completion_ids(retained, state.get("progression", {}))
 	if append_failed:
@@ -480,13 +482,14 @@ static func _persist_snapshot(scene: Node, run_state: Dictionary, hold_for_anima
 		var settlement: Dictionary = scene._prepare_terminal_settlement(state, run_before_profile)
 		state = settlement["state"]
 		var candidate := ProgressionStore.carry_undelivered_moltshard(state["progression"], award_run)
+		ProgressionStore.Achievements.earn_settled_result(candidate, state)
 		state["progression"] = candidate
 		if run_before_profile:
 			if not terminal_resume_state.has("heirloom_terminal_wallet"):
 				candidate["progression_revision"] = int(candidate.get("progression_revision", 0)) + 1
 			# Boon choices commit to the run first. A failed run write must not
 			# change the profile; a deferred profile write is recoverable from it.
-			saved = ProgressionStore.save_run_state(state)
+			saved = ProgressionStore.save_run_state(ProgressionStore.Achievements.before_settlement(state, ProgressionStore.load_data()))
 			if saved:
 				profile_saved = ProgressionStore.save_data(candidate, award_run)
 				if profile_saved:

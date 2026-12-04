@@ -1,0 +1,166 @@
+[
+  {
+    "frame": 4244,
+    "beat": "pre_battle/open",
+    "room": "(1, 1)",
+    "game_ms": 1184.87,
+    "recipes": [
+      "pre-battle panel finish",
+      "acquisition burst",
+      "hidden object silhouette",
+      "outer rim edge silhouette",
+      "panel icon treatment"
+    ]
+  },
+  {
+    "frame": 4242,
+    "beat": "room/traverse",
+    "room": "(0, 0)",
+    "game_ms": 742.588,
+    "recipes": [
+      "board unit occlusion and team ink",
+      "board targeting ink"
+    ]
+  },
+  {
+    "frame": 23173,
+    "beat": "room/traverse",
+    "room": "(0, -1)",
+    "game_ms": 726.944,
+    "recipes": [
+      "board surface particles",
+      "board electric surface"
+    ]
+  },
+  {
+    "frame": 492,
+    "beat": "room/traverse",
+    "room": "(0, 0)",
+    "game_ms": 639.97,
+    "recipes": [
+      "masked exit fill",
+      "masked exit ring"
+    ]
+  },
+  {
+    "frame": 4239,
+    "beat": "room/traverse",
+    "room": "(0, 0)",
+    "game_ms": 595.653,
+    "recipes": [
+      "card frame reflection",
+      "card rarity gem"
+    ]
+  },
+  {
+    "frame": 21939,
+    "beat": "event/open",
+    "room": "(0, -1)",
+    "game_ms": 448.311,
+    "recipes": [
+      "event reward silhouette"
+    ]
+  },
+  {
+    "frame": 4243,
+    "beat": "room/traverse",
+    "room": "(0, 0)",
+    "game_ms": 432.123,
+    "recipes": [
+      "turn-order polygon clip",
+      "turn-order portrait ink"
+    ]
+  },
+  {
+    "frame": 4240,
+    "beat": "room/traverse",
+    "room": "(0, 0)",
+    "game_ms": 424.192,
+    "recipes": [
+      "card action context glow",
+      "card hand cache composite"
+    ]
+  },
+  {
+    "frame": 4796,
+    "beat": "combat/begin_combat",
+    "room": "(1, 1)",
+    "game_ms": 414.482,
+    "recipes": [
+      "occluded tile attack marker"
+    ]
+  },
+  {
+    "frame": 19730,
+    "beat": "room/traverse",
+    "room": "(1, 1)",
+    "game_ms": 402.482,
+    "recipes": [
+      "shaded room and shop label"
+    ]
+  },
+  {
+    "frame": 25225,
+    "beat": "combat/play",
+    "room": "(1, 2)",
+    "game_ms": 377.12,
+    "recipes": [
+      "occluded enemy attack outline"
+    ]
+  },
+  {
+    "frame": 37136,
+    "beat": "room/traverse",
+    "room": "(-2, 1)",
+    "game_ms": 350.911,
+    "recipes": [
+      "campfire card purge composite"
+    ]
+  },
+  {
+    "frame": 4241,
+    "beat": "room/traverse",
+    "room": "(0, 0)",
+    "game_ms": 349.541,
+    "recipes": [
+      "turn-order portrait coverage",
+      "card drawing in hand cache"
+    ]
+  },
+  {
+    "frame": 22410,
+    "beat": "event/open",
+    "room": "(0, -1)",
+    "game_ms": 221.305,
+    "recipes": [
+      "event result edge"
+    ]
+  },
+  {
+    "frame": 42903,
+    "beat": "event/open",
+    "room": "(0, 3)",
+    "game_ms": 180.903,
+    "recipes": [
+      "event reward pool"
+    ]
+  },
+  {
+    "frame": 40328,
+    "beat": "scavenger/open",
+    "room": "(3, 0)",
+    "game_ms": 170.336,
+    "recipes": [
+      "scavenger title ink"
+    ]
+  },
+  {
+    "frame": 3135,
+    "beat": "map/open",
+    "room": "(0, 0)",
+    "game_ms": 110.844,
+    "recipes": [
+      "section transition text band"
+    ]
+  }
+]

@@ -151,7 +151,8 @@ func _check_fight(board: Control, storm: bool, mode: String) -> void:
 		by_tile[enemy["pos"]] = enemy["type"]
 	assert(by_tile == {Fixture.CRAWLER: "crawler", Fixture.HARRIER: "harrier", Fixture.CRAGHIDE: "craghide"})
 	for tile: Vector2i in [Fixture.HERO, Fixture.CRAWLER, Fixture.CRAGHIDE]:
-		assert(Fixture.Ground.has_surface(state, tile, "fire") and Fixture.Ground.is_conductive(state, tile) == storm)
+		assert(Fixture.Ground.has_surface(state, tile, "fire") and Fixture.Ground.is_conductive(state, tile, true) == storm)
+		assert(not Fixture.Ground.is_conductive(state, tile))
 	assert(Fixture.Ground.has_surface(state, Fixture.HARRIER, "electrified"))
 	_check_region(state, Fixture.FIRE_REGION, "fire")
 	_check_region(state, Fixture.ELECTRIC_REGION, "electrified")

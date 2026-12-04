@@ -55,13 +55,19 @@ var _health_current: float
 var _health_max: float
 var _painting_release_at: float = -1
 
+static var _hurt_shader: Shader
+
+static func hurt_shader() -> Shader:
+	if _hurt_shader == null:
+		_hurt_shader = Shader.new()
+		_hurt_shader.code = HURT_EDGE_SHADER
+	return _hurt_shader
+
 func _ready() -> void:
 	name = "EventResultBeats"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader := Shader.new()
-	shader.code = HURT_EDGE_SHADER
 	var edge_material := ShaderMaterial.new()
-	edge_material.shader = shader
+	edge_material.shader = hurt_shader()
 	material = edge_material
 	outcomes = after.get("event_state", {}).get("outcomes", []).duplicate(true)
 	start_times = schedule(outcomes, reduced)

@@ -75,7 +75,7 @@ func _treasure(reduced: bool) -> void:
 	var backdrop: ColorRect = _scene._relic_choice_backdrop
 	var color: Color = backdrop.color
 	_session.check(backdrop.is_visible_in_tree(), "treasure owns the dim before closing")
-	_scene._claim_relic_with_deferred(RELIC, "", Rect2())
+	_scene._claim_relic(RELIC, Rect2())
 	_session.check(backdrop.is_visible_in_tree() and not _scene._relic_choice_host.visible
 		and _session.prompt() == null, "treasure hides the offers while leaving its dim through delivery")
 	await _check_open("treasure", backdrop, color, reduced)

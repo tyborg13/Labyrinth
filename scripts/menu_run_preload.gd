@@ -11,6 +11,7 @@ const ENGINE_STOP_LOAD_BUDGET_USEC: int = 5000000
 const SHUTDOWN_LOAD_POLL_USEC: int = 1000
 const REQUESTS_META := &"labyrinth_threaded_loads"
 const PACKED_SCENE_META := &"labyrinth_loaded_run_scene"
+const SAMPLE_LOAD_RESULTS_META := &"labyrinth_canvas_sample_load_results"
 
 class IdleWatch extends Node:
 	var request: Callable
@@ -61,6 +62,9 @@ class IdleWatch extends Node:
 		if viewport.msaa_2d != _samples:
 			_samples = viewport.msaa_2d
 			_rearm()
+		if not _title_is_active():
+			if is_instance_valid(_idle_worker): _rearm()
+			return
 		if not _armed or not _idle_window_open(): return
 		_armed = false
 		request.call()
@@ -68,7 +72,13 @@ class IdleWatch extends Node:
 
 	func _idle_window_open() -> bool:
 		var viewport := get_viewport()
-		return not viewport.gui_disable_input and viewport.msaa_2d == _samples and Time.get_ticks_usec() - _last_input_usec >= IDLE_USEC
+		return _title_is_active() and not viewport.gui_disable_input and viewport.msaa_2d == _samples \
+			and Time.get_ticks_usec() - _last_input_usec >= IDLE_USEC
+
+	func _title_is_active() -> bool:
+		var menu: Control = get_parent()
+		return get_tree().current_scene == menu and menu.is_visible_in_tree() \
+			and menu.menu_column.visible and not menu.settings_panel.visible and menu._controller_repeat_scope() == menu
 
 static func watch_menu(menu: Control) -> void:
 	PipelinePrewarm.start(menu, PipelinePrewarm.Recipes.Phase.COVER_INTRO)
@@ -84,20 +94,56 @@ static func has_requested_run_scene(tree: SceneTree) -> bool:
 class Request extends RefCounted:
 	var abandoned: bool
 	var idle: bool
+	var sample: bool
 	var frame: int
 	var status := ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 static func _request_idle(tree: SceneTree, menu: Control, idle_window_open: Callable = Callable()) -> void:
 	if PipelinePrewarm.departure_requested(tree): return
-	PipelinePrewarm.start(menu, PipelinePrewarm.Recipes.Phase.TITLE_IDLE, false, idle_window_open)
-	if has_requested_run_scene(tree): return
-	if request_for(tree, RUN_SCENE_PATH) == OK:
+	if not has_requested_run_scene(tree) and request_for(tree, RUN_SCENE_PATH) == OK:
 		_pending(tree)[RUN_SCENE_PATH].idle = true
+	PipelinePrewarm.start(menu, PipelinePrewarm.Recipes.Phase.TITLE_IDLE, false, idle_window_open,
+		"", "", _sample_dependency_status.bind(tree))
+
+static func _sample_dependency_status(path: String, tree: SceneTree) -> ResourceLoader.ThreadLoadStatus:
+	var results: Dictionary = tree.root.get_meta(SAMPLE_LOAD_RESULTS_META, {})
+	var pending := _pending(tree)
+	if not pending.has(path):
+		if ResourceLoader.has_cached(path): return ResourceLoader.THREAD_LOAD_LOADED
+		if results.has(path): return ResourceLoader.THREAD_LOAD_FAILED
+		if request_for(tree, path, "") != OK:
+			results[path] = null
+			tree.root.set_meta(SAMPLE_LOAD_RESULTS_META, results)
+			return ResourceLoader.THREAD_LOAD_FAILED
+		_pending(tree)[path].idle = true
+		_pending(tree)[path].sample = true
+		# Sample ownership belongs to the root collector even if the worker
+		# leaves title idle before it next checks the dependency.
+		abandon_for(tree, path)
+		return ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	var status := status_for(tree, path)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return status
+	if not pending[path].sample:
+		if ResourceLoader.has_cached(path): return ResourceLoader.THREAD_LOAD_LOADED
+		return ResourceLoader.THREAD_LOAD_IN_PROGRESS if status == ResourceLoader.THREAD_LOAD_LOADED else status
+	var resource := _take_sample(tree, path)
+	return ResourceLoader.THREAD_LOAD_LOADED if resource != null else ResourceLoader.THREAD_LOAD_FAILED
+
+static func _take_sample(tree: SceneTree, path: String) -> Resource:
+	# Factory scripts retain the static Shader shared by the live draw.
+	var resource := _take_pending(tree, path)
+	var results: Dictionary = tree.root.get_meta(SAMPLE_LOAD_RESULTS_META, {})
+	results[path] = resource
+	tree.root.set_meta(SAMPLE_LOAD_RESULTS_META, results)
+	return resource
 
 static func request_for(tree: SceneTree, path: String, type_hint: String = "PackedScene") -> Error:
 	if path == RUN_SCENE_PATH and tree.root.has_meta(PACKED_SCENE_META): return OK
 	var pending := _pending(tree)
+	if pending.has(path) and pending[path].sample and status_for(tree, path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		_take_sample(tree, path)
 	if pending.has(path):
+		pending[path].sample = false
 		pending[path].abandoned = false
 		pending[path].idle = false
 		return OK
@@ -145,7 +191,8 @@ static func abandon_for(tree: SceneTree, path: String) -> void:
 static func _reap_abandoned(tree: SceneTree, path: String, request: Request) -> void:
 	while request.abandoned and is_same(_pending(tree).get(path), request):
 		if status_for(tree, path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_take_pending(tree, path)
+			if request.sample: _take_sample(tree, path)
+			else: _take_pending(tree, path)
 			return
 		await tree.process_frame
 

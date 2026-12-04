@@ -5,6 +5,7 @@ const Library = preload("res://scripts/special_encounter_library.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Dragons = preload("res://scripts/dragon_boss_library.gd")
 const FIXTURE_SEED: int = 83
+const FIXTURE_SEED_ATTEMPTS: int = 32
 const DEFAULT_BIOME: String = "fire"
 const DEFAULT_TIER: int = 2
 # Debug-only endurance for unattended boundary captures; never production tuning.
@@ -31,11 +32,15 @@ static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, op
 	var biome: String = str(options.get("snare_biome", DEFAULT_BIOME))
 	var tier: int = int(options.get("snare_tier", DEFAULT_TIER))
 	var room: Dictionary = {}
-	for candidate: Dictionary in state["rooms"].values():
-		if str(candidate.get("type", "")) not in ["combat", "special"] or posmod(int(candidate["depth"]) - 1, 4) + 1 != tier: continue
-		var section: Dictionary = Graph.section(state, int(candidate["section_index"]))
-		if Dragons.element_for_boss(str(section["boss_id"])) != biome: continue
-		if room.is_empty() or candidate["connections"].size() > room["connections"].size(): room = candidate.duplicate(true)
+	var starting_seed: int = int(state["seed"])
+	for offset: int in range(FIXTURE_SEED_ATTEMPTS):
+		if offset > 0:
+			# Four-section maps may omit the requested element entirely.
+			state["seed"] = starting_seed + offset
+			state["current_room"] = Vector2i.ZERO
+			Graph.initialize(state)
+		room = _find_room(state, biome, tier)
+		if not room.is_empty(): break
 	assert(not room.is_empty(), "No natural branching room for Snare biome/tier")
 	# Fixture-only branches: some biome/tier/seed rows have no branching combat
 	# node. Use three real next-row destinations so every requested reproduction
@@ -80,6 +85,15 @@ static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, op
 	state = engine.repair_loaded_run_state(state)
 	stage(combat, state, study)
 	return state
+
+static func _find_room(state: Dictionary, biome: String, tier: int) -> Dictionary:
+	var room: Dictionary = {}
+	for candidate: Dictionary in state["rooms"].values():
+		if str(candidate.get("type", "")) not in ["combat", "special"] or posmod(int(candidate["depth"]) - 1, 4) + 1 != tier: continue
+		var section: Dictionary = Graph.section(state, int(candidate["section_index"]))
+		if Dragons.element_for_boss(str(section["boss_id"])) != biome: continue
+		if room.is_empty() or candidate["connections"].size() > room["connections"].size(): room = candidate
+	return room.duplicate(true)
 
 static func pre_battle(engine: RefCounted, combat: RefCounted, source: Dictionary) -> Dictionary:
 	var state: Dictionary = build(engine, combat, source, {})

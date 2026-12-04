@@ -1,5 +1,7 @@
 extends RefCounted
 ## Shared read-only snapshots for UI and manual headless JSONL emitters.
+const Daily = preload("res://scripts/daily_descent.gd")
+const Length = preload("res://scripts/descent_length_rules.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
 const ProgressionStore = preload("res://scripts/progression_store.gd")
 const RunEngineScript = preload("res://scripts/run_engine.gd")
@@ -90,7 +92,7 @@ static func context(_combat_engine: RefCounted, _run_engine: RefCounted, _progre
 	var player: Dictionary = (combat_state.get("player", {}) as Dictionary) if not combat_state.is_empty() else {}
 	var combat_analytics: Dictionary = combat_state.get("analytics", {}) as Dictionary
 	var run_analytics: Dictionary = run_state.get("analytics", {}) as Dictionary
-	var progression: Dictionary = run_state.get("progression", _progression) as Dictionary
+	var progression: Dictionary = Daily.effective_progression(run_state, run_state.get("progression", _progression))
 	var context: Dictionary = {
 		"balance_transition": (combat_state.get("balance_transition", {}) as Dictionary).duplicate(true),
 		"run_id": str(run_analytics.get("run_id", "")),
@@ -170,6 +172,8 @@ static func run_started(_run_state: Dictionary, _progression: Dictionary) -> Dic
 	return {
 		"seed": int(_run_state.get("seed", 0)),
 		"seeded": bool(_run_state.get("seeded", false)),
+		Daily.DATE_KEY: str(_run_state.get(Daily.DATE_KEY, "")),
+		Daily.PRACTICE_KEY: bool(_run_state.get(Daily.PRACTICE_KEY, false)),
 		"seed_code": SeedCode.from_state(_run_state),
 		"build_kind": "demo" if DemoBuild.is_demo() else "full",
 		"depth": int(_run_state.get("umbra_depth", 0)),
@@ -197,7 +201,11 @@ static func run_ended(_run_engine: RefCounted, _run_state: Dictionary, outcome: 
 	var run_stats: Dictionary = RunEngineScript.normalized_run_stats(_run_state.get("run_stats", {}))
 	return {
 		"outcome": outcome,
+		"run_seconds": Length.run_seconds(_run_state),
+		"sections_total": Length.sections_total(_run_state),
 		"seeded": bool(_run_state.get("seeded", false)),
+		Daily.DATE_KEY: str(_run_state.get(Daily.DATE_KEY, "")),
+		Daily.PRACTICE_KEY: bool(_run_state.get(Daily.PRACTICE_KEY, false)),
 		"seed_code": SeedCode.from_state(_run_state),
 		"build_kind": "demo" if DemoBuild.is_demo() else "full",
 		"depth": int(_run_state.get("umbra_depth", 0)),

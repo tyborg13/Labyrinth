@@ -12,6 +12,11 @@ const HOVER_TIMEOUT_MSEC: int = 3000
 const HOVER_POLL_SECONDS: float = 0.05
 const PROOF_GLOW_PEAK_SECONDS: float = 0.06
 const PROOF_AOE_PROGRESS: float = 0.55
+const HOARDER_HEADING: String = "Defeat the Hoarder"
+const HOARDER_DETAILS: String = "Catch the Hoarder before it slips away."
+const TICK_BURST_TITLE: String = "Burst 4"
+const CAPACITOR_CHARGE_SUMMARY: String = "Charge +1"
+const CAPACITOR_ARC_LASH_SUMMARY: String = "Arc 6, Range 4, 3 extra hits"
 var _proof_heading_rect: Rect2
 var _hover_check_only: bool = false
 
@@ -45,7 +50,7 @@ func _hover_check() -> void:
 	_canvas.add_child(_scene)
 	await LiveFixture.settle(self)
 	await _objectives_and_pre_battle()
-	_finish("BRS02 TOOLTIP ROUTING RESULT")
+	_finish("BRS01 TOOLTIP ROUTING RESULT")
 
 func _capture(label: String, facts: Dictionary) -> void:
 	if _hover_check_only: return
@@ -104,9 +109,9 @@ func _objectives_and_pre_battle() -> void:
 	var panel: Control = _scene.get("_pre_battle_panel")
 	var title: Label = panel.find_child("PreBattleObjectiveTitle", true, false)
 	_proof_heading_rect = (title.get_parent().get_parent().get_parent() as Control).get_global_rect()
-	_expect(title.text == "OBJECTIVE · Defeat the Ember Hoarder before it escapes!", "Exact Hoarder pre-battle heading")
-	_expect(title.tooltip_text.begins_with("Defeat the Ember Hoarder before it escapes!"), "Hoarder heading tooltip uses full title")
-	await _capture("13_hoarder_pre_battle", {"objective_title": title.text, "captions": "Bursts 4"})
+	_expect(title.text == "OBJECTIVE · " + HOARDER_HEADING, "Exact Hoarder pre-battle heading")
+	_expect(title.tooltip_text == HOARDER_HEADING + "\n" + HOARDER_DETAILS, "Hoarder heading tooltip shows the current title and details")
+	await _capture("13_hoarder_pre_battle", {"objective_title": title.text, "captions": TICK_BURST_TITLE})
 	var tick: Dictionary = {}
 	for enemy: Dictionary in prepared["combat_state"]["enemies"]:
 		if str(enemy["type"]) == "ember_tick": tick = enemy; break
@@ -125,13 +130,14 @@ func _objectives_and_pre_battle() -> void:
 				var inspection: Control = popup.find_child("PreBattleEnemyInspection", true, false)
 				_expect(inspection != null and inspection.is_visible_in_tree(), "Real inspection panel is visible above the pre-battle screen")
 				if inspection != null:
-					_expect(inspection.find_child("EnemyBurstTraitTitle", true, false).text == "Bursts 4", "Actual hover panel shows Burst trait")
+					var burst_title: Label = inspection.find_child("EnemyBurstTraitTitle", true, false)
+					_expect(burst_title != null and burst_title.text == TICK_BURST_TITLE, "Actual hover panel shows Burst trait")
 					var labels := PackedStringArray()
 					for label: Label in inspection.find_children("*", "Label", true, false): labels.append(label.text)
 					_expect(labels.has("Kindle") and labels.has("Scuttle") and labels.has("Burst +2"), "Actual hover panel shows both known moves and Kindle's value")
 					var rules: Label = inspection.find_child("EnemyBurstTraitRules", true, false)
-					_expect(rules.size.x <= preload("res://scripts/enemy_mechanics/burst_trait_text.gd").WIDTH, "Pre-battle Burst rules wrap at 420 px")
-				await _capture("14_tick_pre_battle_moves", {"native_hover": true, "trait": "Bursts 4", "moves": ["Kindle", "Scuttle"], "row": "Burst +2", "tooltip": "This enemy's Burst deals 2 more damage."})
+					_expect(rules != null and rules.size.x <= preload("res://scripts/enemy_mechanics/burst_trait_text.gd").WIDTH, "Pre-battle Burst rules wrap at 420 px")
+				await _capture("14_tick_pre_battle_moves", {"native_hover": true, "trait": TICK_BURST_TITLE, "moves": ["Kindle", "Scuttle"], "row": "Burst +2", "tooltip": "This enemy's Burst deals 2 more damage."})
 			await _pointer(Vector2.ZERO)
 	await _capacitor_pre_battle()
 	root.get_node("InputRouter").call("clear_forced_state_for_test")
@@ -221,6 +227,16 @@ func _capacitor_pre_battle() -> void:
 		if inspection != null:
 			var labels := PackedStringArray()
 			for label: Label in inspection.find_children("*", "Label", true, false): labels.append(label.text)
-			_expect(labels.has("Charge") and labels.has("Arc Lash") and labels.has("+1") and labels.has("6") and not labels.has("Special action"), "Native Capacitor panel shows the approved numeric move rows")
-		await _capture("16_capacitor_pre_battle_moves", {"native_hover": true, "moves": ["Charge", "Arc Lash"], "rows": ["+1", "6"]})
+			_expect(_known_move_summary(inspection, "Charge") == CAPACITOR_CHARGE_SUMMARY and _known_move_summary(inspection, "Arc Lash") == CAPACITOR_ARC_LASH_SUMMARY and not labels.has("Special action"), "Native Capacitor panel shows the approved numeric move rows")
+		await _capture("16_capacitor_pre_battle_moves", {"native_hover": true, "moves": ["Charge", "Arc Lash"], "rows": [CAPACITOR_CHARGE_SUMMARY, CAPACITOR_ARC_LASH_SUMMARY]})
 	await _pointer(Vector2.ZERO)
+
+func _known_move_summary(inspection: Control, move_name: String) -> String:
+	var moves: Control = inspection.find_child("PreBattleKnownMoves", true, false)
+	if moves == null: return ""
+	for row: Control in moves.get_children():
+		var summary: Label = row.find_child("PreBattleMoveEffect", true, false)
+		if summary == null: continue
+		for label: Label in row.find_children("*", "Label", true, false):
+			if label.text == move_name: return summary.text
+	return ""

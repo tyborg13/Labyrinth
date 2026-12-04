@@ -10,6 +10,9 @@ import unittest
 from unittest.mock import patch
 
 import census
+from first_session import AB_TITLE_DWELLS
+from first_session_report import (annotate, compare_covered_time, compare_route, compare_visible,
+                                  rank_covered_moves, recipe_catalog_markdown, validate_recipe_catalog)
 import host_load
 import report
 
@@ -506,6 +509,332 @@ class ReportTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'cap'):
             (self.root / 'payload').write_text('too large')
             census.guard(self.root, 1)
+
+    def first_session_fixture(self, label, cache, driver, *, native=True):
+        directory = self.root / label
+        directory.mkdir()
+        demo = driver == 'demo'
+        cold = cache == 'cold'
+        run = {'take': label, 'driver': driver, 'seed': 7 if demo else 83, 'cache': cache,
+               'profile': 'normal', 'outcome': 'tharokh_fight_end' if demo else 'tour_complete',
+               'measured': True, 'headless_standin': not native, 'wall_seconds': 12,
+               'home': 'demo-home' if demo else 'tour-home', 'bundle_id': 'demo-app' if demo else 'tour-app'}
+        cases = [(151, 'visible', int(native and cold)), (100, 'visible', 0),
+                 (104, 'visible', 0), (1001, 'door_cover', 0)]
+        pipeline_total = sum(pipelines for _, _, pipelines in cases)
+        draw = {'shader_source': 'res://shaders/example.gdshader', 'command': 'rect',
+                'blend': 'blend_mix', 'target': {'hdr_2d': False}, 'first_observed': True}
+        frames = [dict(frame=index, beat_index=0, wall_ms=wall, visibility=visibility, canvas_pipelines=pipelines,
+                       draw_candidates=[draw] if pipelines else [], texture_submissions=[],
+                       prewarm={'active_phases': [], 'events': []}, room='(1, 2)', beat='combat/begin_combat',
+                       new_shader_cache_files=['CanvasShaderRD/hash/cache'] if pipelines else [])
+                  for index, (wall, visibility, pipelines) in enumerate(cases)]
+        beat = {'index': 0, 'beat': 'combat/begin_combat', 'room': '(1, 2)', 'room_depth': 2, 'room_type': 'combat',
+                'tour_stop': '', 'frames': 4, 'longest_ms': 1001, 'over_100_ms': 3, 'over_50_ms': 4,
+                'canvas_pipelines': pipeline_total, 'visibilities': ['visible', 'door_cover'],
+                'phase_cache_files': ['CanvasShaderRD/hash/cache'] if pipeline_total else []}
+        for name, obj in {'run': run,
+                          'receipt': {'coverage': {}, 'trace': {'frames': 4}},
+                          'first-use': {'schema': 1, 'native': native, 'beats': [beat], 'frames': frames},
+                          'shader-cache-before': {} if cold or not native else {'CanvasShaderRD/hash/cache': 10}}.items():
+            (directory / f'{name}.json').write_text(json.dumps(obj))
+        (directory / 'decisions.jsonl').write_text(json.dumps({'kind': 'route_travel_committed',
+                                                               'data': {'destination': '(1, 2)'}}) + '\n')
+        analytics = directory / 'analytics'
+        analytics.mkdir()
+        (analytics / 'events-2026-12-03.jsonl').write_text(json.dumps({
+            'event_type': 'route_choice_committed', 'payload': {'destination': {'x': 1, 'y': 2}},
+        }) + '\n')
+        return directory
+
+    def test_first_session_catalog_pairs_homes_and_names_first_use(self):
+        paths = [self.first_session_fixture('demo-cold', 'cold', 'demo'),
+                 self.first_session_fixture('demo-warm', 'warm', 'demo'),
+                 self.first_session_fixture('tour-cold', 'cold', 'tour')]
+        result = report.generate_first_session(paths, self.root / 'catalog', paired=True)
+        self.assertEqual(result['route_match'], {'status': 'matched', 'rooms': 1, 'choices': 1})
+        self.assertEqual([row['take'] for row in result['fix_list']], ['demo-cold', 'tour-cold'])
+        self.assertEqual(len(result['covered_stalls']), 3)
+        self.assertEqual([row['wall_ms'] for row in result['visible_other']], [104, 151, 104, 104])
+        draws = result['fix_list'][0]['pipeline_draws']
+        self.assertEqual([draw['shader_source'] for draw in draws], ['res://shaders/example.gdshader'])
+        self.assertEqual(result['fix_list'][0]['warm_game_ms'], 151)
+        self.assertTrue(result['fix_list'][0]['warm_too'])
+        self.assertEqual(result['demo_comparison'][0]['warm']['phase_cache_files'], [])
+        self.assertIn('res://shaders/example.gdshader', (self.root / 'catalog/first-session.md').read_text())
+
+    def test_first_use_subtracts_driver_and_distinguishes_uploads_and_cache_writes(self):
+        frame = dict(beat='combat/play', visibility='visible', wall_ms=317, known_driver_us={'bot_choose': 290000},
+                     draw_candidates=[], texture_submissions=[], canvas_pipelines=0, new_shader_cache_files=[])
+        self.assertEqual(annotate(frame, True)['game_ms'], 27)
+        upload = dict(source='res://scripts/example.gd:51', bytes=1000000, first_observed=False)
+        frame['texture_submissions'] = [upload]
+        self.assertEqual(annotate(frame, True)['first_use_evidence'], [])
+        self.assertEqual(frame['reupload_sites'], ['res://scripts/example.gd:51'])
+        upload.update(first_observed=True, bytes=999999)
+        self.assertEqual(annotate(frame, True)['first_use_evidence'], [])
+        upload.update(bytes=1000000)
+        self.assertEqual(annotate(frame, True)['first_use_evidence'], ['texture_submission'])
+        frame['texture_submissions'] = []
+        frame['new_shader_cache_files'] = ['CanvasShaderRD/example.cache']
+        self.assertEqual(annotate(frame, True)['first_use_evidence'], ['shader_cache_write'])
+
+    def test_translucent_cover_and_title_flow_are_visible(self):
+        shared = dict(wall_ms=144, draw_candidates=[], texture_submissions=[],
+                      canvas_pipelines=0, new_shader_cache_files=[])
+        reveal = dict(shared, beat='loading/prepare', visibility='loading_cover',
+                      cover={'visible': True, 'alpha': .75, 'active': False})
+        self.assertEqual(annotate(reveal, True)['visibility'], 'visible')
+        opaque = dict(shared, beat='loading/prepare', visibility='loading_cover',
+                      cover={'visible': True, 'alpha': 1.0, 'active': True})
+        self.assertEqual(annotate(opaque, True)['visibility'], 'loading_cover')
+        screen = dict(shared, beat='difficulty_table/open', visibility='title')
+        self.assertEqual(annotate(screen, True)['visibility'], 'visible')
+
+    def test_headless_catalog_has_no_native_fix_list(self):
+        path = self.first_session_fixture('demo-cold', 'cold', 'demo', native=False)
+        result = report.generate_first_session([path], self.root / 'catalog')
+        self.assertFalse(result['native'])
+        self.assertEqual(result['takes'][0]['canvas_pipelines'], 0)
+        self.assertEqual(result['fix_list'], [])
+        self.assertIn('Headless dry run', (self.root / 'catalog/first-session.md').read_text())
+
+    def test_route_comparison_accepts_only_matching_capped_prefixes(self):
+        cold = {'outcome': 'time_limit', 'route': {'rooms': [1], 'choices': ['a']}}
+        warm = {'outcome': 'tharokh_fight_end', 'route': {'rooms': [1, 2], 'choices': ['a', 'b']}}
+        self.assertEqual(compare_route(cold, warm)['status'], 'matched_prefix')
+        warm['route']['choices'][0] = 'c'
+        with self.assertRaisesRegex(ValueError, 'diverged at choice 1'):
+            compare_route(cold, warm)
+
+    def test_covered_ab_excludes_title_and_applies_exact_budget(self):
+        candidate = {'seed': 7, 'profile': 'normal', 'seconds_cap': 480, 'native': True,
+                     'bundle_id': 'candidate', 'home': 'candidate-home', 'cache': 'cold',
+                     'shader_cache_files_at_launch': [], 'outcome': 'time_limit',
+                     'route': {'rooms': [1], 'choices': ['a']}, 'begin_to_first_reveal_ms': 5400,
+                     'cover_times_ms': {'loading_cover': 5000, 'door_cover': 200, 'title_idle': 6000},
+                     'cover_max_game_ms': {'loading_cover': 1250, 'door_cover': 300, 'title': 1251, 'title_idle': 1251}}
+        release = dict(candidate, bundle_id='release', home='release-home',
+                       cover_times_ms={'loading_cover': 3000, 'door_cover': 200, 'title_idle': 100},
+                       begin_to_first_reveal_ms=3300)
+        result = compare_covered_time(candidate, release)
+        self.assertEqual(result['delta_game_ms'], 2000)
+        self.assertTrue(result['budget_met'])
+        self.assertTrue(result['candidate']['frame_limit_met'])
+        self.assertFalse(result['candidate']['title_frame_limit_met'])
+        self.assertEqual(result['candidate']['title_idle_game_ms'], 6000)
+        self.assertEqual(result['release']['begin_to_first_reveal_wall_ms'], 3300)
+        candidate['cover_times_ms']['loading_cover'] += .01
+        candidate['cover_max_game_ms']['loading_cover'] += .01
+        result = compare_covered_time(candidate, release)
+        self.assertFalse(result['budget_met'])
+        self.assertFalse(result['candidate']['frame_limit_met'])
+
+    def test_covered_ab_rejects_reused_home(self):
+        candidate = {'seed': 7, 'profile': 'normal', 'seconds_cap': 480, 'native': True,
+                     'bundle_id': 'candidate', 'home': 'shared'}
+        with self.assertRaisesRegex(ValueError, 'independent bundles and HOMEs'):
+            compare_covered_time(candidate, dict(candidate, bundle_id='release'))
+
+    def test_ranked_cover_catalog_keeps_title_spill_out_of_free_time(self):
+        ranked = [
+            {'game_ms': 150.0, 'recipes': ['unreached']},
+            {'game_ms': 900.0, 'recipes': ['in dwell', 'spill']},
+        ]
+        candidate = {'frames': [
+            {'visibility': 'title', 'prewarm': {'active_phases': ['title_idle']},
+             'draw_ms': 450, 'canvas_pipelines': 1, 'prewarm_submissions': [{'name': 'in dwell'}]},
+            {'visibility': 'loading_cover', 'prewarm': {'active_phases': ['loading_cover']},
+             'draw_ms': 300, 'canvas_pipelines': 1, 'prewarm_submissions': [{'name': 'spill'}]},
+        ]}
+        first, second = rank_covered_moves(ranked, candidate)
+        self.assertEqual(first['rank'], 1)
+        self.assertEqual(first['placements'], {'in dwell': 'title_idle', 'spill': 'loading_cover'})
+        self.assertEqual(first['title_cost_ms'], 450)
+        self.assertEqual(first['covered_cost_ms'], 300)
+        self.assertEqual(second['placements'], {'unreached': 'left_visible'})
+
+    def test_covered_ab_requires_both_arms_to_reach_six_second_dwell(self):
+        candidate = {'seed': 7, 'profile': 'normal', 'seconds_cap': 480, 'native': True,
+                     'bundle_id': 'candidate', 'home': 'candidate-home', 'cache': 'cold',
+                     'shader_cache_files_at_launch': [],
+                     'title_dwell': {'requested_ms': 6000, 'observed_ms': 6001}}
+        release = dict(candidate, bundle_id='release', home='release-home',
+                       title_dwell={'requested_ms': 6000, 'observed_ms': 5999})
+        with self.assertRaisesRegex(ValueError, 'completed 6,000 ms'):
+            compare_covered_time(candidate, release)
+
+    def test_recipe_catalog_reports_baseline_added_and_continue_only(self):
+        recipes = {
+            'opening dialogue portrait clip': {'class': 'baseline', 'baseline_continue_only': False},
+            'wisp straight alpha conversion': {'class': 'baseline', 'baseline_continue_only': True},
+            'masked exit fill': {'class': 'added', 'baseline_continue_only': False},
+        }
+        for row in recipes.values():
+            row['estimate'] = {'usec': 470000}
+        catalog = {'recipes': recipes, 'defer_when_budget_short': {}, 'estimate_source': 'native-1203g'}
+        frames = [{'prewarm_submissions': [{'name': name} for name in recipes]}]
+        validate_recipe_catalog(catalog, frames)
+        markdown = recipe_catalog_markdown(catalog)
+        self.assertIn('| opening dialogue portrait clip | baseline | — |', markdown)
+        self.assertIn('| wisp straight alpha conversion | baseline | Yes |', markdown)
+        self.assertIn('| masked exit fill | added | — |', markdown)
+        with self.assertRaisesRegex(ValueError, 'no catalog class'):
+            validate_recipe_catalog(catalog, [{'prewarm_submissions': [{'name': 'unclassified'}]}])
+        recipes['masked exit fill']['class'] = ['baseline', 'added']
+        with self.assertRaisesRegex(ValueError, 'expected one baseline or added class'):
+            validate_recipe_catalog(catalog, frames)
+
+    def test_recipe_estimates_have_single_submission_provenance(self):
+        costs = json.loads((census.ROOT / 'scripts/canvas_pipeline_costs.json').read_text())
+        self.assertIn('native-1203g', costs['source'])
+        estimates = costs['estimates']
+        rectangle, textured = (estimates[name] for name in (
+            'board cel colour rectangles', 'board cel textured polygons'))
+        self.assertEqual(rectangle, {'take': 'demo-cold', 'frame': 401, 'usec': 419421})
+        self.assertEqual(textured, {'take': 'demo-cold', 'frame': 402, 'usec': 34601})
+        self.assertLess(rectangle['usec'] + textured['usec'], 700000)
+        self.assertEqual(estimates['board floor bake shade and grid']['frame'], 406)
+        self.assertEqual(estimates['board cel primitive'],
+                         {'take': 'demo-cold@1s', 'frame': 322, 'usec': 45211, 'source': 'native-1203q'})
+        self.assertNotIn('section map fog', estimates)  # Only shared submissions in native-1203q.
+        self.assertNotIn('atmosphere additive particles', estimates)  # The singleton recorded zero compiles.
+        self.assertIn('atmosphere additive particles', costs['fallback'])
+        self.assertTrue(set(costs['fallback']).isdisjoint(estimates))
+        self.assertIn('COLD_PIPELINE_USEC := 470000', (
+            census.ROOT / 'scripts/canvas_pipeline_recipes.gd').read_text())
+        receipts = json.loads(FIXTURE.with_name('native-recipe-costs.json').read_text())
+        for name, row in estimates.items():
+            self.assertGreater(row['usec'], 0)
+            if 'source' not in row:
+                self.assertIn(row['take'], ('demo-cold', 'release-cold'))
+                continue
+            frame = receipts[row['source']][row['take']][str(row['frame'])]
+            self.assertGreater(frame['canvas_pipelines'], 0, name)
+            self.assertEqual(row['usec'], round(frame['draw_ms'] * 1000), name)
+            if 'recipes' in frame:
+                self.assertIn(frame['visibility'], ('title', 'loading_cover'), name)
+                self.assertEqual(frame['recipes'], [name])
+            else:
+                self.assertEqual(frame['visibility'], 'visible', name)
+                self.assertEqual(frame['canvas_pipelines'], 1, name)
+                self.assertEqual(frame['live_recipe'], name)
+                self.assertTrue(frame['shader_sources'], name)
+        expensive = costs['defer_when_budget_short']['occluded tile attack marker']
+        self.assertGreater(expensive['covered_game_ms'], expensive['release_game_ms'])
+
+        first_run = costs['first_run_estimates']
+        receipts = json.loads(FIXTURE.with_name('native-first-run-keys.json').read_text())
+        self.assertEqual(first_run.keys(), receipts.keys())
+        for name, row in first_run.items():
+            frame = receipts[name]
+            self.assertEqual((row['source'], row['take'], row['frame']),
+                             (frame['source'], frame['take'], frame['frame']), name)
+            self.assertGreaterEqual(frame['canvas_pipelines'], len(frame['keys']), name)
+            self.assertTrue(frame['keys'], name)
+            self.assertEqual(row['usec'], round(frame['game_ms'] * 1000), name)
+            for key in frame['keys']:
+                self.assertEqual(set(key), {'shader_source', 'command', 'blend', 'target'}, name)
+                self.assertEqual(set(key['target']), {'canvas_filter', 'hdr_2d', 'msaa_2d', 'transparent_bg'}, name)
+
+    def test_covered_ab_accepts_both_default_dwells_with_variance_margin(self):
+        self.assertEqual(AB_TITLE_DWELLS, (1.0, 6.0))
+        for dwell in AB_TITLE_DWELLS:
+            with self.subTest(dwell=dwell):
+                requested = dwell * 1000
+                candidate = {'seed': 7, 'profile': 'normal', 'seconds_cap': 480, 'native': True,
+                             'bundle_id': 'candidate', 'home': 'candidate-home', 'cache': 'cold',
+                             'shader_cache_files_at_launch': [], 'outcome': 'time_limit',
+                             'route': {'rooms': [1], 'choices': ['a']}, 'begin_to_first_reveal_ms': 5400,
+                             'cover_times_ms': {'loading_cover': 4801},
+                             'cover_max_game_ms': {'loading_cover': 1100},
+                             'title_dwell': {'requested_ms': requested, 'observed_ms': requested + 5}}
+                release = dict(candidate, bundle_id='release', home='release-home',
+                               cover_times_ms={'loading_cover': 3000})
+                result = compare_covered_time(candidate, release, dwell)
+                self.assertEqual(result['dwell_seconds'], dwell)
+                self.assertEqual(result['budget_ms'], 1800)
+                self.assertFalse(result['budget_met'])
+                release['cover_times_ms']['loading_cover'] += 1
+                self.assertTrue(compare_covered_time(candidate, release, dwell)['budget_met'])
+                pinned = compare_covered_time(candidate, release, dwell, cold_budget_ms=1500)
+                self.assertEqual(pinned['budget_ms'], 1500)
+                self.assertFalse(pinned['budget_met'])
+
+    def test_loading_accounting_keeps_unbilled_remainder(self):
+        candidate = {'seed': 7, 'profile': 'normal', 'seconds_cap': 480, 'native': True,
+                     'bundle_id': 'candidate', 'home': 'candidate-home', 'cache': 'cold',
+                     'shader_cache_files_at_launch': [], 'outcome': 'time_limit',
+                     'title_dwell': {'requested_ms': 6000, 'observed_ms': 6001},
+                     'route': {'rooms': [1], 'choices': ['a']}, 'begin_to_first_reveal_ms': 6000,
+                     'cover_times_ms': {'loading_cover': 6100, 'door_cover': 250},
+                     'cover_max_game_ms': {'loading_cover': 900},
+                     'loading_prewarm_us': {'billed_draws': 900000, 'setup': 15000, 'waits': 100000}}
+        release = dict(candidate, bundle_id='release', home='release-home',
+                       cover_times_ms={'loading_cover': 5000, 'door_cover': 200})
+        result = compare_covered_time(candidate, release, 6.0)
+        self.assertEqual(result['loading_accounting'], {
+            'billed_draws_ms': 900, 'setup_ms': 15, 'waits_ms': 100, 'unbilled_remainder_ms': 85})
+
+    def test_warm_ab_requires_warm_caches_and_enforces_100_ms_delta(self):
+        candidate = {'seed': 7, 'profile': 'normal', 'seconds_cap': 480, 'native': True,
+                     'bundle_id': 'candidate', 'home': 'candidate-home', 'cache': 'warm',
+                     'shader_cache_files_at_launch': ['candidate-cache'], 'outcome': 'time_limit',
+                     'title_dwell': {'requested_ms': 6000, 'observed_ms': 6001},
+                     'route': {'rooms': [1], 'choices': ['a']}, 'begin_to_first_reveal_ms': 3500,
+                     'cover_times_ms': {'loading_cover': 3100, 'door_cover': 200},
+                     'cover_max_game_ms': {'loading_cover': 115, 'door_cover': 240}}
+        release = dict(candidate, bundle_id='release', home='release-home',
+                       shader_cache_files_at_launch=['release-cache'],
+                       cover_times_ms={'loading_cover': 3000, 'door_cover': 200})
+        result = compare_covered_time(candidate, release, 6.0, warm=True)
+        self.assertTrue(result['budget_met'])
+        self.assertEqual(result['budget_ms'], 100)
+        self.assertEqual(result['candidate']['budget_game_ms'], 3300)
+        self.assertEqual(result['candidate']['longest_covered_game_ms'], 240)
+        candidate['cover_times_ms']['loading_cover'] += 1
+        self.assertFalse(compare_covered_time(candidate, release, 6.0, warm=True)['budget_met'])
+        release['shader_cache_files_at_launch'] = []
+        with self.assertRaisesRegex(ValueError, 'matching warm demo arms'):
+            compare_covered_time(candidate, release, 6.0, warm=True)
+
+    def test_matching_pipeline_signatures_are_compile_variance(self):
+        draw = {'shader_source': 'res://shaders/example.gdshader', 'command': 'rect',
+                'blend': 'blend_mix', 'target': {'hdr_2d': False}}
+        def take(ms, draw):
+            return {'beats': [{'index': 0, 'beat': 'room/traverse', 'room': '(0, 0)',
+                               'tour_stop': '', 'visible_game_longest_ms': ms}],
+                    'frames': [{'visibility': 'visible', 'beat_index': 0, 'game_ms': ms,
+                                'canvas_pipelines': 1, 'pipeline_draws': [draw]}]}
+        candidate = take(300, draw)
+        release = take(200, dict(draw, shader_source=draw['shader_source'] + ' (res://scripts/site.gd:1779)'))
+        totals, rows = compare_visible(candidate, release)
+        self.assertEqual(totals['candidate'], {'frames': 1, 'game_ms': 300})
+        self.assertEqual(totals['release'], {'frames': 1, 'game_ms': 200})
+        self.assertTrue(rows[0]['compile_variance'])
+        self.assertIn('example.gdshader · rect', rows[0]['candidate_pipelines'][0])
+        release['frames'][0]['pipeline_draws'][0]['command'] = 'polygon_solid'
+        self.assertFalse(compare_visible(candidate, release)[1][0]['compile_variance'])
+
+    def test_covered_ab_catalog_keeps_release_frames_in_the_release_take(self):
+        paths = [self.first_session_fixture(label, cache, driver) for label, cache, driver in (
+            ('demo-cold', 'cold', 'demo'), ('demo-warm', 'warm', 'demo'),
+            ('tour-cold', 'cold', 'tour'), ('release-cold', 'cold', 'demo'))]
+        release_run = paths[3] / 'run.json'
+        release_run.write_text(json.dumps(dict(json.loads(release_run.read_text()),
+                                               bundle_id='release-app', home='release-home')))
+        for index in (0, 3):
+            ledger = paths[index] / 'first-use.json'
+            ledger.write_text(json.dumps(dict(json.loads(ledger.read_text()),
+                                              cover_times_ms={'loading_cover': 2300},
+                                              cover_max_game_ms={'loading_cover': 1100},
+                                              begin_to_first_reveal_ms=2500)))
+        result = report.generate_first_session(paths, self.root / 'catalog', paired=True)
+        self.assertEqual(result['takes'][3]['take'], 'release-cold')
+        self.assertEqual(result['takes'][3]['canvas_pipelines'], 1)
+        self.assertEqual([row['take'] for row in result['fix_list']], ['demo-cold', 'tour-cold'])
+        self.assertEqual(result['covered_ab']['delta_game_ms'], 0)
+        self.assertIn('## Covered-time A/B', (self.root / 'catalog/first-session.md').read_text())
 
 
 if __name__ == '__main__':

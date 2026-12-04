@@ -37,6 +37,8 @@ static func run(expect: Callable, legacy_seed_count: int = LEGACY_SEED_COUNT) ->
 	_test_saved_revision4(expect)
 	_test_layout_contract(expect)
 	Legacy._test_knowledge(expect, 5)
+	Legacy._test_knowledge(expect, 8)
+	Legacy._test_knowledge(expect, 9, 4)
 
 static func _state(seed_value: int) -> Dictionary:
 	return {"seed": seed_value, "current_room": Vector2i.ZERO, "mode": "room", "section_map_layout_revision": 5}

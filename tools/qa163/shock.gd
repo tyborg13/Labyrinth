@@ -27,7 +27,7 @@ const StatusDuration := 1
 const Run = preload("res://scripts/run_engine.gd")
 const Settings = preload("res://scripts/settings_store.gd")
 const Analytics = preload("res://scripts/analytics_store.gd")
-const Title = preload("title_flow.gd")
+const Title = preload("res://tools/fix19/title_flow.gd")
 const BoardSize := Vector2i(1920, 1080)
 const ExtraCards := ["patch_up", "guarded_step", "caltrops", "quick_stab", "chain_lock", "smelling_salts", "waning_pulse", "changing_winds"]
 
@@ -106,7 +106,7 @@ func _apply_authored_shock(original: Dictionary, index: int, room: Dictionary) -
 	_emit("shock_application", {"unit": owner["type"], "turn": state.get("turn"),
 		"from": SkyboltCard, "legal": target_legal, "hp": [owner["hp"], target["hp"]], "shock": target.get("shock"),
 		"charge": [owner.get("charge"), target.get("charge")], "intent": target.get("intent", {}).get("id"),
-		"immunities": engine.call("_enemy_status_immunities", owner)})
+		"immunities": Data.enemy_status_immunities(str(owner["type"]))})
 	if int(target["hp"]) > 0: _sample(hit, index, "after_skybolt", room)
 
 func _intent_case(original: Dictionary, index: int, room: Dictionary, intent: Dictionary) -> void:

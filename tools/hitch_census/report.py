@@ -12,6 +12,7 @@ from pathlib import Path
 
 from attribution import attribute, hitch_id, new_catalog_row, add_catalog_frame, finish_catalog, catalog_markdown
 from comparison import compare_catalogs, comparison_markdown, read_catalog
+from first_session_report import generate_first_session
 
 THRESHOLDS_MS = (33.3, 50.0, 100.0)
 TOUR_FIXTURES = ('playback:craghide', 'playback:gust', 'playback:lightning_storm',
@@ -329,7 +330,17 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--compare", type=Path, help="previous report.json or its catalog directory")
     parser.add_argument("--headless-standin", action="store_true", help="reduce explicit quick headless traces only")
+    parser.add_argument("--first-session", action="store_true", help="rebuild the first-session catalog and optional covered A/B")
     args = parser.parse_args()
+    if args.first_session:
+        paths = {json.loads(path.read_text()).get("take"): path.parent for path in args.root.glob("runs/*/run.json")}
+        order = ("demo-cold", "demo-warm", "tour-cold")
+        if any(take not in paths for take in order):
+            parser.error("first-session reduction requires demo-cold, demo-warm and tour-cold")
+        if "release-cold" in paths:
+            order += ("release-cold",)
+        generate_first_session([paths[take] for take in order], args.output, paired=True)
+        return
     result = generate(args.root.rglob("run.json"), args.output, headless_standin=args.headless_standin,
                       old_catalog=read_catalog(args.compare) if args.compare else None)
     print(f"HITCH REPORT: runs={len(result['runs'])} clusters={len(result['clusters'])} situations={len(result['situations'])} excluded={len(result['rejected'])}")

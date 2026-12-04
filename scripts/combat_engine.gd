@@ -92,6 +92,7 @@ const DEFIANCE_RESTORE_FRACTION: float = 0.25
 const DEFIANCE_EVENT_LIMIT: int = 16
 const TURN_ORDER_PREVIEW_LIMIT: int = 8
 const DEPTHS_PER_SEQUENCE: int = 4
+const Length = preload("res://scripts/descent_length_rules.gd")
 const FIRST_SECTION_UMBRA_START_STEP: int = DEPTHS_PER_SEQUENCE - 2
 const UMBRA_STAGE_CLEAR: String = "clear"
 const UMBRA_STAGE_FRINGE: String = "fringe"
@@ -112,6 +113,7 @@ const UMBRA_STAGE_ORDER: Array[String] = Array([
 	UMBRA_STAGE_HEART,
 	UMBRA_STAGE_ECLIPSE
 ], TYPE_STRING, "", null)
+const FOUR_SECTION_UMBRA_STAGES: Array[String] = Array([UMBRA_STAGE_CLEAR, UMBRA_STAGE_ADVANCING, UMBRA_STAGE_DEEP, UMBRA_STAGE_HEART], TYPE_STRING, "", null)
 const UMBRA_RADIUS_BY_STAGE := {
 	UMBRA_STAGE_CLEAR: UMBRA_UNLIMITED_RADIUS,
 	UMBRA_STAGE_FRINGE: 6,
@@ -262,13 +264,15 @@ static func _score_encounter_stats(value: Variant) -> Dictionary:
 	stats["card_resolution_active"] = false
 	return stats
 
-static func umbra_stage_for_section(section_index: int) -> String:
+static func umbra_stage_for_section(section_index: int, revision: int = 0) -> String:
+	if revision >= Length.FOUR_SECTION_REVISION:
+		return FOUR_SECTION_UMBRA_STAGES[clampi(section_index, 0, FOUR_SECTION_UMBRA_STAGES.size() - 1)]
 	# Five elemental-dragon sections build toward the separate Shadow Dragon
 	# section. Eclipse is reserved for authored boss actions/fixtures.
 	return UMBRA_STAGE_ORDER[clampi(section_index, 0, UMBRA_STAGE_ORDER.size() - 2)]
 
-static func umbra_stage_for_section_depth(section_index: int, room_depth: int) -> String:
-	var section_stage: String = umbra_stage_for_section(section_index)
+static func umbra_stage_for_section_depth(section_index: int, room_depth: int, revision: int = 0) -> String:
+	var section_stage: String = umbra_stage_for_section(section_index, revision)
 	if section_index != 0:
 		return section_stage
 	var section_step: int = posmod(maxi(1, room_depth) - 1, DEPTHS_PER_SEQUENCE) + 1
@@ -276,9 +280,9 @@ static func umbra_stage_for_section_depth(section_index: int, room_depth: int) -
 		return UMBRA_STAGE_FRINGE
 	return section_stage
 
-static func umbra_stage_for_room_depth(room_depth: int) -> String:
+static func umbra_stage_for_room_depth(room_depth: int, revision: int = 0) -> String:
 	var section_index: int = int((maxi(1, room_depth) - 1) / DEPTHS_PER_SEQUENCE)
-	return umbra_stage_for_section_depth(section_index, room_depth)
+	return umbra_stage_for_section_depth(section_index, room_depth, revision)
 
 static func umbra_stage_index(stage_id: String) -> int:
 	var index: int = UMBRA_STAGE_ORDER.find(str(stage_id))
@@ -311,9 +315,9 @@ func _initial_umbra_state(room_layout: Dictionary) -> Dictionary:
 		if room_layout.has("umbra_section_index"):
 			stage_id = umbra_stage_for_section(int(room_layout.get("umbra_section_index", 0)))
 		elif room_layout.has("section_index"):
-			stage_id = umbra_stage_for_section_depth(int(room_layout.get("section_index", 0)), room_depth)
+			stage_id = umbra_stage_for_section_depth(int(room_layout.get("section_index", 0)), room_depth, Length.revision(room_layout))
 		else:
-			stage_id = umbra_stage_for_room_depth(room_depth)
+			stage_id = umbra_stage_for_room_depth(room_depth, Length.revision(room_layout))
 	if room_layout.has("umbra_stage"):
 		stage_id = str(room_layout.get("umbra_stage", stage_id))
 	var source: Dictionary = room_layout.get("umbra", {}) as Dictionary
@@ -662,13 +666,13 @@ func begin_combat_creation(run_seed: int, room_layout: Dictionary, player_snapsh
 	}
 	if bool(player_snapshot.get(GameData.LEGACY_STARTER_CARDS_KEY, false)):
 		state[GameData.LEGACY_STARTER_CARDS_KEY] = true
-	for key: String in ["difficulty_tier", "difficulty_stats"]:
+	for key: String in ["difficulty_tier", "difficulty_stats", Length.REVISION_KEY]:
 		if room_layout.has(key): state[key] = room_layout[key].duplicate(true) if room_layout[key] is Dictionary else room_layout[key]
 	if room_layout.has("battlefield_rule"): state["battlefield_rule"] = room_layout["battlefield_rule"].duplicate(true)
 	if SnareRules.active(state): state["snare_entry"] = room_layout.get("snare_entry", room_layout.get("player_start", Vector2i.ZERO))
 	if bool(room_layout.get(SnuffRules.RELIGHT_KEY, false)): state[SnuffRules.RELIGHT_KEY] = true
-	if DepthRules.depth(room_layout) > 0:
-		state[DepthRules.STATE_KEY] = DepthRules.depth(room_layout)
+	if DepthRules.active(room_layout):
+		DepthRules.copy_modifiers(room_layout, state)
 		state["section_index"] = int(room_layout.get("section_index", (maxi(1, int(room_layout.get("depth", 1))) - 1) / DEPTHS_PER_SEQUENCE))
 		state["deck"]["fatigue_base"] = FATIGUE_BASE_DAMAGE + DepthRules.amount(state, "fatigue_base_delta")
 	SurfaceRelicRules.configure(state)
@@ -6506,7 +6510,7 @@ func _enemy_summon_minions(state: Dictionary, enemy_index: int, action: Dictiona
 	var first_minion_index: int = enemies.size()
 	var next_id: int = _next_enemy_id(next_state)
 	for tile: Vector2i in spawn_tiles:
-		var minion_max_hp: int = Difficulty.arrival_hp(next_state, _scaled_enemy_max_hp(minion_type, int(next_state.get("room_depth", 1))))
+		var minion_max_hp: int = Difficulty.arrival_hp(next_state, _scaled_enemy_max_hp(minion_type, int(next_state.get("room_depth", 1)), Length.revision(next_state)))
 		var minion: Dictionary = {
 			"id": next_id,
 			"type": minion_type,
@@ -8262,7 +8266,7 @@ func _trigger_enemy_death_spawn(state: Dictionary, enemy: Dictionary) -> Diction
 	return next_state
 
 func _spawned_enemy_entry(state: Dictionary, enemy_type: String, enemy_id: int, tile: Vector2i, summoned: bool) -> Dictionary:
-	var max_hp: int = _scaled_enemy_max_hp(enemy_type, int(state.get("room_depth", 1)))
+	var max_hp: int = _scaled_enemy_max_hp(enemy_type, int(state.get("room_depth", 1)), Length.revision(state))
 	var spawned: Dictionary = {
 		"id": enemy_id,
 		"type": enemy_type,
@@ -8274,7 +8278,7 @@ func _spawned_enemy_entry(state: Dictionary, enemy_type: String, enemy_id: int, 
 		"block": 0,
 		"stoneskin": 0
 	}
-	if DepthRules.depth(state) > 0:
+	if DepthRules.active(state):
 		var guardian: Dictionary = preload("res://scripts/guardian_library.gd").for_guardian(str(state.get("guardian_id", "")))
 		if summoned and (guardian.get("helpers", []) as Array).has(enemy_type): spawned["guardian_helper"] = true
 		spawned["max_hp"] = DepthRules.enemy_hp(state, spawned, max_hp)
@@ -9203,11 +9207,11 @@ func _encounter_depth_for_room_depth(room_depth: int) -> int:
 func _depth_sequence_index(room_depth: int) -> int:
 	return int((maxi(1, room_depth) - 1) / DEPTHS_PER_SEQUENCE)
 
-func _scaled_enemy_max_hp(enemy_type: String, room_depth: int) -> int:
+func _scaled_enemy_max_hp(enemy_type: String, room_depth: int, revision: int = 0) -> int:
 	var base_hp: int = int(GameData.enemy_property(enemy_type, "max_hp", 1))
 	var local_scale: float = _local_enemy_hp_scale(room_depth)
 	var scaled_hp: int = ceili(float(base_hp) * local_scale)
-	var sequence_index: int = _depth_sequence_index(room_depth)
+	var sequence_index: int = Length.dial_index(_depth_sequence_index(room_depth), revision)
 	if sequence_index <= 0:
 		return scaled_hp
 	scaled_hp = ceili(float(scaled_hp) * (1.0 + ENEMY_HP_SCALE_PER_SEQUENCE * float(sequence_index)))
@@ -9230,7 +9234,7 @@ func _scale_enemy_action_for_depth(action: Dictionary, room_depth: int, depth_st
 			scaled["amount"] = maxi(0, int(scaled.get("amount", 0)) + support_delta)
 		elif action_type == "raise_terrain" and scaled.has("health"):
 			scaled["health"] = maxi(GameData.fixed_point_amount(1), int(scaled.get("health", 0)) + support_delta)
-	var sequence_index: int = _depth_sequence_index(room_depth)
+	var sequence_index: int = Length.dial_index(_depth_sequence_index(room_depth), Length.revision(depth_state))
 	var damage_bonus: int = ENEMY_DAMAGE_BONUS_BY_SEQUENCE[mini(sequence_index, ENEMY_DAMAGE_BONUS_BY_SEQUENCE.size() - 1)] + Difficulty.damage_bonus(depth_state)
 	var support_bonus: int = ENEMY_SUPPORT_BONUS_BY_SEQUENCE[mini(sequence_index, ENEMY_SUPPORT_BONUS_BY_SEQUENCE.size() - 1)]
 	if scale_damage and (action_type in ATTACK_ACTION_TYPES or action_type == "lightning_strikes" or action_type in BOSS_DAMAGE_ACTION_TYPES):

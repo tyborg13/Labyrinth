@@ -3,13 +3,14 @@ class_name SectionMapGraph
 
 # Coordinates retain the existing four-depth difficulty bands. Screen placement
 # and connectivity are authored independently; a coordinate is a persistent id.
+const Length = preload("res://scripts/descent_length_rules.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const DepthRules = preload("res://scripts/depth_rules.gd")
 const Bosses = preload("res://scripts/dragon_boss_library.gd")
 const Elements = preload("res://scripts/element_data.gd")
 const VERSION: int = 1
-# Revision 8 puts two fights on every approach to a Scavenger.
-const LAYOUT_REVISION: int = 8
+# Revision 9 ends the four-section descent at Noctyrax.
+const LAYOUT_REVISION: int = Length.FOUR_SECTION_REVISION
 const SCAVENGER_SPACING_REVISION: int = 8
 const MIN_FIGHTS_BEFORE_SCAVENGER: int = 2
 const SCOUT_MODES: Array = ["room", "combat", "pre_battle"]
@@ -58,7 +59,7 @@ static func modern(state: Dictionary) -> bool:
 	return enabled(state) and revision >= 4
 
 static func full_visibility(state: Dictionary, index: int) -> bool:
-	return modern(state) and index < 5
+	return modern(state) and index < Length.sections_total(state) - 1
 
 static func display_type(node: Dictionary) -> String:
 	if str(node.get("type", "")) == "mystery":
@@ -70,21 +71,21 @@ static func initialize(state: Dictionary, diagnostics: Dictionary = {}) -> void:
 	if revision == 3:
 		_initialize_revision_3(state)
 	else:
-		_initialize_walk_revision(state, revision, diagnostics, generation_inputs(DepthRules.depth(state), revision))
+		_initialize_walk_revision(state, revision, diagnostics, generation_inputs(DepthRules.depth(state), revision, state))
 
 static func _initialize_revision_4(state: Dictionary) -> void:
 	_initialize_walk_revision(state, 4, {}, generation_inputs(DepthRules.depth(state), 4))
 
 # The map only needs the authored guardian fields. Runtime helper overrides
 # from GameData belong to encounter construction, outside graph generation.
-static func generation_inputs(depth: int, revision: int = LAYOUT_REVISION) -> Dictionary:
+static func generation_inputs(depth: int, revision: int = LAYOUT_REVISION, modifier_state: Dictionary = {}) -> Dictionary:
 	var guardians: Dictionary = {}
 	for boss_id: String in Guardians.DEFINITIONS:
 		var guardian: Dictionary = Guardians.DEFINITIONS[boss_id]
 		guardians[boss_id] = {"id": guardian["id"], "element": guardian["element"], "relic": guardian["relic"]}
 	return {
 		"guardians": guardians,
-		"guardian_weight": DepthRules.guardian_weight({DepthRules.STATE_KEY: depth}, TYPE_WEIGHTS["guardian"]),
+		"guardian_weight": DepthRules.guardian_weight(modifier_state if not modifier_state.is_empty() else {DepthRules.STATE_KEY: depth}, TYPE_WEIGHTS["guardian"]),
 		"specials": Specials.catalog() if revision >= 6 else {},
 	}
 
@@ -96,7 +97,8 @@ static func _initialize_walk_revision(state: Dictionary, revision: int, diagnost
 	var rooms: Dictionary = {}
 	var sections: Array[Dictionary]
 	var guardian_weight: int = inputs["guardian_weight"]
-	for index: int in range(6):
+	var section_count: int = Length.section_count(revision)
+	for index: int in range(section_count):
 		if cancelled.is_valid() and bool(cancelled.call()): return false
 		var section_started: int = Time.get_ticks_usec() if diagnostics.get("enabled", false) else 0
 		var section_diagnostics: Dictionary = {"enabled": true} if diagnostics.get("enabled", false) else {}
@@ -104,13 +106,14 @@ static func _initialize_walk_revision(state: Dictionary, revision: int, diagnost
 		var rng := RandomNumberGenerator.new()
 		rng.seed = absi(seed_value * 7919 + index * 104729 + 3491)
 		var count: int = ROOM_COUNTS[index]
-		var boss_id: String = Bosses.boss_id_for_depth(seed_value, (index + 1) * 4)
+		var boss_id: String = Bosses.boss_id_for_depth(seed_value, (index + 1) * 4, section_count)
 		var layout: Dictionary = {}
 		var accept_layout: Callable
 		if revision >= SCAVENGER_SPACING_REVISION:
 			accept_layout = _place_specials_with_scavenger_spacing.bind(rng, count, Bosses.element_for_boss(boss_id), inputs["specials"], revision, cancelled)
 		if revision >= 7:
-			layout = _section_layout_v7_with_weight(rng, seed_value, index, section_diagnostics, guardian_weight, cancelled, accept_layout)
+			layout = _section_layout_v7_with_weight(rng, seed_value, index, section_diagnostics, guardian_weight, cancelled, accept_layout, revision)
+			count = (layout.get("rows", {}) as Dictionary).size() + 1
 		elif revision >= 5:
 			layout = _section_layout_v5_with_weight(rng, seed_value, index, section_diagnostics, guardian_weight)
 		else:
@@ -126,7 +129,8 @@ static func _initialize_walk_revision(state: Dictionary, revision: int, diagnost
 		if revision >= 6 and not layout.get("specials_placed", false) and not Specials.place_from_catalog(layout, rng, count, Bosses.element_for_boss(boss_id), inputs["specials"], revision, cancelled):
 			if cancelled.is_valid() and bool(cancelled.call()): return false
 			_diagnostic_v5(section_diagnostics, "fallback")
-			layout = _fallback_layout_v7(seed_value, index) if revision >= 7 else _fallback_layout(count, FIGHT_COUNTS[index] - 1)
+			layout = _fallback_layout_v7(seed_value, index, revision) if revision >= 7 else _fallback_layout(count, FIGHT_COUNTS[index] - 1)
+			count = (layout["rows"] as Dictionary).size() + 1
 			# Placement mutates the layout, so release builds must execute it
 			# independently of the debug-only assertion.
 			var fallback_placed: bool = Specials.place_from_catalog(layout, rng, count, Bosses.element_for_boss(boss_id), inputs["specials"], revision, cancelled)
@@ -167,7 +171,7 @@ static func _initialize_walk_revision(state: Dictionary, revision: int, diagnost
 				var guardian: Dictionary = inputs["guardians"][boss_id]
 				node.merge({"element": guardian["element"], "boss_id": boss_id, "guardian_id": guardian["id"], "guardian_relic": guardian["relic"], "map_landmark": true}, true)
 				guardians.append(coord)
-			if index == 5 and (cell.x in [ceili(count / 2.0), count - 1] or (revision >= 7 and cell.x == V7_MID_HEARTH_STEP)): node["map_landmark"] = true
+			if index == section_count - 1 and (cell.x in [ceili(count / 2.0), count - 1] or (revision >= 7 and cell.x == V7_MID_HEARTH_STEP)): node["map_landmark"] = true
 			rooms[key(coord)] = node
 		info["guardians"] = guardians
 		info["guardian"] = guardians[0]
@@ -195,7 +199,7 @@ static func _initialize_walk_revision(state: Dictionary, revision: int, diagnost
 	state["map_sections"] = sections
 	state["rooms"] = rooms
 	rooms[key(Vector2i.ZERO)].merge({"visited": true, "revealed": true, "map_outline": true}, true)
-	refresh_knowledge(state)
+	refresh_knowledge(state, false)
 	return true
 
 static func _weighted_roll(rng: RandomNumberGenerator, weights: Dictionary) -> String:
@@ -298,7 +302,7 @@ static func _section_layout_v7(rng: RandomNumberGenerator, seed_value: int, inde
 	var weight: int = DepthRules.guardian_weight(depth_state, TYPE_WEIGHTS["guardian"])
 	return _section_layout_v7_with_weight(rng, seed_value, index, diagnostics, weight, Callable())
 
-static func _section_layout_v7_with_weight(rng: RandomNumberGenerator, seed_value: int, index: int, diagnostics: Dictionary, guardian_weight: int, cancelled: Callable, accept_layout: Callable = Callable()) -> Dictionary:
+static func _section_layout_v7_with_weight(rng: RandomNumberGenerator, seed_value: int, index: int, diagnostics: Dictionary, guardian_weight: int, cancelled: Callable, accept_layout: Callable = Callable(), revision: int = 7) -> Dictionary:
 	var count: int = ROOM_COUNTS[index]
 	var original_shops: int = -1
 	var best_shops: int = -1
@@ -322,7 +326,7 @@ static func _section_layout_v7_with_weight(rng: RandomNumberGenerator, seed_valu
 	if not best_layout.is_empty(): return best_layout
 	_diagnostic_v5(diagnostics, "fallback")
 	print("SECTION MAP V7 FALLBACK seed=%d section=%d after %d topology attempts" % [seed_value, index + 1, SECTION_ATTEMPTS])
-	return _fallback_layout_v7(seed_value, index)
+	return _fallback_layout_v7(seed_value, index, revision)
 
 static func _scavenger_count(layout: Dictionary) -> int:
 	var total: int = 0
@@ -360,9 +364,10 @@ static func _scavenger_spacing_legal(layout: Dictionary) -> bool:
 # section_map_v7_suite checks every map rule and every boss element's placement.
 const V7_FALLBACK_PATH: String = "res://data/section_map_v7_fallbacks.json"
 
-static func _fallback_layout_v7(seed_value: int, index: int) -> Dictionary:
-	var count: int = ROOM_COUNTS[index]
-	var stored: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(V7_FALLBACK_PATH)) as Dictionary)[str(index)]
+static func _fallback_layout_v7(seed_value: int, index: int, revision: int = 7) -> Dictionary:
+	var topology_index: int = 5 if revision >= Length.FOUR_SECTION_REVISION and index == Length.FOUR_SECTIONS - 1 else index
+	var count: int = ROOM_COUNTS[topology_index]
+	var stored: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(V7_FALLBACK_PATH)) as Dictionary)[str(topology_index)]
 	var rows: Dictionary = {}
 	for step: String in stored["rows"]:
 		var lanes: Array = []
@@ -1347,7 +1352,7 @@ static func descendants(state: Dictionary, start: Vector2i, max_hops: int = 99) 
 			distances.append(hops + 1)
 	return result
 
-static func refresh_knowledge(state: Dictionary) -> void:
+static func refresh_knowledge(state: Dictionary, sample_entry: bool = true) -> void:
 	if not enabled(state):
 		return
 	var current: Vector2i = state.get("current_room", Vector2i.ZERO)
@@ -1355,7 +1360,11 @@ static func refresh_knowledge(state: Dictionary) -> void:
 	var info: Dictionary = section(state, index)
 	if not bool(info.get("entered", false)):
 		info["entered"] = true
-		record_event(state, "section_entered", {"section": index, "boss_id": info.get("boss_id", ""), "scouts": info.get("scouts", 2)})
+		var payload: Dictionary = {"section": index, "boss_id": info.get("boss_id", ""), "scouts": info.get("scouts", 2)}
+		var run_seconds: float = Length.run_seconds(state)
+		if sample_entry and (run_seconds > 0.0 or Length.revision(state) >= Length.FOUR_SECTION_REVISION):
+			payload["run_seconds"] = run_seconds
+		record_event(state, "section_entered", payload)
 	var discoveries: Array[String]
 	var nearby: Dictionary = descendants(state, current, 3)
 	if full_visibility(state, index):

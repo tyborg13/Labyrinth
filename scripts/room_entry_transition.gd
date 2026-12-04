@@ -12,6 +12,14 @@ var building_modal: bool = false
 var _base_alpha: Dictionary
 var _tween: Tween
 
+func room_surfaces_covered(scene: Control) -> bool:
+	# The door dip hides the room-owned canvas items. The backdrop and
+	# top bar stay in place, so a phase name alone is not a cover witness.
+	var board: CanvasItem = scene.board_view
+	return is_instance_valid(board) and board.is_visible_in_tree() and _base_alpha.has(board) \
+		and board.modulate.a == 0.0 and alpha == 0.0 \
+		and scene._controller_focus_scope() == scene.ui_root
+
 func cover(scene: Control) -> void:
 	release_opacity()
 	var surfaces: Array[Control] = scene._fight_hud_controls()

@@ -10,6 +10,7 @@ const OpeningDialogue = preload("res://scripts/dialogue_box_view.gd")
 const SettingsStore = preload("res://scripts/settings_store.gd")
 const UiTypography = preload("res://scripts/ui_typography.gd")
 const PipelinePrewarm = preload("res://scripts/canvas_pipeline_prewarm.gd")
+const FirstRunPrewarm = preload("res://scripts/canvas_first_run_prewarm.gd")
 const RunPreload = preload("res://scripts/menu_run_preload.gd")
 const InitialGraph = preload("res://scripts/initial_run_graph.gd")
 const InitialCpuAssets = preload("res://scripts/run_initial_cpu_assets.gd")
@@ -28,6 +29,10 @@ var phase: StringName = &"loading"
 var message_label: Label
 var destination: Node
 var _surface: Control
+const PREWARM_JOIN_LIMIT_USEC := 1000000
+var _canvas_prewarm_paused: bool
+var _canvas_prewarm_deadline_usec: int
+var _canvas_prewarm_join_started_usec: int
 var _menu: Control
 var _menu_parent: Node
 var _menu_process_mode: ProcessMode
@@ -45,6 +50,7 @@ var _path: String
 var _prepare_run: Callable
 var _new_run_depth: int
 var _typed_seed: Variant
+var _graph_modifiers: Dictionary
 var _automatic_seed: int
 var _press_seed: int
 var _prepared_graph: InitialGraph.Preparation
@@ -57,7 +63,7 @@ var _handed_off: bool = false
 var _performance_timings: Dictionary = {}
 var hitch_wait: String = "first_loading_presentation"
 
-func begin(menu: Control, path: String, prepare_run: Callable, new_run_depth: int = -1, previous_seed: Variant = null, typed_seed: Variant = null) -> void:
+func begin(menu: Control, path: String, prepare_run: Callable, new_run_depth: int = -1, previous_seed: Variant = null, typed_seed: Variant = null, graph_modifiers: Dictionary = {}) -> void:
 	name = "MenuRunTransition"
 	# A resumed section transition has its own canvas at layer 100.
 	layer = 101
@@ -75,6 +81,7 @@ func begin(menu: Control, path: String, prepare_run: Callable, new_run_depth: in
 	_prepare_run = prepare_run
 	_new_run_depth = new_run_depth
 	_typed_seed = typed_seed
+	_graph_modifiers = graph_modifiers
 	if _new_run_depth >= 0:
 		if _typed_seed == null: _automatic_seed = InitialGraph.sample_automatic_seed(previous_seed)
 		_press_seed = _resolve_seed(menu.get_tree().root)
@@ -171,11 +178,12 @@ static func _load_destination_while_alive(transition: CanvasLayer, tree: SceneTr
 	transition._scene_pending = true
 	var cpu_assets: Node
 	if transition._path == RunPreload.RUN_SCENE_PATH:
-		PipelinePrewarm.start(transition, PipelinePrewarm.Recipes.Phase.LOADING_COVER, transition._new_run_depth < 0)
+		PipelinePrewarm.start(transition, PipelinePrewarm.Recipes.Phase.LOADING_COVER,
+			transition._new_run_depth < 0, transition._canvas_prewarm_allowed)
 		var present := _present_frame_for.bind(tree)
 		var active := _loading_is_active.bind(transition)
 		if transition._new_run_depth >= 0:
-			transition._prepared_graph = InitialGraph.start_for(tree.root, transition._press_seed, transition._new_run_depth, present)
+			transition._prepared_graph = InitialGraph.start_for(tree.root, transition._press_seed, transition._new_run_depth, present, transition._graph_modifiers)
 		transition._paint_pending = true
 		transition._paint_cancel = Assets.PreparationCancellation.new()
 		_prepare_paint.call_deferred(transition, tree, present, active, transition._paint_cancel)
@@ -249,6 +257,9 @@ static func _load_destination_while_alive(transition: CanvasLayer, tree: SceneTr
 		transition.destination.call("defer_initial_music_until_reveal")
 	if transition.destination.has_method("request_staged_initial_ui"):
 		transition.destination.call("request_staged_initial_ui")
+	# Live trail coverage, the floor target and the shadow effect draw
+	# during board construction. Keep the recipe queue out of those frames.
+	transition._canvas_prewarm_paused = true
 	transition.destination.process_mode = Node.PROCESS_MODE_DISABLED
 	transition._menu_parent.add_child(transition.destination)
 	_hitch_span = null
@@ -272,6 +283,16 @@ static func _load_destination_while_alive(transition: CanvasLayer, tree: SceneTr
 			transition._fail()
 			return
 	performance_started = transition._record_performance_phase("initial_ui_preparation", performance_started)
+	transition._canvas_prewarm_paused = false
+	if transition._new_run_depth < 0 and transition.destination.has_method("_committed_run_state"):
+		transition._prioritize_destination(transition.destination.get("_run_state"))
+	else:
+		# Keep the existing loading queue and private viewport across the
+		# staged handoff when they still have work to finish.
+		var worker: Node = transition.get_node_or_null(PipelinePrewarm.NODE_NAME)
+		if worker == null or worker.is_queued_for_deletion():
+			PipelinePrewarm.start(transition, PipelinePrewarm.Recipes.Phase.LOADING_COVER,
+				false, transition._canvas_prewarm_allowed)
 	transition._release_audio_preparation()
 	var duration := SettingsStore.motion_duration(REVEAL_SECONDS, transition._settings)
 	if duration > 0.0:
@@ -289,15 +310,41 @@ static func _load_destination_while_alive(transition: CanvasLayer, tree: SceneTr
 	for frame: int in range(3):
 		await tree.process_frame
 		if not _loading_is_active(transition): return
+	# Keep release's final presentation boundary and latch its first ready
+	# result. Subsequent ticks wait only for prewarm or its monotonic deadline.
+	var latched_destination: Node = null
 	while true:
 		await _present_frame_for(tree)
 		if not _loading_is_active(transition): return
-		if not transition.destination.has_method("initial_presentation_is_ready") or bool(transition.destination.call("initial_presentation_is_ready")):
+		if not transition.destination.has_method("initial_presentation_is_ready") \
+				or bool(transition.destination.call("initial_presentation_is_ready")):
+			latched_destination = transition.destination
 			break
 		await tree.process_frame
 		if not _loading_is_active(transition): return
+	if PipelinePrewarm.baseline_pending(transition):
+		transition._canvas_prewarm_join_started_usec = Time.get_ticks_usec()
+		var allowance: int = PipelinePrewarm.cover_remaining(tree.root)
+		transition._canvas_prewarm_deadline_usec = transition._canvas_prewarm_join_started_usec \
+			+ mini(PREWARM_JOIN_LIMIT_USEC, allowance)
+		PipelinePrewarm.finish_before(transition, transition._canvas_prewarm_deadline_usec)
+		while not transition._prewarm_deadline_reached() and PipelinePrewarm.baseline_pending(transition):
+			await tree.process_frame
+			if not _loading_is_active(transition): return
+	# The latch covers only the destination that reported ready (review P2, r3).
+	if not is_instance_valid(latched_destination) or transition.destination != latched_destination \
+			or not latched_destination.is_inside_tree():
+		transition._settle_prewarm_join(tree.root)
+		transition._fail()
+		return
 	transition._record_performance_phase("presentation_ready_wait", performance_started)
+	transition._settle_prewarm_join(tree.root)
 	PipelinePrewarm.stop(transition)
+	if transition._new_run_depth >= 0:
+		transition._canvas_prewarm_deadline_usec = 0
+		var extra_usec := await FirstRunPrewarm.prepare_for(transition, transition._canvas_prewarm_allowed, _loading_is_active.bind(transition))
+		if not _loading_is_active(transition): return
+		transition._performance_timings["first_run_canvas_usec"] = extra_usec
 	transition.set_process(false)
 	transition._set_phase(&"revealing")
 	if _hitch_trace_enabled: transition.hitch_wait = "reveal_tween"
@@ -326,15 +373,34 @@ static func _load_destination_while_alive(transition: CanvasLayer, tree: SceneTr
 	if _loading_is_active(transition): transition.finished.emit(transition.destination)
 	if is_instance_valid(transition): transition.queue_free()
 
+func _settle_prewarm_join(root: Window) -> void:
+	if _canvas_prewarm_join_started_usec == 0: return
+	var join_usec: int = Time.get_ticks_usec() - _canvas_prewarm_join_started_usec
+	_canvas_prewarm_join_started_usec = 0
+	PipelinePrewarm.charge_reveal_wait(root, join_usec)
+
+func _prewarm_deadline_reached() -> bool:
+	return _canvas_prewarm_deadline_usec > 0 and Time.get_ticks_usec() >= _canvas_prewarm_deadline_usec
+
+func _canvas_prewarm_allowed() -> bool:
+	return not _canvas_prewarm_paused and not _prewarm_deadline_reached() and is_instance_valid(_surface) and _surface.is_visible_in_tree() \
+		and _surface.self_modulate.a == 1.0
+
+func _prioritize_destination(state: Dictionary) -> void:
+	var plan: Dictionary = PipelinePrewarm.Recipes.destination_for(destination, state)
+	if plan.is_empty(): return
+	PipelinePrewarm.start(self, PipelinePrewarm.Recipes.Phase.LOADING_COVER, true,
+		_canvas_prewarm_allowed, plan["mode"], plan["element"])
+
 func _resolve_seed(root: Window) -> int:
 	return int(_typed_seed) if _typed_seed != null else InitialGraph.resolve_seed(root, _automatic_seed)
 
 func _refresh_prepared_seed() -> void:
 	var tree := get_tree()
 	var seed := _resolve_seed(tree.root)
-	if _prepared_graph.matches(seed, _new_run_depth): return
+	if _prepared_graph.matches(seed, _new_run_depth, _graph_modifiers): return
 	_prepared_graph.cancel()
-	_prepared_graph = InitialGraph.start_for(tree.root, seed, _new_run_depth, _present_frame_for.bind(tree))
+	_prepared_graph = InitialGraph.start_for(tree.root, seed, _new_run_depth, _present_frame_for.bind(tree), _graph_modifiers)
 
 static func _prepare_paint(transition: Variant, tree: SceneTree, present: Callable, active: Callable, cancel: Assets.PreparationCancellation) -> void:
 	if not bool(active.call()): return
@@ -415,6 +481,7 @@ func _release_audio_preparation() -> void:
 	_audio_assets = null
 
 func _exit_tree() -> void:
+	_settle_prewarm_join(get_tree().root)
 	if _scene_pending: RunPreload.abandon_for(get_tree(), _path)
 	if _paint_cancel != null: _paint_cancel.cancel()
 	_release_audio_preparation()

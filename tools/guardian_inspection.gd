@@ -16,11 +16,11 @@ static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, op
 	var study: String = str(options.get("guardian_case", "encounter"))
 	var info: Dictionary = Guardians.for_guardian(id)
 	assert(not info.is_empty() and CASES.has(study))
-	var room: Dictionary = {}
-	for candidate: Dictionary in state["rooms"].values():
-		if str(candidate.get("guardian_id", "")) == id:
-			room = candidate
-			break
+	var room: Dictionary = _guardian_room(state, id)
+	if room.is_empty() and Graph.Length.sections_total(state) == Graph.Length.FOUR_SECTIONS:
+		state["section_map_layout_revision"] = 8
+		Graph.initialize(state)
+		room = _guardian_room(state, id)
 	assert(not room.is_empty())
 	_loadout(state, options, int(room["section_index"]), id)
 	var coord: Vector2i = room["coord"]
@@ -160,6 +160,11 @@ static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, op
 	if study=="sweep": _seed_hand(battle,["hamstring_shot","needle_flurry","cleaver_hook","patch_up","stone_plate"])
 	state["combat_state"] = battle
 	return state
+
+static func _guardian_room(state: Dictionary, id: String) -> Dictionary:
+	for candidate: Dictionary in state["rooms"].values():
+		if str(candidate.get("guardian_id", "")) == id: return candidate
+	return {}
 
 static func _mark_route(state: Dictionary, start: Vector2i, destination: Vector2i) -> bool:
 	var current: Dictionary = Graph.room(state, start)

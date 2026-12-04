@@ -25,7 +25,7 @@ static func validate(options: Dictionary) -> String:
 	var depth: int = int(options.get("dragon_depth", 4))
 	if not Bosses.is_dragon_boss_id(id): return "Unknown --dragon-id: %s" % id
 	if depth not in [4, 8, 12, 16, 20, 24]: return "--dragon-depth must be 4, 8, 12, 16, 20 or 24."
-	if (id == "noctyrax") != (depth == 24): return "Noctyrax belongs at depth 24; elemental dragons belong at depths 4–20."
+	if (id == "noctyrax" and depth not in [16, 24]) or (id != "noctyrax" and depth == 24): return "Noctyrax belongs at depth 16 on current maps and 24 on legacy maps."
 	if not CASES.has(str(options.get("dragon_case", "encounter"))): return "Unknown --dragon-case."
 	if not BUILDS.has(str(options.get("dragon_build", "balanced"))): return "Unknown --dragon-build."
 	return ""
@@ -33,7 +33,10 @@ static func validate(options: Dictionary) -> String:
 static func seed_for_options(options: Dictionary) -> int:
 	var seed: int = int(options.get("seed", 7262026))
 	for candidate: int in range(seed, seed + 10000):
-		if Bosses.boss_id_for_depth(candidate, int(options.get("dragon_depth", 4))) == str(options.get("dragon_id", "vyraketh")):
+		var depth: int = int(options.get("dragon_depth", 4))
+		var id: String = str(options.get("dragon_id", "vyraketh"))
+		var sections_total: int = Graph.Length.FOUR_SECTIONS if depth == 16 and id == Bosses.SHADOW_BOSS_ID else Graph.Length.LEGACY_SECTIONS
+		if Bosses.boss_id_for_depth(candidate, depth, sections_total) == id:
 			return candidate
 	assert(false, "No seed found for dragon inspection")
 	return seed
@@ -45,6 +48,10 @@ static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, op
 	var study: String = str(options.get("dragon_case", "encounter"))
 	var coord := Vector2i(depth, 0)
 	var room: Dictionary = Graph.room(state, coord)
+	if str(room.get("boss_id", "")) != id and depth >= 16 and (depth != 16 or id != Bosses.SHADOW_BOSS_ID):
+		state["section_map_layout_revision"] = 8
+		Graph.initialize(state)
+		room = Graph.room(state, coord)
 	assert(str(room.get("boss_id", "")) == id)
 	_loadout(state, options, depth)
 	# Route history and acquired trophies represent the preceding gates. Currency

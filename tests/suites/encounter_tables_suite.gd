@@ -220,7 +220,7 @@ static func _test_run_history(expect: Callable) -> void:
 	var tutorial: Dictionary = Guided.mark_run_eligible(state)
 	var authored: Dictionary = engine.move_to_room(tutorial, destination)
 	expect.call(Guided.is_authored(authored["combat_state"]) and authored["encounter_history"].is_empty() and not Graph.room(authored, destination).has("encounter_id"), "Authored tutorial remains outside the table and history")
-	for section_index: int in range(6):
+	for section_index: int in range(state["map_sections"].size()):
 		for node: Dictionary in state["rooms"].values():
 			if node["type"] != "combat" or int(node["section_index"]) != section_index: continue
 			var layout: Dictionary = engine._combat_layout_for_room(node, Vector2i.ZERO, loaded)

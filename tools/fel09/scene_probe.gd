@@ -50,8 +50,8 @@ func witness_hero_input() -> String:
 	return ""
 
 
-func _on_pass_turn_pressed() -> void:
-	await super._on_pass_turn_pressed()
+func _on_pass_turn_pressed(record_input: bool = true) -> void:
+	await super._on_pass_turn_pressed(record_input)
 	if census.active(): round_finished = true
 
 
@@ -96,10 +96,16 @@ func _animate_actor_along_path(display_state: Dictionary, actor_key: String, pat
 	census.end(id)
 
 
-func _animate_draw_cards_fx(draw_entries: Array, source_rect_override: Rect2 = Rect2(), draw_sfx_count: int = -1, hand_transition: Dictionary = {}) -> void:
+func _animate_draw_cards_fx(
+	draw_entries: Array,
+	source_rect_override: Rect2 = Rect2(),
+	draw_sfx_count: int = -1,
+	hand_transition: Dictionary = {},
+	lead_motion: CardFollowThrough.DrawLanding = null
+) -> void:
 	if census.active() and not draw_entries.is_empty():
 		census.begin("hand draw", "draw", "run_scene.gd:22362", {"cards": draw_entries.size()})
-	await super._animate_draw_cards_fx(draw_entries, source_rect_override, draw_sfx_count, hand_transition)
+	await super._animate_draw_cards_fx(draw_entries, source_rect_override, draw_sfx_count, hand_transition, lead_motion)
 	census.end("draw")
 
 
@@ -152,9 +158,9 @@ func _animate_turn_start_fire(display_state: Dictionary, burn: Dictionary) -> vo
 	census.end("fire")
 
 
-func _animate_fatigue_damage(display_state: Dictionary, fatigue_events: Array[Dictionary]) -> void:
+func _animate_fatigue_damage(display_state: Dictionary, fatigue_events: Array[Dictionary], before_state: Dictionary = {}) -> void:
 	if census.active(): census.begin("hero fatigue", "fatigue", "run_scene.gd:23244")
-	await super._animate_fatigue_damage(display_state, fatigue_events)
+	await super._animate_fatigue_damage(display_state, fatigue_events, before_state)
 	census.end("fatigue")
 
 

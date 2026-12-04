@@ -33,6 +33,8 @@ var _fixture: RefCounted
 var _host: Control
 var _images: Array[Image]
 var _failure: String
+var _first_session_frames: bool
+var _first_frames: Dictionary
 
 func _initialize() -> void:
 	Runtime.apply_from_environment()
@@ -45,6 +47,7 @@ func _run() -> void:
 		elif arg == "--capture-dry-run": _capture_dry = true
 		elif arg == "--reduced-motion": _reduced = true
 		elif arg == "--room-entry": _entry_only = true
+		elif arg == "--first-session-frames": _first_session_frames = true
 		else:
 			_reject("Unknown argument " + arg)
 			return
@@ -86,6 +89,15 @@ func _run() -> void:
 		_reject(validation.failure)
 		return
 	_fixture = load("res://tools/perf173/fixture.gd").new()
+	if _first_session_frames:
+		root.get_node("CursorFeedback").set_glyph_visibility_suppressed("perf174-first-frames", true)
+		var previous_demo: String = OS.get_environment("LABYRINTH_DEMO")
+		OS.set_environment("LABYRINTH_DEMO", "1")
+		var opening_captured: bool = await _first_run_frames()
+		OS.set_environment("LABYRINTH_DEMO", previous_demo)
+		if not opening_captured:
+			_reject("Seed 7 did not reach all opening combat capture cues. Recorded " + str(_first_frames.keys()))
+			return
 	var trials: Dictionary = {}
 	var cold: Dictionary = await _fight(false)
 	if not _failure.is_empty() or cold.is_empty():
@@ -110,6 +122,10 @@ func _run() -> void:
 		"cel_look": Cel.mode, "user_dir": ProjectSettings.globalize_path("user://"),
 		"trial_source": "two different authored depth-1 fights, staged from checkpoints in one process",
 		"capture": _capture, "capture_samples": _capture_count, "capture_frames": _capture_frames,
+		"first_frames": _first_frames,
+		"first_room_loading": {"phases": CaptureClock.first_room_load_phases,
+			"extra_usec": CaptureClock.first_room_extra_usec,
+			"begin_to_reveal_usec": CaptureClock.first_room_load_finished_usec - CaptureClock.first_room_load_started_usec},
 		"metal_bundle": OS.get_environment("PERF173_METAL_BUNDLE"), "revision": OS.get_environment("PERF173_REVISION"),
 		"project": OS.get_environment("PERF173_PROJECT"),
 	}, "\t"))
@@ -121,6 +137,126 @@ func _run() -> void:
 	await _close_scene()
 	Clock.release_shutdown_callables()
 	quit()
+
+func _first_run_frames() -> bool:
+	const Guide = preload("res://scripts/contextual_combat_tutorial.gd")
+	const FIRST_ROOM_SEED: int = 7
+	const FIRST_DEMO_FIGHT := Vector2i(1, 1)
+	var profile: Dictionary = Guide.complete_tutorial(Store.default_data())
+	if not Store.save_data(profile): return false
+	seed(FIRST_ROOM_SEED)
+	root.set_meta("labyrinth_performance_probe_seed", FIRST_ROOM_SEED)
+	if change_scene_to_file("res://scenes/startup.tscn") != OK: return false
+	var until: int = Time.get_ticks_msec() + READY_MS
+	var gate = preload("res://tools/hitch_census/demo/gate.gd")
+	while not gate.ready(current_scene) and Time.get_ticks_msec() < until: await _boundary()
+	if not gate.ready(current_scene): return false
+	var menu: Node = current_scene
+	var start: BaseButton = menu.get("start_button")
+	if not _available(start): return false
+	await _hover(start)
+	CaptureClock.begin(menu)
+	CaptureClock.staging_first_room = true
+	if _capture_dry: root.set_meta("labyrinth_canvas_cover_exhausted", true)
+	root.set_meta("perf174_capture_first_room", true)
+	_click(start)
+	while Time.get_ticks_msec() < until:
+		await _boundary()
+		var scene: Node = current_scene
+		if is_instance_valid(scene) and scene.has_method("initial_presentation_is_ready") \
+				and scene.initial_presentation_is_ready() and scene.board_view.is_visible_in_tree() \
+				and not root.has_meta("perf174_capture_first_room"):
+			if str(scene._run_state.get("mode")) != "room": return false
+			_host = scene
+			break
+	var first_room_ok: bool = is_instance_valid(_host) and _capture_first_frame("first-room")
+	CaptureClock.staging_first_room = false
+	if _capture_dry: root.remove_meta("labyrinth_canvas_cover_exhausted")
+	if not first_room_ok: return false
+	if not await _capture_seed_fight(FIRST_DEMO_FIGHT): return false
+	await _close_scene()
+	root.remove_meta("labyrinth_performance_probe_seed")
+	return true
+
+func _capture_seed_fight(room: Vector2i) -> bool:
+	var until: int = Time.get_ticks_msec() + READY_MS
+	var gate = preload("res://tools/hitch_census/demo/gate.gd")
+	while not gate.ready(_host) and Time.get_ticks_msec() < until: await _boundary()
+	if is_instance_valid(_host.get("_large_map_scrim")) and _host._large_map_scrim.visible:
+		_host.call("_close_large_map")
+		await _boundary()
+	CaptureClock.begin(_host)
+	_host.call("_on_map_view_room_selected", room)
+	var begin: BaseButton
+	while Time.get_ticks_msec() < until:
+		await _boundary()
+		begin = _host.find_child("PreBattleStartButton", true, false)
+		if _available(begin): break
+	if not _available(begin) or not _capture_first_frame("first-pre-battle"): return false
+	await _hover(begin)
+	CaptureClock.begin(_host)
+	_click(begin)
+	while Time.get_ticks_msec() < until:
+		await _boundary()
+		if _visible_combat():
+			if not _hover_first_begin_help(): return false
+			if not _capture_first_frame("first-begin"): return false
+			break
+	if not _first_frames.has("first-begin"): return false
+	root.set_meta("perf174_capture_enemy_attack", true)
+	while Time.get_ticks_msec() < until:
+		await _boundary()
+		if root.has_meta("perf174_enemy_attack_tick"):
+			root.remove_meta("perf174_capture_enemy_attack")
+			root.remove_meta("perf174_enemy_attack_tick")
+			return _capture_first_frame("first-enemy-attack")
+		if _player_ready():
+			var pass_button: BaseButton = _host.call("_selected_card_forecast_chip")
+			if _available(pass_button):
+				await _hover(pass_button)
+				CaptureClock.begin(_host)
+				_click(pass_button)
+	return false
+
+func _hover_first_begin_help() -> bool:
+	# Re-hit the revealed HUD before recording the native cursor. The old
+	# button's stationary pointer otherwise retains a platform cursor until
+	# Godot processes its deferred hover refresh.
+	for node: Node in _host.find_children("*", "Control", true, false):
+		var control := node as Control
+		if not control.is_visible_in_tree() or control.mouse_default_cursor_shape != Control.CURSOR_HELP \
+				or control.mouse_filter == Control.MOUSE_FILTER_IGNORE: continue
+		var motion := InputEventMouseMotion.new()
+		motion.position = control.get_global_rect().get_center()
+		root.push_input(motion, true)
+		var hovered := root.gui_get_hovered_control()
+		if hovered == null or (hovered != control and not control.is_ancestor_of(hovered)): continue
+		var context: Dictionary = root.get_node("CursorFeedback").context_for_control(hovered, motion.position)
+		if context["shape"] != Control.CURSOR_HELP: continue
+		var native_shape := Input.get_current_cursor_shape()
+		print("PERF174C FIRST-BEGIN HOVER: owner=%s resolved_shape=%d native_shape=%d" % [control.name, context["shape"], native_shape])
+		return not _native or native_shape == Control.CURSOR_HELP
+	return false
+
+func _capture_first_frame(label: String) -> bool:
+	var cursor: Node = root.get_node("CursorFeedback")
+	var state: Dictionary = {"mouse_mode": Input.get_mouse_mode(), "cursor_shape": Input.get_current_cursor_shape(),
+		"glyph_visible": cursor.glyph_for_test().is_visible_in_tree()}
+	print("PERF174 FIRST FRAME CURSOR: %s %s" % [label, JSON.stringify(state)])
+	_first_frames[label] = {"frame": Engine.get_process_frames(), "tick": CaptureClock.tick(), "cursor": state}
+	if not _capture: return true
+	RenderingServer.force_sync()
+	var image: Image = root.get_texture().get_image()
+	if image == null or image.get_size() != SIZE: return false
+	image.convert(Image.FORMAT_RGBA8)
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(image.get_data())
+	_first_frames[label]["rgba_sha256"] = hash.finish().hex_encode()
+	var path: String = _output.path_join(label + ".png")
+	if image.save_png(path) != OK: return false
+	print(path)
+	return true
 
 func _fight(warm: bool) -> Dictionary:
 	var name: String = "warm" if warm else "cold"
@@ -169,7 +305,7 @@ func _fight(warm: bool) -> Dictionary:
 	var visible_combat: bool = false
 	while Time.get_ticks_msec() < until:
 		await _boundary()
-		visible_combat = _host._run_state.get("mode") == "combat" and not _host._pre_battle_scrim.visible and _host._room_entry.phase.is_empty()
+		visible_combat = _visible_combat()
 		if visible_combat: break
 	if not visible_combat: return _fail("Begin did not reveal combat")
 	var entry: Dictionary = _record(name + "-begin", started)
@@ -223,7 +359,9 @@ func _pass(name: String, stage: Dictionary) -> Dictionary:
 			if burst:
 				last_burst_frame = Engine.get_process_frames()
 				if first_burst_frame < 0: first_burst_frame = last_burst_frame
-			if (_capture or _capture_dry) and _capture_count < CAPTURE_FRAMES and burst:
+			if _first_session_frames and burst and not _first_frames.has("first-fire-trap"):
+				if not _capture_first_frame("first-fire-trap"): return _fail("Could not save the first Fire trap frame")
+			if not _first_session_frames and (_capture or _capture_dry) and _capture_count < CAPTURE_FRAMES and burst:
 				var tick: int = CaptureClock.tick()
 				if _capture_frames.is_empty() or tick >= int(_capture_frames.back()["tick"]) + CaptureClock.STRIDE:
 					var fire_tick: int = _host.board_view.get_node("PixelGround").sheet.tick
@@ -243,9 +381,11 @@ func _pass(name: String, stage: Dictionary) -> Dictionary:
 	if not (final.get("traps", []) as Array).is_empty():
 		return _fail("Staged trap is still armed after Pass")
 	result.merge({"trap": str(stage.trap), "wake": str(stage.tiles), "enemy_id": stage.enemy_id, "ground_and_burst": true, "first_fire_frame": first_fire_frame, "first_crawler_burst_frame": first_burst_frame, "player_start_frame": player_start_frame})
-	if (_capture or _capture_dry) and _capture_count != CAPTURE_FRAMES:
+	if _first_session_frames and _first_frames.size() != 5:
+		return _fail("Missing first-frame witness: " + str(_first_frames.keys()))
+	if not _first_session_frames and (_capture or _capture_dry) and _capture_count != CAPTURE_FRAMES:
 		return _fail("Fire capture window has only %d of %d requested samples" % [_capture_count, CAPTURE_FRAMES])
-	if _capture and not _save_images():
+	if _capture and not _first_session_frames and not _save_images():
 		return _fail("Could not save %d full-size Fire frames" % CAPTURE_FRAMES)
 	if _capture or _capture_dry:
 		print("PERF173 CAPTURE SAMPLES: %s" % JSON.stringify(_capture_frames))
@@ -343,6 +483,9 @@ func _configure_window() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	if _native: root.size = SIZE
+
+func _visible_combat() -> bool:
+	return _host._run_state.get("mode") == "combat" and not _host._pre_battle_scrim.visible and _host._room_entry.phase.is_empty()
 
 func _player_ready() -> bool:
 	return not _host._animation_lock and _fixture.game.is_player_turn(_host._combat_state)

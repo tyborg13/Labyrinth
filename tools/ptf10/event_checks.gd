@@ -144,7 +144,7 @@ static func _audit_choice(view: Control, state: Dictionary, id: String, index: i
 		# A grouped baseline row consumes one slot, so later effects are still
 		# checked in authored order.
 		var first_text: String = visible[cursor].get_parsed_text()
-		if expected.size() > 1 and first_text != expected[0]["text"]:
+		if expected.size() > 1 and not _matches_row_text(visible[cursor], expected[0]["text"]):
 			_add(defects, key + ": results share a row or appear only on hover " + first_text)
 			cursor += 1
 			continue
@@ -157,7 +157,7 @@ static func _audit_choice(view: Control, state: Dictionary, id: String, index: i
 				break
 			var row: RichTextLabel = visible[cursor]
 			cursor += 1
-			if row.get_parsed_text() != entry["text"]:
+			if not _matches_row_text(row, entry["text"]):
 				_add(defects, "%s: expected %s saw %s" % [key, entry["text"], row.get_parsed_text()])
 			pointer_points.append(row_point(row))
 	if cursor != visible.size():
@@ -227,3 +227,13 @@ static func _focus(view: Control, index: int) -> void:
 
 static func _add(defects: Array[String], issue: String) -> void:
 	if not defects.has(issue): defects.append(issue)
+
+static func _matches_row_text(row: RichTextLabel, expected: String) -> bool:
+	var copy: String = expected.replace("@kw(movement)", "Movement")
+	var rendered: String = row.get_parsed_text()
+	if rendered == copy:
+		return true
+	# pol-90 can keep the last two words together on a wrapped detail row.
+	var separator: int = copy.strip_edges(false).rfind(" ")
+	return separator >= 0 and row.get_line_count() >= 2 and rendered == (
+		copy.substr(0, separator) + "\u00a0" + copy.substr(separator + 1))

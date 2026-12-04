@@ -18,7 +18,7 @@ static func run(expect: Callable) -> void:
 	var report: Dictionary = Benchmark.measure(seeds, false)
 	# Wall-clock thresholds belong to the standalone sweep, where load is
 	# controlled. The committed regression bounds deterministic search work.
-	var fallback_within_limit: bool = report["fallback"] <= seeds.size() * Graph.ROOM_COUNTS.size() * Benchmark.FALLBACK_LIMIT
+	var fallback_within_limit: bool = report["fallback"] <= seeds.size() * report["sections"].size() * Benchmark.FALLBACK_LIMIT
 	expect.call(fallback_within_limit, "Fallback rate stays within the sweep's limit")
 	expect.call(report["max_attempt_nodes"] <= _type_budget(), "Every type assignment respects its deterministic node budget")
 	# Exercise the ordinary public call too: diagnostics must not enter saves or
@@ -34,8 +34,8 @@ static func run(expect: Callable) -> void:
 		var second: Dictionary = {"seed": int(sample["seed"]), "current_room": Vector2i.ZERO, "mode": "room"}
 		Graph.initialize(second)
 		expect.call(var_to_str(first) == var_to_str(second), "Same 32-bit seed gives a byte-identical graph with or without diagnostics: %d" % int(sample["seed"]))
-		for index: int in range(6): _test_rules(first, index, expect)
-	print("Section map fast performance: %s (%d seeds x 6 sections; max attempt %d/%d nodes; fallback %d; max section %.3fms; max run %.3fms)" % ["PASS" if fallback_within_limit and report["max_attempt_nodes"] <= _type_budget() else "FAIL", seeds.size(), report["max_attempt_nodes"], _type_budget(), report["fallback"], report["all_sections"]["max_ms"], report["runs"]["max_ms"]])
+		for index: int in range(first["map_sections"].size()): _test_rules(first, index, expect)
+	print("Section map fast performance: %s (%d seeds x %d sections; max attempt %d/%d nodes; fallback %d; max section %.3fms; max run %.3fms)" % ["PASS" if fallback_within_limit and report["max_attempt_nodes"] <= _type_budget() else "FAIL", seeds.size(), report["sections"].size(), report["max_attempt_nodes"], _type_budget(), report["fallback"], report["all_sections"]["max_ms"], report["runs"]["max_ms"]])
 
 # New runs use the current revision's per-attempt budget.
 static func _type_budget() -> int:
@@ -132,7 +132,7 @@ static func _web_layout(state: Dictionary, index: int, count: int) -> Dictionary
 
 static func _test_rules(state: Dictionary, index: int, expect: Callable) -> void:
 	var info: Dictionary = Graph.section(state, index)
-	var count: int = Graph.ROOM_COUNTS[index]
+	var count: int = int(Graph.section(state, index)["room_count"])
 	var layout: Dictionary = Graph._layout_from_walks(info["walks"], count) if not (info["walks"] as Array).is_empty() else _web_layout(state, index, count)
 	for node: Dictionary in state["rooms"].values():
 		if int(node["section_index"]) != index or int(node["map_step"]) in [0, count]: continue

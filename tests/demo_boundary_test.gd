@@ -67,7 +67,7 @@ func _set_demo(enabled: bool) -> void:
 func _test_full_golden() -> void:
 	var engine := RunEngine.new()
 	var profile: Dictionary = ProgressionStore.default_data()
-	var state: Dictionary = engine.create_new_run(FIXTURE_SEED, profile)
+	var state: Dictionary = _release_run(engine, profile)
 	_assert(_fingerprint(profile) == FULL_GOLDEN["profile"], "Full new profile bytes match the before-change golden")
 	_assert(_fingerprint(state) == FULL_GOLDEN["new_run"], "Full new run bytes match the release golden")
 	_assert(_fingerprint(engine.repair_loaded_run_state(state)) == FULL_GOLDEN["resumed_run"], "Full resumed run bytes match the release golden")
@@ -80,7 +80,7 @@ func _test_full_golden() -> void:
 	var resumed: Dictionary = engine.repair_loaded_run_state(ProgressionStore.load_saved_run())
 	_assert(_fingerprint(resumed) == FULL_GOLDEN["resumed_run"], "Full save resume keeps golden bytes")
 	_test_analytics(engine, state, "full")
-	state = _dragon_fixture(engine, profile)
+	state = _dragon_fixture(engine, profile, state)
 	state = engine.finish_combat(state, state["combat_state"])
 	state = engine.continue_dragon_reward(state)
 	_assert(state["mode"] == FULL_GOLDEN["continued_mode"] and DemoGraph.active_section(state) == FULL_GOLDEN["continued_section"], "Full dragon Continue keeps its original mode and section")
@@ -333,8 +333,19 @@ func _test_analytics(engine: RunEngine, state: Dictionary, build_kind: String) -
 	_assert(started["seed"] == state["seed"] and started["starting_deck"] == state["deck_cards"] and started["equipped_equipment"] == state["equipped_equipment"], "Existing run_started fields remain intact")
 	_assert(ended["enemies_killed"] == state["run_stats"]["enemies_killed"] and ended["held_embers"] == engine.held_embers(state), "Existing run_ended fields remain intact")
 
-func _dragon_fixture(engine: RunEngine, profile: Dictionary) -> Dictionary:
-	var state: Dictionary = engine.create_new_run(FIXTURE_SEED, profile)
+func _release_run(engine: RunEngine, profile: Dictionary) -> Dictionary:
+	var graph: Dictionary = {"seed": FIXTURE_SEED, "section_map_layout_revision": 8}
+	DemoGraph.initialize(graph)
+	var prepared: Dictionary = {
+		"section_map_version": graph["section_map_version"],
+		"section_map_layout_revision": graph["section_map_layout_revision"],
+		"map_sections": graph["map_sections"], "rooms": graph["rooms"],
+		"map_events": graph["map_events"], "map_event_revision": graph["map_event_revision"],
+	}
+	return engine.create_new_run(FIXTURE_SEED, profile, true, -1, prepared)
+
+func _dragon_fixture(engine: RunEngine, profile: Dictionary, state: Dictionary = {}) -> Dictionary:
+	if state.is_empty(): state = engine.create_new_run(FIXTURE_SEED, profile)
 	var coord: Vector2i = DemoGraph.section(state, 0)["boss"]
 	state["current_room"] = coord
 	var room: Dictionary = DemoGraph.room(state, coord)

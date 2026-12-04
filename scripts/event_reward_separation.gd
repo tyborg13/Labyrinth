@@ -64,10 +64,13 @@ void fragment() {
 static var _pool_shader: Shader
 static var _silhouette_shader: Shader
 
-static func pool(parent: Control, bounds: Rect2) -> ColorRect:
+static func pool_shader() -> Shader:
 	if _pool_shader == null:
 		_pool_shader = Shader.new()
 		_pool_shader.code = POOL_SHADER
+	return _pool_shader
+
+static func pool(parent: Control, bounds: Rect2) -> ColorRect:
 	var result := ColorRect.new()
 	result.name = "EventRewardPool"
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,7 +78,7 @@ static func pool(parent: Control, bounds: Rect2) -> ColorRect:
 	result.size = bounds.size + Vector2.ONE * POOL_MARGIN * 2.0
 	result.color = Color(POOL_COLOR, POOL_ALPHA)
 	var ink := ShaderMaterial.new()
-	ink.shader = _pool_shader
+	ink.shader = pool_shader()
 	result.material = ink
 	parent.add_child(result)
 	parent.move_child(result, 0)
@@ -108,11 +111,14 @@ static func _card_shadow(card: Control, display_scale: float) -> void:
 	card.add_child(shadow)
 	shadow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-static func _icon_shadow(icon: TextureRect, display_scale: float) -> void:
-	if icon.texture == null: return
+static func silhouette_shader() -> Shader:
 	if _silhouette_shader == null:
 		_silhouette_shader = Shader.new()
 		_silhouette_shader.code = SILHOUETTE_SHADER
+	return _silhouette_shader
+
+static func _icon_shadow(icon: TextureRect, display_scale: float) -> void:
+	if icon.texture == null: return
 	var padding: float = (SHADOW_SOFTNESS + SHADOW_OFFSET.length()) / display_scale
 	var art_size: Vector2 = icon.texture.get_size()
 	art_size *= minf(icon.size.x / art_size.x, icon.size.y / art_size.y)
@@ -123,7 +129,7 @@ static func _icon_shadow(icon: TextureRect, display_scale: float) -> void:
 	underlay.position = -Vector2.ONE * padding
 	underlay.size = icon.size + Vector2.ONE * padding * 2.0
 	var ink := ShaderMaterial.new()
-	ink.shader = _silhouette_shader
+	ink.shader = silhouette_shader()
 	ink.set_shader_parameter("art", icon.texture)
 	ink.set_shader_parameter("art_rect", Vector4((underlay.size.x - art_size.x) * 0.5, (underlay.size.y - art_size.y) * 0.5, art_size.x, art_size.y))
 	ink.set_shader_parameter("quad_size", underlay.size)

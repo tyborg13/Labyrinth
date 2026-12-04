@@ -1,7 +1,9 @@
 extends RefCounted
 ## Generated rooms freeze their tier dials. Missing dials on old saves mean
 ## identity scaling, including all subsequent arrivals in that saved fight.
+const Length = preload("res://scripts/descent_length_rules.gd")
 const DATA_PATH: String = "res://data/difficulty_tiers.json"
+const FOUR_SECTION_OPENING_DRAGON_HP_PERCENT: int = 125
 const MAX_STARTERS: int = 5
 const REMOVED_ENEMY_HP_FACTOR: float = 1.2
 # Tier damage bonuses are whole numbers authored in the table (director decision).
@@ -29,8 +31,12 @@ static func freeze(layout: Dictionary) -> void:
 	var entries: Dictionary = data()["tiers"].get(layout["difficulty_tier"], {})
 	if entries.is_empty(): return
 	var section: int = clampi(int((maxi(1, int(layout["depth"])) - 1) / 4), 0, 5)
+	section = Length.dial_index(section, Length.revision(layout))
 	var entry: Dictionary = entries.get(str(layout.get("special_type", "")), entries["default"])
-	layout["difficulty_stats"] = {"hp_percent": int(entry["hp_percent"][section]), "damage_bonus": entry["damage_bonus"][section]}
+	var hp_percent: int = int(entry["hp_percent"][section])
+	if section == 0 and layout["difficulty_tier"] == "boss" and Length.revision(layout) >= Length.FOUR_SECTION_REVISION:
+		hp_percent = FOUR_SECTION_OPENING_DRAGON_HP_PERCENT
+	layout["difficulty_stats"] = {"hp_percent": hp_percent, "damage_bonus": entry["damage_bonus"][section]}
 
 static func arrival_hp(state: Dictionary, hp: int) -> int:
 	return ceili(float(hp) * int(state.get("difficulty_stats", {}).get("hp_percent", 100)) / 100.0)

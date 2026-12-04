@@ -76,7 +76,9 @@ func _visual_proof() -> void:
 	canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(canvas)
 	var engine := Suite.RunEngineScript.new()
-	var state: Dictionary = engine.create_new_run(Suite.FIXTURE_SEED, Suite.Progression.default_data())
+	var historical_graph: Dictionary = {"seed": Suite.FIXTURE_SEED, "section_map_layout_revision": 8}
+	Suite.Graph.initialize(historical_graph)
+	var state: Dictionary = engine.create_new_run(Suite.FIXTURE_SEED, Suite.Progression.default_data(), true, -1, historical_graph)
 	var metadata: Array[Dictionary]
 	for section_index: int in range(6):
 		# Pick a real deepest regular room, with its actual element and dragon.

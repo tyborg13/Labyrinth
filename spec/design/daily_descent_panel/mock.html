@@ -1,0 +1,117 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Disp;src:url(LabyrinthCrumble-Display.ttf)}
+@font-face{font-family:UI;src:url(LabyrinthCrumble-UI.ttf)}
+@font-face{font-family:Txt;src:url(LabyrinthCrumble-Text.ttf)}
+:root{--ink0:#0b0908;--ink2:#1f1913;--ink3:#2a2119;--golddim:#7c6240;--gold:#c9a25e;--goldb:#f0cf8a;--ember:#e8893a;--text:#efe3c8;--text2:#b5a58a;--text3:#7f7262;--umbra:#9a7cf0}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1920px;height:1080px;background:url(bg.png);position:relative;overflow:hidden}
+.scrim{position:absolute;left:280px;top:146px;width:1360px;height:790px;background:#0c0a09}
+.panel{position:absolute;left:280px;top:150px;width:1360px;height:780px;border-radius:3px;
+ background:linear-gradient(#1f1913f7,#0f0c09fa);box-shadow:0 30px 80px #000c}
+.panel:before{content:"";position:absolute;inset:7px;border:1px solid var(--golddim);border-radius:3px;opacity:.9}
+.br{position:absolute;width:46px;height:46px;border-color:var(--gold);border-style:solid}
+.tl{left:-2px;top:-2px;border-width:4px 0 0 4px}.tr{right:-2px;top:-2px;border-width:4px 4px 0 0}
+.bl{left:-2px;bottom:-2px;border-width:0 0 4px 4px}.brr{right:-2px;bottom:-2px;border-width:0 4px 4px 0}
+.abs{position:absolute}
+.eyebrow{font-family:UI;font-size:15px;letter-spacing:5px;color:var(--umbra);text-align:center}
+.title{font-family:Disp;font-size:64px;color:var(--goldb);text-align:center;text-shadow:0 3px 0 #2b1d3d,0 0 26px #9a7cf044}
+.sub{font-family:Txt;font-size:20px;color:var(--text2);text-align:center}
+.sub b{font-family:UI;color:var(--goldb);font-weight:normal}
+.rule{height:14px;display:flex;align-items:center}
+.rule:before,.rule:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--golddim))}
+.rule:after{background:linear-gradient(90deg,var(--golddim),transparent)}
+.rule i{width:7px;height:7px;background:var(--gold);transform:rotate(45deg);margin:0 6px}
+.sh{font-family:UI;font-size:15px;letter-spacing:4px;color:var(--gold);display:flex;align-items:center;gap:12px;height:24px}
+.sh:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--golddim),transparent)}
+.row{display:flex;align-items:center;height:44px;border-bottom:1px solid #7c624033}
+.row .n{width:44px;text-align:center;font-family:UI;font-size:17px;color:var(--text3)}
+.row .t{font-family:Txt;font-size:21px;color:var(--text)}
+.deckname{font-family:UI;font-size:28px;color:var(--goldb)}
+.tag{font-family:Txt;font-size:18px;color:var(--text2)}
+.sk{position:absolute;width:196px;height:56px}
+.sock{position:absolute;left:0;top:0;width:52px;height:52px}
+.sock img.ic{position:absolute;left:7px;top:7px;width:38px;height:38px;border-radius:50%}
+.sock img.ring{position:absolute;left:0;top:0;width:52px;height:52px}
+.sk .nm{position:absolute;left:62px;top:4px;font-family:UI;font-size:18px;color:var(--text);white-space:nowrap}
+.sk .rk{position:absolute;left:62px;top:28px;font-family:Txt;font-size:16px;color:var(--text3)}
+.tabs{position:absolute;right:0;top:0;display:flex;gap:28px;font-family:UI;font-size:18px;letter-spacing:4px}
+.tabs span{color:var(--gold);padding-bottom:2px}
+.tabs span.on{color:var(--goldb);border-bottom:1px solid var(--goldb)}
+.lb{position:absolute;left:728px;width:568px}
+.lr{position:absolute;left:0;width:568px;height:30px;display:flex;align-items:center;font-size:18px}
+.lr .r{width:48px;text-align:right;padding-right:14px;font-family:UI;color:var(--text3)}
+.lr.top .r{color:var(--gold)}
+.lr .p{flex:1;font-family:Txt;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr .tm{width:80px;text-align:right;font-family:Txt;font-size:16px;color:var(--text3)}
+.lr .s{width:84px;text-align:right;padding-right:12px;font-family:UI;color:var(--goldb)}
+.lr.me{background:#2a2119;outline:1px solid var(--gold);outline-offset:-1px}
+.lr.me .p{color:var(--goldb)}
+.gap{position:absolute;left:48px;font-family:UI;color:var(--text3);font-size:18px;letter-spacing:3px}
+.note{font-family:Txt;font-size:17px;color:var(--text3);text-align:center}
+.btn{position:absolute;height:56px;display:flex;align-items:center;justify-content:center;font-family:UI;font-size:22px;border-radius:3px}
+.back{background:linear-gradient(#2a2119,#17120e);border:1px solid #7c6240;color:var(--text)}
+.prim{background:linear-gradient(#7a4a22,#4a2a12);border:1px solid var(--goldb);color:#fff2d6;box-shadow:0 0 14px #e8893a88,inset 0 0 0 3px #00000055,inset 0 0 0 4px #f0cf8a66}
+.empty{position:absolute;left:0;width:568px;text-align:center;font-family:Txt;font-size:19px;color:var(--text3)}
+.menuhide{position:absolute;left:0;top:0;width:278px;height:1080px}
+</style></head>
+<body>
+<div class="scrim"></div>
+<div class="panel">
+ <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brr"></div>
+ <div class="abs eyebrow" style="left:0;top:46px;width:1360px">DAILY DESCENT</div>
+ <div class="abs title" style="left:0;top:78px;width:1360px;height:76px">3 December</div>
+ <div class="abs sub" id="sub" style="left:0;top:158px;width:1360px"></div>
+ <div class="abs rule" style="left:130px;top:203px;width:1100px"><i></i></div>
+
+ <div class="abs sh" style="left:64px;top:236px;width:600px">TODAY'S RULES</div>
+ <div class="abs" style="left:64px;top:268px;width:600px">
+  <div class="row"><span class="n">1</span><span class="t">The Ember Hearth restores 2 more Health.</span></div>
+  <div class="row"><span class="n">2</span><span class="t">Enemies deal +1 damage.</span></div>
+  <div class="row"><span class="n">3</span><span class="t">You begin Hunted.</span></div>
+ </div>
+
+ <div class="abs sh" style="left:64px;top:424px;width:600px">DECK</div>
+ <img class="abs" src="element_fire.png" style="left:64px;top:456px;width:64px;height:64px">
+ <div class="abs deckname" style="left:144px;top:456px">Fire</div>
+ <div class="abs tag" style="left:144px;top:492px">Fire lasts, spreads and keeps burning.</div>
+
+ <div class="abs sh" style="left:64px;top:540px;width:600px">SKILLS</div>
+ <div class="sk" style="left:64px;top:572px"><div class="sock"><img class="ic" src="reavers_edge.png"><img class="ring" src="medallion_ring.png"></div><div class="nm">Reaver's Edge</div><div class="rk">Rank 2</div></div>
+ <div class="sk" style="left:268px;top:572px"><div class="sock"><img class="ic" src="kindling.png"><img class="ring" src="medallion_ring.png"></div><div class="nm">Kindling</div><div class="rk">Rank 3</div></div>
+ <div class="sk" style="left:472px;top:572px"><div class="sock"><img class="ic" src="slow_burn.png"><img class="ring" src="medallion_ring.png"></div><div class="nm">Slow Burn</div><div class="rk">Rank 1</div></div>
+
+ <div class="lb" style="top:236px">
+  <div class="sh" style="width:330px">LEADERBOARD</div>
+  <div class="tabs"><span class="on">Global</span><span>Friends</span></div>
+ </div>
+ <div class="lb" id="lb" style="top:268px;height:364px"></div>
+
+ <div class="abs note" id="note" style="left:64px;top:640px;width:1232px"></div>
+ <div class="btn back" style="left:499px;top:680px;width:122px">Back</div>
+ <div class="btn prim" id="prim" style="left:639px;top:680px;width:222px"></div>
+</div>
+<script>
+const st=(location.hash||'#ended').slice(1);
+const names=['Ashwick','Morrow','Teodor V','kestrel','Brannagh','OldLantern','nyx_ward','Halloran','Pell','Quietfoot'];
+const sc=[742,690,655,610,540,515,480,455,410,395], tm=[52,47,61,44,58,39,66,50,41,57];
+const S={
+ notplayed:{sub:'One scored attempt today · Next descent in <b>7 h</b>',btn:'Begin Descent',note:'Everyone plays this descent with the same deck and skills today.',me:null},
+ progress:{sub:'Your scored attempt is in progress · Next descent in <b>7 h</b>',btn:'Continue',note:'Everyone plays this descent with the same deck and skills today.',me:null},
+ ended:{sub:'Your score <b>310</b> · Rank <b>23</b> of <b>418</b> · Next descent in <b>7 h</b>',btn:'Practice',note:"Today's score is in. Further descents today are practice.",me:[23,'Profile Reaver',36,310]},
+ offline:{sub:'Steam is offline, so today is practice only',btn:'Practice',note:'Everyone plays this descent with the same deck and skills today.',me:null,off:true},
+};
+const s=S[st];
+document.getElementById('sub').innerHTML=s.sub;
+document.getElementById('prim').textContent=s.btn;
+document.getElementById('note').textContent=s.note;
+const lb=document.getElementById('lb');
+if(s.off){lb.innerHTML='<div class="empty" style="top:150px">Scores appear when Steam is online.</div>'}
+else{
+ let h='';for(let i=0;i<10;i++){h+=`<div class="lr ${i<3?'top':''}" style="top:${i*30}px"><span class="r">${i+1}</span><span class="p">${names[i]}</span><span class="tm">${tm[i]} min</span><span class="s">${sc[i]}</span></div>`}
+ if(s.me){h+=`<div class="gap" style="top:300px">· · ·</div><div class="lr me" style="top:322px"><span class="r">${s.me[0]}</span><span class="p">${s.me[1]}</span><span class="tm">${s.me[2]} min</span><span class="s">${s.me[3]}</span></div>`}
+ lb.innerHTML=h;
+}
+</script>
+</body></html>

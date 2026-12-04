@@ -5,7 +5,7 @@ const Run = preload("res://scripts/run_engine.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const Settings = preload("res://scripts/settings_store.gd")
-const Title = preload("title_flow.gd")
+const Title = preload("res://tools/fix19/title_flow.gd")
 const Seed := 16310
 const WaitMsec := 12000
 

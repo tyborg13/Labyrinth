@@ -340,7 +340,7 @@ static func _test_progression_and_saves(expect: Callable) -> void:
 	var profile: Dictionary = Store.default_data()
 	expect.call(Store.unlocked_umbra_depth(profile) == 0 and Store.selected_umbra_depth(profile) == 0, "Legacy profile has no unlock and selects zero")
 	for depth: int in range(21):
-		var state: Dictionary = {Rules.STATE_KEY: depth, "mode": "victory", "run_stats": {"rooms_explored": 1, "dragons_slain": ["noctyrax"], "run_seconds": 3600}, "relics": ["a", "b", "c", "d"]}
+		var state: Dictionary = {Rules.STATE_KEY: depth, Graph.Length.REVISION_KEY: Graph.LAYOUT_REVISION, "mode": "victory", "run_stats": {"rooms_explored": 1, "dragons_slain": ["noctyrax"], "run_seconds": 3600}, "relics": ["a", "b", "c", "d"]}
 		var recorded: Dictionary = Store.record_run_result(profile, "depth-escape-%d" % depth, Overlay.result_stats(state))
 		profile = recorded["data"]
 		expect.call(Store.unlocked_umbra_depth(profile) == mini(20, depth + 1), "Escape at max depth %d unlocks exactly the next depth" % depth)

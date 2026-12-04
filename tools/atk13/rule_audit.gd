@@ -34,9 +34,9 @@ var proof_output: String
 class ForecastObserver extends "res://scripts/hero_facing_combat.gd":
 	var fatigue_hp_loss: int = 0
 
-	func _draw_cards_in_place(state: Dictionary, count: int) -> Dictionary:
+	func _draw_cards_in_place(state: Dictionary, count: int, on_victory: bool = false) -> Dictionary:
 		var before: int = int(state.get("run_stats", {}).get(RUN_STAT_DAMAGE_RECEIVED, 0))
-		var after: Dictionary = super._draw_cards_in_place(state, count)
+		var after: Dictionary = super._draw_cards_in_place(state, count, on_victory)
 		fatigue_hp_loss += maxi(0, int(after.get("run_stats", {}).get(RUN_STAT_DAMAGE_RECEIVED, 0)) - before)
 		return after
 

@@ -55,8 +55,8 @@ def main() -> None:
             records = [read_records(scratch / f"repeat-{repeat}.jsonl")[0] for repeat in (1, 2)]
             assert records[0] == records[1], "Ladder records are not deterministic"
             row = records[0]
-            assert row["completed_ladder"] and row["end_section"] == 5
-            assert [e["section"] for e in row["entries"]] == list(range(6))
+            assert row["completed_ladder"] and row["end_section"] == row["sections_total"] - 1
+            assert [e["section"] for e in row["entries"]] == list(range(row["sections_total"]))
             assert row["health_resets"] == len(row["fights"])
             assert all(f["hp_before"] == f["max_hp_before"] for f in row["fights"])
             assert row["forced_victories"] == sum(not f["won"] for f in row["fights"])

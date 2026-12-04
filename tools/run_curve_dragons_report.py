@@ -2,13 +2,14 @@
 """Wilson intervals and existing-log-only dragon comparisons."""
 from __future__ import annotations
 
-from collections import Counter
+from collections import defaultdict
 import gzip
 import json
 import math
 from pathlib import Path
 import statistics
 
+from run_curve_dragons import sections_total
 from run_curve_ladder_report import percentile
 
 WILSON_Z = statistics.NormalDist().inv_cdf(.975)
@@ -36,8 +37,7 @@ def cells(rows: list[dict]) -> str:
 def section_table(rows: list[dict]) -> list[str]:
     lines = ["| Section | Wins/fights | Win rate [95% Wilson CI] | Median Health lost | Turns median [P10, P90] | Median Health left in wins | Caps |",
              "|---:|---:|---|---:|---|---:|---:|"]
-    for section in range(6):
-        group = [r for r in rows if r["section"] == section]
+    for section, group in sorted(section_groups(rows).items()):
         lines.append(f"| {section} | " + cells(group) + " |")
     return lines
 
@@ -50,20 +50,34 @@ def load_rows(output: Path) -> tuple[list[dict], list[dict]]:
     return rows, raw
 
 
+def section_groups(rows: list[dict]) -> dict[int, list[dict]]:
+    groups: dict[int, list[dict]] = defaultdict(list)
+    for row in rows:
+        groups[row["section"]].append(row)
+    return groups
+
+
 def comparison(rows: list[dict]) -> str:
-    groups = [[r for r in rows if r["section"] == section] for section in range(6)]
-    rates = [100*sum(r["won"] for r in group)/len(group) for group in groups]
-    parts = ["Dragon win rates by section 0–5 are " + " / ".join(f"{v:.1f}%" for v in rates) + "."]
-    for section in (3,4):
-        delta = rates[5]-rates[section]
-        direction = "higher" if delta>0 else "lower" if delta<0 else "equal"
-        parts.append(f"The final dragon is {abs(delta):.1f} percentage points {direction} than section {section} ({rates[5]:.1f}% versus {rates[section]:.1f}%).")
-    intervals = [wilson(sum(r["won"] for r in groups[s]),len(groups[s])) for s in (3,4,5)]
-    for i,section in enumerate((3,4)):
-        overlap = max(intervals[i][0],intervals[2][0]) <= min(intervals[i][1],intervals[2][1])
+    groups = section_groups(rows)
+    if not groups:
+        return "No complete fights in this sample."
+    total = sections_total(rows[0])
+    final = total - 1
+    rates = {section: 100 * sum(r["won"] for r in group) / len(group) for section, group in groups.items()}
+    parts = ["Dragon win rates by section are " + ", ".join(f"{section}: {rates[section]:.1f}%" for section in sorted(rates)) + "."]
+    if final not in groups:
+        return " ".join(parts)
+    lo_final, hi_final = wilson(sum(r["won"] for r in groups[final]), len(groups[final]))
+    for section in range(max(0, final - 2), final):
+        if section not in groups:
+            continue
+        delta = rates[final] - rates[section]
+        direction = "higher" if delta > 0 else "lower" if delta < 0 else "equal"
+        parts.append(f"The final dragon is {abs(delta):.1f} percentage points {direction} than section {section} ({rates[final]:.1f}% versus {rates[section]:.1f}%).")
+        lo, hi = wilson(sum(r["won"] for r in groups[section]), len(groups[section]))
+        overlap = max(lo, lo_final) <= min(hi, hi_final)
         parts.append(f"The final and section-{section} 95% Wilson intervals {'overlap' if overlap else 'do not overlap'}.")
     return " ".join(parts)
-
 
 
 def half_health_notes(rows: list[dict]) -> list[str]:
@@ -91,20 +105,25 @@ def write_report(output: Path) -> None:
     rows,raw = load_rows(output)
     sample=json.loads((output/"dragons_sample.json").read_text())
     contract=json.loads((output/"dragons_contract.json").read_text())
-    lines=["# Dragons from growing-deck ladder loadouts — meas-06 feedback 2", "",
-           f"**N={sample['n_per_section']} fights per section**, truncated to the same ordered prefix of complete four-RNG ladder loadouts. "
-           f"Target: 25 saved ladders × 4 RNG seeds = 100 per section; it was not reached because the 40-minute budget included required ladder recovery. Retained complete loadouts: {sample.get('complete_ladder_seeds', [])}. Recovered ladder seeds: {sample['recovered_ladder_seeds']}. "
-           f"Raw counts before truncation: {sample['raw_counts_per_section']}; excluded counts: {sample['truncated_per_section']}.", "",
-           f"New measured fights stop launching at {contract['launch_budget_seconds']:g} seconds; at most {contract['max_workers']} workers. "
-           f"Elapsed including active recovery/fight completion: {sample['elapsed_seconds']:.1f} seconds. All earlier reports and artifacts are unchanged.", "",
-           "## Per section", "", *section_table(rows), "", "## Per section and real dragon", "",
-           "| Section | Dragon id / element | Wins/fights | Win rate [95% Wilson CI] | Median Health lost | Turns median [P10, P90] | Median Health left in wins | Caps |",
-           "|---:|---|---:|---|---:|---|---:|---:|"]
-    for section in range(6):
-        for dragon in sorted({r['dragon_id'] for r in rows if r['section']==section}):
-            group=[r for r in rows if r['section']==section and r['dragon_id']==dragon]
-            lines.append(f"| {section} | {dragon} / {group[0]['element']} | "+cells(group)+" |")
-    lines += ["", "## Comparisons", "", comparison(rows), "", "## Damage-source limits and existing log evidence", "",
+    cohorts: dict[int, list[dict]] = defaultdict(list)
+    for row in rows:
+        cohorts[sections_total(row)].append(row)
+    lines = ["# Dragons from growing-deck ladder loadouts", "",
+             f"Fights retained per section: {sample.get('retained_counts_per_section', sample['n_per_section'])}. "
+             f"Complete loadouts: {sample.get('complete_ladder_seeds', [])}. Recovered ladder seeds: {sample['recovered_ladder_seeds']}. "
+             f"Raw counts: {sample['raw_counts_per_section']}. Excluded counts: {sample['truncated_per_section']}.", "",
+             f"Launch budget: {contract['launch_budget_seconds']:g} seconds. Workers: {contract['max_workers']}. "
+             f"Elapsed including active recovery and fight completion: {sample['elapsed_seconds']:.1f} seconds."]
+    for section_count, cohort in sorted(cohorts.items()):
+        lines.extend(("", f"## {section_count}-section descents", "", *section_table(cohort), "",
+                      "| Section | Dragon id / element | Wins/fights | Win rate [95% Wilson CI] | Median Health lost | Turns median [P10, P90] | Median Health left in wins | Caps |",
+                      "|---:|---|---:|---|---:|---|---:|---:|"))
+        for section, group in sorted(section_groups(cohort).items()):
+            for dragon in sorted({r["dragon_id"] for r in group}):
+                fights = [r for r in group if r["dragon_id"] == dragon]
+                lines.append(f"| {section} | {dragon} / {fights[0]['element']} | " + cells(fights) + " |")
+        lines.extend(("", comparison(cohort)))
+    lines += ["", "## Damage-source limits and existing log evidence", "",
               "The saved ladder records did not contain full pre-dragon loadouts, dragon identity, or a damage-source ledger. The same ladder seeds and best policy were replayed to recover exact production constructor inputs. Each complete recovered ladder was compared against its original full JSON record, and every original-seed dragon result was checked against the old dragon metrics. No gameplay or damage instrumentation was added.", "",
               "The retained native combat state has a total Health-loss counter, a 12-line text-log tail and at most 256 surface/rule events. Direct damage does not have an exhaustive source-attributed per-hit ledger in that state. Therefore complete shares for dragon direct attacks / dragon rule / surfaces / helpers are **unavailable for every dragon**. The table below reports only existing counters and retained evidence, not a reconstructed four-way attribution.", "",
               "| Dragon | Fights | Total Health lost | Native hidden-attack Health lost | Fights with hidden loss | Truncated native event windows | Turn caps |",
@@ -130,8 +149,8 @@ def write_report(output: Path) -> None:
     lines += ["", "## Recovery, identity and RNG protocol", "",
               "- On-demand tools: `tools/run_curve_dragons.py` and `.gd`. The existing whole-run driver gained no-op factory/observation hooks; the recovery subclass observes production `CombatEngine.begin_combat_creation` inputs without changing transitions or policy. Captured layouts and full player snapshots include deck ids, relics, equipment, max Health, omens, skills, Defiance and all other production snapshot fields. Native Variant serialization is round-tripped, and reconstructing the original combat from it is asserted identical to the ladder's initial combat state.",
               "- Repeat 0 is the actual recovered original-RNG dragon fight. Repeats 1–3 call the identical production `create_combat` factory with the same captured layout/snapshot and full current max Health, changing only the combat seed input to `ladder_seed + repeat × 1000003`. Original room geometry, section depth/scaling and dragon identity remain fixed. Every record retains dragon id, element, ladder seed, room coordinate, original geometry room seed (production salt 101), combat seed input and derived combat RNG seed.",
-              "- Recovery runs can finish after the launch deadline to validate the saved run, but their dragon fights that start after the deadline are excluded from measurements. Additional RNG fights check the same deadline before creation. All finished measured records remain in the raw archive; tables use the complete common seed prefix across all six sections, rounded down to four-repeat blocks so every retained loadout has equal weight.",
-              "- The first five sections can contain different elemental dragons across ladder seeds; the final section is Noctyrax/shadow. The per-section/id table separates the observed identities rather than assuming a single elemental dragon per section.",
+              "- Recovery runs can finish after the launch deadline to validate the saved run, but their dragon fights that start after the deadline are excluded from measurements. Additional RNG fights check the same deadline before creation. All finished measured records remain in the raw archive; tables use the complete common seed prefix across the sections in each run, rounded down to four-repeat blocks so every retained loadout has equal weight.",
+              "- The elemental sections can contain different dragons across ladder seeds; the final section is Noctyrax/shadow. The per-section/id table separates the observed identities rather than assuming a single elemental dragon per section.",
               "- Wilson intervals are ordinary 95% binomial intervals over fights. Four RNG repeats share a loadout; these are descriptive fight-level intervals, not cluster-adjusted uncertainty over a new population of ladder loadouts. The comparison is conditional on the section-specific grown loadouts and production section scaling; it does not isolate intrinsic dragon strength from those inputs.",
               "- Health lost is the engine's gross `damage_received` increment, not net Health change after healing; the engine caps each actual Health loss at available Health. Turns use the unchanged 30-turn-cap semantics. P10/P90 use linear interpolation at (n−1)×p. Health remaining is measured immediately after a real fight win, before run rewards/healing.", "",
               f"Frozen `policy_sha256={sample['policy_sha256']}`. Collection-source and prior artifact hashes: `dragons_contract.json`; archived collection Python sources: `dragons_collection_tools.json.gz`. Reporting-only refinements after collection are recorded separately in the contract. Recovery loadouts and native typed payloads: `dragons_loadouts.jsonl.gz`. Native fight records: `dragons_runs.jsonl.gz` ({sample['raw_bytes']:,} bytes). Sample/truncation metadata: `dragons_sample.json`. No full suites, windowed Godot, new default-group tests or tuning recommendations.", ""]

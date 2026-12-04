@@ -20,14 +20,14 @@ func send(event: InputEvent) -> void:
 	event.set_meta(&"ux09_scripted_joypad", true)
 	session.log_event("input", {"event": event.as_text(), "type": event.get_class(), "pressed": event.pressed if event is InputEventJoypadButton else false, "button": event.button_index if event is InputEventJoypadButton else -1, "axis": event.axis if event is InputEventJoypadMotion else -1, "axis_value": event.axis_value if event is InputEventJoypadMotion else 0.0, "device": event.device, "witness": Gate.witness(session.current_scene)})
 	Input.parse_input_event(event)
-func button(index: int) -> bool:
+func button(index: int, settle: float = SETTLE_S) -> bool:
 	var scene: Node = session.current_scene
 	var intended: Dictionary = armed_accept.duplicate() if index == JOY_BUTTON_A else {}
 	if index == JOY_BUTTON_A: armed_accept.clear()
 	var expected: Dictionary = intended.get("state", Gate.witness(scene))
 	var expected_focus: Control = session.root.gui_get_focus_owner()
 	var expected_candidate: String = str(scene.get("_controller_focus_candidate").get("key", "")) if scene.get("_run_state") != null else ""
-	await session.hold(SETTLE_S)
+	if settle > 0.0: await session.hold(settle)
 	if not is_instance_valid(scene) or scene != session.current_scene or expected != Gate.witness(scene) or not Gate.ready(scene):
 		session.log_event("stale_input_cancelled", {"button": index})
 		return false

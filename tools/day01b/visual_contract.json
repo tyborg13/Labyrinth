@@ -1,0 +1,145 @@
+{
+  "min_images": 8,
+  "expected_sizes": [
+    "1920x1080",
+    "1280x800"
+  ],
+  "required_images": [
+    {
+      "pattern": "*menu_1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            72,
+            392,
+            360,
+            500
+          ],
+          "min_luma_range": 20,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "*notplayed_1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            336,
+            370,
+            1232,
+            508
+          ],
+          "min_luma_range": 20,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "*progress_1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            336,
+            370,
+            1232,
+            508
+          ],
+          "min_luma_range": 20,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "*ended_1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            336,
+            370,
+            1232,
+            508
+          ],
+          "min_luma_range": 20,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "*offline_1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            336,
+            370,
+            1232,
+            508
+          ],
+          "min_luma_range": 20,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "*friends_1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "regions": [
+        {
+          "rect": [
+            336,
+            370,
+            1232,
+            508
+          ],
+          "min_luma_range": 20,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "*menu_1280x800.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            48,
+            280,
+            230,
+            318
+          ],
+          "min_luma_range": 20,
+          "min_luma_stdev": 2
+        }
+      ]
+    },
+    {
+      "pattern": "*ended_1280x800.png",
+      "width": 1280,
+      "height": 800,
+      "regions": [
+        {
+          "rect": [
+            222,
+            290,
+            820,
+            320
+          ],
+          "min_luma_range": 20,
+          "min_luma_stdev": 2
+        }
+      ]
+    }
+  ]
+}

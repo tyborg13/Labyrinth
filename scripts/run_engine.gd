@@ -1,6 +1,7 @@
 extends RefCounted
 class_name RunEngine
 
+const Daily = preload("res://scripts/daily_descent.gd")
 const SkillTreeLibrary = preload("res://scripts/skill_tree_library.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
@@ -37,6 +38,7 @@ const PLANNED_DEPTH_SEQUENCES: int = 6
 const ACTIVE_DEPTH_SEQUENCES: int = 6
 const DEPTHS_PER_SEQUENCE: int = 4
 const MAX_DEPTH: int = ACTIVE_DEPTH_SEQUENCES * DEPTHS_PER_SEQUENCE
+const Length = preload("res://scripts/descent_length_rules.gd")
 const BASE_MAX_HP: int = 24
 const BASE_HAND_SIZE: int = 5
 const BASE_CARDS_PER_TURN: int = 2
@@ -125,10 +127,14 @@ static func run_result_id(run_state: Dictionary) -> String:
 static func legacy_result_id(run_state: Dictionary) -> String:
 	return "run:%d:seed:%d" % [int(run_state.get("run_index", 0)), int(run_state.get("seed", 0))]
 
-func create_new_run(seed: int, progression: Dictionary, section_maps: bool = true, requested_depth: int = -1, prepared_graph: Dictionary = {}, requested_deck: String = StarterDecks.DEFAULT, seeded: bool = false) -> Dictionary:
+func create_daily_run(recipe: Dictionary, progression: Dictionary, practice: bool, prepared_graph: Dictionary = {}) -> Dictionary:
+	return create_new_run(int(recipe["seed"]), progression, true, 0, prepared_graph, str(recipe["deck"]), true, Daily.run_fields(recipe, practice))
+
+func create_new_run(seed: int, progression: Dictionary, section_maps: bool = true, requested_depth: int = -1, prepared_graph: Dictionary = {}, requested_deck: String = StarterDecks.DEFAULT, seeded: bool = false, daily_fields: Dictionary = {}) -> Dictionary:
 	var normalized_progression: Dictionary = ProgressionStore.normalized_run_progression(progression)
 	var selected_depth: int = ProgressionStore.session_umbra_depth(normalized_progression) if requested_depth < 0 else clampi(requested_depth, 0, ProgressionStore.unlocked_umbra_depth(normalized_progression))
 	var depth_state: Dictionary = {DepthRules.STATE_KEY: selected_depth}
+	depth_state.merge(daily_fields)
 	var max_hp: int = DepthRules.start_max_hp(depth_state, BASE_MAX_HP)
 	var hand_size: int = BASE_HAND_SIZE
 	var heal_bonus: int = 0
@@ -142,12 +148,12 @@ func create_new_run(seed: int, progression: Dictionary, section_maps: bool = tru
 	var start_layout: Dictionary = _display_layout_for_room(seed, start_room, Vector2i.ZERO)
 	var equipped_equipment: Dictionary = GameData.starting_equipped_equipment()
 	var reward_cards: Array = []
-	var starter_deck: String = StarterDecks.selection(normalized_progression, requested_deck)
+	var starter_deck: String = requested_deck if Daily.active(daily_fields) else StarterDecks.selection(normalized_progression, requested_deck)
 	var attuned_magic_cards: Array = StarterDecks.deck(starter_deck)["magic_cards"].duplicate()
 	var magic_inventory: Array = []
 	var equipped_items: Array = []
 	var defiance_capacity: int = ProgressionStore.defiance_capacity_for_level(
-		int(normalized_progression.get("level", 1))
+		Daily.level(daily_fields, normalized_progression)
 	)
 	var initial_omens: Array[Dictionary]
 	var event_memory: Array[String]
@@ -208,6 +214,7 @@ func create_new_run(seed: int, progression: Dictionary, section_maps: bool = tru
 	}
 	# Sparse zero is the legacy persisted representation: byte-identical states.
 	if seeded: run_state["seeded"] = true
+	run_state.merge(daily_fields)
 	if DemoBuild.is_demo(): run_state["build_kind"] = "demo"
 	if selected_depth > 0: run_state[DepthRules.STATE_KEY] = selected_depth
 	run_state["run_stats"]["max_held_embers"] = starting_embers
@@ -419,7 +426,7 @@ func repair_loaded_run_state(run_state: Dictionary) -> Dictionary:
 		repaired_combat_state["run_stats"] = CombatEngineScript.normalized_run_stats(repaired_combat_state.get("run_stats", next_state["run_stats"]))
 		repaired_combat_state["run_stats"]["max_held_embers"] = next_state["run_stats"]["max_held_embers"]
 		repaired_combat_state = _mark_balance_transition(repaired_combat_state)
-		repaired_combat_state["skill_ranks"] = ProgressionStore.skill_ranks(next_state.get("progression", {}) as Dictionary)
+		_copy_run_skills(next_state, repaired_combat_state)
 		repaired_combat_state.erase("stats")
 		repaired_combat_state.erase("card_upgrades")
 		repaired_combat_state.erase("card_mods")
@@ -870,7 +877,7 @@ func available_moves(run_state: Dictionary) -> Array[Vector2i]:
 	var cleared_intermediate_boss: bool = (
 		str(current_room.get("type", "")) == "boss"
 		and bool(current_room.get("cleared", false))
-		and not _is_final_boss_depth(current_depth)
+		and not _is_final_boss_depth(current_depth, run_state)
 	)
 	var neighbors: Array[Vector2i]
 	var seen: Dictionary = {}
@@ -1078,7 +1085,7 @@ func move_to_pre_battle(run_state: Dictionary, destination: Vector2i) -> Diction
 		rooms[destination_key] = room
 		next_state["rooms"] = rooms
 	var travel_dir: Vector2i = connection.get("door_dir", Vector2i.ZERO)
-	next_state["current_room_layout"] = _display_layout_for_room(int(next_state.get("seed", 0)), room, travel_dir)
+	next_state["current_room_layout"] = _display_layout_for_room(int(next_state.get("seed", 0)), room, travel_dir, Length.revision(next_state))
 	_stage_recovery_marker(next_state)
 	if str(room.get("type", "combat")) not in ["combat", "boss", "guardian", "special"] or bool(room.get("cleared", false)) or _room_has_npcs(room):
 		return move_to_room(run_state, destination)
@@ -1284,6 +1291,8 @@ func finish_combat(run_state: Dictionary, combat_state: Dictionary) -> Dictionar
 		var profile: Dictionary = next_state["progression"]
 		if StarterDecks.record_kills(profile, next_state):
 			profile["progression_revision"] = int(profile.get("progression_revision", 0)) + 1
+		if not bool(next_state.get("debug_boss_run", false)):
+			ProgressionStore.Achievements.earn(profile, {"dragons": next_state["run_stats"]["dragons_slain"]})
 	room["cleared"] = true
 	if str(room.get("type", "")) == "special": room["special_goal_met"] = Specials.goal_met(room, combat_state)
 	rooms[room_key] = room
@@ -1325,7 +1334,7 @@ func finish_combat(run_state: Dictionary, combat_state: Dictionary) -> Dictionar
 		var victory_embers: int = DepthRules.dragon_victory_embers(next_state, dragon_reward, BOSS_VICTORY_EMBERS)
 		next_state = add_held_embers(next_state, victory_embers)
 		var relic_id: String = DragonBossLibrary.relic_for_boss(boss_id)
-		var final_boss: bool = _is_final_boss_depth(int(room.get("depth", _room_depth(current_room)))) or bool(next_state.get("debug_boss_run", false)) or (DemoBuild.is_demo() and int(room.get("section_index", 0)) == DemoRules.last_section_index())
+		var final_boss: bool = _is_final_boss_depth(int(room.get("depth", _room_depth(current_room))), next_state) or bool(next_state.get("debug_boss_run", false)) or (DemoBuild.is_demo() and int(room.get("section_index", 0)) == DemoRules.last_section_index())
 		var next_descent: bool = boss_id == DragonBossLibrary.SHADOW_BOSS_ID
 		if not relic_id.is_empty():
 			if next_descent:
@@ -1507,7 +1516,10 @@ func can_change_items(run_state: Dictionary) -> bool:
 	return can_change_equipment(run_state)
 
 func graft_equipment(run_state: Dictionary, recipient: String, donor: String, donor_index: int, target_index: int) -> Dictionary:
-	return GraftwrightRules.apply(run_state, recipient, donor, donor_index, target_index)
+	var next := GraftwrightRules.apply(run_state, recipient, donor, donor_index, target_index)
+	if next.get("equipment_grafts") != run_state.get("equipment_grafts") and not bool(run_state.get("debug_boss_run", false)):
+		ProgressionStore.Achievements.earn(next["progression"], {ProgressionStore.Achievements.GRAFT: true})
+	return next
 
 func leave_graftwright(run_state: Dictionary) -> Dictionary:
 	return GraftwrightRules.leave(run_state)
@@ -1851,6 +1863,7 @@ func apply_progression_update(run_state: Dictionary, progression: Dictionary, pr
 	var next_state: Dictionary = run_state.duplicate(true)
 	var held_before: int = held_embers(next_state)
 	var normalized_progression: Dictionary = ProgressionStore.normalized_run_progression(progression)
+	Daily.merge_attempts(normalized_progression, run_state.get("progression", {}))
 	ProgressionStore.merge_moltshard_progression(normalized_progression, run_state.get("progression", {}))
 	normalized_progression = ProgressionStore.carry_undelivered_moltshard(normalized_progression, run_state)
 	next_state["progression"] = normalized_progression
@@ -1860,7 +1873,7 @@ func apply_progression_update(run_state: Dictionary, progression: Dictionary, pr
 	next_state = _repair_skill_dependent_state(next_state)
 	var combat_state: Dictionary = (next_state.get("combat_state", {}) as Dictionary).duplicate(true)
 	if not combat_state.is_empty():
-		combat_state["skill_ranks"] = ProgressionStore.skill_ranks(normalized_progression)
+		_copy_run_skills(next_state, combat_state)
 		next_state["combat_state"] = _repair_combat_skill_state(combat_state)
 	return next_state
 
@@ -1952,9 +1965,6 @@ func _repair_pending_combat_checkpoints(run_state: Dictionary) -> Dictionary:
 	if typeof(next_state.get(COMBAT_CONTINUATION_KEY, null)) != TYPE_ARRAY:
 		return next_state
 	var checkpoints: Array = []
-	var skill_ranks: Dictionary = ProgressionStore.skill_ranks(
-		next_state.get("progression", {}) as Dictionary
-	)
 	var capacity: int = defiance_capacity(next_state)
 	var fallback_remaining: int = defiance_remaining(next_state)
 	for checkpoint_var: Variant in next_state.get(COMBAT_CONTINUATION_KEY, []) as Array:
@@ -1973,7 +1983,7 @@ func _repair_pending_combat_checkpoints(run_state: Dictionary) -> Dictionary:
 		if bool(next_state.get(GameData.LEGACY_STARTER_CARDS_KEY, false)):
 			checkpoint_state[GameData.LEGACY_STARTER_CARDS_KEY] = true
 		checkpoint_state = _mark_balance_transition(checkpoint_state)
-		checkpoint_state["skill_ranks"] = skill_ranks
+		_copy_run_skills(next_state, checkpoint_state)
 		checkpoint_state.erase("stats")
 		checkpoint_state.erase("card_upgrades")
 		checkpoint_state.erase("card_mods")
@@ -2028,14 +2038,16 @@ func reconcile_progression_revision(run_state: Dictionary, profile_progression: 
 	ProgressionStore.merge_depth_progress(embedded, profile)
 	ProgressionStore.merge_depth_progress(profile, embedded)
 	ProgressionStore.merge_synced_profile(embedded, profile, run_state)
+	Daily.merge_attempts(profile, embedded)
 	StarterDecks.merge_profile(profile, embedded)
+	ProgressionStore.Achievements.merge(profile, embedded)
 	profile["run_counter"] = maxi(int(profile.get("run_counter", 0)), int(embedded.get("run_counter", 0)))
 	var descent_profile: Dictionary = profile.duplicate(false)
 	ProgressionStore.reconcile_descent_reservation(embedded, descent_profile, run_state)
 	ProgressionStore.reconcile_descent_reservation(profile, descent_profile, run_state)
 	var receipt: Dictionary = ProgressionStore.latest_run_wallet_receipt(profile, legacy_result_id(next_state))
 	if int(profile.get("progression_revision", 0)) > int(embedded.get("progression_revision", 0)):
-		var legacy_level_advanced: bool = receipt.is_empty() and int(profile.get("level", 1)) > int(embedded.get("level", 1))
+		var legacy_level_advanced: bool = not Daily.active(next_state) and receipt.is_empty() and int(profile.get("level", 1)) > int(embedded.get("level", 1))
 		next_state = apply_progression_update(next_state, profile, not legacy_level_advanced)
 		if legacy_level_advanced and str(next_state.get("mode", "room")) == "campfire":
 			next_state = leave_campfire(next_state, 0)
@@ -2262,7 +2274,14 @@ func _run_has_equipment(run_state: Dictionary, equipment_id: String) -> bool:
 			return true
 	return false
 
+func _copy_run_skills(state: Dictionary, combat: Dictionary) -> void:
+	combat["skill_ranks"] = ProgressionStore.skill_ranks(Daily.effective_progression(state, state.get("progression", {})))
+	if Daily.active(state):
+		if combat.get("player") is Dictionary: combat["player"]["level"] = Daily.level(state, {})
+		DepthRules.copy_modifiers(state, combat)
+
 func _player_snapshot(run_state: Dictionary) -> Dictionary:
+	var progression: Dictionary = Daily.effective_progression(run_state, run_state.get("progression", {}))
 	return {
 		"omens": run_state.get("omens", []).duplicate(true),
 		"hp": int(run_state.get("player_hp", 1)),
@@ -2273,8 +2292,8 @@ func _player_snapshot(run_state: Dictionary) -> Dictionary:
 		"equipment_grafts": (run_state.get("equipment_grafts", {}) as Dictionary).duplicate(true),
 		"equipped_items": run_state.get("equipped_items", []).duplicate(),
 		"item_inventory": run_state.get("item_inventory", []).duplicate(),
-		"skill_ranks": ProgressionStore.skill_ranks(run_state.get("progression", {})),
-		"level": int((run_state.get("progression", {}) as Dictionary).get("level", 1)),
+		"skill_ranks": ProgressionStore.skill_ranks(progression),
+		"level": int(progression.get("level", 1)),
 		DEFIANCE_CAPACITY_KEY: int(run_state.get(DEFIANCE_CAPACITY_KEY, 0)),
 		DEFIANCE_REMAINING_KEY: int(run_state.get(DEFIANCE_REMAINING_KEY, 0)),
 		"relics": run_state.get("relics", []).duplicate(),
@@ -2297,9 +2316,9 @@ func defiance_remaining(run_state: Dictionary) -> int:
 	)
 
 func _derived_defiance_capacity(run_state: Dictionary) -> int:
-	var progression: Dictionary = ProgressionStore.normalized_data(run_state.get("progression", {}) as Dictionary)
+	var progression: Dictionary = {} if Daily.active(run_state) else ProgressionStore.normalized_data(run_state.get("progression", {}) as Dictionary)
 	return (
-		ProgressionStore.defiance_capacity_for_level(int(progression.get("level", 1)))
+		ProgressionStore.defiance_capacity_for_level(Daily.level(run_state, progression))
 		+ GameData.stat_bonus_from_relics(run_state.get("relics", []), "defiance_capacity")
 		+ int(run_state.get("event_defiance_bonus", 0))
 	)
@@ -2348,8 +2367,12 @@ func _build_room_metadata(seed: int, coord: Vector2i) -> Dictionary:
 		metadata["boss_id"] = boss_id
 	return metadata
 
-func _display_layout_for_room(seed: int, room: Dictionary, travel_dir: Vector2i) -> Dictionary:
-	var layout: Dictionary = _room_generator.generate_room(seed, room, travel_dir)
+func _display_layout_for_room(seed: int, room: Dictionary, travel_dir: Vector2i, revision: int = 0) -> Dictionary:
+	var layout_room: Dictionary = room
+	if room.has("section_index") and revision >= Length.FOUR_SECTION_REVISION and str(room.get("type", "")) in ["special", "guardian", "boss"]:
+		layout_room = room.duplicate(false)
+		layout_room[Length.REVISION_KEY] = revision
+	var layout: Dictionary = _room_generator.generate_room(seed, layout_room, travel_dir)
 	if layout.is_empty():
 		return {}
 	layout["enemies"] = []
@@ -2357,7 +2380,9 @@ func _display_layout_for_room(seed: int, room: Dictionary, travel_dir: Vector2i)
 
 func _combat_layout_for_room(room: Dictionary, travel_dir: Vector2i, run_state: Dictionary) -> Dictionary:
 	var layout_room: Dictionary = room.duplicate(true)
-	if DepthRules.depth(run_state) > 0: layout_room[DepthRules.STATE_KEY] = DepthRules.depth(run_state)
+	if room.has("section_index") and str(room.get("type", "")) != "combat" and Length.revision(run_state) >= Length.FOUR_SECTION_REVISION:
+		layout_room[Length.REVISION_KEY] = Length.revision(run_state)
+	DepthRules.copy_modifiers(run_state, layout_room)
 	# Lost Embers join the room's own encounter so the map stays truthful. Only a
 	# legacy marker on a non-encounter room needs a generic fight to hold the pile;
 	# a Guardian or boss node chosen by section recovery keeps its real roster.
@@ -2382,10 +2407,17 @@ func _combat_layout_for_room(room: Dictionary, travel_dir: Vector2i, run_state: 
 		layout_room["encounter_legacy"] = not room.has("fight_number")
 	var saved_layout: Dictionary = run_state.get("current_room_layout", {})
 	if str(run_state.get("mode", "")) == MODE_PRE_BATTLE and str(layout_room.get("type", "")) in ["special", "guardian", "boss"] and saved_layout.get("coord") == layout_room.get("coord") and saved_layout.get("type") == layout_room.get("type"):
-		# Dossier/pre-battle layouts are serialized too. Old generated rooms
-		# without dials retain identity scaling; fresh rooms consult the table.
-		layout_room["difficulty_stats"] = (saved_layout.get("difficulty_stats", {}) as Dictionary).duplicate(true)
-		layout_room["difficulty_tier"] = str(saved_layout.get("difficulty_tier", ""))
+		var saved_dials: Dictionary = saved_layout.get("difficulty_stats", {})
+		var has_saved_roster: bool = not (saved_layout.get("enemies", []) as Array).is_empty()
+		var four_section_room: bool = Length.revision(layout_room) >= Length.FOUR_SECTION_REVISION
+		# The first revision-9 build wrote enemy-free previews with legacy dials.
+		var early_preview: bool = four_section_room and not has_saved_roster and not saved_layout.has(Length.REVISION_KEY) and not saved_dials.is_empty()
+		if not early_preview:
+			# A full generated layout also owns the rules used to build its roster.
+			if has_saved_roster and (four_section_room or saved_layout.has(Length.REVISION_KEY)):
+				layout_room[Length.REVISION_KEY] = saved_layout.get(Length.REVISION_KEY, Length.revision(room))
+			layout_room["difficulty_stats"] = saved_dials.duplicate(true)
+			layout_room["difficulty_tier"] = str(saved_layout.get("difficulty_tier", ""))
 	var layout: Dictionary = _generated_combat_layout(int(run_state.get("seed", 0)), layout_room, travel_dir)
 	if str(room.get("type", "")) == "special":
 		if Specials.uses_enhanced_rewards(room): layout["special_starting_reward_embers"] = Specials.starting_embers(layout)
@@ -2489,8 +2521,8 @@ func _depth_step_in_sequence(depth: int) -> int:
 func _is_sequence_boss_depth(depth: int) -> bool:
 	return depth > 0 and depth <= MAX_DEPTH and _depth_step_in_sequence(depth) == DEPTHS_PER_SEQUENCE
 
-func _is_final_boss_depth(depth: int) -> bool:
-	return depth >= MAX_DEPTH and _is_sequence_boss_depth(depth)
+func _is_final_boss_depth(depth: int, run_state: Dictionary = {}) -> bool:
+	return depth >= Length.sections_total(run_state) * DEPTHS_PER_SEQUENCE and _is_sequence_boss_depth(depth)
 
 func _is_campfire_coord(coord: Vector2i) -> bool:
 	var depth: int = _room_depth(coord)
@@ -3803,6 +3835,8 @@ func _apply_recovered_embers_from_combat(run_state: Dictionary, combat_state: Di
 	next_state["recovered_embers_total"] = recovered_total
 	var progression: Dictionary = (next_state.get("progression", {}) as Dictionary).duplicate(true)
 	next_state["progression"] = ProgressionStore.clear_recovery_marker(progression)
+	if not bool(run_state.get("debug_boss_run", false)):
+		ProgressionStore.Achievements.earn(next_state["progression"], {ProgressionStore.Achievements.RECOVERY: true})
 	next_state["notice"] = "Recovered %d Embers." % delta
 	_clear_recovery_marker_on_current_room(next_state)
 	return next_state

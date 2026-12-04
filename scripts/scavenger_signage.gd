@@ -25,6 +25,12 @@ void fragment() {
 
 static var _ink_shader: Shader
 
+static func ink_shader() -> Shader:
+	if _ink_shader == null:
+		_ink_shader = Shader.new()
+		_ink_shader.code = INNER_INK_SHADER
+	return _ink_shader
+
 static func parchment_rect(banner_size: Vector2) -> Rect2:
 	return Rect2(PARCHMENT_UV_RECT.position * banner_size, PARCHMENT_UV_RECT.size * banner_size)
 
@@ -58,11 +64,8 @@ static func apply_ink(label: Label, font_size: int, display: bool = false, track
 	label.add_theme_constant_override("shadow_outline_size", 0)
 	label.material = null
 	if display:
-		if _ink_shader == null:
-			_ink_shader = Shader.new()
-			_ink_shader.code = INNER_INK_SHADER
 		var ink_material := ShaderMaterial.new()
-		ink_material.shader = _ink_shader
+		ink_material.shader = ink_shader()
 		ink_material.set_shader_parameter("highlight_width", Typography.scaled_value(label, 1.0))
 		label.material = ink_material
 	label.set_meta("scene_label", true)

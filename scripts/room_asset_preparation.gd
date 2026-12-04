@@ -109,8 +109,33 @@ static func prepare_merchant_rig_for(scene: Node, kind: String, textures: Dictio
 		textures.merge(RigData.source_texture_manifest(source, path))
 
 static func prepare_art_for(root: Node, textures: Dictionary, frame: Callable, alive: Callable) -> void:
+	var bonfire: bool = textures.has(Assets.BonfirePayload.PATH)
+	var request: int
+	if bonfire:
+		request = Assets.subscribe_bonfire_texture(root, alive)
+		textures = textures.duplicate(false)
+		textures.erase(Assets.BonfirePayload.PATH)
 	if not textures.is_empty():
 		await Assets.prepare_textures_for(root, textures, frame, alive, Callable(), true)
+	if bonfire: await Assets.finish_bonfire_texture_for(root, frame, alive, request)
+
+static func prepare_direct_bonfire(scene: Node) -> void:
+	# The saved room is already known. Overlap its decode with normal
+	# checkpoint installation so the board can take the image before packing.
+	Assets.subscribe_bonfire_texture(scene.get_tree().root, _resuming_checkpoint.bind(scene), false, true)
+
+static func _resuming_checkpoint(scene: Variant) -> bool:
+	return is_instance_valid(scene) and scene.is_inside_tree() and scene._loading_saved_checkpoint
+
+static func adopt_committed_bonfire(scene: Node, state: Dictionary, generation: int) -> void:
+	if state.get("mode") != "campfire": return
+	Assets.subscribe_bonfire_texture(scene.get_tree().root, active.bind(scene, generation), true)
+
+static func finish_committed_bonfire(scene: Node, state: Dictionary, generation: int) -> void:
+	if state.get("mode") != "campfire": return
+	if Assets.has_cached_texture(Assets.BonfirePayload.PATH): return
+	var tree: SceneTree = scene.get_tree()
+	await Assets.finish_bonfire_texture_for(tree.root, present_frame.bind(tree), active.bind(scene, generation), 0)
 
 static func prepare_overlay(scene: Node, kind: String) -> void:
 	if kind not in ["graftwright", "scavenger", "event"]: return

@@ -1,6 +1,8 @@
 extends RefCounted
 class_name RunScoreRules
 
+const Daily = preload("res://scripts/daily_descent.gd")
+const Length = preload("res://scripts/descent_length_rules.gd")
 const DepthRules = preload("res://scripts/depth_rules.gd")
 const DemoRules = preload("res://scripts/demo_rules.gd")
 const GameData = preload("res://scripts/game_data.gd")
@@ -12,6 +14,7 @@ const COUNTERS := ["enemies_killed", "damage_dealt", "damage_received", "rooms_e
 const ID_LISTS := ["guardians_unscathed", "dragons_slain", "dragons_flawless"]
 const UNKNOWN_KILLER: String = "The Umbra took your last breath."
 const DEFAULT_TITLES := {"defeat": "SLAIN", "victory": "ESCAPED", "embrace": "WITHDRAWN"}
+const TERMINAL_CLOCK_KEY: String = "terminal_clock_sampled"
 const FEAT_NAME_LIMIT: int = 3
 static var _text: Dictionary = {}
 static var _biomes: Dictionary = {}
@@ -57,11 +60,19 @@ func commit_play_time(state: Dictionary) -> void:
 func sample_scene_play_time(host: Control, committed_state: Dictionary = {}) -> void:
 	var live_state: Dictionary = host.get("_run_state") as Dictionary
 	var state: Dictionary = live_state if committed_state.is_empty() else committed_state
+	if bool(state.get(TERMINAL_CLOCK_KEY, false)): return
 	var menu: Control = host.get("_menu_scrim") as Control
 	sample_play_time(state, host.is_visible_in_tree() and not host.get_tree().paused and (menu == null or not menu.visible))
 	if not committed_state.is_empty():
 		commit_play_time(committed_state)
 		commit_play_time(live_state)
+
+# Only newly staged outcome receipts own a terminal sample. Generic recovery
+# may persist an unprocessed historical checkpoint before settlement.
+func sample_terminal_play_time(host: Control, state: Dictionary) -> void:
+	if bool(state.get(TERMINAL_CLOCK_KEY, false)): return
+	sample_scene_play_time(host, state)
+	state[TERMINAL_CLOCK_KEY] = true
 
 static func normalized_stats(value: Variant) -> Dictionary:
 	var stats: Dictionary = (value as Dictionary).duplicate(true) if value is Dictionary else {}
@@ -101,9 +112,11 @@ static func score(run_state: Dictionary, outcome: String) -> Dictionary:
 	var dragon_names: PackedStringArray = PackedStringArray()
 	for id: String in dragons:
 		dragon_names.append(dragon_name(id))
-	var dragon_count: int = mini(6, dragons.size())
-	# Six names overrun the recap row; the full set reads as one feat.
-	_append(lines, "dragons_slain", "Dragons slain", "All six" if dragon_count >= 6 else ", ".join(dragon_names), 25 * dragon_count * (dragon_count + 1))
+	var sections_total: int = Length.sections_total(run_state)
+	var short_descent: bool = sections_total == Length.FOUR_SECTIONS
+	var dragon_count: int = mini(sections_total, dragons.size())
+	var all_dragons: String = "All four" if short_descent else "All six"
+	_append(lines, "dragons_slain", "Dragons slain", all_dragons if dragon_count == sections_total else ", ".join(dragon_names), 25 * dragon_count * (dragon_count + 1))
 	var victory: bool = outcome == "victory" and not DemoRules.is_demo_clear(run_state, outcome)
 	if victory:
 		_append(lines, "escaped", "Escaped the Umbra", "", 250)
@@ -116,23 +129,23 @@ static func score(run_state: Dictionary, outcome: String) -> Dictionary:
 	if kills >= 3:
 		_append(feats, "chain_reaction", "Chain Reaction", "%d enemies slain by one card" % kills, 25)
 	var mysteries: int = int(stats["mystery_rooms_entered"])
-	if mysteries >= 10:
+	if mysteries >= (7 if short_descent else 10):
 		_append(feats, "seeker", "Seeker", "%d unknown rooms" % mysteries, 25)
 	var events: int = int(stats["events_resolved"])
-	if events >= 8:
+	if events >= (5 if short_descent else 8):
 		_append(feats, "bargainer", "Bargainer", "%d events" % events, 25)
 	var embers: int = int(stats["max_held_embers"])
-	if embers >= 600:
-		_append(feats, "ember_hoard", "Ember Hoard", "%s Embers held at once" % grouped_number(embers), 50 if embers >= 1200 else 25)
+	if embers >= (400 if short_descent else 600):
+		_append(feats, "ember_hoard", "Ember Hoard", "%s Embers held at once" % grouped_number(embers), 50 if embers >= (800 if short_descent else 1200) else 25)
 	if victory:
 		if int(stats["defiance_spent"]) >= 1:
 			_append(feats, "last_light", "Last Light", "Escaped after Defiance saved you", 25)
 		var seconds: float = float(stats["run_seconds"])
-		if seconds < 3600.0:
+		if seconds < (2400.0 if short_descent else 3600.0):
 			var minutes: int = floori(seconds / 60.0)
-			_append(feats, "swift", "Swift", "Escaped in %d %s" % [minutes, "minute" if minutes == 1 else "minutes"], 50 if seconds < 2700.0 else 25)
+			_append(feats, "swift", "Swift", "Escaped in %d %s" % [minutes, "minute" if minutes == 1 else "minutes"], 50 if seconds < (1800.0 if short_descent else 2700.0) else 25)
 		var relics: int = (run_state.get("relics", []) as Array).size()
-		if relics <= 3:
+		if relics <= (2 if short_descent else 3):
 			_append(feats, "ascetic", "Ascetic", ("Escaped with %d relic" if relics == 1 else "Escaped with %d relics") % relics, 50)
 	var total: int = 0
 	for row: Dictionary in lines:
@@ -184,7 +197,7 @@ static func identity(state: Dictionary) -> String:
 	return analytics_id if not analytics_id.is_empty() else "run:%d:seed:%d" % [int(state.get("run_index", 0)), int(state.get("seed", 0))]
 
 static func analytics_context(state: Dictionary) -> Dictionary:
-	var progression: Dictionary = state.get("progression", {}) as Dictionary
+	var progression: Dictionary = Daily.effective_progression(state, state.get("progression", {}))
 	var room: Dictionary = Graph.room(state, state.get("current_room", Vector2i.ZERO))
 	return {
 		"run_id": identity(state),

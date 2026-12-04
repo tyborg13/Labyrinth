@@ -234,8 +234,8 @@ func _rule_beat(source: Dictionary) -> void:
 	var boosted: Dictionary = state.duplicate(true)
 	boosted["difficulty_stats"]["damage_bonus"] = 4
 	_require(_loss(boosted, Beats.fire(engine, boosted.duplicate(true))) == dealt, "Enemy-owned rule beat keeps its own damage under a +4 tier")
-	_compare("Battlefield-rule move row", "Lightning Storm", _number([RulesRows.tokens(boosted, enemy, intent)], "lightning_strikes"), dealt)
-	_compare("Dossier rule row", "Lightning Storm", _number(Inspector.move_rows(intent, enemy, boosted), "lightning_strikes"), dealt)
+	_compare("Battlefield-rule move row", "Lightning Storm", _number([RulesRows.tokens(boosted, enemy, intent)], "marked"), dealt)
+	_compare("Dossier rule row", "Lightning Storm", _number(Inspector.move_rows(intent, enemy, boosted), "marked"), dealt)
 
 func _summon(shade: Dictionary, guardian: Dictionary) -> void:
 	if shade.is_empty(): return

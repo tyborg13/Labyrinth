@@ -1,0 +1,390 @@
+{
+  "source": "perf-174/r3/native-1203g/first-session.json; singleton prewarm draw intervals, rounded up to microseconds; perf-174b/r3/native-1203q, singleton title and loading draw intervals; perf-174c/r0 native-20261204T092302Z, identified cold compiling draw intervals",
+  "estimates": {
+    "loading stone text": {
+      "usec": 432373,
+      "take": "demo-cold",
+      "frame": 52
+    },
+    "loading shade": {
+      "usec": 615,
+      "take": "demo-cold",
+      "frame": 53
+    },
+    "difficulty table canvas": {
+      "usec": 22401,
+      "take": "demo-cold",
+      "frame": 372
+    },
+    "pre-battle panel finish": {
+      "usec": 261063,
+      "take": "demo-cold",
+      "frame": 373
+    },
+    "acquisition burst": {
+      "usec": 309361,
+      "take": "demo-cold",
+      "frame": 374
+    },
+    "hidden object silhouette": {
+      "usec": 172225,
+      "take": "demo-cold",
+      "frame": 375
+    },
+    "outer rim edge silhouette": {
+      "usec": 515292,
+      "take": "demo-cold",
+      "frame": 376
+    },
+    "panel icon treatment": {
+      "usec": 446960,
+      "take": "demo-cold",
+      "frame": 377
+    },
+    "board unit occlusion and team ink": {
+      "usec": 121411,
+      "take": "demo-cold",
+      "frame": 378
+    },
+    "board targeting ink": {
+      "usec": 307292,
+      "take": "demo-cold",
+      "frame": 379
+    },
+    "board surface particles": {
+      "usec": 278714,
+      "take": "demo-cold",
+      "frame": 380
+    },
+    "board electric surface": {
+      "usec": 277626,
+      "take": "demo-cold",
+      "frame": 381
+    },
+    "masked exit fill": {
+      "usec": 447381,
+      "take": "demo-cold",
+      "frame": 382
+    },
+    "masked exit ring": {
+      "usec": 400,
+      "take": "demo-cold",
+      "frame": 383
+    },
+    "card frame reflection": {
+      "usec": 287266,
+      "take": "demo-cold",
+      "frame": 384
+    },
+    "card rarity gem": {
+      "usec": 336554,
+      "take": "demo-cold",
+      "frame": 385
+    },
+    "ground contact shadow pool": {
+      "usec": 85067,
+      "take": "demo-cold",
+      "frame": 386
+    },
+    "ground contact shadow mesh": {
+      "usec": 48728,
+      "take": "demo-cold",
+      "frame": 387
+    },
+    "event reward silhouette": {
+      "usec": 240446,
+      "take": "demo-cold",
+      "frame": 388
+    },
+    "turn-order polygon clip": {
+      "usec": 13887,
+      "take": "demo-cold",
+      "frame": 389
+    },
+    "board cel colour rectangles": {
+      "usec": 419421,
+      "take": "demo-cold",
+      "frame": 401
+    },
+    "board cel textured polygons": {
+      "usec": 34601,
+      "take": "demo-cold",
+      "frame": 402
+    },
+    "board cel colour polygons": {
+      "usec": 32006,
+      "take": "demo-cold",
+      "frame": 403
+    },
+    "board cel shadow mesh": {
+      "usec": 20418,
+      "take": "demo-cold",
+      "frame": 404
+    },
+    "board cel ambient mesh": {
+      "usec": 21245,
+      "take": "demo-cold",
+      "frame": 405
+    },
+    "board floor bake backdrop": {
+      "usec": 166726,
+      "take": "demo-cold",
+      "frame": 406
+    },
+    "board floor bake tile art": {
+      "usec": 29829,
+      "take": "demo-cold",
+      "frame": 407
+    },
+    "board floor bake shade and grid": {
+      "usec": 21976,
+      "take": "release-cold",
+      "frame": 406
+    },
+    "board floor composite": {
+      "usec": 391674,
+      "take": "demo-cold",
+      "frame": 412
+    },
+    "board atmosphere": {
+      "usec": 348574,
+      "take": "demo-cold",
+      "frame": 413
+    },
+    "turn-order portrait ink": {
+      "usec": 419778,
+      "take": "demo-cold",
+      "frame": 414
+    },
+    "card action context glow": {
+      "usec": 258178,
+      "take": "demo-cold",
+      "frame": 415
+    },
+    "card hand cache composite": {
+      "usec": 15649,
+      "take": "demo-cold",
+      "frame": 416
+    },
+    "occluded tile attack marker": {
+      "usec": 565882,
+      "take": "demo-cold",
+      "frame": 417
+    },
+    "pixel trail geometry": {
+      "usec": 338508,
+      "take": "demo-cold",
+      "frame": 418
+    },
+    "pixel trail composite": {
+      "usec": 335497,
+      "take": "demo-cold",
+      "frame": 419
+    },
+    "strike trail additive triangles": {
+      "usec": 9652,
+      "take": "demo-cold",
+      "frame": 420
+    },
+    "wisp straight alpha conversion": {
+      "usec": 100283,
+      "take": "demo-cold",
+      "frame": 421
+    },
+    "tile contact burst": {
+      "usec": 346906,
+      "take": "release-cold",
+      "frame": 385
+    },
+    "board cel primitive": {
+      "usec": 45211,
+      "take": "demo-cold@1s",
+      "frame": 322,
+      "source": "native-1203q"
+    },
+    "dragon glow rig polygon": {
+      "usec": 170076,
+      "take": "demo-warm@6s",
+      "frame": 459,
+      "source": "native-1203q"
+    },
+    "dragon glow sprite": {
+      "usec": 229906,
+      "take": "demo-warm@6s",
+      "frame": 458,
+      "source": "native-1203q"
+    },
+    "enemy shadow dissolve": {
+      "usec": 521574,
+      "take": "tour-cold@6s",
+      "frame": 400,
+      "source": "native-1203q"
+    },
+    "ground FX sheet": {
+      "usec": 400881,
+      "take": "demo-cold@1s",
+      "frame": 313,
+      "source": "native-1203q"
+    },
+    "ground contact shadow fallback": {
+      "usec": 18907,
+      "take": "demo-cold@1s",
+      "frame": 317,
+      "source": "native-1203q"
+    },
+    "ground surface field": {
+      "usec": 629485,
+      "take": "tour-cold@6s",
+      "frame": 273,
+      "source": "native-1203q"
+    },
+    "ground surface stamp": {
+      "usec": 606463,
+      "take": "tour-cold@6s",
+      "frame": 277,
+      "source": "native-1203q"
+    },
+    "occluded ground FX sheet": {
+      "usec": 869867,
+      "take": "demo-cold@6s",
+      "frame": 369,
+      "source": "native-1203q"
+    },
+    "occluded ground floor art": {
+      "usec": 722855,
+      "take": "tour-cold@6s",
+      "frame": 279,
+      "source": "native-1203q"
+    },
+    "occluded ground floor edges": {
+      "usec": 84647,
+      "take": "tour-cold@6s",
+      "frame": 280,
+      "source": "native-1203q"
+    },
+    "occluded ground surface field": {
+      "usec": 632894,
+      "take": "demo-cold@1s",
+      "frame": 314,
+      "source": "native-1203q"
+    },
+    "opening dialogue portrait clip": {
+      "usec": 311739,
+      "take": "demo-cold@6s",
+      "frame": 365,
+      "source": "native-1203q"
+    },
+    "section map routes": {
+      "usec": 9512,
+      "take": "tour-cold@6s",
+      "frame": 271,
+      "source": "native-1203q"
+    },
+    "section transition text band": {
+      "usec": 12294,
+      "take": "tour-cold@6s",
+      "frame": 1456,
+      "source": "native-20261204T092302Z"
+    },
+    "turn-order portrait coverage": {
+      "usec": 809880,
+      "take": "demo-cold@6s",
+      "frame": 16336,
+      "source": "native-20261204T092302Z"
+    },
+    "event hover silhouette": {
+      "usec": 533496,
+      "take": "demo-cold@1s",
+      "frame": 1124,
+      "source": "native-20261204T092302Z"
+    },
+    "event reward pool": {
+      "usec": 272967,
+      "take": "tour-cold@6s",
+      "frame": 920,
+      "source": "native-20261204T092302Z"
+    },
+    "occluded enemy attack outline": {
+      "usec": 431017,
+      "take": "tour-cold@6s",
+      "frame": 10084,
+      "source": "native-20261204T092302Z"
+    },
+    "campfire card purge composite": {
+      "usec": 303842,
+      "take": "demo-cold@6s",
+      "frame": 119020,
+      "source": "native-20261204T092302Z"
+    },
+    "scavenger title ink": {
+      "usec": 15005,
+      "take": "demo-cold@6s",
+      "frame": 131539,
+      "source": "native-20261204T092302Z"
+    }
+  },
+  "quick_start_cover_work": {
+    "usec": 567111,
+    "dwell_ms": 1000,
+    "source": "native-1203j candidate minus release loading/prepare prewarm-or-cache frames, less existing billed work"
+  },
+  "baseline_pairs": {
+    "board floor composite": {
+      "board atmosphere": {
+        "usec": 612046,
+        "take": "release-cold",
+        "frame": 389,
+        "source": "native-1203i"
+      }
+    }
+  },
+  "defer_when_budget_short": {
+    "occluded tile attack marker": {
+      "covered_game_ms": 593.281,
+      "covered_frame": 417,
+      "release_game_ms": 414.482,
+      "release_frame": 4796,
+      "release_source": "native-1203f"
+    }
+  },
+  "fallback": [
+    "atmosphere additive particles",
+    "card drawing in hand cache",
+    "event result edge",
+    "pixel trail contact glint",
+    "section map fog",
+    "shaded room and shop label"
+  ],
+  "first_run_estimates": {
+    "masked exit": {
+      "usec": 574551,
+      "take": "demo-cold@1s",
+      "frame": 1199,
+      "source": "native-r1-20261204T104158Z"
+    },
+    "turn-order portrait coverage": {
+      "usec": 890265,
+      "take": "demo-cold@1s",
+      "frame": 15512,
+      "source": "native-r1-20261204T104158Z"
+    },
+    "board targeting ink": {
+      "usec": 358973,
+      "take": "demo-cold@6s",
+      "frame": 19188,
+      "source": "native-r1-20261204T104158Z"
+    },
+    "event hover silhouette": {
+      "usec": 523345,
+      "take": "demo-cold@1s",
+      "frame": 70496,
+      "source": "native-r1-20261204T104158Z"
+    },
+    "occluded enemy attack outline": {
+      "usec": 513053,
+      "take": "demo-cold@1s",
+      "frame": 80394,
+      "source": "native-r1-20261204T104158Z"
+    }
+  }
+}

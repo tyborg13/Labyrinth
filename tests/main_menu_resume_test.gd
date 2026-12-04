@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Graph = preload("res://scripts/section_map_graph.gd")
 const HeirloomFixture = preload("res://tests/helpers/heirloom_fixture.gd")
 const OpeningBoonFixture = preload("res://tests/helpers/opening_boon_fixture.gd")
 const TerminalCrash = preload("res://tests/helpers/terminal_crash_fixture.gd")
@@ -17,6 +18,7 @@ const SkillTree = preload("res://scripts/skill_tree_library.gd")
 const Tutorial = preload("res://scripts/contextual_combat_tutorial.gd")
 const OpeningBoon = preload("res://scripts/opening_boon_rules.gd")
 
+const SECTION_LENGTH_SEED: int = 83
 const PROGRESSION_PATH: String = "user://main_menu_resume_test_progression.json"
 const RUN_PATH: String = "user://main_menu_resume_test_run.save"
 const SETTINGS_PATH: String = "user://main_menu_resume_test_settings.json"
@@ -52,15 +54,18 @@ func _initialize() -> void:
 	ProgressionStore.set_run_storage_path(RUN_PATH)
 	Settings.set_storage_path(SETTINGS_PATH)
 	_cleanup_storage()
-	_test_profile_patch_requires_existing_profile()
-	await _test_tutorial_receipt_preserves_newer_profile()
-	await _test_notice_waits_for_boon_and_departure()
-	await _test_departing_room_does_not_paint_notice()
-	await _test_failed_warning_retains_checkpoint_receipt()
-	await _test_failed_notice_retries_without_refunding(false)
-	await _test_failed_notice_retries_without_refunding(true)
-	if not args.has("--skl01-round3-only"):
-		await _run_resume_matrix()
+	if args.has("--section-lengths-only"):
+		await _test_descent_length_continue()
+	else:
+		_test_profile_patch_requires_existing_profile()
+		await _test_tutorial_receipt_preserves_newer_profile()
+		await _test_notice_waits_for_boon_and_departure()
+		await _test_departing_room_does_not_paint_notice()
+		await _test_failed_warning_retains_checkpoint_receipt()
+		await _test_failed_notice_retries_without_refunding(false)
+		await _test_failed_notice_retries_without_refunding(true)
+		if not args.has("--skl01-round3-only"):
+			await _run_resume_matrix()
 	_cleanup_storage()
 	await process_frame
 	await process_frame
@@ -79,6 +84,7 @@ func _initialize() -> void:
 	quit(1)
 
 func _run_resume_matrix() -> void:
+	await _test_descent_length_continue()
 	await _test_legacy_skill_continue()
 	await _test_continue_records_umbra_without_banking()
 	await _test_notice_preserves_failed_progression_repair()
@@ -94,6 +100,31 @@ func _run_resume_matrix() -> void:
 	_test_interrupted_new_descent_marker()
 	_test_interrupted_descent_then_defeat()
 	_test_terminal_withdrawal_without_profile()
+
+func _test_descent_length_continue() -> void:
+	var engine := RunEngine.new()
+	for revision: int in [8, 9]:
+		_cleanup_storage()
+		var profile: Dictionary = ProgressionStore.default_data()
+		var graph: Dictionary = {"seed": SECTION_LENGTH_SEED, "section_map_layout_revision": revision}
+		Graph.initialize(graph)
+		var state: Dictionary = engine.create_new_run(SECTION_LENGTH_SEED, profile, true, -1, graph)
+		var section_count: int = 6 if revision == 8 else 4
+		var section_index: int = 4 if revision == 8 else 3
+		var current: Vector2i = Graph.section(state, section_index)["entry"]
+		state["current_room"] = current
+		Graph.refresh_knowledge(state)
+		state["current_room_layout"] = engine._display_layout_for_room(SECTION_LENGTH_SEED, Graph.room(state, current), Vector2i.ZERO)
+		_assert(ProgressionStore.save_data(profile) and ProgressionStore.save_run_state(state), "Descent length fixture saves")
+		var scene: Node = await _continue_through_cover()
+		if scene == null: continue
+		var loaded: Dictionary = scene.get("_run_state")
+		_assert(loaded["section_map_layout_revision"] == revision and loaded["map_sections"].size() == section_count, "Continue keeps the saved revision and section count")
+		_assert(loaded["current_room"] == current and loaded["map_sections"] == state["map_sections"], "Continue keeps the saved room and section metadata")
+		_assert(Graph.section(loaded, section_count - 1)["boss_id"] == "noctyrax", "Continue preserves the saved final dragon")
+		print("DESCENT CONTINUE: revision=%d sections=%d section=%d" % [loaded["section_map_layout_revision"], loaded["map_sections"].size(), Graph.active_section(loaded) + 1])
+		await _save_and_quit_through_menu(scene)
+	_cleanup_storage()
 
 func _test_profile_patch_requires_existing_profile() -> void:
 	var marker: String = ProgressionStore.UMBRA_WARNING_AVAILABLE_RUN_KEY

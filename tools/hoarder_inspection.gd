@@ -8,6 +8,7 @@ const Rules = preload("res://scripts/hoarder_room_rules.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Dragons = preload("res://scripts/dragon_boss_library.gd")
 const FIXTURE_SEED: int = 83
+const FIXTURE_SEED_ATTEMPTS: int = 32
 const DEFAULT_BIOME: String = "fire"
 const DEFAULT_TIER: int = 2
 const FIXTURE_TRAVEL: Vector2i = Vector2i.UP
@@ -34,21 +35,20 @@ static func room_spec(biome: String, tier: int, coord: Vector2i = Vector2i.ZERO)
 		"section_map_layout_revision": 7, "section_index": 0, "connections": [{"door_dir": Vector2i.UP, "coord": coord + Vector2i.UP, "kind": "outward"}],
 		"revealed": true, "visited": true, "cleared": false, "sealed": false}
 
-# Uses the run's own Hoarder node at that section and tier when the seeded map
-# placed one there; otherwise converts that section's first standard combat.
 static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, options: Dictionary) -> Dictionary:
 	assert(validate(options).is_empty())
 	var state: Dictionary = source.duplicate(true)
 	var biome: String = str(options.get("hoarder_biome", DEFAULT_BIOME))
 	var tier: int = int(options.get("hoarder_tier", DEFAULT_TIER))
 	var room: Dictionary = {}
-	for wanted: String in ["special", "combat"]:
-		for candidate: Dictionary in state["rooms"].values():
-			if str(candidate.get("type", "")) != wanted or posmod(int(candidate["depth"]) - 1, 4) + 1 != tier: continue
-			if wanted == "special" and str(candidate.get("special_type", "")) != Rules.TYPE: continue
-			if Dragons.element_for_boss(str(Graph.section(state, int(candidate["section_index"]))["boss_id"])) != biome: continue
-			room = candidate.duplicate(true)
-			break
+	var starting_seed: int = int(state["seed"])
+	for offset: int in range(FIXTURE_SEED_ATTEMPTS):
+		if offset > 0:
+			# Four-section maps may omit the requested element entirely.
+			state["seed"] = starting_seed + offset
+			state["current_room"] = Vector2i.ZERO
+			Graph.initialize(state)
+		room = _find_room(state, biome, tier)
 		if not room.is_empty(): break
 	assert(not room.is_empty(), "No natural room for the Ember Hoarder fixture biome/tier")
 	var coord: Vector2i = room["coord"]
@@ -75,6 +75,16 @@ static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, op
 		state["pre_battle_travel_dir"] = FIXTURE_TRAVEL
 		state["combat_state"] = {}
 	return state
+
+# Prefer a generated Hoarder at this tier, then use a standard combat node.
+static func _find_room(state: Dictionary, biome: String, tier: int) -> Dictionary:
+	for wanted: String in ["special", "combat"]:
+		for candidate: Dictionary in state["rooms"].values():
+			if str(candidate.get("type", "")) != wanted or posmod(int(candidate["depth"]) - 1, 4) + 1 != tier: continue
+			if wanted == "special" and str(candidate.get("special_type", "")) != Rules.TYPE: continue
+			if Dragons.element_for_boss(str(Graph.section(state, int(candidate["section_index"]))["boss_id"])) != biome: continue
+			return candidate.duplicate(true)
+	return {}
 
 # The production pre-battle factory input, for probes that capture that screen.
 static func prepared(engine: RefCounted, combat: RefCounted, state: Dictionary) -> Dictionary:

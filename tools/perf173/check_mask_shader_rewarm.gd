@@ -6,7 +6,7 @@ const Fixture = preload("fixture.gd")
 const Ground = preload("res://scripts/board_pixel_surface_layer.gd")
 const Settings = preload("res://scripts/settings_store.gd")
 const Warm = preload("res://scripts/canvas_pipeline_prewarm.gd")
-const FRAME_LIMIT := 60
+const FRAME_LIMIT := 120
 const MASK_RECIPES := [Warm.Recipes.GROUND_FIELD_MASK, Warm.Recipes.GROUND_SHEET_MASK, Warm.Recipes.GROUND_FLOOR_MASK]
 
 func _initialize() -> void:
@@ -45,7 +45,9 @@ func _fight(board: Board, fixture: Fixture, later: bool, smoothing: String) -> D
 		keys[name] = Warm._key(root, {"name": name})
 		if Warm.prepared_source_target_shader(root, name) != null:
 			return _fail("The new framebuffer already had a warmed key for " + name)
-	Warm.start(board, Warm.Recipes.Phase.ROOM_ENTRY)
+	# The ground masks now belong to the title queue. Reuse that queue
+	# after a framebuffer change, as the title idle watcher does.
+	Warm.start(board, Warm.Recipes.Phase.TITLE_IDLE)
 	for frame: int in FRAME_LIMIT:
 		if not board.has_node(Warm.NODE_NAME): break
 		await process_frame

@@ -1,7 +1,7 @@
 extends "res://tests/section_map_flow_probe.gd"
 const CombatEngine = preload("res://scripts/combat_engine.gd")
 const RouteFixture = preload("res://tools/guardian_inspection.gd")
-const FOG_FIXTURE_SECTION: int = 5
+const FOG_FIXTURE_SECTION: int = 3
 const PICKUP_FIXTURE_RANGE: int = 99
 
 func _initialize() -> void:
@@ -107,8 +107,7 @@ func _initialize() -> void:
 	_check(viewport.gui_get_focus_owner() == (panel.get("node_buttons") as Dictionary)[choices.back()], "Scout returns focus to the nearest available choice")
 	router.call("set_forced_state_for_test", "pointer", "xbox")
 
-	# Revision 5 reveals Sections I-V completely. Exercise the original recovery
-	# fog assertions in Section VI, where the production fog rule still applies.
+	# Use the final section, where the recovery landmark appears through fog.
 	var baseline: Dictionary = engine.create_new_run(81, Progression.default_data())
 	var target: Vector2i = Graph.INVALID
 	for room: Dictionary in (baseline.get("rooms", {}) as Dictionary).values():
@@ -183,7 +182,7 @@ func _initialize() -> void:
 	state["pre_battle_travel_dir"] = Vector2i.RIGHT
 	state = engine.begin_pre_battle_combat(state)
 	var combat: Dictionary = state.get("combat_state", {})
-	# Isolate pickup behavior from Section VI's initiative and sight rules.
+	# Isolate pickup behavior from Section IV's initiative and sight rules.
 	combat["current_actor"] = {"kind": "player", "key": "player"}
 	combat["umbra"]["vision_bonus"] = PICKUP_FIXTURE_RANGE
 	for loot: Dictionary in combat.get("loot", []):

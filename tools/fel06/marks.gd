@@ -79,7 +79,7 @@ static func _enemy_marks(result: Dictionary, engine: RefCounted, state: Dictiona
 		var fixed: bool = Areas.fixed(action)
 		_add(result, Areas.at_anchor(action, anchor), "Marked" if fixed else "Target or aim",
 			source, _number(action), "Marked" if fixed else "", action)
-	_add(result, Areas.pending_wall_tiles(enemy), "Pending wall", source, null, "Marked", enemy.get("upheaval_pending", {}))
+	_add(result, Areas.pending_wall_tiles(state, enemy), "Pending wall", source, null, "Marked", enemy.get("upheaval_pending", {}))
 
 
 static func _number(action: Dictionary) -> Variant:

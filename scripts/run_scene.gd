@@ -2,6 +2,10 @@ extends Control
 
 static var _hitch_trace_enabled: bool = OS.get_environment("LABYRINTH_HITCH_TRACE") == "1"
 
+const Daily = preload("res://scripts/daily_descent.gd")
+const DailyBoards = preload("res://scripts/steam_leaderboards.gd")
+const DemoBuild = preload("res://scripts/demo_build.gd")
+const DAILY_LEVEL_FIXED_TEXT: String = "Your level is fixed in the Daily Descent."
 const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
 const KeyBindings = preload("res://scripts/key_bindings.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
@@ -1923,6 +1927,7 @@ func _schedule_encounter_assets(state: Dictionary) -> void:
 	_cancel_equipment_factory_preparation()
 	if is_instance_valid(board_view) and board_view.has_method("cancel_unit_renderer_preparation"): board_view.cancel_unit_renderer_preparation()
 	_encounter_preparation_generation += 1
+	preload("res://scripts/room_asset_preparation.gd").adopt_committed_bonfire(self, state, _encounter_preparation_generation)
 	_prepared_pre_battle_view_key.clear()
 	_live_pre_battle_view_key.clear()
 	_prepared_pre_battle_view_ready = false
@@ -4279,6 +4284,7 @@ func _notification(what: int) -> void:
 		if _drag_card_index >= 0 and not _drag_drop_confirmed:
 			_animate_drag_cancel_to_source()
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED]:
+		AssetLoader.suspend_bonfire_preparation(get_tree().root, what == NOTIFICATION_APPLICATION_PAUSED)
 		# Minimizing on native close can deliver suspend while the departing
 		# checkpoint is still in flight. Its save is owned by the quit drain.
 		if _application_suspend != null and not preload("res://scripts/application_shutdown.gd").departure_requested(get_tree()):
@@ -9574,6 +9580,8 @@ func _boot_initial_run(stage_graph: bool) -> Dictionary:
 	if root.has_meta("labyrinth_debug_boss_run"): root.remove_meta("labyrinth_debug_boss_run")
 	var requested_deck: String = str(root.get_meta(StarterDecks.MENU_REQUEST, StarterDecks.DEFAULT))
 	if root.has_meta(StarterDecks.MENU_REQUEST): root.remove_meta(StarterDecks.MENU_REQUEST)
+	var daily_request: Variant = root.get_meta(Daily.MENU_REQUEST, {})
+	if root.has_meta(Daily.MENU_REQUEST): root.remove_meta(Daily.MENU_REQUEST)
 	var should_resume: bool = bool(root.get_meta("labyrinth_resume_saved_run", false))
 	_npc_greeting.resume_panels(should_resume)
 	if root.has_meta("labyrinth_resume_saved_run"): root.remove_meta("labyrinth_resume_saved_run")
@@ -9594,10 +9602,18 @@ func _boot_initial_run(stage_graph: bool) -> Dictionary:
 		return {}
 	if should_resume:
 		_loading_saved_checkpoint = true
+		if not stage_graph and saved_run.get("mode") == "campfire":
+			preload("res://scripts/room_asset_preparation.gd").prepare_direct_bonfire(self)
 		_load_run_state(saved_run)
 		_loading_saved_checkpoint = false
 		if has_installed_run(): _analytics_log_run_resumed()
 		else: root.set_meta("play_stats_checkpoint_load_failed", true)
+		return {}
+	if daily_request is Dictionary and not daily_request.is_empty():
+		return _start_daily_request(stage_graph, daily_request)
+	if not stage_graph and has_meta("labyrinth_probe_start_daily"):
+		remove_meta("labyrinth_probe_start_daily")
+		start_daily()
 		return {}
 	return _start_run(stage_graph, requested_deck)
 
@@ -9847,7 +9863,19 @@ func _acknowledge_saved_starting_relic_gift(state: Dictionary, award_run: Dictio
 	_progression = ProgressionStore.normalized_run_progression(acknowledged)
 	return persisted
 
-func _start_run(stage_graph: bool = false, requested_deck: String = StarterDecks.DEFAULT) -> Dictionary:
+func start_daily() -> bool:
+	var request: Dictionary = _start_daily_request(true, Daily.sample())
+	return not request.is_empty() and _commit_new_run(request, {})
+
+func _start_daily_request(stage_graph: bool, selection: Dictionary) -> Dictionary:
+	if DemoBuild.is_demo(): return {}
+	var recipe: Dictionary = Daily.recipe(selection["date"])
+	if recipe.is_empty(): return {}
+	var practice: bool = not bool(selection["can_score"]) or bool(selection.get("practice", false))
+	return _start_run(stage_graph, str(recipe["deck"]), recipe, practice)
+
+func _start_run(stage_graph: bool = false, requested_deck: String = StarterDecks.DEFAULT,
+		daily_recipe: Dictionary = {}, daily_practice: bool = false) -> Dictionary:
 	preload("res://scripts/run_persistence.gd").flush(self)
 	_opening_boon_flow.close(self)
 	_cancel_deferred_skill_analytics()
@@ -9875,15 +9903,18 @@ func _start_run(stage_graph: bool = false, requested_deck: String = StarterDecks
 		return {}
 	var starting_profile: Dictionary = ProgressionStore.load_data()
 	StarterDecks.merge_profile(starting_profile, departing_run.get("progression", {}))
+	# A replacement checkpoint can be durable before the profile learns how its predecessor ended.
+	Daily.merge_attempts(starting_profile, previous.get("progression", {}))
+	if not is_same(departing_run, previous): Daily.merge_attempts(starting_profile, departing_run.get("progression", {}))
 	# Recovery above durably settles terminal wallets, including old fallbacks
 	# without a marker. Only abandoning a live run loses its held Embers.
-	var typed_seed: Variant = _initial_typed_seed
+	var typed_seed: Variant = daily_recipe.get("seed", _initial_typed_seed)
 	_initial_typed_seed = null
 	var seeded: bool = typed_seed != null
 	if not previous.is_empty() and not bool(previous.get("seeded", false)) and str(previous.get("mode", "")) not in ["victory", "defeat", "abandoned", "embrace"]:
 		starting_profile = ProgressionStore.set_embers(starting_profile, 0)
 	_progression = ProgressionStore.prepare_for_new_run(starting_profile, previous, seeded)
-	var depth: int = ProgressionStore.session_umbra_depth(_progression)
+	var depth: int = ProgressionStore.session_umbra_depth(_progression) if daily_recipe.is_empty() else 0
 	var automatic_seed: int = 0
 	if not seeded:
 		automatic_seed = int(_initial_automatic_seed) if stage_graph and _initial_automatic_seed != null else InitialGraph.sample_automatic_seed(previous.get("seed"))
@@ -9897,6 +9928,10 @@ func _start_run(stage_graph: bool = false, requested_deck: String = StarterDecks
 		"recovery_marker": ProgressionStore.recovery_marker(starting_profile),
 		"recovery_deferred": bool(starting_profile.get(ProgressionStore.DEFERRED_RECOVERY_MARKER_KEY, false)),
 	}
+	if not daily_recipe.is_empty():
+		request["daily_recipe"] = daily_recipe
+		request["daily_practice"] = daily_practice
+		request["graph_modifiers"] = Daily.run_fields(daily_recipe, daily_practice)
 	if stage_graph: return request
 	_commit_new_run(request, {})
 	return {}
@@ -9907,13 +9942,22 @@ func _commit_new_run(request: Dictionary, graph: Dictionary) -> bool:
 	var previous: Dictionary = request["previous"]
 	var departing_run: Dictionary = request.get("departing_run", previous)
 	var replaces_active: bool = bool(request.get("replaces_active_run", false))
-	var new_run_state: Dictionary = _run_engine.create_new_run(request["seed"], _progression, true, request["depth"], graph, StarterDecks.run_deck(request), bool(request["seeded"]))
+	var recipe: Dictionary = request.get("daily_recipe", {})
+	var new_run_state: Dictionary
+	if recipe.is_empty():
+		new_run_state = _run_engine.create_new_run(request["seed"], _progression, true, request["depth"], graph, StarterDecks.run_deck(request), bool(request["seeded"]))
+	else:
+		var board: String = Daily.board_name(recipe[Daily.DATE_KEY])
+		var practice: bool = bool(request["daily_practice"]) or not Daily.start_attempt(_progression, recipe[Daily.DATE_KEY], board)
+		new_run_state = _run_engine.create_daily_run(recipe, _progression, practice, graph)
+		if not practice: new_run_state[Daily.BOARD_KEY] = board
 	if startup_started > 0: startup_started = _record_runtime_performance_phase("startup_state_create", startup_started)
 	new_run_state = GuidedCombatScenario.mark_run_eligible(new_run_state)
 	new_run_state = _ensure_run_analytics_metadata(new_run_state)
 	if replaces_active:
 		# Replacement ends the previous descent only once the replacement is
 		# durable. Its embedded outbox survives a crash before startup delivery.
+		_run_play_clock.sample_scene_play_time(self, previous)
 		var context: Dictionary = _analytics_context_from_states(previous, previous.get("combat_state", {}))
 		var receipt: Dictionary = Snapshots.run_ended_receipt(_run_engine, previous, "abandoned", context)
 		var retained := ProgressionStore.merge_combat_win_receipts(new_run_state["progression"], previous.get("progression", {}))
@@ -9928,7 +9972,7 @@ func _commit_new_run(request: Dictionary, graph: Dictionary) -> bool:
 			installing_profile[ProgressionStore.DEFERRED_RECOVERY_MARKER_KEY] = true
 	# Never erase the previous run before its replacement is durable. A gift is
 	# stamped into this save before its pending profile entry is acknowledged.
-	if not preload("res://scripts/run_persistence.gd").has_checkpoint(new_run_state) or not ProgressionStore.save_new_descent_profile(installing_profile, departing_run):
+	if not preload("res://scripts/run_persistence.gd").has_checkpoint(new_run_state) or not ProgressionStore.save_new_descent_profile(installing_profile, departing_run, recipe.is_empty()):
 		_restore_after_failed_new_run(previous, "The new run could not be saved. Your previous run is available.")
 		return false
 	ProgressionStore.merge_moltshard_progression(new_run_state["progression"], installing_profile)
@@ -9949,6 +9993,7 @@ func _commit_new_run(request: Dictionary, graph: Dictionary) -> bool:
 		push_warning("Could not finish saving the installed descent profile; Continue can recover it.")
 	if startup_started > 0: _record_runtime_performance_phase("startup_state_save", startup_started)
 	_load_run_state(new_run_state)
+	if replaces_active: DailyBoards.submit_finished(self, previous)
 	_analytics_log_run_started()
 	_persist_committed_boundary("run_started")
 	return true
@@ -13303,7 +13348,7 @@ func _displayed_ember_count() -> int:
 	return total
 
 func _set_stats_label_text(ember_count: int) -> void:
-	var level: int = int((_run_state.get("progression", _progression) as Dictionary).get("level", _progression.get("level", 1)))
+	var level: int = Daily.level(_run_state, {}) if Daily.active(_run_state) else int((_run_state.get("progression", _progression) as Dictionary).get("level", _progression.get("level", 1)))
 	stats_label.text = "LV %d · EMBERS %d" % [level, ember_count]
 
 func _deck_piles() -> Dictionary:
@@ -14670,6 +14715,7 @@ func _begin_section_transition(entry: String) -> void:
 
 func _enter_section_from_transition(destination: Vector2i, entry: String) -> bool:
 	if destination == SectionMapGraph.INVALID or destination != _start_room_map.next_section_destination(_run_state, _run_engine): return false
+	_run_play_clock.sample_scene_play_time(self, _run_state)
 	var next: Dictionary = _start_room_map.transition_entry(_run_state, _run_engine, destination, entry)
 	if next.get("current_room") != destination: return false
 	var result: Dictionary = _persist_run_state_snapshot(next, false, "section_transition")
@@ -14703,6 +14749,7 @@ func _stage_dragon_reward_claim(next_state: Dictionary, reward: Dictionary) -> D
 	if str(next.get("mode", "")) == "victory" and bool(reward.get("final_boss", false)):
 		# The terminal checkpoint settles the wallet before delivery. Retain the
 		# existing post-settlement payload without changing the actual run wallet.
+		_run_play_clock.sample_terminal_play_time(self, next)
 		var settled: Dictionary = _run_engine.clear_held_embers(next)
 		next["progression"] = Snapshots.stage_run_ended(_run_engine, settled, "victory", _analytics_context_from_states(settled))["progression"]
 	return next
@@ -15315,6 +15362,7 @@ func _campfire_choice_chips(choice_id: String, enabled: bool) -> Array:
 		"embrace":
 			chips.append({"text": "%d EMBERS" % _run_engine.held_embers(_run_state), "tone": "cost"})
 		"strength":
+			if Daily.active(_run_state): return chips
 			_sync_progression_from_run()
 			var cost: int = ProgressionStore.next_level_cost(_progression)
 			if ProgressionStore.is_max_level(_progression):
@@ -15362,10 +15410,12 @@ func _add_campfire_choice_chip(chip_row: HFlowContainer, chip_def: Dictionary, a
 	margin.add_child(label)
 
 func _can_level_at_campfire() -> bool:
+	if Daily.active(_run_state): return false
 	_sync_progression_from_run()
 	return ProgressionStore.can_level_up(_progression)
 
 func _campfire_strength_description() -> String:
+	if Daily.active(_run_state): return DAILY_LEVEL_FIXED_TEXT
 	_sync_progression_from_run()
 	if ProgressionStore.is_max_level(_progression):
 		return "Maximum level"
@@ -28702,14 +28752,12 @@ func _on_map_view_room_selected(coord: Vector2i, door_tile: Vector2i = INVALID_T
 	_hovered_board_tile = selected_door_tile
 	_refresh_ui()
 	var prewarm = preload("res://scripts/canvas_pipeline_prewarm.gd")
-	if str(committed_run_state.get("mode")) in [RunEngineScript.MODE_PRE_BATTLE, "combat"]:
-		prewarm.start(self, prewarm.Recipes.Phase.ROOM_ENTRY)
 	if selected_door_tile.x >= 0:
 		await _play_door_opening_animation(selected_door_tile)
 	elif map_travel_started:
 		await get_tree().create_timer(_map_travel_animation_seconds()).timeout
 	if not _room_entry_current(preparation_generation): return
-	await _dip_room_entry(preparation_generation)
+	await _dip_room_entry(preparation_generation, committed_run_state)
 	if not _room_entry_current(preparation_generation): return
 	var encounter_ready: bool = await preload("res://scripts/maquette_cutout_runtime/preparation.gd").finish_for(self, committed_run_state, preparation_generation)
 	if not is_instance_valid(self) or _encounter_preparation_generation != preparation_generation: return
@@ -28717,6 +28765,9 @@ func _on_map_view_room_selected(coord: Vector2i, door_tile: Vector2i = INVALID_T
 	if not encounter_ready:
 		_room_entry.restore()
 		return
+	if committed_run_state.get("mode") == "campfire" and not AssetLoader.has_cached_texture(AssetLoader.BonfirePayload.PATH):
+		await preload("res://scripts/room_asset_preparation.gd").finish_committed_bonfire(self, committed_run_state, preparation_generation)
+		if not _room_entry_current(preparation_generation): return
 	_run_state = committed_run_state
 	_sync_progression_from_run()
 	_sync_combat_state_from_run()
@@ -28806,6 +28857,9 @@ func _continue_pending_escape_after_reward() -> bool:
 	await _dip_room_entry(preparation_generation)
 	if not _room_entry_current(preparation_generation): return false
 	if not await preload("res://scripts/maquette_cutout_runtime/preparation.gd").finish_for(self, committed_run_state, preparation_generation): return false
+	if committed_run_state.get("mode") == "campfire" and not AssetLoader.has_cached_texture(AssetLoader.BonfirePayload.PATH):
+		await preload("res://scripts/room_asset_preparation.gd").finish_committed_bonfire(self, committed_run_state, preparation_generation)
+		if not _room_entry_current(preparation_generation): return false
 	_run_state = committed_run_state
 	_sync_progression_from_run()
 	_sync_combat_state_from_run()
@@ -28822,13 +28876,18 @@ func _continue_pending_escape_after_reward() -> bool:
 func _room_entry_current(generation: int) -> bool:
 	return is_inside_tree() and not _leaving_tree and _encounter_preparation_generation == generation
 
-func _dip_room_entry(generation: int) -> void:
+func _dip_room_entry(generation: int, destination: Dictionary = {}) -> void:
 	if board_view.has_method("dismiss_tooltip_popups"): board_view.dismiss_tooltip_popups()
 	_room_entry.fade_out(self)
 	if _room_entry.phase == "room_out":
 		var completed: bool = await _room_entry.fade_finished
 		if not completed: return
 	if _room_entry_current(generation):
+		if not destination.is_empty() and _room_entry.room_surfaces_covered(self):
+			var prewarm = preload("res://scripts/canvas_pipeline_prewarm.gd")
+			var plan: Dictionary = prewarm.Recipes.destination_for(self, destination)
+			prewarm.start(self, prewarm.Recipes.Phase.ROOM_ENTRY, false,
+				_room_entry.room_surfaces_covered.bind(self), plan["mode"], plan["element"])
 		await _room_entry.presented_frame(self)
 
 func _reveal_room_entry(generation: int, from_preview: bool = false) -> void:
@@ -28958,11 +29017,12 @@ func _on_campfire_embrace_pressed(present_feedback: bool = false) -> void:
 	var embedded: Dictionary = _run_state.get("progression", {})
 	var committed_progression: Dictionary = ProgressionStore.bank_run_embers(_progression if embedded.is_empty() else embedded, held, _run_state, disk)
 	committed_progression = ProgressionStore.mark_rested_at_fire(committed_progression)
-	_run_play_clock.sample_scene_play_time(self, _run_state)
 	ProgressionStore.stamp_result_identity(_run_state, committed_progression)
 	ProgressionStore.stamp_result_identity(_run_state, disk)
-	var withdrawal: Dictionary = RunEndRecapOverlay.embrace_state(_run_state, committed_progression)
-	_run_play_clock.sample_scene_play_time(self, withdrawal)
+	var terminal: Dictionary = _run_state.duplicate(false)
+	terminal["mode"] = "embrace"
+	_run_play_clock.sample_terminal_play_time(self, terminal)
+	var withdrawal: Dictionary = RunEndRecapOverlay.embrace_state(terminal, committed_progression)
 	withdrawal = Snapshots.stage_run_ended(_run_engine, withdrawal, str(withdrawal["run_result"]["outcome"]), _analytics_context_from_states(withdrawal))
 	committed_progression = ProgressionStore.record_run_completion(withdrawal["progression"], withdrawal)
 	ProgressionStore.merge_run_completion_ids(committed_progression, disk)
@@ -28973,7 +29033,7 @@ func _on_campfire_embrace_pressed(present_feedback: bool = false) -> void:
 	started = _record_runtime_performance_phase("choice_campfire_embrace_rules", started)
 	# Released builds recognize a terminal withdrawal checkpoint. Publish it
 	# before the bank so a downgrade cannot treat a settled withdrawal as active.
-	if not ProgressionStore.save_run_state(withdrawal):
+	if not ProgressionStore.save_run_state(ProgressionStore.Achievements.before_settlement(withdrawal, disk)):
 		push_error("Failed to persist the campfire withdrawal checkpoint.")
 		return
 	started = _record_runtime_performance_phase("choice_campfire_embrace_checkpoint", started)
@@ -28984,6 +29044,7 @@ func _on_campfire_embrace_pressed(present_feedback: bool = false) -> void:
 	started = _record_runtime_performance_phase("choice_campfire_embrace_profile", started)
 	_progression = committed_progression
 	_run_state = withdrawal
+	DailyBoards.submit_finished(self, withdrawal)
 	_reconcile_progression_analytics_outbox()
 	_sync_progression_analytics_outbox_to_run()
 	started = _record_runtime_performance_phase("choice_campfire_embrace_analytics", started)
@@ -30103,6 +30164,7 @@ func _run_state_for_combat_checkpoint(base_run_state: Dictionary, combat_state: 
 		return active_state
 	var finished_state: Dictionary = _combat_checkpoint_with_shared_map_events(base_state, checkpoint_combat_state, true)
 	if finished_state.get("mode") == "defeat" and not bool(finished_state.get("debug_boss_run", false)):
+		_run_play_clock.sample_terminal_play_time(self, finished_state)
 		Snapshots.stage_defeat(_combat_engine, _run_engine, finished_state, checkpoint_combat_state, reason)
 	var finished_progression: Dictionary = (finished_state.get("progression", {}) as Dictionary).duplicate(true)
 	var award_key := ProgressionStore.UNDELIVERED_MOLTSHARD_AWARD_KEY
@@ -30419,7 +30481,7 @@ func _finalize_terminal_committed_state(run_state: Dictionary, commit_heirloom_c
 	# Fixture helpers use this to stage a recap without writing a profile.
 	if run_state.get("mode") not in ["victory", "defeat"]: return run_state.duplicate(true)
 	var settlement := _prepare_terminal_settlement(run_state, commit_heirloom_choice)
-	_apply_terminal_settlement(settlement)
+	_apply_terminal_settlement(settlement, false)
 	return settlement["state"]
 
 func _prepare_terminal_settlement(run_state: Dictionary, commit_heirloom_choice: bool = false, profile_override: Dictionary = {}) -> Dictionary:
@@ -30498,7 +30560,8 @@ func _prepare_terminal_settlement(run_state: Dictionary, commit_heirloom_choice:
 		"defeat_lost": defeat_amount_for_recap,
 	}
 
-func _apply_terminal_settlement(settlement: Dictionary) -> void:
+func _apply_terminal_settlement(settlement: Dictionary, durable: bool = true) -> void:
+	if durable: DailyBoards.submit_finished(self, settlement["state"])
 	_progression = (settlement["state"]["progression"] as Dictionary).duplicate(true)
 	_victory_carry_processed = settlement["victory_processed"]
 	_defeat_loss_processed = settlement["defeat_processed"]
@@ -30625,6 +30688,7 @@ func _on_abandon_run_pressed() -> void:
 		var candidate: Dictionary = disk
 		var receipt: Dictionary = {}
 		if not completed:
+			_run_play_clock.sample_scene_play_time(self, _run_state)
 			receipt = Snapshots.run_ended_receipt(
 				_run_engine, _run_state, "abandoned", _analytics_context_from_states(_run_state, _combat_state)
 			)
@@ -30650,6 +30714,7 @@ func _on_abandon_run_pressed() -> void:
 		terminal["progression"] = _progression.duplicate(true)
 		ProgressionStore.acknowledge_moltshard_delivery(terminal, candidate)
 		_run_state = terminal
+		DailyBoards.submit_finished(self, terminal)
 		_combat_state = {}
 		_release_committed_run_state()
 		if ProgressionStore.save_run_state(terminal): ProgressionStore.clear_saved_run()
@@ -31001,7 +31066,13 @@ func _show_emaciated_services(notice: String = "") -> void:
 	if not _run_engine.can_use_emaciated_services(_run_state): return
 	_sync_progression_from_run()
 	_close_large_map()
-	_start_dialogue(_dialogue_engine.emaciated_service_dialogue(_progression, notice))
+	var dialogue: Dictionary = _dialogue_engine.emaciated_service_dialogue(Daily.effective_progression(_run_state, _progression), notice)
+	if Daily.active(_run_state):
+		for option: Dictionary in dialogue["lines"][0]["options"]:
+			if option["action"] == "emaciated_level_up":
+				option["disabled"] = true
+				option["tooltip"] = DAILY_LEVEL_FIXED_TEXT
+	_start_dialogue(dialogue)
 	_complete_current_dialogue_line()
 
 func _exchange_moltshard_at_entrance() -> void:
@@ -31394,16 +31465,16 @@ func _build_progression_resource_summary() -> Control:
 func _refresh_progression_resource_summary() -> void:
 	const Menu = preload("res://scripts/character_menu_view.gd")
 	if is_instance_valid(_progression_level_label):
-		_progression_level_label.text = "THE REAVER · LEVEL %d" % int(_progression.get("level", 1))
+		_progression_level_label.text = "THE REAVER · LEVEL %d" % Daily.level(_run_state, _progression)
 	if is_instance_valid(_progression_skill_points_label):
-		var points: int = ProgressionStore.unspent_skill_points(_progression)
+		var points: int = ProgressionStore.unspent_skill_points(Daily.effective_progression(_run_state, _progression))
 		if _progression_overlay_mode == "skills" and is_instance_valid(_skill_tree_view):
 			points = _skill_tree_view.displayed_skill_points(points)
 		Menu.refresh_stat(_progression_skill_points_label, str(points), "SKILL POINTS")
 	if is_instance_valid(_progression_moltshards_label):
 		Menu.refresh_stat(_progression_moltshards_label, str(ProgressionStore.moltshard_count(_progression)), "MOLTSHARDS")
 	if is_instance_valid(_progression_defiance_label):
-		var level: int = int(_progression.get("level", 1))
+		var level: int = Daily.level(_run_state, _progression)
 		var permanent_capacity: int = ProgressionStore.defiance_capacity_for_level(level)
 		var capacity: int = _run_engine.defiance_capacity(_run_state) if not _run_state.is_empty() else permanent_capacity
 		var remaining: int = _run_engine.defiance_remaining(_run_state) if not _run_state.is_empty() else capacity
@@ -31653,21 +31724,22 @@ func _begin_skill_tree_visit(clear_notice_history: bool = true) -> void:
 	call_deferred("_focus_character_skill_tree_after_input", _combat_focus_input_revision)
 
 func _skill_view_options(focused_id: String = "") -> Dictionary:
+	var skill_profile: Dictionary = Daily.effective_progression(_run_state, _progression)
 	var embers: int = int(_progression.get("embers", 0))
 	if not _run_state.is_empty() and _run_state.get("mode") not in ["victory", "abandoned", "defeat"]:
 		embers = _run_engine.held_embers(_run_state)
 	return {
-		"skill_ranks": ProgressionStore.skill_ranks(_progression),
-		"level": int(_progression.get("level", 1)),
+		"skill_ranks": ProgressionStore.skill_ranks(skill_profile),
+		"level": int(skill_profile.get("level", 1)),
 		"embers": embers,
-		"level_cost": ProgressionStore.next_level_cost(_progression),
+		"level_cost": ProgressionStore.next_level_cost(skill_profile),
 		"editing_enabled": _skill_editing_can_edit(),
 		"focused_id": focused_id,
 		"can_reset": _skill_reset_can_apply(),
 		"reset_reason": _skill_reset_unavailable_reason(),
-		"migration_notice": _progression_overlay_mode == "skills" and not _is_debug_boss_run() and not _skill_migration_notice_acknowledged and ProgressionStore.load_data().get(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY, false),
+		"migration_notice": _progression_overlay_mode == "skills" and not Daily.active(_run_state) and not _is_debug_boss_run() and not _skill_migration_notice_acknowledged and ProgressionStore.load_data().get(ProgressionStore.SKILL_MIGRATION_NOTICE_KEY, false),
 		"reduced_motion": _reduced_motion_enabled(),
-		"points": ProgressionStore.unspent_skill_points(_progression),
+		"points": ProgressionStore.unspent_skill_points(skill_profile),
 		"moltshards": ProgressionStore.moltshard_count(_progression),
 	}
 
@@ -31829,6 +31901,7 @@ func _confirm_skill_reset() -> void:
 	_play_skill_confirmation_sound()
 
 func _skill_editing_can_edit() -> bool:
+	if Daily.active(_run_state): return false
 	if _run_state.is_empty() or _animation_lock or _pending_umbra_commit_locked or _loadout_acquisition_in_progress or _relic_claim_in_progress:
 		return false
 	return str(_run_state.get("mode", "room")) not in ["combat", "victory", "defeat"]
@@ -31837,6 +31910,7 @@ func _skill_reset_can_apply() -> bool:
 	return _skill_editing_can_edit() and ProgressionStore.can_reset_skills(_progression)
 
 func _skill_reset_unavailable_reason() -> String:
+	if Daily.active(_run_state): return DAILY_LEVEL_FIXED_TEXT
 	if _run_state.is_empty():
 		return "Start a run before resetting your skills."
 	if ProgressionStore.selected_skill_ids(_progression).is_empty():
@@ -31883,6 +31957,7 @@ func _authoritative_profile_progression() -> Dictionary:
 	var persisted_profile: Dictionary = ProgressionStore.load_data()
 	var active_progression: Dictionary = ProgressionStore.normalized_data(_progression)
 	var disk: Dictionary = persisted_profile.duplicate(false)
+	Daily.merge_attempts(active_progression, _run_state.get("progression", {}))
 	ProgressionStore.merge_moltshard_progression(active_progression, _run_state.get("progression", {}))
 	StarterDecks.merge_profile(active_progression, _run_state.get("progression", {}))
 	ProgressionStore.reconcile_descent_reservation(active_progression, disk, _run_state)
@@ -31895,6 +31970,7 @@ func _authoritative_profile_progression() -> Dictionary:
 		ProgressionStore.merge_run_completion_ids(persisted_profile, active_progression)
 		ProgressionStore.merge_moltshard_progression(persisted_profile, active_progression)
 		StarterDecks.merge_profile(persisted_profile, active_progression)
+		Daily.merge_attempts(persisted_profile, active_progression)
 		return ProgressionStore.merge_combat_win_receipts(persisted_profile, active_progression)
 	ProgressionStore.merge_run_completion_ids(active_progression, persisted_profile)
 	# A terminal receipt and its settled wallet must be repaired together.
@@ -36344,7 +36420,12 @@ func _analytics_flush_map_events(state: Dictionary) -> void:
 		var revision: int = int(event.get("revision", 0))
 		if revision <= _map_analytics_revision:
 			continue
-		events.append({"event_type": event.get("type", "route_revealed"), "context": context, "payload": event.get("payload", {}), "idempotency_key": "section_map|%s|%d" % [run_id, revision]})
+		var event_type: String = str(event.get("type", "route_revealed"))
+		var payload: Dictionary = event.get("payload", {})
+		if event_type == "section_entered" and int(payload.get("section", -1)) == 0 and not payload.has("run_seconds"):
+			payload = payload.duplicate(false)
+			payload["run_seconds"] = 0.0
+		events.append({"event_type": event_type, "context": context, "payload": payload, "idempotency_key": "section_map|%s|%d" % [run_id, revision]})
 		last = maxi(last, revision)
 	if not events.is_empty() and _analytics_store.write_events(events):
 		_map_analytics_revision = last

@@ -19,6 +19,11 @@ var _floor_masks: Dictionary = {}
 var _sheet_masks: Dictionary = {}
 var _fill_sprite_masks: Dictionary = {}
 var _rest_geometry: Dictionary = {}
+var campfire_adoptions: int
+var campfire_fallback_crops: int
+var campfire_adopted_file: String
+var _campfire_regions: Dictionary
+var _campfire_keys: Dictionary
 
 # Each authored sheet row shares one footprint over its animation cycle.
 # Palette index zero is transparent in the production GroundFx shader.
@@ -129,7 +134,7 @@ static func occupancy_image(mask: Dictionary) -> Image:
 	image.convert(Image.FORMAT_RGBA8)
 	return image
 
-func mask_for(source: Dictionary) -> Dictionary:
+func mask_for(source: Dictionary, campfire: bool = false) -> Dictionary:
 	var texture: Texture2D = source.get("mask_texture")
 	if texture == null: return {}
 	var region: Rect2i = source.get("mask_region", Rect2i())
@@ -139,7 +144,10 @@ func mask_for(source: Dictionary) -> Dictionary:
 	var geometry_key: Array = [texture.get_instance_id(), region]
 	var geometry: Dictionary = _rest_geometry.get(geometry_key, {})
 	if geometry.is_empty():
-		geometry = mask_from_image(_actions.source_images.image_for(texture), key, region)
+		if campfire:
+			geometry = mask_from_image(campfire_region(texture, region), key)
+		else:
+			geometry = mask_from_image(_actions.source_images.image_for(texture), key, region)
 		if not geometry.is_empty():
 			geometry["raster_geometry"] = geometry_key
 			_rest_geometry[geometry_key] = geometry
@@ -147,6 +155,43 @@ func mask_for(source: Dictionary) -> Dictionary:
 	if not mask.is_empty(): masks[key] = mask
 	if not mask.is_empty(): mask["texture"] = texture
 	return mask
+
+func campfire_regions() -> Dictionary:
+	return _campfire_regions
+
+func retain_campfire_regions(referenced: Dictionary) -> void:
+	for key: Array in _campfire_regions.keys():
+		if not referenced.has(key): _campfire_regions.erase(key)
+
+func uses_campfire_crop(key: Variant) -> bool:
+	return _campfire_keys.has(key)
+
+func campfire_region(texture: Texture2D, region: Rect2i) -> Image:
+	var key: Array = [texture, region]
+	if _campfire_regions.has(key): return _campfire_regions[key]
+	var image: Image
+	var atlas := texture as AtlasTexture
+	if atlas != null and atlas.atlas != null and atlas.region.has_area() and not region.has_area():
+		var source: Assets.BonfirePayload = Assets.bonfire_payload(atlas.atlas)
+		if source != null:
+			image = source.crop(Rect2i(atlas.region))
+			campfire_adoptions += 1
+			campfire_adopted_file = source.file
+		else:
+			campfire_fallback_crops += 1
+			image = _actions.source_images.image_for(texture)
+		if image != null and not image.is_empty(): image.convert(Image.FORMAT_RGBA8)
+	else:
+		image = _actions.source_images.image_for(texture)
+		if image != null and not image.is_empty():
+			if image.is_compressed():
+				image = image.duplicate() as Image
+				if image.decompress() != OK: image = null
+			if image != null:
+				image = image.get_region(region) if region.has_area() else image.duplicate() as Image
+				image.convert(Image.FORMAT_RGBA8)
+	_campfire_regions[key] = image
+	return image
 
 func mask_from_image(image: Image, key: String, region: Rect2i = Rect2i()) -> Dictionary:
 	if masks.has(key): return masks[key]
@@ -2259,6 +2304,16 @@ func prepare(sources: Array[Dictionary]) -> void:
 	for source: Dictionary in sources:
 		source["mask"] = floor_mask(source) if source.has("diamond") else mask_for(source)
 
+func prepare_campfire(sources: Array[Dictionary]) -> void:
+	# Prune before a new occupancy crop, including a revisit with cached geometry.
+	_campfire_keys.clear()
+	for source: Dictionary in sources:
+		if source.get("prop_kind") == "campfire_bonfire":
+			_campfire_keys[[source.get("mask_texture"), source.get("mask_region", Rect2i())]] = true
+	retain_campfire_regions(_campfire_keys)
+	for source: Dictionary in sources:
+		source["mask"] = floor_mask(source) if source.has("diamond") else mask_for(source, source.get("prop_kind") == "campfire_bonfire")
+
 
 func prepare_actor(renderer: Node) -> void:
 	_actions.queue_preparation(renderer)
@@ -2574,29 +2629,39 @@ const EDGE_INK_RGB8 := Vector3i(15, 11, 10) # #0F0B0A
 const EDGE_TEXELS := Vector2i.ONE
 
 static func occluder_edge_image(image: Image) -> Image:
-	var size: Vector2i = image.get_size()
-	var padded: Vector2i = size + EDGE_TEXELS * 2
-	var source: PackedByteArray = image.get_data()
+	var padded: Vector2i = image.get_size() + EDGE_TEXELS * 2
+	# The source is solid at byte alpha 128. Empty rows above and below
+	# let each word read the three rows of the 8-neighbour dilation.
+	var stride: int = ceili(float(padded.x) / 8.0) * 8
+	var mask_source := Image.create_empty(stride, padded.y + 2, false, Image.FORMAT_RGBA8)
+	mask_source.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), EDGE_TEXELS + Vector2i.DOWN)
+	var bitmap := BitMap.new()
+	bitmap.create_from_image_alpha(mask_source, 0.5)
+	var solid: PackedByteArray = bitmap.convert_to_image().get_data()
 	var result := PackedByteArray()
 	result.resize(padded.x * padded.y * 4)
-	# Stamp the 8-neighbour dilation using alpha 1 as a temporary marker
-	# for the solid body. A later stamp cannot overwrite a body marker.
-	for y: int in size.y:
-		for x: int in size.x:
-			if source[(y * size.x + x) * 4 + 3] < 128: continue
-			var center: int = ((y + 1) * padded.x + x + 1) * 4 + 3
-			result[center] = 1
-			for dy: int in range(-1, 2):
-				for dx: int in range(-1, 2):
-					var neighbor: int = center + (dy * padded.x + dx) * 4
-					if result[neighbor] == 0: result[neighbor] = 255
-	for alpha: int in range(3, result.size(), 4):
-		if result[alpha] == 1:
-			result[alpha] = 0
-		elif result[alpha] == 255:
-			result[alpha - 3] = EDGE_INK_RGB8.x
-			result[alpha - 2] = EDGE_INK_RGB8.y
-			result[alpha - 1] = EDGE_INK_RGB8.z
+	var ink: int = EDGE_INK_RGB8.x | (EDGE_INK_RGB8.y << 8) | (EDGE_INK_RGB8.z << 16) | (255 << 24)
+	for y: int in padded.y:
+		var row: int = (y + 1) * stride
+		for x: int in range(0, padded.x, 8):
+			var address: int = row + x
+			var body: int = solid.decode_u64(address)
+			var column: int = body | solid.decode_u64(address - stride) | solid.decode_u64(address + stride)
+			# A neighbour shifts by one byte. Carry the two lanes across
+			# the word boundaries, leaving the outside of the image clear.
+			var left: int = column << 8
+			var right: int = (column >> 8) & 0x00ffffffffffffff
+			if x > 0:
+				left |= solid[address - stride - 1] | solid[address - 1] | solid[address + stride - 1]
+			if x + 8 < padded.x:
+				var next: int = address + 8
+				right |= (solid[next - stride] | solid[next] | solid[next + stride]) << 56
+			var edge: int = (column | left | right) & ~body
+			if edge == 0: continue
+			var pixel: int = (y * padded.x + x) * 4
+			for lane: int in mini(8, padded.x - x):
+				if edge & 0xff: result.encode_u32(pixel + lane * 4, ink)
+				edge >>= 8
 	return Image.create_from_data(padded.x, padded.y, false, Image.FORMAT_RGBA8, result)
 
 static func occluder_edge_rect(rect: Rect2, padded_size: Vector2i) -> Rect2:

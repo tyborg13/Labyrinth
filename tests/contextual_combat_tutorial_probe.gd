@@ -98,6 +98,9 @@ func _capture_path_lesson() -> void:
 			progression = ContextualCombatTutorial.complete_milestone(progression, milestone)
 	var engine := RunEngine.new()
 	var state: Dictionary = engine.create_new_run(PATH_FIXTURE_SEED, progression)
+	# A first run has already seen its section intro when it reaches this lesson.
+	var seen_sections: Array[int] = [SectionMapGraph.active_section(state)]
+	state[RunEngine.MAP_INTRO_SECTIONS_KEY] = seen_sections
 	state = engine.move_to_room(state, engine.available_moves(state)[0])
 	state["mode"] = "room"
 	state["combat_state"] = {}

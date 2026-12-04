@@ -1,9 +1,11 @@
 extends RefCounted
 class_name ChronicleRules
 
+const Daily = preload("res://scripts/daily_descent.gd")
 const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
 const Score = preload("res://scripts/run_score_rules.gd")
 const DemoRules = preload("res://scripts/demo_rules.gd")
+const Length = preload("res://scripts/descent_length_rules.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Elements = preload("res://scripts/element_data.gd")
 const GameData = preload("res://scripts/game_data.gd")
@@ -42,6 +44,10 @@ static func stage_terminal_snapshot(state: Dictionary) -> void:
 	_terminal_snapshots.erase(record_id(state))
 	var outcome: String = str(state.get("mode", ""))
 	var record: Dictionary = build_record(state, outcome, Score.score(state, outcome)) if outcome in ["defeat", "victory", "embrace"] else {}
+	if record.is_empty() and outcome in ["defeat", "victory", "embrace"] and not bool(state.get("debug_boss_run", false)):
+		# Old active checkpoints have no Chronicle path, but their terminal
+		# adapter can still settle achievement evidence without inventing a row.
+		record["_achievement_facts"] = {"dragons": Score.string_ids(state.get("run_stats", {}).get("dragons_slain", []))}
 	# Transient terminal metadata also supports the score-only production adapter.
 	# The store consumes this in the result transaction; it never reaches disk.
 	if DemoRules.end_panel_kind(state, outcome, {}) == "links":
@@ -49,7 +55,7 @@ static func stage_terminal_snapshot(state: Dictionary) -> void:
 		record["_demo_links_eligible"] = true
 	if record.is_empty():
 		return
-	_terminal_snapshots[record["run_id"]] = record
+	_terminal_snapshots[record_id(state)] = record
 	while _terminal_snapshots.size() > RECORD_LIMIT:
 		_terminal_snapshots.erase(_terminal_snapshots.keys()[0])
 
@@ -105,6 +111,7 @@ static func build_record(state: Dictionary, outcome: String, scored: Dictionary,
 		"run_id": record_id(state), "outcome": outcome,
 		"end_title": str(Score.seeded_text(Score.identity(state), outcome)["title"]),
 		"ended_at": local_date(date), "run_seconds": float(stats["run_seconds"]),
+		"sections_total": Length.sections_total(state),
 		"section_index": section_index, "section_name": _section_name_or_fallback(str(location["biome_name"])),
 		"room_index": (path[section_index] as Array).size() if section_index < path.size() else 0,
 		"room_total": int(location["room_count"]), "score_total": int(scored.get("total", 0)),
@@ -123,6 +130,9 @@ static func build_record(state: Dictionary, outcome: String, scored: Dictionary,
 	}
 	if state.has("seed"): record["seed"] = state["seed"]
 	if bool(state.get("seeded", false)): record["seeded"] = true
+	if Daily.active(state):
+		record[Daily.DATE_KEY] = str(state[Daily.DATE_KEY])
+		record[Daily.PRACTICE_KEY] = bool(state.get(Daily.PRACTICE_KEY, false))
 	if state.has("umbra_depth"):
 		record["umbra_depth"] = maxi(0, int(state["umbra_depth"]))
 	if DemoRules.is_demo_clear(state, outcome):
@@ -442,6 +452,7 @@ static func _normalized_record(value: Dictionary, public_definitions: Dictionary
 	record = record.duplicate(true)
 	for key: String in ["section_index", "room_index", "room_total", "score_total", "dragons_slain"]:
 		record[key] = maxi(0, int(record.get(key, 0)))
+	record["sections_total"] = int(record.get("sections_total", Length.LEGACY_SECTIONS))
 	record["run_seconds"] = maxf(0, float(record.get("run_seconds", 0)))
 	for key: String in ["section_name", "ended_at", "killer_text"]:
 		record[key] = str(record.get(key, ""))
@@ -512,8 +523,14 @@ static func normalized_totals(value: Variant) -> Dictionary:
 	var totals: Dictionary = {}
 	for key: String in ["runs", "escapes", "best_score", "dragons_slain"]:
 		totals[key] = maxi(0, int(source.get(key, 0)))
+	if int(source.get("bests_sections_total", Length.LEGACY_SECTIONS)) == Length.FOUR_SECTIONS:
+		totals["bests_sections_total"] = Length.FOUR_SECTIONS
+	else:
+		totals["best_score"] = 0
 	if source.has("deepest_depth"):
 		totals["deepest_depth"] = maxi(0, int(source["deepest_depth"]))
+	if source.has("four_section_escapes"):
+		totals["four_section_escapes"] = maxi(0, int(source["four_section_escapes"]))
 	if source.has("demo_clears"):
 		totals["demo_clears"] = maxi(0, int(source["demo_clears"]))
 	return totals
@@ -522,9 +539,13 @@ static func add_to_totals(totals: Dictionary, record: Dictionary) -> Dictionary:
 	var result: Dictionary = normalized_totals(totals)
 	result["runs"] += 1
 	var demo_clear: bool = bool(record.get("demo_clear", false))
-	result["escapes"] += 1 if record["outcome"] == "victory" and not demo_clear else 0
+	if record["outcome"] == "victory" and not demo_clear:
+		result["escapes"] += 1
+		if int(record.get("sections_total", Length.LEGACY_SECTIONS)) == Length.FOUR_SECTIONS:
+			result["four_section_escapes"] = int(result.get("four_section_escapes", 0)) + 1
 	if demo_clear: result["demo_clears"] = int(result.get("demo_clears", 0)) + 1
-	if not bool(record.get("seeded", false)):
+	if int(record.get("sections_total", Length.LEGACY_SECTIONS)) == Length.FOUR_SECTIONS and not bool(record.get("seeded", false)):
+		result["bests_sections_total"] = Length.FOUR_SECTIONS
 		result["best_score"] = maxi(int(result["best_score"]), int(record["score_total"]))
 	result["dragons_slain"] += int(record.get("dragons_slain", 0))
 	if record.has("umbra_depth") and not demo_clear:
@@ -549,13 +570,20 @@ static func where_text(record: Dictionary) -> String:
 static func section_text(record: Dictionary) -> String:
 	return "Section %s · %s" % [Score.roman(int(record.get("section_index", 0)) + 1), display_section_name(str(record.get("section_name", "")))]
 
-static func subline(record: Dictionary) -> String:
+static func subline(record: Dictionary, include_length: bool = false) -> String:
 	var minutes: String = "%d min" % floori(float(record.get("run_seconds", 0)) / 60)
 	var victory: bool = record.get("outcome") == "victory"
 	var text: String = "%s · %s" % [where_text(record), minutes] if victory else "%s, room %d of %d · %s" % [where_text(record), int(record.get("room_index", 0)), int(record.get("room_total", 0)), minutes]
 	if int(record.get("umbra_depth", 0)) > 0:
 		text += " · Umbra Depth %d" % int(record["umbra_depth"])
-	return text if victory else text + " · " + display_killer_text(record)
+	if include_length and int(record.get("sections_total", Length.LEGACY_SECTIONS)) == Length.LEGACY_SECTIONS:
+		text += " · Six sections"
+	if not victory: text += " · " + display_killer_text(record)
+	var daily_date: int = Daily.date_timestamp(str(record.get(Daily.DATE_KEY, "")))
+	if daily_date >= 0:
+		var label: String = "Daily practice" if bool(record.get(Daily.PRACTICE_KEY, false)) else "Daily Descent"
+		text += " · %s, %s" % [label, local_date(Time.get_datetime_dict_from_unix_time(daily_date))]
+	return text
 
 # Whole spell entries wrap together. The eighth line is reserved for overflow
 # only when the complete text needs more than eight lines.

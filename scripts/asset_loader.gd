@@ -6,6 +6,9 @@ static var _hitch_trace_enabled: bool = OS.get_environment("LABYRINTH_HITCH_TRAC
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const CelLook = preload("res://scripts/cel_look.gd")
 const RoomImportImage = preload("res://scripts/room_import_image.gd")
+const BonfirePayload = preload("res://scripts/bonfire_texture_payload.gd")
+const BonfireJobs = preload("res://scripts/bonfire_texture_jobs.gd")
+const BONFIRE_LOAD := &"BonfireRoomLoad"
 
 const TEXTURE_EXTENSIONS: PackedStringArray = ["svg", "png", "webp", "jpg"]
 const PNG_FIRST_TEXTURE_EXTENSIONS: PackedStringArray = ["png", "svg", "webp", "jpg"]
@@ -143,10 +146,11 @@ static func cancel_preparation_for(root: Node) -> void:
 	root.set_meta(PREPARATION_STOPPED, true)
 	for child: Node in root.get_children():
 		if child is SourceImageDrain: child.reap_when_complete()
+		if child is BonfireJobs: child.stop()
 
 static func has_preparation_drains(root: Node) -> bool:
 	for child: Node in root.get_children():
-		if child is SourceImageDrain: return true
+		if child is SourceImageDrain or child is BonfireJobs: return true
 	return false
 
 const PREPARATION_SLICE_USEC: int = 11000
@@ -458,6 +462,127 @@ static func _decode_owned_source_image(index: int, result: SourceImageResult) ->
 			result.images[index] = image
 			result.source_routes[index] = true
 
+## The room manifest schedules this one asset separately. Ordinary texture
+## lookup, worker decoding and publication keep their original hot paths.
+static func _bonfire_jobs(root: Node) -> BonfireJobs:
+	var jobs: BonfireJobs = root.get_node_or_null(NodePath(BONFIRE_LOAD)) as BonfireJobs
+	if jobs == null:
+		jobs = BonfireJobs.new()
+		jobs.name = BONFIRE_LOAD
+		jobs.process_mode = Node.PROCESS_MODE_ALWAYS
+		jobs.decode_source = _decode_bonfire_source
+		jobs.source_file = _bonfire_source_file
+		jobs.ready_to_publish = _bonfire_publication_ready
+		jobs.publish = _publish_bonfire_result
+		jobs.reuse = _reuse_bonfire_texture
+		jobs.suspended = root.get_meta(&"bonfire_suspended", false)
+		root.add_child(jobs)
+	return jobs
+
+static func subscribe_bonfire_texture(root: Node, alive: Callable, existing_only: bool = false, checkpoint: bool = false) -> int:
+	if has_cached_texture(BonfirePayload.PATH) or not preparation_is_active(root, alive): return 0
+	if existing_only and not root.has_node(NodePath(BONFIRE_LOAD)): return 0
+	return _bonfire_jobs(root).subscribe(CelLook.variant_candidate_path(BonfirePayload.PATH),
+		preparation_is_active.bind(root, alive), existing_only, checkpoint)
+
+static func finish_bonfire_texture_for(root: Node, present: Callable, alive: Callable, request: int) -> void:
+	# The subscriber can be invalidated while drawing is suspended. The
+	# job also checks its guards independently of this coroutine.
+	while not has_cached_texture(BonfirePayload.PATH) and preparation_is_active(root, alive):
+		var jobs: BonfireJobs = _bonfire_jobs(root)
+		if jobs.worker_error != OK: break
+		if request == 0 or not jobs.has_request(request):
+			request = subscribe_bonfire_texture(root, alive)
+			if jobs.worker_error != OK: break
+		await present.call()
+	if is_instance_valid(root) and root.has_node(NodePath(BONFIRE_LOAD)):
+		_bonfire_jobs(root).unsubscribe(request)
+
+static func suspend_bonfire_preparation(root: Node, suspended: bool) -> void:
+	root.set_meta(&"bonfire_suspended", suspended)
+	if root.has_node(NodePath(BONFIRE_LOAD)): _bonfire_jobs(root).suspended = suspended
+
+static func bonfire_payload(texture: Texture2D) -> BonfirePayload:
+	if texture == null or not texture.has_meta(BonfirePayload.META): return null
+	return texture.get_meta(BonfirePayload.META)
+
+static func load_bonfire_texture(root: Node) -> Texture2D:
+	if preparation_is_stopping(root): return load_texture(BonfirePayload.PATH)
+	var variant: String = CelLook.variant_candidate_path(BonfirePayload.PATH)
+	var jobs: BonfireJobs = _bonfire_jobs(root)
+	var fresh: BonfireJobs.SourceRevision = jobs.resolve_revision(variant)
+	if has_cached_texture(BonfirePayload.PATH):
+		var cached: Texture2D = load_texture(BonfirePayload.PATH)
+		if BonfireJobs.texture_matches(cached, variant, fresh): return cached
+		_texture_cache.erase(BonfirePayload.PATH)
+	var texture: Texture2D = jobs.load_for_board(variant, fresh)
+	_reuse_bonfire_texture(texture)
+	return texture
+
+static func _reuse_bonfire_texture(texture: Texture2D) -> void:
+	_texture_cache[BonfirePayload.PATH] = texture
+
+static func _bonfire_publication_ready() -> bool:
+	return not preparation_slice_full(&"", SOURCE_UPLOAD_ESTIMATE_USEC)
+
+static func _publish_bonfire_result(image: Image, payload: BonfirePayload, board: bool,
+		variant: String, token: BonfireJobs.SourceRevision) -> Texture2D:
+	var started: int = Time.get_ticks_usec()
+	var texture: Texture2D = _bonfire_fallback(variant, token) if image == null else _publish_bonfire_texture(image, payload)
+	if texture != null: BonfireJobs.remember_source(texture, variant, token)
+	if not board: count_preparation_work(started)
+	return texture
+
+static func _bonfire_fallback(variant: String, token: BonfireJobs.SourceRevision) -> Texture2D:
+	var path: String = BonfirePayload.PATH
+	var texture: Texture2D = load_texture(path)
+	if BonfireJobs.texture_matches(texture, variant, token): return texture
+	# The engine can still own the old imported resource through a live
+	# board reference. Load the new import without refreshing that object.
+	texture = ResourceLoader.load(path, "Texture2D", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
+	_reuse_bonfire_texture(_tag_texture_source(texture, path))
+	return texture
+
+static var _bonfire_import_lock := Mutex.new()
+static var _bonfire_import_path: String
+
+static func _bonfire_source_file(variant: String) -> String:
+	if not variant.is_empty() and FileAccess.file_exists(variant): return variant
+	var path: String = BonfirePayload.PATH
+	# A known single-target import supplies the same existence check that
+	# source-first loading uses. Its sidecar is read on the initial lookup.
+	_bonfire_import_lock.lock()
+	var imported: String = _bonfire_import_path
+	var has_import: bool = not imported.is_empty() and FileAccess.file_exists(imported)
+	if not has_import:
+		imported = RoomImportImage.file_path(path)
+		_bonfire_import_path = imported
+		has_import = not imported.is_empty() and FileAccess.file_exists(imported)
+	_bonfire_import_lock.unlock()
+	if has_import: return imported
+	if FileAccess.file_exists(path) and (
+		_should_prefer_source_file(path, TEXTURE_EXTENSIONS) or not ResourceLoader.exists(path)
+	):
+		return path
+	return imported
+
+static func _decode_bonfire_source(variant: String, expected: BonfireJobs.SourceRevision = null) -> Dictionary:
+	# The preparer resolves and snapshots the source before claiming it.
+	# Keep the variant fallback and ResourceLoader precedence for declined input.
+	var token: BonfireJobs.SourceRevision = expected
+	if token == null: token = BonfireJobs.SourceRevision.read(_bonfire_source_file(variant))
+	var file: String = token.file
+	var decoded: Dictionary = BonfirePayload.decode(file, true)
+	if decoded.is_empty() and not variant.is_empty() and file == variant:
+		decoded = BonfirePayload.decode(BonfirePayload.PATH, true)
+	return decoded
+
+static func _publish_bonfire_texture(image: Image, payload: BonfirePayload) -> Texture2D:
+	var texture: Texture2D = _tag_texture_source(ImageTexture.create_from_image(image), BonfirePayload.PATH)
+	texture.set_meta(BonfirePayload.META, payload)
+	_texture_cache[BonfirePayload.PATH] = texture
+	return texture
+
 static func add_texture_constants(manifest: Dictionary, script: Script) -> void:
 	# Constants are the owning loader's asset manifest. Do not walk preloaded
 	# scripts: that would eagerly retain unrelated content and whole enemy rigs.
@@ -468,6 +593,14 @@ static func release_cached_texture_families(prefixes: PackedStringArray) -> void
 		for prefix: String in prefixes:
 			if not path.begins_with(prefix): continue
 			_texture_cache.erase(path)
+			break
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null: return
+	var jobs: BonfireJobs = tree.root.get_node_or_null(NodePath(BONFIRE_LOAD)) as BonfireJobs
+	if jobs == null: return
+	for prefix: String in prefixes:
+		if BonfirePayload.PATH.begins_with(prefix):
+			jobs.evict()
 			break
 
 static func has_cached_texture(path: String) -> bool:

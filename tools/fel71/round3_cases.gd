@@ -39,13 +39,15 @@ class RunProbe extends "res://scripts/run_scene.gd":
 		first_write_failed = not result.get("saved", true)
 		return result
 
-	func _animate_enemy_loss_feedback_between_states(before: Dictionary, after: Dictionary, element: String = "none") -> void:
+	func _animate_enemy_loss_feedback_between_states(
+		before: Dictionary, after: Dictionary, element: String = "none", overlap_with_next_action: bool = false
+	) -> void:
 		if hold_burst_feedback:
 			hold_burst_feedback = false
 			burst_feedback_paused = true
 			await get_tree().process_frame
 			return
-		await super._animate_enemy_loss_feedback_between_states(before, after, element)
+		await super._animate_enemy_loss_feedback_between_states(before, after, element, overlap_with_next_action)
 
 	func _render_board_state(state: Dictionary, presentation: Dictionary, stable: bool = false) -> void:
 		if watched_generation == _run_load_generation and int(state.get("player", {}).get("hp", 1)) <= 0:

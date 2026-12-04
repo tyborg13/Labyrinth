@@ -79,6 +79,6 @@ func _run() -> void:
 	quit(0 if ok else 1)
 
 func _fog_pending(worker: Node) -> bool:
-	for recipe: Dictionary in worker._recipes:
+	for recipe: Dictionary in worker._recipes + worker._retry_when_cached:
 		if recipe.get("path") == FOG: return true
 	return false

@@ -1,0 +1,113 @@
+{
+  "masked exit": {
+    "source": "native-r1-20261204T104158Z",
+    "take": "demo-cold@1s",
+    "frame": 1199,
+    "game_ms": 574.551,
+    "canvas_pipelines": 2,
+    "keys": [
+      {
+        "shader_source": "inline:701cd6e85d88d8155af80b37363ea4f2fc166f9c3de8d23e8469b10ffaa31878",
+        "command": "polygon_solid",
+        "blend": "blend_mix",
+        "target": {
+          "canvas_filter": 1,
+          "hdr_2d": false,
+          "msaa_2d": 0,
+          "transparent_bg": false
+        }
+      },
+      {
+        "shader_source": "inline:701cd6e85d88d8155af80b37363ea4f2fc166f9c3de8d23e8469b10ffaa31878",
+        "command": "polyline",
+        "blend": "blend_mix",
+        "target": {
+          "canvas_filter": 1,
+          "hdr_2d": false,
+          "msaa_2d": 0,
+          "transparent_bg": false
+        }
+      }
+    ]
+  },
+  "turn-order portrait coverage": {
+    "source": "native-r1-20261204T104158Z",
+    "take": "demo-cold@1s",
+    "frame": 15512,
+    "game_ms": 890.265,
+    "canvas_pipelines": 1,
+    "keys": [
+      {
+        "shader_source": "inline:25dcba9f58a6b351a0198cec4aa32c1f124c1a000024f73636622a4b92543b2b",
+        "command": "polygon_solid",
+        "blend": "blend_add",
+        "target": {
+          "canvas_filter": 1,
+          "hdr_2d": false,
+          "msaa_2d": 0,
+          "transparent_bg": true
+        }
+      }
+    ]
+  },
+  "board targeting ink": {
+    "source": "native-r1-20261204T104158Z",
+    "take": "demo-cold@6s",
+    "frame": 19188,
+    "game_ms": 358.973,
+    "canvas_pipelines": 1,
+    "keys": [
+      {
+        "shader_source": "res://scripts/targeted_tile_highlight.gdshader",
+        "command": "rect",
+        "blend": "blend_mix",
+        "target": {
+          "canvas_filter": 1,
+          "hdr_2d": false,
+          "msaa_2d": 0,
+          "transparent_bg": false
+        }
+      }
+    ]
+  },
+  "event hover silhouette": {
+    "source": "native-r1-20261204T104158Z",
+    "take": "demo-cold@1s",
+    "frame": 70496,
+    "game_ms": 523.345,
+    "canvas_pipelines": 2,
+    "keys": [
+      {
+        "shader_source": "inline:cfc0b30c70db288548654c6553b083951b57e962d4f8889f44b5108c13fd3190",
+        "command": "rect",
+        "blend": "blend_mix",
+        "target": {
+          "canvas_filter": 1,
+          "hdr_2d": false,
+          "msaa_2d": 0,
+          "transparent_bg": true
+        }
+      }
+    ]
+  },
+  "occluded enemy attack outline": {
+    "source": "native-r1-20261204T104158Z",
+    "take": "demo-cold@1s",
+    "frame": 80394,
+    "game_ms": 513.053,
+    "canvas_pipelines": 1,
+    "keys": [
+      {
+        "shader_source": "res://scripts/board_occlusion_unit_attacks.gdshader",
+        "command": "polyline",
+        "blend": "blend_mix",
+        "target": {
+          "canvas_filter": 1,
+          "hdr_2d": false,
+          "msaa_2d": 0,
+          "transparent_bg": false
+        }
+      }
+    ]
+  }
+}

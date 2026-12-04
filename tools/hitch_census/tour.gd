@@ -4,6 +4,12 @@ const Fixtures = preload("res://tools/hitch_census/fixtures.gd")
 const CombatStops = preload("res://tools/hitch_census/combat_stops.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const DepthRules = preload("res://scripts/depth_rules.gd")
+const Gate = preload("res://tools/hitch_census/demo/gate.gd")
+const Transition = preload("res://scripts/menu_run_transition.gd")
+const RoomAssets = preload("res://scripts/room_asset_preparation.gd")
+const EncounterAssets = preload("res://scripts/encounter_asset_preparation.gd")
+const Cutouts = preload("res://scripts/maquette_cutout_runtime/preparation.gd")
+const FALLBACK_META := &"perf174_tour_fixture"
 const SCENARIOS: Array = ["start", "pre_battle", "combat", "guided_tutorial", "reward", "campfire", "treasure", "character", "scavenger", "graftwright", "boss", "guardian", "dragon", "snare", "warband", "last_light", "ember_hoarder", "event", "victory", "defeat"]
 const OVERLAY_FIELDS: Dictionary = {"map": "_large_map_scrim", "character": "_upgrade_scrim", "grimoire": "_grimoire_scrim", "settings": "_settings_panel"}
 const SITUATION_SECONDS: float = 1.0
@@ -29,8 +35,16 @@ static func missing_tharokh(coverage: Dictionary) -> PackedStringArray:
 
 func run(host: SceneTree) -> void:
 	host.mark("title", "tour")
-	await host._enter_scene("res://scenes/main_menu.tscn")
-	await host.hold(SITUATION_SECONDS)
+	if host.first_session:
+		await host._enter_scene("res://scenes/startup.tscn")
+		while not host.finished and not Gate.ready(host.current_scene): await host.process_frame
+		host.scene = host.current_scene
+	else:
+		await host._enter_scene("res://scenes/main_menu.tscn")
+	if host.title_dwell > 0.0:
+		await host.hold_title_from(Time.get_ticks_usec())
+	else:
+		await host.hold(SITUATION_SECONDS)
 	if host.finished: return
 	if not is_instance_valid(host.scene) or not host.scene.is_visible_in_tree():
 		host.errors.append("Tour title scene did not open")
@@ -72,7 +86,10 @@ func _install(host: SceneTree, builder: SceneTree, kind: String) -> bool:
 		host.errors.append(kind + ": " + builder.census_error)
 		return false
 	host.mark(kind, "fixture_install")
-	if host.staged_tharokh_tour:
+	if host.first_session:
+		if not await _enter_covered_fixture(host, state): return false
+		host.mark(kind, "fixture_revealed")
+	elif host.staged_tharokh_tour:
 		if not await _resume_on_cover(host, state): return false
 	else:
 		await host._enter_scene("res://scenes/run_scene.tscn")
@@ -93,6 +110,51 @@ func _install(host: SceneTree, builder: SceneTree, kind: String) -> bool:
 		host.errors.append(kind + ": requested fixture state did not remain installed")
 		return false
 	return true
+
+func _enter_covered_fixture(host: SceneTree, state: Dictionary) -> bool:
+	if not Store.save_data(state["progression"]):
+		host.errors.append("Could not write tour fixture progression")
+		return false
+	var saved: bool = Store.save_run_state(state)
+	await host._enter_scene("res://scenes/main_menu.tscn")
+	if host.finished: return false
+	var menu: Control = host.scene
+	if saved and not menu.continue_button.disabled:
+		menu.call("_on_continue_button_pressed")
+	else:
+		# Terminal and otherwise non-resumable fixtures use the real loading
+		# canvas. The overlay installs the fixture before that canvas reveals.
+		host.root.set_meta(FALLBACK_META, state)
+		var cover := Transition.new()
+		cover.begin(menu, "res://scenes/run_scene.tscn", Callable())
+	while not host.finished:
+		await host.process_frame
+		if is_instance_valid(host.current_scene) and host.current_scene.has_method("_committed_run_state"):
+			host.scene = host.current_scene
+			return true
+		if host.current_scene == menu:
+			host.errors.append("Tour loading cover returned to the title")
+			return false
+	return false
+
+# Called only by the instrumented project overlay, while the real cover
+# still owns presentation and input.
+static func prepare_fixture_under_cover(scene: Node, tree: SceneTree, present: Callable, alive: Callable) -> void:
+	var state: Dictionary = tree.root.get_meta(FALLBACK_META)
+	tree.root.remove_meta(FALLBACK_META)
+	var generation: int = scene._encounter_preparation_generation
+	await RoomAssets.prepare_room_textures_for(scene, state, present, alive)
+	if not alive.call(): return
+	await EncounterAssets.begin_for(scene, state, generation)
+	if not alive.call(): return
+	await Cutouts.finish_for(scene, state, generation)
+	if not alive.call(): return
+	scene.set("_progression", state["progression"])
+	scene.call("_load_run_state", state)
+	var cover: Node = tree.current_scene
+	if is_instance_valid(cover) and cover.has_method("_prioritize_destination"):
+		cover._prioritize_destination(state)
+	await present.call()
 
 func _resume_on_cover(host: SceneTree, state: Dictionary) -> bool:
 	if not Store.save_data(state["progression"]) or not Store.save_run_state(state):

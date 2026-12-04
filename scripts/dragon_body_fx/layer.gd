@@ -7,6 +7,7 @@ const Surface = preload("res://scripts/dragon_body_fx/surface.gd")
 const Pools = preload("res://scripts/dragon_body_fx/pools.gd")
 const ParticleSystem = preload("res://scripts/dragon_body_fx/system.gd")
 const Display = preload("res://scripts/dragon_body_fx/display.gd")
+const GlowShader = preload("res://shaders/dragon_body_glow.gdshader")
 const ART_PIXEL_AT_1080: float = 2.0
 const REFERENCE_HEIGHT: float = 1080.0
 const MAX_LIVE: int = 30
@@ -195,7 +196,7 @@ func _make_material(part: Source.Part, glow: Dictionary) -> ShaderMaterial:
 	if not _cache_entry.textures.has(part.path):
 		_cache_entry.textures[part.path] = ImageTexture.create_from_image(part.mask)
 	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/dragon_body_glow.gdshader")
+	material.shader = GlowShader
 	material.set_shader_parameter("glow_mask", _cache_entry.textures[part.path])
 	material.set_shader_parameter("key_color", Color(glow["color"]))
 	material.set_shader_parameter("halo_color", Color(glow["halo_color"]))

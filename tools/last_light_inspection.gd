@@ -7,6 +7,7 @@ const Library = preload("res://scripts/special_encounter_library.gd")
 const Graph = preload("res://scripts/section_map_graph.gd")
 const Dragons = preload("res://scripts/dragon_boss_library.gd")
 const FIXTURE_SEED: int = 83
+const FIXTURE_SEED_ATTEMPTS: int = 32
 const DEFAULT_BIOME: String = "shadow"
 const DEFAULT_TIER: int = 2
 const FIXTURE_TRAVEL: Vector2i = Vector2i.UP
@@ -34,12 +35,15 @@ static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, op
 	var biome: String = str(options.get("last_light_biome", DEFAULT_BIOME))
 	var tier: int = int(options.get("last_light_tier", DEFAULT_TIER))
 	var room: Dictionary = {}
-	for candidate: Dictionary in state["rooms"].values():
-		if str(candidate.get("type", "")) not in ["combat", "special"] or posmod(int(candidate["depth"]) - 1, 4) + 1 != tier: continue
-		var section: Dictionary = Graph.section(state, int(candidate["section_index"]))
-		if Dragons.element_for_boss(str(section["boss_id"])) == biome:
-			room = candidate.duplicate(true)
-			break
+	var starting_seed: int = int(state["seed"])
+	for offset: int in range(FIXTURE_SEED_ATTEMPTS):
+		if offset > 0:
+			# Four-section maps may omit the requested element entirely.
+			state["seed"] = starting_seed + offset
+			state["current_room"] = Vector2i.ZERO
+			Graph.initialize(state)
+		room = _find_room(state, biome, tier)
+		if not room.is_empty(): break
 	assert(not room.is_empty(), "No natural room for Last Light fixture biome/tier")
 	var coord: Vector2i = room["coord"]
 	room["type"] = "special"
@@ -66,6 +70,14 @@ static func build(engine: RefCounted, combat: RefCounted, source: Dictionary, op
 	state["combat_state"] = combat.create_combat(int(state["seed"]), state["current_room_layout"], engine._player_snapshot(state))
 	state["mode"] = "combat"
 	return engine.repair_loaded_run_state(state)
+
+static func _find_room(state: Dictionary, biome: String, tier: int) -> Dictionary:
+	for candidate: Dictionary in state["rooms"].values():
+		if str(candidate.get("type", "")) not in ["combat", "special"] or posmod(int(candidate["depth"]) - 1, 4) + 1 != tier: continue
+		var section: Dictionary = Graph.section(state, int(candidate["section_index"]))
+		if Dragons.element_for_boss(str(section["boss_id"])) == biome:
+			return candidate.duplicate(true)
+	return {}
 
 # The native probe opens production pre-battle UI through the factory contract,
 # as the Warband probe does.

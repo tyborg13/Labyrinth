@@ -15,12 +15,13 @@ static var _last_installed_seed: Variant
 class Preparation extends RefCounted:
 	var seed: int
 	var depth: int
+	var modifiers: Dictionary
 	var graph: Dictionary
 	var pending: bool = true
 	var cancellation := Assets.PreparationCancellation.new()
 
-	func matches(requested_seed: int, requested_depth: int) -> bool:
-		return not cancellation.is_cancelled() and seed == requested_seed and depth == requested_depth
+	func matches(requested_seed: int, requested_depth: int, requested_modifiers: Dictionary = {}) -> bool:
+		return not cancellation.is_cancelled() and seed == requested_seed and depth == requested_depth and modifiers == requested_modifiers
 
 	func cancel() -> void:
 		cancellation.cancel()
@@ -43,10 +44,11 @@ static func resolve_seed(root: Window, automatic_seed: int) -> int:
 	var explicit: Variant = explicit_seed(root)
 	return int(explicit) if explicit != null else automatic_seed
 
-static func start_for(root: Window, seed: int, depth: int, present: Callable) -> Preparation:
+static func start_for(root: Window, seed: int, depth: int, present: Callable, modifiers: Dictionary = {}) -> Preparation:
 	var job := Preparation.new()
 	job.seed = seed
 	job.depth = depth
+	job.modifiers = modifiers.duplicate(true)
 	_prepare.call_deferred(root, job, present)
 	return job
 
@@ -55,7 +57,7 @@ static func _prepare(root: Window, job: Preparation, present: Callable) -> void:
 	var _hitch_span: RefCounted
 	if _hitch_trace_enabled:
 		_hitch_span = root.get_node("PerformanceTelemetry").hitch_phase("startup:run_initial_preparation:start_graph")
-	var inputs: Dictionary = Graph.generation_inputs(job.depth)
+	var inputs: Dictionary = Graph.generation_inputs(job.depth, Graph.LAYOUT_REVISION, job.modifiers)
 	_hitch_span = null
 	var cancelled: Callable = job.cancellation.is_cancelled
 	var active: Callable = _active.bind(job)

@@ -31,6 +31,8 @@ var process_end_us: int = 0
 var driver_spans: Array[PackedInt64Array]
 var redraw = preload("res://tools/hitch_census/redraw.gd").new()
 var telemetry: Node
+var first_use: RefCounted
+var compact_first_session: bool
 
 func _enter_tree() -> void:
 	# Attach before gameplay scenes/await continuations are installed.
@@ -103,6 +105,7 @@ func mark(label: String, stage: String = "action") -> void:
 	action = label
 	phase = stage
 	decision += 1
+	if first_use != null: first_use.mark(label, stage)
 	events["action:" + label] = int(events.get("action:" + label, 0)) + 1
 
 func record_driver_cost(label: String, started: int) -> void:
@@ -118,6 +121,7 @@ func record_driver_cost(label: String, started: int) -> void:
 func _instance_added(node: Node) -> void:
 	if not active: return
 	var started: int = Time.get_ticks_usec()
+	if first_use != null: first_use.register(node)
 	if node is SubViewport: _register_subviewport(node)
 	redraw.register(node, _record_redraw)
 	var key: String = "instance:" + redraw.key(node)
@@ -161,6 +165,7 @@ func _instance_removed(node: Node) -> void:
 func _pre_draw() -> void:
 	if not active: return
 	pre_draw_us = Time.get_ticks_usec()
+	if first_use != null: first_use.capture(get_tree())
 	redraw.close(pre_draw_us)
 	rendering_subviewports.clear()
 	for entry: Dictionary in subviewports.values():
@@ -259,10 +264,21 @@ func _sample(boundary_us: int = 0) -> void:
 	if native and not focused: unfocused_frames += 1
 	var viewport_rid: RID = get_viewport().get_viewport_rid()
 	var redraw_sample: Array = redraw.drain(boundary)
-	var row: Array = [Engine.get_process_frames(), float(boundary - previous_us) / 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid) if native else null, RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid) if native else null, _context(), monitors, events, observer_previous_us, focused, phase_times, phase_frame, driver_cpu_us, float(boundary - pre_draw_us) / 1000.0 if native and pre_draw_us > 0 else null, float(pre_draw_us - previous_us) / 1000.0 if native and pre_draw_us > 0 else null, RenderingServer.get_frame_setup_time_cpu() if native else null, _subviewport_sample() if native else null, previous_us if native and frames > 0 else null, first_physics_us if first_physics_us > 0 else null, process_us if process_us > 0 else null, pre_draw_us if native and pre_draw_us > 0 else null, boundary if native else null, pre_process, physics_wall, process_wall, process_end_us if not native and process_end_us > 0 else null, driver_buckets, hitch_phases, (frames > 0 and process_us > 0) if native else process_us > 0]
-	row.append_array(redraw_sample)
-	row.append(expected_phase_frame)
-	file.store_line(JSON.stringify(row))
+	var wall_ms: float = float(boundary - previous_us) / 1000.0
+	var draw_ms: Variant = float(boundary - pre_draw_us) / 1000.0 if native and pre_draw_us > 0 else null
+	if first_use != null:
+		if not native or first_use.snapshot.is_empty(): first_use.capture(get_tree())
+		first_use.sample({"frame": expected_phase_frame, "start_us": previous_us, "end_us": boundary,
+			"wall_ms": wall_ms, "pre_process_ms": pre_process, "physics_ms": physics_wall,
+			"process_ms": process_wall, "draw_ms": draw_ms, "driver_step_raw": action,
+			"driver_phase_raw": phase, "driver_decision": decision, "known_driver_us": driver_cpu_us,
+			"observer_previous_us": observer_previous_us, "scene_spans_us": phase_times},
+			int(events.get("pipeline:RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS", 0)) if native else 0)
+	if not compact_first_session:
+		var row: Array = [Engine.get_process_frames(), wall_ms, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid) if native else null, RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid) if native else null, _context(), monitors, events, observer_previous_us, focused, phase_times, phase_frame, driver_cpu_us, draw_ms, float(pre_draw_us - previous_us) / 1000.0 if native and pre_draw_us > 0 else null, RenderingServer.get_frame_setup_time_cpu() if native else null, _subviewport_sample() if native else null, previous_us if native and frames > 0 else null, first_physics_us if first_physics_us > 0 else null, process_us if process_us > 0 else null, pre_draw_us if native and pre_draw_us > 0 else null, boundary if native else null, pre_process, physics_wall, process_wall, process_end_us if not native and process_end_us > 0 else null, driver_buckets, hitch_phases, (frames > 0 and process_us > 0) if native else process_us > 0]
+		row.append_array(redraw_sample)
+		row.append(expected_phase_frame)
+		file.store_line(JSON.stringify(row))
 	events = {}
 	driver_cpu_us = {}
 	driver_spans.clear()

@@ -36,11 +36,11 @@ def read_samples(directory: Path) -> list[dict]:
     rooms = [row for row in samples if row["event"] == "lifetime_room"]
     if (
         finish is None or finish["outcome"] not in ("victory", "defeat", "embrace")
-        or finish["context"]["section"] != 5
+        or finish["context"]["section"] != finish["context"].get("sections_total", 6) - 1
         or len(rooms) != len(finish["room_samples"])
         or [row["event"] for row in samples[-2:]] != ["lifetime_finish", "lifetime_teardown"]
     ):
-        raise ValueError(f"{directory} has no complete section-5 lifetime trace")
+        raise ValueError(f"{directory} has no complete final-section lifetime trace")
     for row in samples:
         for total, histogram in (("attached", "attached_types"), ("orphans", "orphan_types")):
             if sum(row[histogram].values()) != row[total]:

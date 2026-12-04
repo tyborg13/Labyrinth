@@ -17,6 +17,7 @@ var witness: Callable
 var mesh: ArrayMesh
 var motes: MultiMesh
 var style: StyleBoxTexture
+var draw_complete: bool
 
 static func build(next_shape: String, sample_texture: Texture2D, draw_witness: Callable) -> Node2D:
 	var sample := new()
@@ -94,32 +95,54 @@ static func _mesh_shape(value: ArrayMesh, sampled: Texture2D) -> Dictionary:
 		"textured": sampled != null, "primitive": value.surface_get_primitive_type(0)}
 
 func _draw() -> void:
+	draw_complete = false
 	var points := PackedVector2Array(POINTS)
 	var colours := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 	match shape:
 		"polygon_uv":
-			_polygon(points, colours, PackedVector2Array(UVS), texture)
+			if not _polygon(points, colours, PackedVector2Array(UVS), texture): return
 		"polygon_uv_solid":
-			_polygon(points, PackedColorArray([Color.WHITE]), PackedVector2Array(UVS), texture)
-		"polygon_color":
-			_polygon(points, colours)
+			if not _polygon(points, PackedColorArray([Color.WHITE]), PackedVector2Array(UVS), texture): return
+		"polygon_color", "difficulty_geometry":
+			if not _polygon(points, colours): return
+			if shape == "difficulty_geometry":
+				if not _line(points, 2.0, true): return
+				draw_line(points[0], points[1], Color.WHITE, BEVEL_LINE_WIDTH, true)
+				_record("line", {"antialias": true, "vertices": 4, "uv": false})
 		"polygon_solid", "clip":
-			_solid_polygon(points)
+			if not _solid_polygon(points): return
+		"masked_exit":
+			if not _solid_polygon(points): return
+			points.append(points[0])
+			if not _line(points, 2.0, true): return
 		"route":
-			_line(points, 2.0, true)
-			_solid_polygon(points)
-		"floor_shade", "content_floor":
-			if shape == "content_floor":
-				_polygon(points, PackedColorArray([Color.WHITE]), PackedVector2Array(UVS), texture)
-			_solid_polygon(points)
-			_polygon(points, colours)
+			if not _line(points, 2.0, true): return
+			if not _solid_polygon(points): return
+		"attack_outline", "attack_marker":
+			# Both widened polylines are submitted by ThreatTiles.
+			if shape == "attack_marker" and not _solid_polygon(points): return
+			if not _line(points, 3.0, false): return
+			if not _line(points, 2.0, true): return
+		"content_floor_tiles":
+			if not _polygon(points, PackedColorArray([Color.WHITE]), PackedVector2Array(UVS), texture): return
+			if not _solid_polygon(points): return
+			if not _polygon(points, colours): return
+		"floor_shade", "content_floor_edges":
+			if shape == "floor_shade":
+				if not _solid_polygon(points): return
+				if not _polygon(points, colours): return
 			# draw_line submits canvas primitives, unlike the widened polyline.
 			draw_line(points[0], points[1], Color.WHITE, BEVEL_LINE_WIDTH, true)
 			_record("line", {"antialias": true, "vertices": 4, "uv": false})
-			_line(points, 2.0, true)
+			if not _line(points, 2.0, true): return
 		"stroke":
-			_line(points, 3.0, false)
-			_rect()
+			if not _line(points, 3.0, false): return
+			if not _rect(): return
+		"polyline":
+			if not _line(points, 2.0, true): return
+		"line":
+			draw_line(points[0], points[1], Color.WHITE, BEVEL_LINE_WIDTH, true)
+			_record("line", {"antialias": true, "vertices": 4, "uv": false})
 		"primitive":
 			var vertices := PackedVector2Array(TRIANGLE)
 			var vertex_colours := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
@@ -146,26 +169,34 @@ func _draw() -> void:
 			draw_style_box(style, BOX)
 			_record("nine_patch", {"textured": style.texture != null, "has_margins": style.get_texture_margin(SIDE_LEFT) > 0})
 		"rect":
-			_rect()
+			if not _rect(): return
 		"texture_rect":
 			draw_texture_rect(texture, BOX, false)
 			_record("texture_rect", {"textured": texture != null})
 
-func _line(points: PackedVector2Array, width: float, antialias: bool) -> void:
+		_:
+			return
+	draw_complete = true
+
+func _line(points: PackedVector2Array, width: float, antialias: bool) -> bool:
 	draw_polyline(points, Color.WHITE, width, antialias)
 	_record("polyline", {"antialias": antialias, "wide": width > 0.0, "uv": false})
+	return true
 
-func _rect() -> void:
+func _rect() -> bool:
 	draw_rect(BOX, Color.WHITE)
 	_record("rect", {"textured": false})
+	return true
 
-func _solid_polygon(points: PackedVector2Array) -> void:
+func _solid_polygon(points: PackedVector2Array) -> bool:
 	RenderingServer.canvas_item_add_polygon(get_canvas_item(), points, PackedColorArray([Color.WHITE]))
 	_record("polygon", {"uv": false, "textured": false, "per_vertex_color": false, "clip": clip_children != CLIP_CHILDREN_DISABLED})
+	return true
 
-func _polygon(points: PackedVector2Array, colours: PackedColorArray, uv: PackedVector2Array = PackedVector2Array(), sampled: Texture2D = null) -> void:
+func _polygon(points: PackedVector2Array, colours: PackedColorArray, uv: PackedVector2Array = PackedVector2Array(), sampled: Texture2D = null) -> bool:
 	draw_polygon(points, colours, uv, sampled)
 	_record("polygon", {"uv": not uv.is_empty(), "textured": sampled != null, "per_vertex_color": colours.size() == points.size(), "clip": false})
+	return true
 
 func _record(command: String, format: Dictionary) -> void:
 	if witness.is_valid(): witness.call(command, format)

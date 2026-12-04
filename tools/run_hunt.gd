@@ -1,5 +1,6 @@
 extends SceneTree
 ## One seeded whole-run exercise of the production scene. No fixture installation.
+const Daily = preload("res://scripts/daily_descent.gd")
 const Store = preload("res://scripts/progression_store.gd")
 const Settings = preload("res://scripts/settings_store.gd")
 const Analytics = preload("res://scripts/analytics_store.gd")
@@ -8,6 +9,7 @@ const Runtime = preload("res://scripts/parallel_runtime.gd")
 const Policy = preload("res://tools/run_hunt_policy.gd")
 const DemoRules = preload("res://scripts/demo_rules.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
+const Length = preload("res://scripts/descent_length_rules.gd")
 const HUNT_HEALTH: int = 9999
 const HEADLESS_TIME_SCALE: float = 8.0
 const SAMPLE_FPS: int = 120
@@ -42,8 +44,11 @@ var scene: Node
 var policy: RefCounted
 var rng := RandomNumberGenerator.new()
 var hunt_seed: int = 1
+var daily_date: String = ""
 var output: String = "user://run_hunt"
 var no_embrace: bool = false
+var resume_checkpoint: bool = false
+var stop_at_boss: bool = false
 var unchanged_fight_decisions: int = 0
 var previous_fight_state: Dictionary = {}
 var awaiting_fight_change: bool = false
@@ -83,8 +88,11 @@ func _initialize() -> void:
 			"--defeat-after-hearth": defeat_after_hearth = args[index + 1] == "true"
 			"--health": hunt_health = int(args[index + 1])
 			"--seed": hunt_seed = int(args[index + 1])
+			"--daily-date": daily_date = args[index + 1]
 			"--output-dir": output = args[index + 1]
 			"--no-embrace": no_embrace = args[index + 1] == "true"
+			"--resume": resume_checkpoint = args[index + 1] == "true"
+			"--stop-at-boss": stop_at_boss = args[index + 1] == "true"
 			"--stop-after": stop_after = int(args[index + 1])
 			_:
 				push_error("run_hunt: unknown option " + args[index])
@@ -94,6 +102,13 @@ func _initialize() -> void:
 		push_error("run_hunt is headless only")
 		quit(2)
 		return
+	if not daily_date.is_empty():
+		var recipe: Dictionary = Daily.recipe(daily_date)
+		if recipe.is_empty() or demo or DemoBuild.is_demo():
+			push_error("run_hunt: --daily-date needs a valid daily date and the full game")
+			quit(2)
+			return
+		hunt_seed = int(recipe["seed"])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
 	transcript = FileAccess.open(output.path_join("trace.jsonl"), FileAccess.WRITE)
 	if transcript == null:
@@ -121,8 +136,22 @@ func _initialize() -> void:
 
 func _start() -> void:
 	_emit("startup", {"seed": hunt_seed})
-	_enter_scene(false)
+	if resume_checkpoint:
+		var checkpoint: Dictionary = Store.load_checkpoint_for_resume()
+		if checkpoint.is_empty():
+			_finding("script error", "Resume requested with no checkpoint")
+			_finish("resume_failed")
+			return
+		hunt_seed = int(checkpoint["seed"])
+	var use_daily_clock: bool = not resume_checkpoint and not daily_date.is_empty()
+	if use_daily_clock: Daily.utc_date_override = func() -> String: return daily_date
+	_enter_scene(resume_checkpoint)
+	if use_daily_clock: Daily.utc_date_override = Callable()
 	if finished: return
+	if not daily_date.is_empty() and scene.get("_run_state").get(Daily.DATE_KEY) != daily_date:
+		_finding("script error", "RunScene did not install the requested daily")
+		_finish("daily_start_failed")
+		return
 	if demo and not DemoBuild.is_demo():
 		_finding("script error", "Demo requested but editor demo feature is inactive")
 		_finish("demo_unavailable")
@@ -153,6 +182,7 @@ func _enter_scene(resume: bool) -> void:
 		_finding("script error", "Production RunScene failed to load; demo end panel is unreachable")
 		_finish("scene_load_failure")
 		return
+	if not resume and not daily_date.is_empty(): scene.set_meta("labyrinth_probe_start_daily", true)
 	root.add_child(scene)
 	current_scene = scene
 	settle_frames = SETTLE_FRAMES
@@ -184,6 +214,11 @@ func _tick() -> void:
 		if demo and int(context["section"]) > DemoRules.last_section_index():
 			_finding("script error", "Demo entered a room past the Section I cutoff")
 	var mode: String = str(run.get("mode", ""))
+	if stop_at_boss and context["room_kind"] == "boss" and mode == "combat":
+		var combat: Dictionary = scene.get("_combat_state")
+		_emit("boss_reached", {"context": context, "difficulty_stats": combat.get("difficulty_stats", {}), "umbra": combat.get("umbra", {})})
+		_finish("boss_reached")
+		return
 	# End prompts (including leaving an heirloom) remain real UI decisions.
 	if mode in ["victory", "defeat", "embrace"] and not bool(scene.get("_dialogue_active")) and not scene.get("_opening_boon_flow").active():
 		if demo:
@@ -515,7 +550,7 @@ func _context() -> Dictionary:
 	var kind: String = str(room.get("type", "unknown"))
 	if not str(room.get("special_type", "")).is_empty(): kind = str(room["special_type"])
 	elif kind == "mystery": kind = str(room.get("mystery_type", kind))
-	return {"seed": hunt_seed, "section": int(room.get("section_index", 0)), "room": str(run.get("current_room", Vector2i.ZERO)), "room_kind": kind, "room_metadata": room, "mode": str(run.get("mode", "")), "decision": decision}
+	return {"seed": hunt_seed, "section": int(room.get("section_index", 0)), "sections_total": Length.sections_total(run), "layout_revision": Length.revision(run), "room": str(run.get("current_room", Vector2i.ZERO)), "room_kind": kind, "room_metadata": room, "mode": str(run.get("mode", "")), "decision": decision}
 
 func _finding(severity: String, message: String) -> void:
 	var stack: Array = get_stack()
@@ -525,19 +560,24 @@ func _finding(severity: String, message: String) -> void:
 	_emit("finding", row)
 
 func _check_room_leaks(sample: Dictionary) -> void:
-	if leak_checked or int(sample["section"]) != 5: return
+	var final_index: int = int(sample["sections_total"]) - 1
+	if leak_checked or int(sample["section"]) != final_index: return
 	leak_checked = true
 	for baseline: Dictionary in room_samples:
 		if int(baseline["section"]) != 0: continue
 		for metric: String in ["tree_nodes", "orphans"]:
 			if float(sample[metric]) > float(baseline[metric]) * 1.25:
-				_finding("leak", "%s grew more than 25%% from section 0 to section 5 (%d -> %d)" % [metric, int(baseline[metric]), int(sample[metric])])
+				_finding("leak", "%s grew more than 25%% from section 0 to section %d (%d -> %d)" % [metric, final_index, int(baseline[metric]), int(sample[metric])])
 		break
 
 func _finish(outcome: String) -> void:
 	finished = true
 	var summary: Dictionary = {"seed": hunt_seed, "outcome": outcome, "decisions": decision, "sections": sections.keys(), "room_kinds": visited, "room_samples": room_samples, "action_counts": action_counts, "findings": findings, "context": _context(), "last_20_decisions": history}
 	if demo: summary["demo_runs"] = demo_runs
+	if not daily_date.is_empty():
+		summary[Daily.DATE_KEY] = daily_date
+		summary["daily_attempt"] = Store.load_data().get(Daily.ATTEMPTS_KEY, {}).get(daily_date, {})
+		print("DAILY HUNT: date=%s attempt=%s" % [daily_date, JSON.stringify(summary["daily_attempt"])])
 	var file := FileAccess.open(output.path_join("summary.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(summary, "\t"))
 	file.close()

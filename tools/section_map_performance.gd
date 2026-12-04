@@ -38,18 +38,19 @@ func _initialize() -> void:
 		fixture.store_string(JSON.stringify(fast, "\t") + "\n")
 	print("| Section | Max ms | p99 ms | Mean ms | Fallback |")
 	print("| --- | ---: | ---: | ---: | ---: |")
-	for index: int in range(6):
+	for index: int in range(report["sections"].size()):
 		var summary: Dictionary = report["sections"][index]
 		print("| %d | %.3f | %.3f | %.3f | %d/%d |" % [index + 1, summary["max_ms"], summary["p99_ms"], summary["mean_ms"], summary["fallback"], seeds.size()])
-	print("SECTION MAP PERFORMANCE: %s (%d seeds x 6 sections; max section %.3fms; max run %.3fms; fallback %d/%d; max attempt %.3fms / %d nodes)" % ["PASS" if report["failures"].is_empty() else "FAIL", seeds.size(), report["all_sections"]["max_ms"], report["runs"]["max_ms"], report["fallback"], seeds.size() * 6, report["max_attempt_usec"] / 1000.0, report["max_attempt_nodes"]])
+	print("SECTION MAP PERFORMANCE: %s (%d seeds x %d sections; max section %.3fms; max run %.3fms; fallback %d/%d; max attempt %.3fms / %d nodes)" % ["PASS" if report["failures"].is_empty() else "FAIL", seeds.size(), report["sections"].size(), report["all_sections"]["max_ms"], report["runs"]["max_ms"], report["fallback"], seeds.size() * report["sections"].size(), report["max_attempt_usec"] / 1000.0, report["max_attempt_nodes"]])
 	for failure: String in report["failures"]: print("PERFORMANCE FAIL: " + failure)
 	print("Section map performance report: " + ProjectSettings.globalize_path(output))
 	quit(0 if report["failures"].is_empty() else 1)
 
 static func measure(seeds: Array, verbose: bool = true) -> Dictionary:
+	var section_count: int = Graph.Length.section_count(Graph.LAYOUT_REVISION)
 	var times: Array = []
 	var fallbacks: Array[int]
-	for index: int in range(6):
+	for index: int in range(section_count):
 		times.append([])
 		fallbacks.append(0)
 	var all_times: Array = []
@@ -69,7 +70,7 @@ static func measure(seeds: Array, verbose: bool = true) -> Dictionary:
 		var elapsed_ms: float = (Time.get_ticks_usec() - started) / 1000.0
 		run_times.append(elapsed_ms)
 		var section_times: Array = []
-		for index: int in range(6):
+		for index: int in range(state["map_sections"].size()):
 			var stats: Dictionary = diagnostics["sections"][index]
 			var section_ms: float = stats["generation_usec"] / 1000.0
 			times[index].append(section_ms)
@@ -84,12 +85,12 @@ static func measure(seeds: Array, verbose: bool = true) -> Dictionary:
 		completed += 1
 		if verbose and completed % PROGRESS_INTERVAL == 0: print("Section map performance: %d/%d seeds" % [completed, seeds.size()])
 	var summaries: Array = []
-	for index: int in range(6):
+	for index: int in range(section_count):
 		var summary: Dictionary = _summary(times[index])
 		summary["fallback"] = fallbacks[index]
 		total_fallback += fallbacks[index]
 		summaries.append(summary)
-	if total_fallback > seeds.size() * 6 * FALLBACK_LIMIT: failures.append("Fallback rate exceeds 1%")
+	if total_fallback > seeds.size() * section_count * FALLBACK_LIMIT: failures.append("Fallback rate exceeds 1%")
 	var slow: Array = samples.duplicate()
 	slow.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["run_ms"]) > float(b["run_ms"]) if a["run_ms"] != b["run_ms"] else int(a["seed"]) < int(b["seed"]))
 	return {"seed_count": seeds.size(), "engine": Engine.get_version_info()["string"], "machine": OS.get_processor_name(), "sections": summaries, "all_sections": _summary(all_times), "runs": _summary(run_times), "fallback": total_fallback, "max_attempt_usec": max_attempt_usec, "max_attempt_nodes": max_attempt_nodes, "slowest_runs": slow.slice(0, SLOW_SEED_COUNT), "samples": samples, "failures": failures}

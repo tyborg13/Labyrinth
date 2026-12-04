@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "_doc": "Daily Descent recipe data (director-authored, protected). Every value here is a design decision: decks and their skill path, the fixed loadout, and the twist sentences with their modifiers. Modifiers use the Umbra Depth modifier types and fields from data/depths.json.",
+  "epoch": "2026-12-01",
+  "hash_salt": "umbra-daily-v1",
+  "decks": [
+    {"deck": "steel", "path": "light"},
+    {"deck": "fire", "path": "fire"},
+    {"deck": "lightning", "path": "lightning"},
+    {"deck": "air", "path": "air"},
+    {"deck": "earth", "path": "earth"},
+    {"deck": "ice", "path": "ice"}
+  ],
+  "loadout": {"reavers_edge": 2, "path_dial": 3, "path_twist": 1, "level": 7},
+  "gifts": [
+    {"id": "gift_shop", "text": "The Scavenger's wares cost 25% less.", "modifier": {"type": "shop_price_percent", "amount": 75}},
+    {"id": "gift_rarity", "text": "Epic and Legendary spells are offered more often.", "modifier": {"type": "card_reward_rarity_weights", "weights": {"common": 8, "rare": 9, "epic": 8, "legendary": 7}}},
+    {"id": "gift_hearth", "text": "The Ember Hearth restores 2 more Health.", "modifier": {"type": "hearth_heal_delta", "amount": 2}},
+    {"id": "gift_max_hp", "text": "You begin with 6 more max Health.", "modifier": {"type": "max_hp_delta", "amount": 6}},
+    {"id": "gift_sight", "text": "Your sight in the Umbra reaches 1 tile further.", "modifier": {"type": "umbra_sight_delta", "amount": 1, "from_section": 0}},
+    {"id": "gift_initiative", "text": "Enemies act later.", "modifier": {"type": "enemy_initiative_delta", "class": "regular", "amount": 1}},
+    {"id": "gift_dragon_embers", "text": "Dragons give 50% more Embers.", "modifier": {"type": "dragon_ember_percent", "amount": 150}}
+  ],
+  "pressures": [
+    {"id": "pressure_guardian_routes", "text": "Guardians stand on more routes.", "modifier": {"type": "map_guardian_weight", "multiplier": 1.6}},
+    {"id": "pressure_damage", "text": "Enemies deal +1 damage.", "modifier": {"type": "enemy_damage_bonus", "class": "regular", "amount": 1}},
+    {"id": "pressure_health", "text": "Enemies have +15% Health.", "modifier": {"type": "enemy_hp_percent", "class": "regular", "amount": 115}},
+    {"id": "pressure_hunted", "text": "You begin Hunted.", "modifier": {"type": "start_omen", "omen": "hunted"}},
+    {"id": "pressure_sight", "text": "From Section II, your sight in the Umbra reaches 1 tile less.", "modifier": {"type": "umbra_sight_delta", "amount": -1, "from_section": 1}},
+    {"id": "pressure_rarity", "text": "Epic and Legendary spells are offered less often.", "modifier": {"type": "card_reward_rarity_weights", "weights": {"common": 12, "rare": 7, "epic": 4, "legendary": 3}}},
+    {"id": "pressure_shop", "text": "The Scavenger's wares cost +25%.", "modifier": {"type": "shop_price_percent", "amount": 125}},
+    {"id": "pressure_initiative", "text": "Enemies act sooner.", "modifier": {"type": "enemy_initiative_delta", "class": "regular", "amount": -1}},
+    {"id": "pressure_fatigue", "text": "Fatigue costs +1 Health.", "modifier": {"type": "fatigue_base_delta", "amount": 1}},
+    {"id": "pressure_followers", "text": "Guardians bring 1 more follower when one fits.", "modifier": {"type": "guardian_extra_helper", "amount": 1}},
+    {"id": "pressure_events", "text": "Events cost +1 Health, +1 max Health and +25% Embers.", "modifier": {"type": "event_costs", "hp_delta": 1, "max_hp_delta": 1, "ember_cost_percent": 125}},
+    {"id": "pressure_hearth", "text": "The Ember Hearth restores 1 less Health.", "modifier": {"type": "hearth_heal_delta", "amount": -1}},
+    {"id": "pressure_max_hp", "text": "You begin with 4 less max Health.", "modifier": {"type": "max_hp_delta", "amount": -4}}
+  ]
+}

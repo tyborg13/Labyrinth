@@ -162,6 +162,7 @@ func _test_empty_space_pointer_motion_preserves_navigation_focus() -> void:
 	await process_frame
 	var continue_button: Button = menu.get_node("MenuColumn/ContinueButton")
 	var start_button: Button = menu.get_node("MenuColumn/StartButton")
+	var daily_button: Button = menu.get_node("MenuColumn/DailyDescentButton")
 	var chronicle_button: Button = menu.get_node("MenuColumn/ChronicleButton")
 	var grimoire_button: Button = menu.get_node("MenuColumn/GrimoireButton")
 	var settings_button: Button = menu.get_node("MenuColumn/SettingsButton")
@@ -183,11 +184,20 @@ func _test_empty_space_pointer_motion_preserves_navigation_focus() -> void:
 	_expect(start_button.has_focus(), "Empty-space pointer motion must preserve New Game focus during sequential navigation")
 	_expect(bool(start_button.get_meta("umbra_selected", false)) and not bool(continue_button.get_meta("umbra_selected", false)), "Empty-space pointer motion must not snap the molten selection back to Continue Run")
 
+	var before_chronicle: Button = start_button
+	if daily_button.visible:
+		await _push_navigation_down(menu.get_viewport())
+		menu.call("_input", empty_motion)
+		await process_frame
+		_expect(daily_button.has_focus(), "Empty-space pointer motion must preserve Daily Descent focus after New Game")
+		_expect(bool(daily_button.get_meta("umbra_selected", false)) and not bool(start_button.get_meta("umbra_selected", false)), "Sequential navigation must advance the molten selection to Daily Descent")
+		before_chronicle = daily_button
+
 	await _push_navigation_down(menu.get_viewport())
 	menu.call("_input", empty_motion)
 	await process_frame
-	_expect(chronicle_button.has_focus(), "Empty-space pointer motion must preserve Chronicle focus between New Game and Grimoire")
-	_expect(bool(chronicle_button.get_meta("umbra_selected", false)) and not bool(start_button.get_meta("umbra_selected", false)), "Sequential navigation must advance the molten selection to Chronicle")
+	_expect(chronicle_button.has_focus(), "Empty-space pointer motion must preserve Chronicle focus before Grimoire")
+	_expect(bool(chronicle_button.get_meta("umbra_selected", false)) and not bool(before_chronicle.get_meta("umbra_selected", false)), "Sequential navigation must advance the molten selection to Chronicle")
 
 	await _push_navigation_down(menu.get_viewport())
 	menu.call("_input", empty_motion)

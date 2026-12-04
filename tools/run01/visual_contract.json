@@ -1,0 +1,11 @@
+{
+  "min_images": 5,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "*/map_section_iv.png", "width": 1920, "height": 1080},
+    {"pattern": "*/recap_all_four.png", "width": 1920, "height": 1080},
+    {"pattern": "*/chronicle_six_sections.png", "width": 1920, "height": 1080},
+    {"pattern": "*/chronicle_veteran_no_best.png", "width": 1920, "height": 1080},
+    {"pattern": "*/chronicle_four_section_best.png", "width": 1920, "height": 1080}
+  ]
+}

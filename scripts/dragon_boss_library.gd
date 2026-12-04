@@ -1,6 +1,7 @@
 extends RefCounted
 class_name DragonBossLibrary
 
+const Length = preload("res://scripts/descent_length_rules.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const ElementData = preload("res://scripts/element_data.gd")
 
@@ -74,11 +75,11 @@ static func elemental_boss_order(run_seed: int) -> Array[String]:
 		result[swap_index] = held
 	return result
 
-static func boss_id_for_depth(run_seed: int, depth: int) -> String:
+static func boss_id_for_depth(run_seed: int, depth: int, sections_total: int = Length.LEGACY_SECTIONS) -> String:
 	if depth <= 0 or posmod(depth - 1, DEPTHS_PER_SEQUENCE) + 1 != DEPTHS_PER_SEQUENCE:
 		return ""
 	var sequence_index: int = int((depth - 1) / DEPTHS_PER_SEQUENCE)
-	if sequence_index >= FINAL_BOSS_SEQUENCE_INDEX:
+	if sequence_index >= sections_total - 1:
 		return SHADOW_BOSS_ID
 	var order: Array[String] = elemental_boss_order(run_seed)
 	return order[clampi(sequence_index, 0, order.size() - 1)]

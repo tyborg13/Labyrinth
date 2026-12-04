@@ -27,7 +27,7 @@ func run() -> void:
 	input_gate = Gate.new()
 	input_gate.session = self
 	host.root.add_child(input_gate)
-	driver = Route.new(self)
+	driver = Route.new(self, host.first_session, host.headless_smoke)
 	host.change_scene_to_file("res://scenes/startup.tscn")
 	await driver.run()
 

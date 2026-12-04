@@ -97,6 +97,16 @@ func _check_rest(board: Control, overlay: Node, sources: Array, id: String) -> v
 		var entry: Dictionary = entries[key]
 		if not bool(entry["on"]): continue
 		var kind: String = source["kind"]
+		if kind == "terrain":
+			# fel-65 allows the gold checker only for live breakable terrain.
+			var terrain: Dictionary = source["data"]
+			_check(int(terrain.get("max_hp", 0)) > 0 and int(terrain.get("hp", 0)) > 0,
+				"%s unexpected terrain rim %s" % [id, key])
+			var terrain_ink: ShaderMaterial = entry["sprite"].material
+			var terrain_color: Color = terrain_ink.get_shader_parameter("rim_color")
+			_check(Color(terrain_color, 1.0) == Color(Palette.GOLD, 1.0), id + " breakable rim is gold")
+			_check(is_equal_approx(float(terrain_ink.get_shader_parameter("fill_alpha")), 0.60), id + " breakable checker has exactly 60% opacity")
+			continue
 		if kind != "unit":
 			_check(kind in ["loot", "trap"], "%s unexpected %s rim %s" % [id, kind, key])
 			continue

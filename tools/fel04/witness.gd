@@ -15,6 +15,7 @@ const SETTLE_SECONDS: float = 0.35
 const NATIVE_ENTRANCE_FRAMES: int = 90
 const NATIVE_ENTRANCE_SECONDS: float = 2.0
 const HOVER_SECONDS: float = 1.5
+const BOSS_AREA_STANDING_LINE := "\nYou are standing in the area."
 const CONTROL_FIXTURE: String = "01-s1-seed1-1-8_0-t13"
 const NO_POINTER := Vector2(-1, -1)
 const MARKED_HOVERS := {
@@ -141,11 +142,13 @@ func _marked_hover(scene: Node, board: Control, id: String, anchors: Dictionary)
 		_fail(id + " missing its unique retained badge tooltip")
 		return {}
 	var text: String = badges[0]["tooltip"]
-	var standing_line: String = Report.STANDING_LINE
-	if not text.ends_with(standing_line):
-		_fail(id + " hero stands in the group but the badge has no standing line")
+	# pol-90 uses area wording for boss moves. These two saved fights put
+	# the hero inside the area while the off-anchor hover is on another tile.
+	if not text.ends_with(BOSS_AREA_STANDING_LINE):
+		_fail(id + " hero stands in the group but the badge has no boss-area standing line")
 		return {}
-	var expected: Dictionary = TileTooltip.from_text(text.trim_suffix(standing_line), "marked")
+	var mark_text: String = text.trim_suffix(BOSS_AREA_STANDING_LINE)
+	var expected: Dictionary = TileTooltip.from_text(mark_text, "marked")
 	var hero_expected: Dictionary = TileTooltip.from_text(text, "marked")
 	var generic: Dictionary = TileTooltip.from_text(Icons.tooltip("marked"), "marked")
 	var mouse: String = board._get_tooltip(board._tile_center(tile))

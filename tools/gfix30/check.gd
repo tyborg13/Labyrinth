@@ -8,6 +8,7 @@ const Events = preload("res://scripts/event_rules.gd")
 const Preview = preload("res://scripts/event_reward_preview.gd")
 const View = preload("res://scripts/event_view.gd")
 const PARTIAL_TRANSFORM_IDS: Array = ["buffet"]
+const ASH_ALL_TRANSFORM_COUNT: int = 3
 
 var failures: int = 0
 
@@ -101,8 +102,8 @@ func _check_state(viewport: SubViewport, label: String, base: Dictionary, ids: A
 				continue
 			counts.available += 1
 			var expected: Dictionary = Preview.hover_line(Events.preview_lines(state, id, choice_id))
-			if id == Fixture.ASH and choice_id in ["some", "all"] and expected.get("kind") != "transform":
-				_fail(label, id, choice_id, "missing transform line")
+			if id == Fixture.ASH:
+				_check_ash_transform(label, choice_id, expected)
 			counts.no_preview += int(expected.is_empty())
 			counts.preview += int(not expected.is_empty())
 			if not expected.is_empty() and hover.preparation_snapshot().phase != "ready":
@@ -111,6 +112,24 @@ func _check_state(viewport: SubViewport, label: String, base: Dictionary, ids: A
 		view.queue_free()
 		await process_frame
 	print("GFIX30 %s: %d events; %d available; %d previews; %d no preview line; %d blocked; %d failures" % [label, ids.size(), counts.available, counts.preview, counts.no_preview, counts.blocked, failures - started_with])
+
+func _check_ash_transform(label: String, choice_id: String, expected: Dictionary) -> void:
+	if choice_id == "some" and expected.get("kind") != "transform":
+		_fail(label, Fixture.ASH, choice_id, "missing transform line")
+	if choice_id != "all":
+		return
+	# ptf-13 groups all three spell pairs with the max Health cost.
+	var parts: Array = expected.get("parts", [])
+	if expected.get("kind") != "group" or parts.size() != ASH_ALL_TRANSFORM_COUNT + 1:
+		_fail(label, Fixture.ASH, choice_id, "expected three transform pairs and a cost")
+		return
+	for index: int in ASH_ALL_TRANSFORM_COUNT:
+		var pair: Dictionary = parts[index]
+		if pair.get("kind") != "transform" or pair.get("ids", []).size() != 2:
+			_fail(label, Fixture.ASH, choice_id, "missing transform pair %d" % index)
+	var cost: Dictionary = parts[ASH_ALL_TRANSFORM_COUNT]
+	if cost.get("kind") != "cost" or cost.get("ids") != ["health"]:
+		_fail(label, Fixture.ASH, choice_id, "the final part is not the Health cost")
 
 func _check_unbuildable(viewport: SubViewport, starter: Dictionary) -> void:
 	var started_with: int = failures

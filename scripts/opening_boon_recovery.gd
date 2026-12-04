@@ -74,6 +74,7 @@ static func acknowledge_before_replacement(host: Node, state: Dictionary, depart
 			for key: String in [Store.RUN_RESULT_LEDGER_KEY, Store.LAST_RUN_RESULT_KEY, Store.RUN_BESTS_KEY,
 					Store.CHRONICLE_RECORDS_KEY, Store.CHRONICLE_TOTALS_KEY, Store.CHRONICLE_RECEIPTS_KEY]:
 				if embedded.has(key): profile[key] = embedded[key]
+		Store.Achievements.earn_settled_result(profile, state)
 	else:
 		profile = Store.set_embers(profile, int(disk.get("embers", 0)))
 	Store.reconcile_descent_reservation(profile, disk, state, settled_loss)

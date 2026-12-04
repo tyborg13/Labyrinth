@@ -31,14 +31,15 @@ static func _finish_boot(scene: Node, request: Dictionary, present: Callable, st
 
 static func _finish_new_run(scene: Node, request: Dictionary, present: Callable, still_active: Callable) -> bool:
 	var root := scene.get_tree().root
+	var modifiers: Dictionary = request.get("graph_modifiers", {})
 	while owner_is_active(scene, still_active):
 		_update_requested_seed(root, request)
 		var job: InitialGraph.Preparation = scene._initial_run_graph
-		if job == null or not job.matches(request["seed"], request["depth"]):
+		if job == null or not job.matches(request["seed"], request["depth"], modifiers):
 			scene.cancel_initial_run_graph()
-			job = InitialGraph.start_for(root, request["seed"], request["depth"], present)
+			job = InitialGraph.start_for(root, request["seed"], request["depth"], present, modifiers)
 			scene._initial_run_graph = job
-		while job.pending and job.matches(request["seed"], request["depth"]):
+		while job.pending and job.matches(request["seed"], request["depth"], modifiers):
 			await present.call()
 			if not owner_is_active(scene, still_active): return false
 			_update_requested_seed(root, request)
@@ -46,7 +47,7 @@ static func _finish_new_run(scene: Node, request: Dictionary, present: Callable,
 		if not owner_is_active(scene, still_active): return false
 		_update_requested_seed(root, request)
 		if job.cancellation.is_cancelled(): return false
-		if not job.matches(request["seed"], request["depth"]): continue
+		if not job.matches(request["seed"], request["depth"], modifiers): continue
 		scene._initial_run_graph = null
 		if job.graph.is_empty(): return false
 		var work_started: int = Time.get_ticks_usec()

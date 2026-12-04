@@ -1,0 +1,8 @@
+{
+  "min_images": 2,
+  "expected_sizes": ["1920x1080"],
+  "required_images": [
+    {"pattern": "*/1920x1080/daily-scored.png", "width": 1920, "height": 1080, "regions": [{"rect": [670, 240, 1142, 530], "min_luma_range": 20, "min_luma_stdev": 3}]},
+    {"pattern": "*/1920x1080/daily-practice.png", "width": 1920, "height": 1080, "regions": [{"rect": [670, 240, 1142, 530], "min_luma_range": 20, "min_luma_stdev": 3}]}
+  ]
+}

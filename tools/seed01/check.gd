@@ -179,6 +179,7 @@ func _check_menu_and_resume() -> Dictionary:
 		return {}
 	var state: Dictionary = current_scene.get("_run_state")
 	_expect(state.get("seed") == TEST_SEED and state.get("seeded") == true and DepthRules.depth(state) == TEST_DEPTH, "scene installation retains typed seed and selected depth")
+	_expect(state.get("section_map_layout_revision") == 9 and state["map_sections"].size() == 4, "typed menu launch installs a four-section revision-9 map")
 	var read: Dictionary = Store.read_resumable_checkpoint().get("state", {})
 	_expect(read.get("seed") == TEST_SEED and read.get("seeded") == true, "durable checkpoint retains seed and flag")
 	var run_scene: Node = current_scene

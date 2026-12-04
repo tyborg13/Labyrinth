@@ -70,11 +70,11 @@ func _test_map_counts(run: Dictionary, legacy: bool) -> void:
 	var counts: Dictionary = {}
 	for room: Dictionary in run["rooms"].values():
 		if room["type"]=="guardian": counts[room["section_index"]]=int(counts.get(room["section_index"],0))+1
-	check(counts.size()==6,"six guardian sections")
+	check(counts.size() == run["map_sections"].size(), "every section has a Guardian")
 	for count: int in counts.values():
 		check(count == 1 if legacy else count >= 2, "one per section in older layouts" if legacy else "at least two Guardian nodes per revision 4 section")
 	if not legacy:
-		for index: int in range(6):
+		for index: int in range(run["map_sections"].size()):
 			var outcomes: Dictionary = {}
 			_test_guardian_routes(run, Map.section(run, index)["entry"], index, 0, outcomes)
 			check(outcomes.has(0) and outcomes.has(1), "Revision 4 sections offer Guardian and bypass routes")

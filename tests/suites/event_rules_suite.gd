@@ -118,7 +118,9 @@ static func _validation(expect: Callable) -> void:
 static func _selection(engine: RefCounted, expect: Callable) -> void:
 	var coverage: Dictionary = {}
 	for seed: int in range(1, SELECTION_SEEDS + 1):
-		var state: Dictionary = engine.create_new_run(seed, Store.default_data())
+		var graph: Dictionary = {"seed": seed, "section_map_layout_revision": 8}
+		Graph.initialize(graph)
+		var state: Dictionary = engine.create_new_run(seed, Store.default_data(), true, -1, graph)
 		state["seen_events"] = []
 		for index: int in range(6):
 			for visit: int in range(EVENTS_PER_SECTION):
@@ -151,6 +153,8 @@ static func _selection(engine: RefCounted, expect: Callable) -> void:
 	state["seen_events"] = []
 	for id: String in definitions:
 		if id != "lost_cartographer": state["seen_events"].append(id)
+	state["section_map_layout_revision"] = 8
+	Graph.initialize(state)
 	state["current_room"] = Graph.section(state, 5)["boss"]
 	expect.call(Events.select_event(state) == "lost_cartographer", "Any unseen fallback ignores section bounds")
 	state["seen_events"].append("lost_cartographer")
@@ -270,7 +274,9 @@ static func _effects(engine: RefCounted, expect: Callable) -> void:
 	expect.call(Events.stepped_rarity("legendary", 1) == "legendary", "Rarity upgrades cap at Legendary")
 
 static func _reveal_state(engine: RefCounted, index: int, revision: int) -> Dictionary:
-	var state: Dictionary = engine.create_new_run(TEST_SEED, Store.default_data())
+	var graph: Dictionary = {"seed": TEST_SEED, "section_map_layout_revision": 8}
+	Graph.initialize(graph)
+	var state: Dictionary = engine.create_new_run(TEST_SEED, Store.default_data(), true, -1, graph)
 	if revision < 4: Graph._initialize_revision_3(state)
 	state["section_map_layout_revision"] = revision
 	state["current_room"] = Graph.section(state, index)["entry"]

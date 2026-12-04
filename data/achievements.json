@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "achievements": [
+    {
+      "api_name": "ACH_SLAY_THAROKH",
+      "name": "Worldspine",
+      "description": "Slay Tharokh, the Worldspine.",
+      "condition": {
+        "type": "dragon_slain",
+        "dragon": "tharokh"
+      }
+    },
+    {
+      "api_name": "ACH_SLAY_VYRAKETH",
+      "name": "Cinder Crown",
+      "description": "Slay Vyraketh, the Cinder Crown.",
+      "condition": {
+        "type": "dragon_slain",
+        "dragon": "vyraketh"
+      }
+    },
+    {
+      "api_name": "ACH_SLAY_VAELORYX",
+      "name": "Hollow Gale",
+      "description": "Slay Vaeloryx, the Hollow Gale.",
+      "condition": {
+        "type": "dragon_slain",
+        "dragon": "vaeloryx"
+      }
+    },
+    {
+      "api_name": "ACH_SLAY_ISKALDRA",
+      "name": "Rime Tyrant",
+      "description": "Slay Iskaldra, the Rime Tyrant.",
+      "condition": {
+        "type": "dragon_slain",
+        "dragon": "iskaldra"
+      }
+    },
+    {
+      "api_name": "ACH_SLAY_ZEKARION",
+      "name": "Raging Tempest",
+      "description": "Slay Zekarion, the Raging Tempest.",
+      "condition": {
+        "type": "dragon_slain",
+        "dragon": "zekarion"
+      }
+    },
+    {
+      "api_name": "ACH_ESCAPE",
+      "name": "Escape the Umbra",
+      "description": "Slay Noctyrax, the Last Eclipse, and escape.",
+      "condition": {
+        "type": "escape",
+        "min_depth": 0
+      }
+    },
+    {
+      "api_name": "ACH_DEPTH_5",
+      "name": "Deeper",
+      "description": "Escape at Umbra Depth 5 or deeper.",
+      "condition": {
+        "type": "escape",
+        "min_depth": 5
+      }
+    },
+    {
+      "api_name": "ACH_DEPTH_10",
+      "name": "Deeper Still",
+      "description": "Escape at Umbra Depth 10 or deeper.",
+      "condition": {
+        "type": "escape",
+        "min_depth": 10
+      }
+    },
+    {
+      "api_name": "ACH_DEPTH_15",
+      "name": "Near the Heart",
+      "description": "Escape at Umbra Depth 15 or deeper.",
+      "condition": {
+        "type": "escape",
+        "min_depth": 15
+      }
+    },
+    {
+      "api_name": "ACH_DEPTH_20",
+      "name": "Lightless",
+      "description": "Escape at Umbra Depth 20.",
+      "condition": {
+        "type": "escape",
+        "min_depth": 20
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_FLAWLESS",
+      "name": "Flawless",
+      "description": "Slay a dragon without losing Health in that combat.",
+      "condition": {
+        "type": "feat",
+        "feat": "flawless"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_UNSCATHED",
+      "name": "Unscathed",
+      "description": "Defeat a Guardian without losing Health in that combat.",
+      "condition": {
+        "type": "feat",
+        "feat": "unscathed"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_OVERKILL",
+      "name": "Overkill",
+      "description": "Earn the Overkill feat in a descent.",
+      "condition": {
+        "type": "feat",
+        "feat": "overkill"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_CHAIN",
+      "name": "Chain Reaction",
+      "description": "Earn the Chain Reaction feat in a descent.",
+      "condition": {
+        "type": "feat",
+        "feat": "chain_reaction"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_SEEKER",
+      "name": "Seeker",
+      "description": "Earn the Seeker feat in a descent.",
+      "condition": {
+        "type": "feat",
+        "feat": "seeker"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_BARGAINER",
+      "name": "Bargainer",
+      "description": "Earn the Bargainer feat in a descent.",
+      "condition": {
+        "type": "feat",
+        "feat": "bargainer"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_HOARD",
+      "name": "Ember Hoard",
+      "description": "Earn the Ember Hoard feat in a descent.",
+      "condition": {
+        "type": "feat",
+        "feat": "ember_hoard"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_LAST_LIGHT",
+      "name": "Last Light",
+      "description": "Earn the Last Light feat in a descent.",
+      "condition": {
+        "type": "feat",
+        "feat": "last_light"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_SWIFT",
+      "name": "Swift",
+      "description": "Earn the Swift feat in a descent.",
+      "condition": {
+        "type": "feat",
+        "feat": "swift"
+      }
+    },
+    {
+      "api_name": "ACH_FEAT_ASCETIC",
+      "name": "Ascetic",
+      "description": "Earn the Ascetic feat in a descent.",
+      "condition": {
+        "type": "feat",
+        "feat": "ascetic"
+      }
+    },
+    {
+      "api_name": "ACH_ALL_DECKS",
+      "name": "Every Element",
+      "description": "Unlock each elemental starting deck.",
+      "condition": {
+        "type": "all_starting_decks"
+      }
+    },
+    {
+      "api_name": "ACH_LEVEL_10",
+      "name": "Tempered",
+      "description": "Reach level 10.",
+      "condition": {
+        "type": "level",
+        "min": 10
+      }
+    },
+    {
+      "api_name": "ACH_MASTERY",
+      "name": "Mastery",
+      "description": "Learn a mastery in the skill tree.",
+      "condition": {
+        "type": "mastery"
+      }
+    },
+    {
+      "api_name": "ACH_RECOVER",
+      "name": "What Was Lost",
+      "description": "Recover lost Embers.",
+      "condition": {
+        "type": "lost_embers_recovered"
+      }
+    },
+    {
+      "api_name": "ACH_HEIRLOOM",
+      "name": "Heirloom",
+      "description": "Begin a descent with an heirloom you left.",
+      "condition": {
+        "type": "heirloom_claimed"
+      }
+    },
+    {
+      "api_name": "ACH_GRAFT",
+      "name": "Grafted",
+      "description": "Have the Graftwright stitch a card from one piece of gear into another.",
+      "condition": {
+        "type": "graft"
+      }
+    },
+    {
+      "api_name": "ACH_DESCENTS_10",
+      "name": "Ten Descents",
+      "description": "Play ten descents to their end.",
+      "condition": {
+        "type": "descents_ended",
+        "min": 10
+      }
+    },
+    {
+      "api_name": "ACH_DESCENTS_50",
+      "name": "Fifty Descents",
+      "description": "Play fifty descents to their end.",
+      "condition": {
+        "type": "descents_ended",
+        "min": 50
+      }
+    },
+    {
+      "api_name": "ACH_DAILY",
+      "name": "Daily Descent",
+      "description": "Play a scored daily descent to its end.",
+      "condition": {
+        "type": "daily_scored_ended"
+      }
+    }
+  ]
+}

@@ -15,6 +15,9 @@ const ChroniclePanel = preload("res://scripts/chronicle_panel.gd")
 const RunPreload = preload("res://scripts/menu_run_preload.gd")
 const RunEngine = preload("res://scripts/run_engine.gd")
 const Grimoire = preload("res://scripts/grimoire_library.gd")
+const Daily = preload("res://scripts/daily_descent.gd")
+const DAILY_MENU_DATE: String = "2026-12-03"
+const DAILY_MENU_BUTTON_PITCH: float = 78.0
 const ASH_TEST_PROFILE_PATH: String = "user://chronicle_ash_regression.json"
 const ASH_TEST_RUN_PATH: String = "user://chronicle_ash_regression.save"
 const ASH_INSTALL_COUNT: int = 3
@@ -41,16 +44,20 @@ func _run() -> void:
 	_test_tooltip_placement()
 	var canvas: SubViewport = Probe.create_capture_viewport(root)
 	_check(canvas.size == Vector2i(1920, 1080) and canvas.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "Chronicle proof uses a fixed 1920x1080 render target updated every frame")
+	var previous_date_override: Callable = Daily.utc_date_override
+	Daily.utc_date_override = func() -> String: return DAILY_MENU_DATE
 	var menu: Control = preload("res://scenes/main_menu.tscn").instantiate()
 	canvas.add_child(menu)
 	await process_frame
 	var resume: Button = menu.get_node("MenuColumn/ContinueButton")
 	var start: Button = menu.get_node("MenuColumn/StartButton")
+	var daily: Button = menu.get_node("MenuColumn/DailyDescentButton")
 	var button: Button = menu.get_node("MenuColumn/ChronicleButton")
 	var grimoire: Button = menu.get_node("MenuColumn/GrimoireButton")
 	var settings: Button = menu.get_node("MenuColumn/SettingsButton")
 	var quit_button: Button = menu.get_node("MenuColumn/QuitButton")
-	var title_buttons: Array[Button] = [resume, start, button, grimoire, settings, quit_button]
+	var title_buttons: Array[Button] = [resume, start, daily, button, grimoire, settings, quit_button]
+	_check(daily.visible, "Title shows Daily Descent on the fixture date")
 	for index: int in range(1, title_buttons.size()):
 		_check(title_buttons[index].get_index() == title_buttons[index - 1].get_index() + 1, "Title order places %s directly after %s" % [title_buttons[index].name, title_buttons[index - 1].name])
 	root.content_scale_size = Vector2i(1920, 1080)
@@ -62,9 +69,10 @@ func _run() -> void:
 	var panel: Control = menu.get_node("ChroniclePanel")
 	_check(panel.visible and panel.get_node("ChronicleFrame").position == Vector2(60, 110) and panel.get_node("ChronicleFrame").size == Vector2(1800, 860), "Chronicle panel opens at approved geometry")
 	_check(panel.get_node("ChronicleFrame/DescentList").size.x == 520, "Chronicle list has approved width")
-	_check(button.position.y - start.position.y == 92, "New Game to Chronicle keeps 92 px spacing")
-	_check(grimoire.position.y - button.position.y == 92, "Chronicle to Grimoire keeps 92 px spacing")
-	_check(settings.position.y - grimoire.position.y == 92, "Grimoire to Settings keeps 92 px spacing")
+	for index: int in range(2, title_buttons.size()):
+		var current: Button = title_buttons[index]
+		var previous: Button = title_buttons[index - 1]
+		_check(current.position.y - previous.position.y == DAILY_MENU_BUTTON_PITCH, "%s to %s keeps the 78 px Daily menu spacing" % [previous.name, current.name])
 	_check(panel.find_child("ChronicleEmpty", true, false).text == "Your runs will be written here.", "Chronicle empty body copy")
 	for node_name: String in ["Title", "TitleShadow", "TitleRim", "TitleFaceBlend", "ProfileBlock"]:
 		_check(not menu.get_node(node_name).visible, "Chronicle hides menu heading: " + node_name)
@@ -168,6 +176,7 @@ func _run() -> void:
 	menu.queue_free()
 	canvas.queue_free()
 	await _settle_tiles()
+	Daily.utc_date_override = previous_date_override
 	await _test_preload_teardown()
 	for failure: String in failures:
 		push_error(failure)

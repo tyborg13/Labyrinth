@@ -181,6 +181,14 @@ full-escape awards as specified in [run_end.md](run_end.md).
 - `run_resumed`
 - `run_ended`
 - `run_scored`
+- `achievement_earned` contains `{api_name, retroactive}`. The progression
+  profile retains the receipt alongside the local UTC ledger entry so the
+  append can be recovered after an interruption. The first-load evidence
+  pass sets `retroactive` to true. The deferred JSONL writer publishes one
+  immutable row file per API name and then sets that API name in the profile's
+  `achievements_logged` map. The file name makes a retry safe if a shutdown
+  interrupts the profile acknowledgment. Steam synchronization does not emit
+  this event.
 - `save_failed` records a profile or run-checkpoint request that ends without a
   successful write or recovery. The payload contains `kind` (`"profile"` or
   `"run_checkpoint"`) and `reason` (a Godot file error code). Pending retries
@@ -432,6 +440,17 @@ The `run_started` and `run_ended` payloads also include `seeded` (boolean) and
 typed seed and defaults to false for older checkpoints. `seed_code` is the
 seven-character uppercase Crockford base32 code. It is empty if the checkpoint
 has no representable seed. The existing numeric `run_started.seed` is unchanged.
+
+Daily Descents add `daily_date` (the UTC recipe date as `YYYY-MM-DD`) and
+`daily_practice` (boolean) to `run_started` and `run_ended`. The date stays
+fixed through Continue and across UTC midnight. Other runs use an empty date
+and `false`. The progression context reports the fixed level and skill ranks
+for a daily.
+
+`daily_leaderboard_upload` records the result of each score submission attempt.
+The payload carries `date` (the UTC recipe date), `score` (integer) and
+`result` (`ok`, `failed` or `retry_ok`). The event is local JSONL. Practice
+descents do not submit scores.
 
 The `run_scored` base rows add the final `Umbra Depth N` bonus row only at
 nonzero depth, before feats. Its points are rounded half up from the complete
@@ -955,6 +974,12 @@ progression outbox and staged-revision checkpoint rules used by combat skill
 events, so save/resume cannot duplicate or lose a trigger.
 
 `run_ended` includes the canonical cumulative performance snapshot:
+
+`run_seconds` is the nonnegative active run clock. Withdrawal, victory, and
+defeat sample it once for the terminal checkpoint, Chronicle, recap, and
+`run_ended` receipt.
+`sections_total` describes the layout (4 for revision 9, 6 for older descents),
+including when the run ends before reaching the final section.
 `enemies_killed`, `damage_dealt`, and `damage_received`. Damage fields count
 actual natural-unit HP removed after block and stoneskin, capped by remaining HP;
 they do not count absorbed defense or overkill. Enemy alive-to-dead transitions
@@ -1261,7 +1286,7 @@ from duplicating events. Existing JSONL storage and vector normalization apply.
 
 | Event | Payload |
 | --- | --- |
-| `section_entered` | Section index, boss id, remaining Scout uses; additive `entry: auto_transition` after dragon-reward CONTINUE or `entry: resume_transition` when loading a claimed, cleared boss room |
+| `section_entered` | Section index, boss id, remaining Scout uses, and active `run_seconds` sampled at entry; additive `entry: auto_transition` after dragon-reward CONTINUE or `entry: resume_transition` when loading a claimed, cleared boss room |
 | `route_revealed` | Source (`proximity`), section index, newly identified rooms |
 | `map_scout_used` | Section, `scope: mystery` when scouting a revision-4 mystery, otherwise `scope: room` (older layouts and ordinary Section VI unknown rooms), selected `target`, exactly one revealed room, newly `outlined_rooms`, uses remaining; `branch` retained as a legacy alias for the selected coordinate |
 | `route_choice_committed` | Section, origin, destination, known room ids, known room metadata (type, element, step, landmark), remaining Scout uses |
@@ -1277,7 +1302,8 @@ replays presentation without regranting rewards; loading an already entered
 threshold emits no second section entry. Existing revision keys, save-before-
 append ordering, and append-only JSONL history remain unchanged.
 An entry-save failure returns to the post-claim dragon reward screen and emits
-no `section_entered` event. CONTINUE retries presentation without staging a
+no `section_entered` event. An older saved journal may lack the entry clock.
+CONTINUE retries presentation without staging a
 second `reward_claimed` receipt. A quit/resume retry uses `resume_transition` on
 its eventual successful entry.
 Older cleared-boss saves migrate their already-claimed presentation summary

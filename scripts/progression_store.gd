@@ -2,6 +2,7 @@ extends RefCounted
 class_name ProgressionStore
 
 const NpcLineMemory = preload("res://scripts/npc_line_memory.gd")
+const Daily = preload("res://scripts/daily_descent.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const DemoBuild = preload("res://scripts/demo_build.gd")
 const DemoRules = preload("res://scripts/demo_rules.gd")
@@ -14,10 +15,14 @@ const LegacyCardGrowthRefunds = preload("res://scripts/legacy_card_growth_refund
 const RunScoreRules = preload("res://scripts/run_score_rules.gd")
 const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
 const Chronicle = preload("res://scripts/chronicle_rules.gd")
+const Achievements = preload("res://scripts/achievement_rules.gd")
 const CHRONICLE_RECORDS_KEY: String = "chronicle_records"
 const CHRONICLE_TOTALS_KEY: String = "chronicle_totals"
 const CHRONICLE_RECEIPTS_KEY: String = "chronicle_completed_ids"
+const Length = preload("res://scripts/descent_length_rules.gd")
 const BEST_SCORE_KEY: String = "best_score"
+const BEST_TIME_KEY: String = "best_time_seconds"
+const BESTS_SECTIONS_KEY: String = "bests_sections_total"
 const UMBRA_DEPTH_UNLOCKED_KEY: String = "umbra_depth_unlocked"
 const UMBRA_DEPTH_SELECTED_KEY: String = "umbra_depth_selected"
 const UMBRA_DEPTH_BESTS_KEY: String = "umbra_depth_best_scores"
@@ -167,12 +172,19 @@ static func default_data() -> Dictionary:
 		CHRONICLE_RECORDS_KEY: [],
 		CHRONICLE_TOTALS_KEY: Chronicle.normalized_totals({}),
 		CHRONICLE_RECEIPTS_KEY: [],
+		Achievements.LEDGER_KEY: {},
+		Achievements.MIGRATED_KEY: true,
 		GRIMOIRE_UNLOCKED_KEY: [],
 		GRIMOIRE_UNREAD_KEY: []
 	}
 
 static func load_data() -> Dictionary:
-	return _load_data_at(_storage_path)
+	var profile := _load_data_at(_storage_path)
+	if _needs_achievement_migration(profile) or FileAccess.file_exists(_profile_backup_path()):
+		var result: Dictionary = {}
+		PersistenceDisk.run(_read_profile_for_departure.bind(_storage_path, result))
+		return result["profile"]
+	return profile
 
 static func load_data_in_tree(tree: SceneTree) -> Dictionary:
 	var result: Dictionary = {}
@@ -180,20 +192,37 @@ static func load_data_in_tree(tree: SceneTree) -> Dictionary:
 	return result["profile"]
 
 static func _read_profile_for_departure(path: String, result: Dictionary) -> bool:
-	result["profile"] = _load_data_at(path)
+	var copies := _read_profile_copies(path)
+	var raw: Dictionary = copies["selected"].duplicate(false)
+	Achievements.merge(raw, copies["other"], false)
+	var profile := _normalized_data(raw.duplicate(true)) if not raw.is_empty() else default_data()
+	if _needs_achievement_migration(profile): Achievements.migrate(profile)
+	Achievements.merge(raw, profile)
+	if not copies["selected"].is_empty() and raw != copies["selected"]:
+		if not _write_profile_at(path, JSON.stringify(raw, "\t").to_utf8_buffer(), {}): profile = _load_data_at(path)
+	result["profile"] = profile
 	return true
 
+static func _needs_achievement_migration(profile: Dictionary) -> bool:
+	return not DemoBuild.is_demo() and not bool(profile.get(Achievements.MIGRATED_KEY, false))
+
 static func _load_data_at(path: String) -> Dictionary:
-	var loaded: Dictionary = _load_profile_dictionary(path)
-	if not loaded.is_empty(): return loaded
-	loaded = _load_profile_dictionary(path + ".backup")
-	return loaded if not loaded.is_empty() else default_data()
+	var raw := _read_existing_profile(path)
+	return _normalized_data(raw) if not raw.is_empty() else default_data()
 
 static func _read_existing_profile(path: String) -> Dictionary:
-	for candidate: String in [path, path + ".backup"]:
-		var parsed: Variant = _read_profile_json(candidate)
-		if parsed is Dictionary and not parsed.is_empty(): return parsed
-	return {}
+	var copies := _read_profile_copies(path)
+	var selected: Dictionary = copies["selected"]
+	Achievements.merge(selected, copies["other"], false)
+	return selected
+
+static func _read_profile_copies(path: String) -> Dictionary:
+	var live: Variant = _read_profile_json(path)
+	var backup: Variant = _read_profile_json(path + ".backup")
+	if not backup is Dictionary: backup = {}
+	if live is Dictionary and not live.is_empty():
+		return {"selected": live, "other": backup, "has_live": true}
+	return {"selected": backup, "other": {}, "has_live": false}
 
 static func _load_profile_dictionary(path: String) -> Dictionary:
 	var parsed: Variant = _read_profile_json(path)
@@ -238,6 +267,10 @@ static func _normalized_data(data: Dictionary) -> Dictionary:
 	data["run_counter"] = maxi(0, int(data.get("run_counter", 0)))
 	if data.has(NpcLineMemory.KEY):
 		data[NpcLineMemory.KEY] = NpcLineMemory.normalized(data[NpcLineMemory.KEY], int(data["run_counter"]))
+	if data.get(Daily.ATTEMPTS_KEY) is Dictionary:
+		data[Daily.ATTEMPTS_KEY] = Daily.bounded_attempts(data[Daily.ATTEMPTS_KEY])
+	else:
+		data.erase(Daily.ATTEMPTS_KEY)
 	data[EMACIATED_FIRST_MEETING_SEEN_KEY] = bool(data.get(EMACIATED_FIRST_MEETING_SEEN_KEY, int(data["run_counter"]) > 0))
 	if data.has(HEIRLOOM_KEY):
 		var item: String = str(data[HEIRLOOM_KEY])
@@ -287,7 +320,8 @@ static func _normalized_data(data: Dictionary) -> Dictionary:
 		if not chronicle_receipts.has(record["run_id"]):
 			chronicle_receipts.append(record["run_id"])
 	data[CHRONICLE_RECEIPTS_KEY] = chronicle_receipts
-	data[BEST_SCORE_KEY] = maxi(0, int(data.get(BEST_SCORE_KEY, 0)))
+	data[BEST_SCORE_KEY] = best_score(data)
+	if data.has(BEST_TIME_KEY): data[BEST_TIME_KEY] = best_time_seconds(data)
 	# Missing Depth fields are zero/empty, preserving legacy state hashes.
 	if data.has(UMBRA_DEPTH_UNLOCKED_KEY): data[UMBRA_DEPTH_UNLOCKED_KEY] = unlocked_umbra_depth(data)
 	if data.has(UMBRA_DEPTH_SELECTED_KEY): data[UMBRA_DEPTH_SELECTED_KEY] = selected_umbra_depth(data)
@@ -514,13 +548,33 @@ static func save_profile_fields(fields: Dictionary, erase_key: String = "", deri
 	if not saved: SaveFailures.report("profile", failure)
 	return saved
 
+static func save_profile_fields_in_tree(tree: SceneTree, derive_fields: Callable, initialize_profile: bool = false) -> bool:
+	var failure: Dictionary = {}
+	var saved := await PersistenceDisk.run_in_tree(tree, _write_profile_fields_at.bind(
+		_storage_path, {}, "", derive_fields, failure, {}, "", initialize_profile))
+	if not saved: SaveFailures.report("profile", failure)
+	return saved
+
+static func save_daily_board_result_in_tree(tree: SceneTree, date: String, board: String, row: Dictionary) -> bool:
+	var result: Dictionary = {}
+	var saved := await save_profile_fields_in_tree(tree, _daily_board_fields.bind(date, board, row.duplicate(), result), true)
+	return saved and bool(result.get("changed", false))
+
+static func _daily_board_fields(profile: Dictionary, date: String, board: String, row: Dictionary, result: Dictionary) -> Dictionary:
+	if not Daily.record_board_result(profile, date, board, row): return {}
+	result["changed"] = true
+	return {Daily.ATTEMPTS_KEY: profile[Daily.ATTEMPTS_KEY]}
+
 static func _write_profile_fields_at(path: String, fields: Dictionary, erase_key: String, derive_fields: Variant, failure: Dictionary,
-		delivery: Dictionary = {}, ledger_dir: String = "") -> bool:
+		delivery: Dictionary = {}, ledger_dir: String = "", initialize_profile: bool = false) -> bool:
 	if erase_key == SKILL_MIGRATION_NOTICE_KEY: _pending_skill_notice_clears[path] = true
 	var profile := _read_existing_profile(path)
+	var updated: Dictionary = profile.duplicate(false)
 	if profile.is_empty():
-		return _record_save_error(failure, ERR_FILE_CANT_READ)
-	var updated := profile.duplicate(false)
+		# Only a profile that has never existed may be created here: an unreadable one is never replaced.
+		if not initialize_profile or FileAccess.file_exists(path) or FileAccess.file_exists(path + ".backup"):
+			return _record_save_error(failure, ERR_FILE_CANT_READ)
+		updated = default_data()
 	StarterDecks.normalize_profile(updated, updated.get(CHRONICLE_RECORDS_KEY))
 	# Commit the refund independently of whether its toast can be painted.
 	# Keep older schema versions so their unrelated migrations still run.
@@ -537,6 +591,8 @@ static func _write_profile_fields_at(path: String, fields: Dictionary, erase_key
 	if derive_fields is Callable:
 		fields.merge(derive_fields.call(normalized_data(updated)), true)
 	updated.merge(fields, true)
+	Achievements.merge(updated, profile)
+	_evaluate_profile_achievement_changes(updated, profile)
 	_discard_unowned_moltshard_gains(updated)
 	if not erase_key.is_empty(): updated.erase(erase_key)
 	if _pending_skill_notice_clears.has(path): updated.erase(SKILL_MIGRATION_NOTICE_KEY)
@@ -580,6 +636,9 @@ static func _write_profile_retaining_wins_at(path: String, bytes: PackedByteArra
 		StarterDecks.normalize_profile(disk, disk.get(CHRONICLE_RECORDS_KEY))
 		StarterDecks.merge_profile(profile, disk, true)
 		NpcLineMemory.merge(profile, disk)
+		Daily.merge_attempts(profile, disk)
+		Achievements.merge(profile, disk)
+		_evaluate_profile_achievement_changes(profile, disk)
 		var changed: bool = not changes.is_empty() or before != profile
 		if not wins.is_empty():
 			var missing := _unowned_win_receipts(wins, profile)
@@ -607,12 +666,29 @@ static func _profile_write_bytes(data: Dictionary) -> PackedByteArray:
 	if DemoBuild.is_demo(): saved_data["build_kind"] = "demo"
 	return JSON.stringify(saved_data, "\t").to_utf8_buffer()
 
+static func _evaluate_profile_achievement_changes(profile: Dictionary, previous: Dictionary) -> void:
+	# Also catches the day-01a profile transaction and deck unlocks discovered
+	# while merging profiles. The condition evaluator owns their meaning.
+	for key: String in [StarterDecks.UNLOCKED_KEY, "daily_descents"]:
+		if profile.get(key) != previous.get(key):
+			Achievements.earn(profile)
+			return
+
 static func _write_profile_at(path: String, bytes: PackedByteArray, failure: Dictionary) -> bool:
 	var temp_path: String = "%s.tmp" % path
 	var backup_path: String = "%s.backup" % path
 	var archive_error := _surface_migration_archive_error(path, true)
 	if archive_error == OK: archive_error = _surface_migration_archive_error(backup_path, true)
 	if archive_error != OK: return _record_save_error(failure, archive_error)
+	var copies := _read_profile_copies(path)
+	var previous: Dictionary = copies["selected"]
+	if not previous.is_empty():
+		var candidate: Variant = JSON.parse_string(bytes.get_string_from_utf8())
+		if candidate is Dictionary:
+			var before: Dictionary = candidate.duplicate(false)
+			Achievements.merge(candidate, previous, false)
+			Achievements.merge(candidate, copies["other"], false)
+			if candidate != before: bytes = JSON.stringify(candidate, "\t").to_utf8_buffer()
 	_remove_profile_file_if_present(temp_path)
 	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
@@ -621,12 +697,13 @@ static func _write_profile_at(path: String, bytes: PackedByteArray, failure: Dic
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
-	if _load_profile_dictionary(temp_path).is_empty():
+	var written := _load_profile_dictionary(temp_path)
+	if written.is_empty():
 		_remove_profile_file_if_present(temp_path)
 		return _record_save_error(failure, write_error if write_error != OK else ERR_FILE_CORRUPT)
 	var live_path: String = ProjectSettings.globalize_path(path)
 	var live_exists: bool = FileAccess.file_exists(path)
-	var live_valid: bool = live_exists and not _load_profile_dictionary(path).is_empty()
+	var live_valid: bool = copies["has_live"]
 	var backup_valid: bool = false
 	if live_valid:
 		_remove_profile_file_if_present(backup_path)
@@ -636,7 +713,7 @@ static func _write_profile_at(path: String, bytes: PackedByteArray, failure: Dic
 			return _record_save_error(failure, backup_error)
 		backup_valid = true
 	else:
-		backup_valid = not _load_profile_dictionary(backup_path).is_empty()
+		backup_valid = not previous.is_empty()
 		if live_exists:
 			var remove_error := DirAccess.remove_absolute(live_path)
 			if remove_error != OK:
@@ -649,7 +726,43 @@ static func _write_profile_at(path: String, bytes: PackedByteArray, failure: Dic
 		_remove_profile_file_if_present(temp_path)
 		return _record_save_error(failure, promote_error)
 	_remove_profile_file_if_present(backup_path)
+	if Achievements.ledger(previous).size() < Achievements.ledger(written).size():
+		_profile_achievements_committed.call_deferred(path, Achievements.unlogged_receipts(written), _analytics_ledger_dir())
 	return true
+
+static func _profile_achievements_committed(path: String, receipts: Array[Dictionary], ledger_dir: String) -> void:
+	if DemoBuild.is_demo() or path != _storage_path or ledger_dir != _analytics_ledger_dir(): return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		var steam := tree.root.get_node_or_null("SteamService")
+		if steam != null: steam.request_achievement_sync()
+	_queue_achievement_receipts(path, receipts)
+
+static func replay_achievement_analytics(profile: Dictionary, checkpoint: Dictionary) -> void:
+	if DemoBuild.is_demo(): return
+	var embedded: Variant = checkpoint.get("progression")
+	if embedded is Dictionary and not Achievements.ledger(embedded).is_empty():
+		# A crash between two disk transactions can leave the checkpoint as
+		# the only owner. Resume preparation can recover the same proof again.
+		var recovered := profile.duplicate(false)
+		Achievements.merge(recovered, embedded)
+		if recovered != profile:
+			if PersistenceDisk.run(_carry_checkpoint_achievements.bind(_storage_path, embedded, {})):
+				profile.merge(recovered, true)
+	_queue_achievement_receipts(_storage_path, Achievements.unlogged_receipts(profile))
+
+static func _queue_achievement_receipts(path: String, receipts: Array[Dictionary]) -> void:
+	preload("res://scripts/analytics_store.gd").queue_achievement_receipts(receipts, _acknowledge_achievement_receipts_at.bind(path))
+
+static func _acknowledge_achievement_receipts_at(logged: Dictionary, path: String) -> bool:
+	var profile := _read_existing_profile(path)
+	var previous: Dictionary = profile.get(Achievements.LOGGED_KEY, {})
+	var updated := previous.duplicate()
+	for api_name: String in logged:
+		if Achievements.ledger(profile).has(api_name): updated[api_name] = true
+	if updated == previous: return true
+	profile[Achievements.LOGGED_KEY] = updated
+	return _write_profile_at(path, JSON.stringify(profile, "\t").to_utf8_buffer(), {})
 
 static func _profile_temp_path() -> String:
 	return "%s.tmp" % _storage_path
@@ -664,6 +777,19 @@ static func _remove_profile_file_if_present(path: String) -> void:
 static func has_saved_run() -> bool:
 	flush_pending_run_saves()
 	return FileAccess.file_exists(_run_storage_path) or FileAccess.file_exists(_run_backup_path())
+
+## The installed replacement checkpoint can outlive a failed profile write.
+static func recover_daily_attempts(profile: Dictionary, installed_run: Dictionary) -> void:
+	var embedded: Dictionary = installed_run.get("progression", {})
+	if not embedded.has(Daily.ATTEMPTS_KEY): return
+	var attempts: Variant = profile.get(Daily.ATTEMPTS_KEY)
+	Daily.merge_attempts(profile, embedded)
+	if attempts != profile.get(Daily.ATTEMPTS_KEY):
+		save_profile_fields({}, "", _merge_daily_attempt_fields.bind(embedded))
+
+static func _merge_daily_attempt_fields(profile: Dictionary, embedded: Dictionary) -> Dictionary:
+	Daily.merge_attempts(profile, embedded)
+	return {Daily.ATTEMPTS_KEY: profile[Daily.ATTEMPTS_KEY]}
 
 static func load_saved_run() -> Dictionary:
 	# Low-level Variant reader used by migration and persistence diagnostics.
@@ -785,10 +911,7 @@ static func _promote_resume_backup_at(path: String, bytes: PackedByteArray, dest
 static func _read_completion_profile() -> Dictionary:
 	# Match the profile reader's live/backup order without normalizing unrelated
 	# stats, skills and history on each title Continue refresh.
-	var profile: Variant = _read_profile_json(_storage_path)
-	if profile is Dictionary: return profile
-	profile = _read_profile_json(_profile_backup_path())
-	return profile if profile is Dictionary else {}
+	return _read_existing_profile(_storage_path)
 
 static func embrace_settlement_pending(state: Dictionary, profile: Dictionary) -> bool:
 	return state.get("mode") == "embrace" and bool(state.get("embrace_settlement", false)) and not has_completed_run(profile, state)
@@ -973,6 +1096,14 @@ static func _write_run_state_at(run_path: String, length: PackedByteArray, paylo
 		return _record_save_error(failure, promote_error)
 	if transaction_probe.is_valid() and not transaction_probe.call("promoted"): return false
 	_remove_run_file_if_present(backup_path)
+	var progression: Variant = destination["successor"]
+	var previous: Variant = live_inspection.get("state", {}).get("progression")
+	var previous_ledger := Achievements.ledger(previous) if previous is Dictionary else {}
+	if progression is Dictionary and Achievements.ledger(progression) != previous_ledger:
+		# The committed checkpoint is the fallback if the independent profile
+		# write fails. Preserve its ledger before deleting or replacing it.
+		if not _carry_checkpoint_achievements(destination["profile_path"], progression, {}):
+			push_warning("Achievement profile write deferred to saved-run recovery.")
 	return true
 
 static func clear_saved_run() -> bool:
@@ -1177,6 +1308,11 @@ static func stamp_result_identity(state: Dictionary, profile: Dictionary) -> voi
 
 static func record_run_completion(profile: Dictionary, state: Dictionary) -> Dictionary:
 	var next := profile.duplicate(true)
+	if Daily.active(state) and not bool(state.get(Daily.PRACTICE_KEY, false)):
+		var outcome: String = str(state.get("mode", ""))
+		if outcome not in ["victory", "defeat", "embrace"]: outcome = "abandoned"
+		var score: int = int(RunScoreRules.score(state, outcome)["total"])
+		Daily.end_attempt(next, state, outcome, score, int(Length.run_seconds(state)))
 	var id := completion_run_id(state)
 	if id.is_empty(): return next
 	var ids: Array = _normalized_string_array(next.get(RUN_COMPLETION_IDS_KEY, []))
@@ -1191,6 +1327,28 @@ static func record_run_completion(profile: Dictionary, state: Dictionary) -> Dic
 		owners[legacy] = id
 		next[RUN_RESULT_OWNERS_KEY] = owners
 	return next
+
+## A reservation survives a crash before the first checkpoint is installed.
+static func settle_daily_attempts_without_resume() -> bool:
+	var checkpoint := read_resumable_checkpoint(false, true)
+	if checkpoint["status"] == RunFile.UNAVAILABLE: return false
+	var state: Dictionary = checkpoint.get("state", {})
+	var saved_date: String = str(state.get(Daily.DATE_KEY, "")) if checkpoint["status"] == RunFile.READY else ""
+	var terminal: Dictionary = state if checkpoint["status"] == RunFile.TERMINAL else {}
+	return save_profile_fields({}, "", _daily_without_resume_fields.bind(saved_date, terminal))
+
+static func _daily_without_resume_fields(profile: Dictionary, saved_date: String, terminal: Dictionary) -> Dictionary:
+	var attempts: Dictionary = profile.get(Daily.ATTEMPTS_KEY, {})
+	var changed: bool = false
+	for date: String in attempts:
+		if date == saved_date or attempts[date].get("status") != "started": continue
+		# A terminal checkpoint that still owns a result keeps its real score.
+		if terminal.get(Daily.DATE_KEY) == date and not bool(terminal.get(Daily.PRACTICE_KEY, false)):
+			profile = record_run_completion(profile, terminal)
+		else:
+			Daily.end_attempt(profile, {Daily.DATE_KEY: date}, "abandoned", 0, 0)
+		changed = true
+	return {Daily.ATTEMPTS_KEY: profile[Daily.ATTEMPTS_KEY]} if changed else {}
 
 static func merge_run_completion_ids(profile: Dictionary, source: Dictionary) -> void:
 	Chronicle.merge_dialogue_history(profile, source)
@@ -1215,6 +1373,8 @@ static func record_run_result(data: Dictionary, result_id: String, stats_value: 
 	# Chronicle has its own uncapped receipts: replay remains harmless even after
 	# the visible history and legacy result ledger have dropped this run.
 	var chronicle_record: Dictionary = Chronicle.terminal_snapshot(safe_result_id)
+	var terminal_facts: Dictionary = chronicle_record.get("_achievement_facts", {})
+	chronicle_record.erase("_achievement_facts")
 	var links_eligible: bool = DemoBuild.is_demo() and bool(chronicle_record.get("_demo_links_eligible", false))
 	chronicle_record.erase("_demo_links_eligible")
 	if not run_state.is_empty():
@@ -1260,7 +1420,7 @@ static func record_run_result(data: Dictionary, result_id: String, stats_value: 
 		score_input = (stats_value as Dictionary).get("_score_result", {}) as Dictionary
 	if not run_state.is_empty():
 		var location: Dictionary = RunScoreRules.location(run_state)
-		score_input = {"scored": RunScoreRules.score(run_state, outcome), "killer": RunScoreRules.normalized_stats(run_state.get("run_stats", {}))["killer"], "section": location["section"], "biome": location["biome"], "outcome": outcome, "context": RunScoreRules.analytics_context(run_state), "escaped_noctyrax": RunScoreRules.string_ids(run_state.get("run_stats", {}).get("dragons_slain", [])).has("noctyrax")}
+		score_input = {"scored": RunScoreRules.score(run_state, outcome), "killer": RunScoreRules.normalized_stats(run_state.get("run_stats", {}))["killer"], "section": location["section"], "biome": location["biome"], "outcome": outcome, "context": RunScoreRules.analytics_context(run_state), "sections_total": Length.sections_total(run_state), "run_seconds": Length.run_seconds(run_state), "escaped_noctyrax": RunScoreRules.string_ids(run_state.get("run_stats", {}).get("dragons_slain", [])).has("noctyrax")}
 	if not score_input.is_empty():
 		var seeded: bool = bool(run_state.get("seeded", false)) or bool(chronicle_record.get("seeded", false)) or bool(score_input.get("seeded", false))
 		var scored: Dictionary = score_input["scored"]
@@ -1271,20 +1431,32 @@ static func record_run_result(data: Dictionary, result_id: String, stats_value: 
 		result["section"] = score_input["section"]
 		result["biome"] = score_input["biome"]
 		result["outcome"] = score_input["outcome"]
-		result["new_best_score"] = not seeded and int(result["score"]) > int(next_data[BEST_SCORE_KEY])
 		var completed_depth: int = clampi(int(score_input.get("context", {}).get("depth", 0)), 0, DepthRules.MAX_DEPTH)
 		if completed_depth > 0: result[DepthRules.STATE_KEY] = completed_depth
 		var demo_clear: bool = DemoRules.is_demo_clear(run_state, str(score_input["outcome"]))
 		var escaped: bool = not demo_clear and str(score_input["outcome"]) == "victory" and bool(score_input.get("escaped_noctyrax", false))
+		result["new_best_score"] = false
 		if not seeded:
-			next_data[BEST_SCORE_KEY] = maxi(int(next_data[BEST_SCORE_KEY]), int(result["score"]))
-			var depth_bests: Dictionary = depth_best_scores(next_data)
-			depth_bests[str(completed_depth)] = maxi(int(depth_bests.get(str(completed_depth), 0)), int(result["score"]))
-			next_data[UMBRA_DEPTH_BESTS_KEY] = depth_bests
+			if int(score_input.get("sections_total", Length.LEGACY_SECTIONS)) == Length.FOUR_SECTIONS:
+				_record_descent_bests(next_data, result, score_input, completed_depth, demo_clear)
 			if escaped and completed_depth == unlocked_umbra_depth(next_data):
 				next_data[UMBRA_DEPTH_UNLOCKED_KEY] = mini(DepthRules.MAX_DEPTH, completed_depth + 1)
 		if escaped and completed_depth == DepthRules.MAX_DEPTH:
 			next_data["umbra_depth_twenty_escaped"] = true
+		if score_input["outcome"] in Achievements.TERMINAL_OUTCOMES and not bool(run_state.get("debug_boss_run", false)):
+			if chronicle_record.is_empty() and (not terminal_facts.is_empty() or not run_state.is_empty()):
+				_count_legacy_descent(next_data, safe_result_id)
+			var evidence := chronicle_record.duplicate()
+			evidence["outcome"] = score_input["outcome"]
+			evidence[DepthRules.STATE_KEY] = completed_depth
+			evidence["demo_clear"] = demo_clear
+			if not run_state.is_empty():
+				evidence["dragon_kill_ids"] = RunScoreRules.string_ids(run_state.get("run_stats", {}).get("dragons_slain", []))
+			elif terminal_facts.has("dragons"):
+				evidence["dragon_kill_ids"] = terminal_facts["dragons"]
+			var facts := Achievements.run_facts(evidence, scored)
+			facts["context"] = score_input.get("context", {})
+			Achievements.earn(next_data, facts)
 		# Durable, idempotent outbox follows the existing local JSONL delivery path.
 		next_data = queue_progression_analytics_event(next_data, "run_scored", "%s:run_scored" % safe_result_id, score_input.get("context", {"run_id": safe_result_id}), scored)
 	next_data[RUN_BESTS_KEY] = bests
@@ -1294,6 +1466,35 @@ static func record_run_result(data: Dictionary, result_id: String, stats_value: 
 	completed_results.append(result.duplicate(true))
 	next_data[RUN_RESULT_LEDGER_KEY] = _bounded_run_result_ledger(completed_results)
 	return {"data": next_data, "result": result, "recorded": true}
+
+static func _count_legacy_descent(profile: Dictionary, result_id: String) -> void:
+	# A pre-Chronicle active save can still finish. Keep a lifetime receipt
+	# without inventing a route for the Chronicle list.
+	var receipts: Array = profile[CHRONICLE_RECEIPTS_KEY]
+	if receipts.has(result_id): return
+	receipts.append(result_id)
+	profile[CHRONICLE_TOTALS_KEY]["runs"] += 1
+
+static func _record_descent_bests(data: Dictionary, result: Dictionary, score_input: Dictionary, depth: int, demo_clear: bool) -> void:
+	var previous_score: int = best_score(data)
+	var depth_bests: Dictionary = depth_best_scores(data)
+	var previous_time: float = best_time_seconds(data)
+	data[BESTS_SECTIONS_KEY] = Length.FOUR_SECTIONS
+	result["new_best_score"] = int(result["score"]) > previous_score
+	data[BEST_SCORE_KEY] = maxi(previous_score, int(result["score"]))
+	depth_bests[str(depth)] = maxi(int(depth_bests.get(str(depth), 0)), int(result["score"]))
+	data[UMBRA_DEPTH_BESTS_KEY] = depth_bests
+	var seconds: float = float(score_input.get("run_seconds", 0.0))
+	if not demo_clear and score_input["outcome"] == "victory" and bool(score_input.get("escaped_noctyrax", false)) and seconds > 0.0:
+		if previous_time == 0.0 or seconds < previous_time: data[BEST_TIME_KEY] = seconds
+
+static func best_score(data: Dictionary) -> int:
+	if int(data.get(BESTS_SECTIONS_KEY, Length.LEGACY_SECTIONS)) != Length.FOUR_SECTIONS: return 0
+	return maxi(0, int(data.get(BEST_SCORE_KEY, 0)))
+
+static func best_time_seconds(data: Dictionary) -> float:
+	if int(data.get(BESTS_SECTIONS_KEY, Length.LEGACY_SECTIONS)) != Length.FOUR_SECTIONS: return 0.0
+	return maxf(0.0, float(data.get(BEST_TIME_KEY, 0.0)))
 
 static func chronicle_records(data: Dictionary) -> Array[Dictionary]:
 	return Chronicle.normalized_records(data.get(CHRONICLE_RECORDS_KEY, []))
@@ -1312,13 +1513,16 @@ static func record_chronicle(data: Dictionary, value: Dictionary) -> Dictionary:
 	receipts.append(record["run_id"])
 	var records: Array[Dictionary] = chronicle_records(next_data)
 	Chronicle.record_dialogue_history(next_data, record, deepest_completed_umbra_depth(next_data))
+	var totals := chronicle_totals(next_data)
+	totals["runs"] = maxi(int(totals["runs"]), records.size())
 	records.push_front(record)
 	while records.size() > Chronicle.RECORD_LIMIT:
 		records.pop_back()
 	next_data[CHRONICLE_RECORDS_KEY] = records
 	next_data[CHRONICLE_RECEIPTS_KEY] = receipts
-	next_data[CHRONICLE_TOTALS_KEY] = Chronicle.add_to_totals(chronicle_totals(next_data), record)
+	next_data[CHRONICLE_TOTALS_KEY] = Chronicle.add_to_totals(totals, record)
 	StarterDecks.retain_chronicle_kills(next_data, record)
+	Achievements.earn(next_data)
 	return next_data
 
 static func run_bests(data: Dictionary) -> Dictionary:
@@ -1331,16 +1535,26 @@ static func merge_depth_progress(candidate: Dictionary, source: Dictionary) -> v
 	if source.has(UMBRA_DEPTH_UNLOCKED_KEY):
 		candidate[UMBRA_DEPTH_UNLOCKED_KEY] = maxi(unlocked_umbra_depth(candidate), unlocked_umbra_depth(source))
 	if _escaped_depth_twenty(source): candidate["umbra_depth_twenty_escaped"] = true
+	if int(source.get(BESTS_SECTIONS_KEY, Length.LEGACY_SECTIONS)) != Length.FOUR_SECTIONS: return
 	var bests := depth_best_scores(candidate)
 	var saved_bests := depth_best_scores(source)
 	for depth: String in saved_bests:
 		bests[depth] = maxi(int(bests.get(depth, 0)), int(saved_bests[depth]))
+	var score: int = maxi(best_score(candidate), best_score(source))
+	var candidate_time: float = best_time_seconds(candidate)
+	var saved_time: float = best_time_seconds(source)
+	if candidate_time == 0.0 or (saved_time > 0.0 and saved_time < candidate_time):
+		candidate_time = saved_time
+	candidate[BESTS_SECTIONS_KEY] = Length.FOUR_SECTIONS
+	candidate[BEST_SCORE_KEY] = score
+	candidate[BEST_TIME_KEY] = candidate_time
 	if not bests.is_empty(): candidate[UMBRA_DEPTH_BESTS_KEY] = bests
-	candidate[BEST_SCORE_KEY] = maxi(int(candidate.get(BEST_SCORE_KEY, 0)), int(source.get(BEST_SCORE_KEY, 0)))
 
 static func merge_synced_profile(candidate: Dictionary, source: Dictionary, run_state: Dictionary) -> void:
+	Daily.merge_attempts(candidate, source)
 	merge_moltshard_progression(candidate, source)
 	StarterDecks.merge_profile(candidate, source, true)
+	Achievements.merge(candidate, source)
 	# A newer profile from another machine can win reconciliation. It never
 	# rolls the descent counter back or drops the other side's left heirloom,
 	# unless this run took that heirloom as its opening boon.
@@ -1369,12 +1583,12 @@ static func remember_umbra_depth(data: Dictionary, selected: int) -> Dictionary:
 	_session_depth_save_failed = not saved
 	return next
 
-static func save_new_descent_profile(data: Dictionary, departing_run: Dictionary = {}) -> bool:
+static func save_new_descent_profile(data: Dictionary, departing_run: Dictionary = {}, allow_depth_fallback: bool = true) -> bool:
 	var saved: bool = save_data(data, departing_run)
 	if saved: _session_depth_save_failed = false
 	# Selection persistence is optional; the new run still must be saved by
 	# RunScene before replacing the previous descent.
-	return saved or (_session_depth_save_failed and undelivered_moltshard_id(departing_run).is_empty())
+	return saved or (allow_depth_fallback and _session_depth_save_failed and undelivered_moltshard_id(departing_run).is_empty())
 
 static func select_umbra_depth(data: Dictionary, selected: int) -> Dictionary:
 	var next: Dictionary = normalized_data(data)
@@ -1383,6 +1597,7 @@ static func select_umbra_depth(data: Dictionary, selected: int) -> Dictionary:
 
 static func depth_best_scores(data: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
+	if int(data.get(BESTS_SECTIONS_KEY, Length.LEGACY_SECTIONS)) != Length.FOUR_SECTIONS: return result
 	var value: Variant = data.get(UMBRA_DEPTH_BESTS_KEY, {})
 	if value is Dictionary:
 		for key: Variant in value:
@@ -1571,6 +1786,8 @@ static func run_wallet_profile_fields(profile: Dictionary, run_id: String, seque
 		RUN_WALLET_RECEIPTS_KEY: candidate[RUN_WALLET_RECEIPTS_KEY],
 		PROGRESSION_ANALYTICS_OUTBOX_KEY: candidate[PROGRESSION_ANALYTICS_OUTBOX_KEY],
 	}
+	if candidate.has(Achievements.LEDGER_KEY): fields[Achievements.LEDGER_KEY] = candidate[Achievements.LEDGER_KEY]
+	if candidate.has(Achievements.RECEIPTS_KEY): fields[Achievements.RECEIPTS_KEY] = candidate[Achievements.RECEIPTS_KEY]
 	return fields
 
 static func wallet_outbox_ack_fields(profile: Dictionary, active: Dictionary, keys: Array[String], result: Dictionary) -> Dictionary:
@@ -1685,6 +1902,7 @@ static func learn_skill(data: Dictionary, skill_id: String) -> Dictionary:
 	if next_ranks != ranks:
 		normalized["skill_ranks"] = next_ranks
 		normalized["progression_revision"] = int(normalized["progression_revision"]) + 1
+		Achievements.earn(normalized)
 	return normalized
 
 static func can_purchase_level_with_skill(_data: Dictionary, _skill_id: String) -> bool:
@@ -1700,6 +1918,7 @@ static func purchase_level(data: Dictionary) -> Dictionary:
 	normalized["embers"] = maxi(0, int(normalized.get("embers", 0)) - cost)
 	normalized["level"] = mini(GameData.max_progression_level(), int(normalized.get("level", 1)) + 1)
 	normalized["progression_revision"] = int(normalized.get("progression_revision", 0)) + 1
+	Achievements.earn(normalized)
 	return _normalized_data(normalized)
 
 static func purchase_level_with_skill(data: Dictionary, _skill_id: String) -> Dictionary:
@@ -1925,8 +2144,14 @@ static func _preserve_discarded_win_receipts(destination: Dictionary, inspection
 	# The disk worker tries the carry before replacing any checkpoint. Player
 	# choices use best effort. Housekeeping keeps the checkpoint on failure.
 	var outgoing: Array[Dictionary]
+	var achievements: Dictionary = {}
 	for inspection: Dictionary in inspections:
-		outgoing.append_array(_combat_win_receipts(inspection.get("state", {}).get("progression")))
+		var progression: Variant = inspection.get("state", {}).get("progression")
+		outgoing.append_array(_combat_win_receipts(progression))
+		if progression is Dictionary: Achievements.merge(achievements, progression)
+	var successor: Variant = destination["successor"]
+	if not (successor is Dictionary and Achievements.ledger(successor) == Achievements.ledger(achievements)):
+		if not _carry_checkpoint_achievements(destination["profile_path"], achievements, failure): return false
 	if outgoing.is_empty() and ranked.is_empty(): return true
 	var uncovered := _unowned_win_receipts(outgoing, destination["successor"])
 	var missing_ranked := _unowned_receipts(ranked, destination.get("ranked_successor", []))
@@ -1949,6 +2174,16 @@ static func _preserve_discarded_win_receipts(destination: Dictionary, inspection
 	if not best_effort: return false
 	_warn_uncarried_win_receipts(missing, inspections)
 	return true
+
+static func _carry_checkpoint_achievements(path: String, progression: Dictionary, failure: Dictionary) -> bool:
+	if DemoBuild.is_demo() or Achievements.ledger(progression).is_empty(): return true
+	var profile := _read_existing_profile(path)
+	var carried := profile.duplicate(false)
+	Achievements.merge(carried, progression)
+	if carried == profile: return true
+	if profile.is_empty(): carried.merge(default_data())
+	elif not profile.has(Achievements.MIGRATED_KEY): carried.erase(Achievements.MIGRATED_KEY)
+	return _write_profile_at(path, JSON.stringify(carried, "\t").to_utf8_buffer(), failure)
 
 static func _warn_uncarried_win_receipts(missing: Array[Dictionary], inspections: Array) -> void:
 	var uncarried: Dictionary = {}
@@ -2058,6 +2293,7 @@ static func acknowledge_progression_analytics_events(data: Dictionary, idempoten
 static func merge_progression_analytics_outbox(data: Dictionary, source: Dictionary) -> Dictionary:
 	var merged: Dictionary = _normalized_data(data.duplicate(true))
 	merge_moltshard_awards(merged, source)
+	Achievements.merge(merged, source)
 	var outbox: Array[Dictionary] = _normalized_progression_analytics_outbox(
 		merged.get(PROGRESSION_ANALYTICS_OUTBOX_KEY, [])
 	)
@@ -2137,6 +2373,7 @@ static func take_heirloom(data: Dictionary, item: String) -> Dictionary:
 	if item.is_empty() or heirloom(next) != item: return next
 	next.erase(HEIRLOOM_KEY)
 	next["progression_revision"] = int(next.get("progression_revision", 0)) + 1
+	Achievements.earn(next, {Achievements.HEIRLOOM: true})
 	return next
 
 static func mark_emaciated_awakening_seen(data: Dictionary) -> Dictionary:
@@ -2176,6 +2413,8 @@ static func prepare_for_new_run(data: Dictionary, previous_checkpoint: Dictionar
 	if not previous_checkpoint.is_empty():
 		StarterDecks.merge_profile(next_data, previous_checkpoint.get("progression", {}))
 		StarterDecks.record_kills(next_data, previous_checkpoint)
+		Achievements.merge(next_data, previous_checkpoint.get("progression", {}))
+		Achievements.earn(next_data)
 	if _session_umbra_depth >= 0: next_data[UMBRA_DEPTH_SELECTED_KEY] = session_umbra_depth(next_data)
 	# Tutorial milestones describe one authored encounter. If that run was
 	# abandoned before completion or dismissal, restart the active guide so the

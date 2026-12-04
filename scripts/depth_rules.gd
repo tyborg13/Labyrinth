@@ -1,6 +1,7 @@
 extends RefCounted
 class_name DepthRules
 
+const Daily = preload("res://scripts/daily_descent.gd")
 const Bosses = preload("res://scripts/dragon_boss_library.gd")
 const Guardians = preload("res://scripts/guardian_library.gd")
 const DATA_PATH: String = "res://data/depths.json"
@@ -29,7 +30,15 @@ static func levels(selected: int) -> Array[Dictionary]:
 		if int(level["depth"]) <= clampi(selected, 0, MAX_DEPTH): result.append(level.duplicate(true))
 	return result
 
+static func active(state: Dictionary) -> bool:
+	return depth(state) > 0 or state.has(Daily.TWISTS_KEY)
+
+static func copy_modifiers(source: Dictionary, target: Dictionary) -> void:
+	if depth(source) > 0: target[STATE_KEY] = depth(source)
+	if source.has(Daily.TWISTS_KEY): target[Daily.TWISTS_KEY] = source[Daily.TWISTS_KEY].duplicate()
+
 static func modifier(state: Dictionary, type: String, enemy_class: String = "") -> Dictionary:
+	if state.has(Daily.TWISTS_KEY): return Daily.modifier(state, type, enemy_class)
 	if depth(state) == 0: return {}
 	for level: Dictionary in data().get("levels", []):
 		if int(level["depth"]) > depth(state): break
@@ -50,7 +59,7 @@ static func enemy_class(enemy: Dictionary) -> String:
 	return "" if bool(enemy.get("summoned", false)) else "regular"
 
 static func enemy_hp(state: Dictionary, enemy: Dictionary, base: int) -> int:
-	if depth(state) == 0: return base
+	if not active(state): return base
 	var category: String = enemy_class(enemy)
 	var hp: int = base
 	if not category.is_empty(): hp = ceili(float(hp) * amount(state, "enemy_hp_percent", 100, category) / 100.0)
@@ -67,7 +76,7 @@ static func damage_bonus(state: Dictionary, enemy: Dictionary) -> int:
 	return bonus
 
 static func damaging_action(state: Dictionary, enemy: Dictionary, action: Dictionary) -> Dictionary:
-	if depth(state) == 0: return action
+	if not active(state): return action
 	# The caller owns a freshly scaled action, so previews and committed plans
 	# receive one bonus without changing catalog data or loaded held intents.
 	if action.has("damage") and int(action["damage"]) > 0:
@@ -75,7 +84,7 @@ static func damaging_action(state: Dictionary, enemy: Dictionary, action: Dictio
 	return action
 
 static func enemy_initiative(state: Dictionary, enemy: Dictionary, base: int) -> int:
-	if depth(state) == 0: return base
+	if not active(state): return base
 	if enemy_class(enemy) != "regular": return base
 	var rule: Dictionary = modifier(state, "enemy_initiative_delta", "regular")
 	return maxi(3, base + int(rule["amount"])) if not rule.is_empty() else base

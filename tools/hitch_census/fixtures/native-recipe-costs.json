@@ -1,0 +1,193 @@
+{
+  "native-1203q": {
+    "demo-cold@1s": {
+      "322": {
+        "visibility": "loading_cover",
+        "draw_ms": 45.211,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "board cel primitive"
+        ]
+      },
+      "313": {
+        "visibility": "loading_cover",
+        "draw_ms": 400.881,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "ground FX sheet"
+        ]
+      },
+      "317": {
+        "visibility": "loading_cover",
+        "draw_ms": 18.907,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "ground contact shadow fallback"
+        ]
+      },
+      "314": {
+        "visibility": "loading_cover",
+        "draw_ms": 632.894,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "occluded ground surface field"
+        ]
+      }
+    },
+    "demo-warm@6s": {
+      "459": {
+        "visibility": "title",
+        "draw_ms": 170.076,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "dragon glow rig polygon"
+        ]
+      },
+      "458": {
+        "visibility": "title",
+        "draw_ms": 229.906,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "dragon glow sprite"
+        ]
+      }
+    },
+    "tour-cold@6s": {
+      "400": {
+        "visibility": "loading_cover",
+        "draw_ms": 521.574,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "enemy shadow dissolve"
+        ]
+      },
+      "273": {
+        "visibility": "title",
+        "draw_ms": 629.485,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "ground surface field"
+        ]
+      },
+      "277": {
+        "visibility": "title",
+        "draw_ms": 606.463,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "ground surface stamp"
+        ]
+      },
+      "279": {
+        "visibility": "title",
+        "draw_ms": 722.855,
+        "canvas_pipelines": 2,
+        "recipes": [
+          "occluded ground floor art"
+        ]
+      },
+      "280": {
+        "visibility": "title",
+        "draw_ms": 84.647,
+        "canvas_pipelines": 2,
+        "recipes": [
+          "occluded ground floor edges"
+        ]
+      },
+      "271": {
+        "visibility": "title",
+        "draw_ms": 9.512,
+        "canvas_pipelines": 2,
+        "recipes": [
+          "section map routes"
+        ]
+      }
+    },
+    "demo-cold@6s": {
+      "369": {
+        "visibility": "title",
+        "draw_ms": 869.867,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "occluded ground FX sheet"
+        ]
+      },
+      "365": {
+        "visibility": "title",
+        "draw_ms": 311.739,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "opening dialogue portrait clip"
+        ]
+      }
+    }
+  },
+  "native-20261204T092302Z": {
+    "tour-cold@6s": {
+      "1456": {
+        "visibility": "visible",
+        "draw_ms": 12.294,
+        "canvas_pipelines": 1,
+        "live_recipe": "section transition text band",
+        "shader_sources": [
+          "inline:665f082bcf27183f5ef5a45c415437c21bc6ccdb7b9be702eec48e34d768bef4"
+        ]
+      },
+      "920": {
+        "visibility": "title",
+        "draw_ms": 272.967,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "event reward pool"
+        ]
+      },
+      "10084": {
+        "visibility": "visible",
+        "draw_ms": 431.017,
+        "canvas_pipelines": 1,
+        "live_recipe": "occluded enemy attack outline",
+        "shader_sources": [
+          "res://scripts/board_occlusion_unit_attacks.gdshader"
+        ]
+      }
+    },
+    "demo-cold@6s": {
+      "16336": {
+        "visibility": "visible",
+        "draw_ms": 809.88,
+        "canvas_pipelines": 1,
+        "live_recipe": "turn-order portrait coverage",
+        "shader_sources": [
+          "inline:25dcba9f58a6b351a0198cec4aa32c1f124c1a000024f73636622a4b92543b2b"
+        ]
+      },
+      "119020": {
+        "visibility": "visible",
+        "draw_ms": 303.842,
+        "canvas_pipelines": 1,
+        "live_recipe": "campfire card purge composite",
+        "shader_sources": [
+          "res://shaders/card_burn.gdshader"
+        ]
+      },
+      "131539": {
+        "visibility": "visible",
+        "draw_ms": 15.005,
+        "canvas_pipelines": 1,
+        "live_recipe": "scavenger title ink",
+        "shader_sources": [
+          "inline:df6f16c10cffd062a35745f6f46eaab4ec27c24f420ea2635a1f1764b9d7c16a"
+        ]
+      }
+    },
+    "demo-cold@1s": {
+      "1124": {
+        "visibility": "loading_cover",
+        "draw_ms": 533.496,
+        "canvas_pipelines": 1,
+        "recipes": [
+          "event hover silhouette"
+        ]
+      }
+    }
+  }
+}

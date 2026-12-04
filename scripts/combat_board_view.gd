@@ -16195,11 +16195,13 @@ func _ensure_scene_prop_assets(props: Array) -> void:
 	for prop: Dictionary in props:
 		if str(prop.get("kind", "")) != "campfire_bonfire": continue
 		_scene_prop_textures["campfire_bonfire"] = AssetLoader.load_texture(CAMPFIRE_BONFIRE_PATH)
-		_scene_prop_idle_frames["campfire_bonfire"] = _load_sprite_sheet_frames(
-			CAMPFIRE_BONFIRE_IDLE_PATH,
-			CAMPFIRE_BONFIRE_IDLE_COLUMNS,
-			CAMPFIRE_BONFIRE_IDLE_ROWS
-		)
+		var sheet: Texture2D = AssetLoader.load_bonfire_texture((Engine.get_main_loop() as SceneTree).root)
+		var frames: Array[Texture2D]
+		if sheet != null:
+			var frame_size := Vector2i(sheet.get_width() / CAMPFIRE_BONFIRE_IDLE_COLUMNS,
+				sheet.get_height() / CAMPFIRE_BONFIRE_IDLE_ROWS)
+			frames = AssetLoader.build_sprite_sheet_frames(sheet, frame_size)
+		_scene_prop_idle_frames["campfire_bonfire"] = frames
 		return
 
 func _load_pillar_idle_assets() -> void:

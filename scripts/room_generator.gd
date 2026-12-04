@@ -1,6 +1,7 @@
 extends RefCounted
 class_name RoomGenerator
 
+const Length = preload("res://scripts/descent_length_rules.gd")
 const Difficulty = preload("res://scripts/difficulty_tier_rules.gd")
 const TypedArrays = preload("res://scripts/typed_arrays.gd")
 const Specials = preload("res://scripts/special_encounter_library.gd")
@@ -202,7 +203,7 @@ func generate_room(run_seed: int, room: Dictionary, travel_dir: Vector2i) -> Dic
 	var enemies: Array[Dictionary]
 	for index: int in range(enemy_types.size()):
 		var enemy_type: String = str(enemy_types[index])
-		var enemy_max_hp: int = _scaled_enemy_max_hp(enemy_type, depth)
+		var enemy_max_hp: int = _scaled_enemy_max_hp(enemy_type, depth, Length.revision(room))
 		var enemy: Dictionary = {
 			"id": index + 1,
 			"type": enemy_type,
@@ -227,7 +228,7 @@ func generate_room(run_seed: int, room: Dictionary, travel_dir: Vector2i) -> Dic
 	var npcs: Array[Dictionary] = _build_room_npcs(grid, player_start, npc_specs, rng, occupied)
 	for npc: Dictionary in npcs:
 		occupied[npc.get("pos", Vector2i(-1, -1))] = true
-	var traps: Array[Dictionary] = _generate_traps(grid, room_type, room_element, encounter_depth, _depth_sequence_index(depth), player_start, rng, occupied)
+	var traps: Array[Dictionary] = _generate_traps(grid, room_type, room_element, encounter_depth, Length.dial_index(_depth_sequence_index(depth), Length.revision(room)), player_start, rng, occupied)
 	for trap: Dictionary in traps:
 		occupied[trap.get("pos", Vector2i(-1, -1))] = true
 	var loot: Array[Dictionary] = _generate_loot(grid, room, rng, occupied)
@@ -256,6 +257,8 @@ func generate_room(run_seed: int, room: Dictionary, travel_dir: Vector2i) -> Dic
 		"objective": objective,
 		"theme": TILE_STONE
 	}
+	if Length.revision(room) >= Length.FOUR_SECTION_REVISION:
+		layout[Length.REVISION_KEY] = Length.revision(room)
 	if warband:
 		layout["special_type"] = "warband"
 		layout["special_variant"] = room["special_variant"]
@@ -270,7 +273,7 @@ func generate_room(run_seed: int, room: Dictionary, travel_dir: Vector2i) -> Dic
 		preload("res://scripts/guardian_library.gd").configure_layout(layout)
 		if room_element == "air":
 			for tile: Vector2i in [Vector2i(3,5), Vector2i(5,4)]:
-				layout["traps"].append(_trap_for_tile(preload("res://scripts/guardian_library.gd").oriented_tile(layout,tile),"air",encounter_depth,_depth_sequence_index(depth)))
+				layout["traps"].append(_trap_for_tile(preload("res://scripts/guardian_library.gd").oriented_tile(layout,tile),"air",encounter_depth,Length.dial_index(_depth_sequence_index(depth), Length.revision(room))))
 		preload("res://scripts/guardian_library.gd").stage_loot(layout)
 	if not snare: _add_omen_enemies(layout, room, run_seed)
 	_apply_umbra_depth(layout, room)
@@ -324,8 +327,8 @@ func _snare_formation(grid: Array, entry: Vector2i, objective: Dictionary) -> Di
 	return SnareRooms.formation(grid, entry, objective)
 
 func _apply_umbra_depth(layout: Dictionary, room: Dictionary) -> void:
-	if DepthRules.depth(room) == 0: return
-	layout[DepthRules.STATE_KEY] = DepthRules.depth(room)
+	if not DepthRules.active(room): return
+	DepthRules.copy_modifiers(room, layout)
 	layout["section_index"] = int(room.get("section_index", (maxi(1, int(room.get("depth", 1))) - 1) / DEPTHS_PER_SEQUENCE))
 	if str(layout.get("type", "")) == "guardian":
 		_add_depth_guardian_helpers(layout, room)
@@ -346,7 +349,7 @@ func _add_depth_guardian_helpers(layout: Dictionary, room: Dictionary) -> void:
 	for tile: Vector2i in _floor_tiles(layout["grid"]):
 		if count <= 0: break
 		if occupied.has(tile) or PathUtils.manhattan(tile, layout["player_start"]) <= ENEMY_SPAWN_SAFE_RADIUS: continue
-		var hp: int = _scaled_enemy_max_hp(type, int(layout["depth"]))
+		var hp: int = _scaled_enemy_max_hp(type, int(layout["depth"]), Length.revision(layout))
 		layout["enemies"].append({"id": (layout["enemies"] as Array).size() + 1, "type": type, "element": layout["element"], "pos": tile, "hp": hp, "max_hp": hp, "block": 0, "stoneskin": 0, "guardian_helper": true, "summoned": type in ["lightning_wisp", "wick_shade"], "reward_embers": 0})
 		layout["objective"]["initial_enemy_count"] = int(layout["objective"].get("initial_enemy_count", 0)) + 1
 		occupied[tile] = true
@@ -390,7 +393,7 @@ func _add_omen_enemies(layout: Dictionary, room: Dictionary, run_seed: int) -> v
 		if pool.is_empty(): break
 		var type: String = pool[rng.randi_range(0, pool.size() - 1)]
 		var pos: Vector2i = free.pop_at(rng.randi_range(0, free.size() - 1))
-		var hp: int = _scaled_enemy_max_hp(type, depth)
+		var hp: int = _scaled_enemy_max_hp(type, depth, Length.revision(room))
 		layout["enemies"].append({"id": (layout["enemies"] as Array).size() + 1, "type": type, "element": room.get("element", "none"), "pos": pos, "hp": hp, "max_hp": hp, "block": 0, "stoneskin": 0})
 		layout["objective"]["initial_enemy_count"] = int(layout["objective"].get("initial_enemy_count", 0)) + 1
 	var added: int = (layout["enemies"] as Array).size() - before_count
@@ -666,11 +669,11 @@ func _encounter_depth_for_global_depth(depth: int) -> int:
 func _depth_sequence_index(depth: int) -> int:
 	return int((maxi(1, depth) - 1) / DEPTHS_PER_SEQUENCE)
 
-func _scaled_enemy_max_hp(enemy_type: String, depth: int) -> int:
+func _scaled_enemy_max_hp(enemy_type: String, depth: int, revision: int = 0) -> int:
 	var base_hp: int = int(GameData.enemy_def(enemy_type).get("max_hp", 1))
 	var local_scale: float = _local_enemy_hp_scale(depth)
 	var scaled_hp: int = ceili(float(base_hp) * local_scale)
-	var sequence_index: int = _depth_sequence_index(depth)
+	var sequence_index: int = Length.dial_index(_depth_sequence_index(depth), revision)
 	if sequence_index <= 0:
 		return scaled_hp
 	scaled_hp = ceili(float(scaled_hp) * (1.0 + ENEMY_HP_SCALE_PER_SEQUENCE * float(sequence_index)))

@@ -3,6 +3,9 @@ extends Control
 const AssetLoader = preload("res://scripts/asset_loader.gd")
 const MusicLibrary = preload("res://scripts/music_library.gd")
 const ParallelRuntime = preload("res://scripts/parallel_runtime.gd")
+const Daily = preload("res://scripts/daily_descent.gd")
+const DailyPanel = preload("res://scripts/daily_descent_panel.gd")
+const Leaderboards = preload("res://scripts/steam_leaderboards.gd")
 const StarterDecks = preload("res://scripts/starter_deck_rules.gd")
 const ContextualCombatTutorial = preload("res://scripts/contextual_combat_tutorial.gd")
 const StarterDeckPicker = preload("res://scripts/starter_deck_picker.gd")
@@ -48,6 +51,8 @@ const MENU_BUTTON_HEIGHT_COMPACT: float = 64.0
 const MENU_BUTTON_MIN_WIDTH: float = 380.0
 const MENU_BUTTON_MAX_WIDTH: float = 470.0
 const MENU_SEPARATION: int = 14
+const DAILY_MENU_BUTTON_HEIGHT: float = 66.0
+const DAILY_MENU_SEPARATION: int = 12
 const UMBRA_SELECTION_META: String = "umbra_selected"
 const CONTEXT_PANEL_MIN_WIDTH: float = 300.0
 const CONTEXT_PANEL_MAX_WIDTH: float = 360.0
@@ -171,6 +176,10 @@ var _grimoire_pointer_down: bool = false
 var _grimoire_prompt_z: int
 var _chronicle: Control
 var _progression: Dictionary = {}
+var daily_descent_button: Button
+var _daily_descent_panel: Control
+var _saved_daily_date: String
+var _daily_launch: Dictionary
 var _new_descent_panel: Control
 var _starter_deck_picker: Control
 var _requested_starter_deck: String = StarterDecks.DEFAULT
@@ -264,6 +273,13 @@ func _refresh_boot_settings(settings: Dictionary) -> void:
 
 func _build_menu() -> void:
 	var _trace := _boot_trace("hidden_panels")
+	daily_descent_button = Button.new()
+	daily_descent_button.name = "DailyDescentButton"
+	daily_descent_button.text = "Daily Descent"
+	daily_descent_button.visible = _daily_entry_available(Daily.today_utc())
+	menu_column.add_child(daily_descent_button)
+	menu_column.move_child(daily_descent_button, start_button.get_index() + 1)
+	daily_descent_button.pressed.connect(_open_daily_descent)
 	chronicle_button = Button.new()
 	chronicle_button.name = "ChronicleButton"
 	chronicle_button.text = "Chronicle"
@@ -314,6 +330,7 @@ func play_stats_quit_context() -> Dictionary:
 
 func _activate_menu() -> void:
 	var _trace := _boot_trace("activation")
+	_refresh_daily_entry()
 	var router: Node = get_node_or_null("/root/InputRouter")
 	if router != null and router.call("using_controller"):
 		_using_keyboard_navigation = true
@@ -326,6 +343,7 @@ func _activate_menu() -> void:
 	preload("res://scripts/play_stats.gd").notify("menu_loaded")
 
 func _controller_repeat_scope() -> Control:
+	if is_instance_valid(_daily_descent_panel) and _daily_descent_panel.visible: return _daily_descent_panel
 	if is_instance_valid(_starter_deck_picker): return _starter_deck_picker
 	if is_instance_valid(_new_descent_panel): return _new_descent_panel
 	if is_instance_valid(_grimoire) and _grimoire.visible: return _grimoire
@@ -355,6 +373,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if is_instance_valid(_starter_deck_picker):
 		if _starter_deck_picker.handle_input(event): get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(_daily_descent_panel) and _daily_descent_panel.visible:
+		if _daily_descent_panel.handle_input(event): get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(_new_descent_panel):
 		if _new_descent_panel.handle_input(event): get_viewport().set_input_as_handled()
@@ -392,6 +413,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _boot_preparing: return
+	if is_instance_valid(_daily_descent_panel) and _daily_descent_panel.visible: return
 	if is_instance_valid(_new_descent_panel) or is_instance_valid(_starter_deck_picker): return
 	if _grimoire != null and _grimoire.visible: return
 	if _loading_run or (_chronicle != null and _chronicle.visible):
@@ -438,7 +460,7 @@ func _refresh_controller_prompts() -> void:
 	var prompts: Array = [
 		{"action": InputRouterScript.ACTION_ACCEPT, "label": "Select"},
 	]
-	if is_instance_valid(_starter_deck_picker):
+	if is_instance_valid(_starter_deck_picker) or (is_instance_valid(_daily_descent_panel) and _daily_descent_panel.visible):
 		prompts.append({"action": &"controller_dpad", "label": "Navigate"})
 		prompts.append({"action": InputRouterScript.ACTION_CANCEL, "label": "Back"})
 	elif is_instance_valid(_new_descent_panel):
@@ -474,7 +496,7 @@ func _apply_style() -> void:
 	menu_column.add_theme_constant_override("separation", MENU_SEPARATION)
 	_umbra_normal_style = _ui_skin.make_button_style(UiSkin.VARIANT_UMBRA, UiSkin.STATE_NORMAL)
 	_umbra_selected_style = _ui_skin.make_button_style(UiSkin.VARIANT_UMBRA, UiSkin.STATE_SELECTED)
-	for button: Button in [continue_button, start_button, chronicle_button, grimoire_button, settings_button, quit_button, boss_button]:
+	for button: Button in _umbra_menu_buttons():
 		_apply_menu_button_style(button)
 	_connect_umbra_selection_signals()
 	_apply_confirmation_button_style(replacement_cancel_button, false)
@@ -661,6 +683,7 @@ func _umbra_menu_buttons() -> Array[Button]:
 	var buttons: Array[Button]
 	buttons.append(continue_button)
 	buttons.append(start_button)
+	buttons.append(daily_descent_button)
 	buttons.append(chronicle_button)
 	buttons.append(grimoire_button)
 	buttons.append(settings_button)
@@ -782,6 +805,7 @@ func _refresh_saved_run_preview(replay_closing_receipts: bool = false) -> void:
 	var checkpoint: Dictionary = ProgressionStore.read_resumable_checkpoint()
 	var saved_run: Dictionary = checkpoint.get("state", {})
 	var history_run: Dictionary = saved_run
+	ProgressionStore.recover_daily_attempts(_progression, saved_run)
 	if replay_closing_receipts:
 		if checkpoint["status"] == ProgressionStore.RunFile.TERMINAL:
 			history_run = ProgressionStore.read_resumable_checkpoint(false, true).get("state", {})
@@ -792,6 +816,7 @@ func _refresh_saved_run_preview(replay_closing_receipts: bool = false) -> void:
 		StarterDecks.record_kills(_progression, history_run)
 		StarterDecks.remember_run(_progression, history_run)
 	_saved_run_preview = _build_saved_run_preview(saved_run, checkpoint.get("summary", {}))
+	_saved_daily_date = str(saved_run.get(Daily.DATE_KEY, ""))
 	_saved_seed = saved_run.get("seed")
 	_saved_run_unavailable = checkpoint["status"] == ProgressionStore.RunFile.UNAVAILABLE
 	var can_continue: bool = _saved_run_unavailable or not _saved_run_preview.is_empty()
@@ -839,6 +864,7 @@ func _sync_context_panels() -> void:
 func _set_menu_actions_locked(locked: bool) -> void:
 	continue_button.disabled = locked or (_saved_run_preview.is_empty() and not _saved_run_unavailable)
 	start_button.disabled = locked
+	daily_descent_button.disabled = locked
 	grimoire_button.disabled = locked
 	settings_button.disabled = locked
 	quit_button.disabled = locked
@@ -856,7 +882,7 @@ func _update_layout(title_only: bool = false) -> void:
 	var margin_x: float = clampf(viewport_size.x * 0.04, 30.0, 72.0)
 	var title_y: float = clampf(viewport_size.y * 0.052, 26.0, 62.0)
 	var menu_width: float = clampf(viewport_size.x * 0.22, MENU_BUTTON_MIN_WIDTH, MENU_BUTTON_MAX_WIDTH)
-	var button_height: float = MENU_BUTTON_HEIGHT_COMPACT if viewport_size.y < 700.0 else MENU_BUTTON_HEIGHT
+	var button_height: float = MENU_BUTTON_HEIGHT_COMPACT if viewport_size.y < 700.0 else (DAILY_MENU_BUTTON_HEIGHT if daily_descent_button.visible else MENU_BUTTON_HEIGHT)
 	var title_max_width: float = minf(viewport_size.x - margin_x * 2.0, clampf(viewport_size.x * 0.38, 340.0, 700.0))
 	var title_max_height: float = clampf(viewport_size.y * 0.30, 136.0, 312.0)
 	var title_font_size: int = _fitted_title_font_size(title_max_width, title_max_height)
@@ -880,9 +906,10 @@ func _update_layout(title_only: bool = false) -> void:
 	if title_only: return
 
 	var menu_y: float = title_y + title_size.y + clampf(viewport_size.y * 0.028, 20.0, 42.0) + TITLE_TO_MENU_EXTRA_GAP
+	menu_column.add_theme_constant_override("separation", DAILY_MENU_SEPARATION if daily_descent_button.visible else MENU_SEPARATION)
 	menu_column.position = Vector2(margin_x, menu_y)
 	menu_column.size = Vector2(menu_width, _menu_column_height(button_height))
-	for button: Button in [continue_button, start_button, chronicle_button, grimoire_button, settings_button, quit_button, boss_button]:
+	for button: Button in _umbra_menu_buttons():
 		button.custom_minimum_size = Vector2(menu_width, button_height)
 
 	var context_width: float = clampf(viewport_size.x * 0.18, CONTEXT_PANEL_MIN_WIDTH, CONTEXT_PANEL_MAX_WIDTH)
@@ -960,8 +987,8 @@ func _layout_title_line(labels: Array[Label], index: int, position: Vector2, siz
 	label.add_theme_font_size_override("font_size", font_size)
 
 func _menu_column_height(button_height: float) -> float:
-	var visible_buttons: int = 6
-	return float(visible_buttons) * button_height + float(visible_buttons - 1) * float(MENU_SEPARATION)
+	var visible_buttons: int = 7 if daily_descent_button.visible else 6
+	return float(visible_buttons) * button_height + float(visible_buttons - 1) * menu_column.get_theme_constant("separation")
 
 func _fitted_title_font_size(max_width: float, max_height: float) -> int:
 	var font_size: int = TITLE_BASE_SIZE
@@ -1058,6 +1085,10 @@ func _on_steam_profile_changed(_profile_name: String) -> void:
 
 func _on_steam_status_changed(_active: bool) -> void:
 	embers_label.text = _profile_text()
+	_refresh_daily_entry()
+	if is_instance_valid(_daily_descent_panel):
+		_daily_descent_panel.set_leaderboards(Leaderboards.for_tree(get_tree()))
+		_daily_descent_panel.refresh()
 
 func _play_menu_music() -> void:
 	var _trace := _boot_trace("audio_player")
@@ -1124,7 +1155,7 @@ func _focus_default_keyboard_target() -> void:
 	target.grab_focus()
 
 func _focusable_menu_buttons() -> Array:
-	return [continue_button, start_button, chronicle_button, grimoire_button, settings_button, quit_button, boss_button, settings_back_button] + _demo_links
+	return _umbra_menu_buttons() + [settings_back_button] + _demo_links
 
 func _on_start_button_pressed() -> void:
 	var _hitch_span: RefCounted
@@ -1133,33 +1164,130 @@ func _on_start_button_pressed() -> void:
 	if _loading_run:
 		return
 	_refresh_saved_run_preview()
+	if not _confirm_replacement_if_needed(): _begin_new_game()
+
+func _confirm_replacement_if_needed() -> bool:
 	if _saved_run_unavailable:
 		_on_run_loading_failed()
-		return
-	if not _saved_run_preview.is_empty():
-		_replacement_confirmation_open = true
-		_set_menu_actions_locked(true)
-		_sync_context_panels()
-		_refresh_controller_prompts()
-		if _using_keyboard_navigation:
-			replacement_cancel_button.grab_focus()
-		return
-	_begin_new_game()
+		return true
+	if _saved_run_preview.is_empty(): return false
+	_replacement_confirmation_open = true
+	_set_menu_actions_locked(true)
+	_sync_context_panels()
+	_refresh_controller_prompts()
+	if _using_keyboard_navigation or is_instance_valid(_daily_descent_panel):
+		replacement_cancel_button.grab_focus()
+	return true
 
 func _on_replacement_cancel_button_pressed() -> void:
 	if _loading_run:
 		return
 	_replacement_confirmation_open = false
-	_set_menu_actions_locked(false)
 	_sync_context_panels()
+	if is_instance_valid(_daily_descent_panel):
+		if _daily_descent_panel.refresh():
+			_daily_descent_panel.show()
+			_daily_descent_panel.focus_primary()
+	else:
+		_refresh_daily_entry()
+		_set_menu_actions_locked(false)
+		if _using_keyboard_navigation: start_button.grab_focus()
 	_refresh_controller_prompts()
-	if _using_keyboard_navigation:
-		start_button.grab_focus()
 
 func _on_replacement_confirm_button_pressed() -> void:
 	if _loading_run:
 		return
-	_begin_new_game()
+	if is_instance_valid(_daily_descent_panel):
+		_begin_daily_descent()
+	else:
+		_begin_new_game()
+
+func _daily_entry_available(date: String) -> bool:
+	return not DemoBuild.is_demo() and not Daily.recipe(date).is_empty()
+
+func _refresh_daily_entry() -> void:
+	var available: bool = _daily_entry_available(Daily.today_utc())
+	if daily_descent_button.visible == available: return
+	daily_descent_button.visible = available
+	_update_layout()
+
+func _open_daily_descent() -> void:
+	if _loading_run or is_instance_valid(_daily_descent_panel): return
+	_refresh_daily_entry()
+	if not daily_descent_button.visible:
+		_focus_default_keyboard_target()
+		return
+	_reload_progression()
+	var boards := Leaderboards.for_tree(get_tree())
+	var attempts: Dictionary = _progression.get(Daily.ATTEMPTS_KEY, {})
+	var missing_dates: Array[String]
+	for date: String in attempts:
+		if date != _saved_daily_date and attempts[date].get("status") == "started":
+			missing_dates.append(date)
+	if not missing_dates.is_empty():
+		if not ProgressionStore.settle_daily_attempts_without_resume():
+			_on_run_loading_failed()
+			return
+		_progression = ProgressionStore.load_data()
+		if boards != null:
+			for date: String in missing_dates:
+				boards.submit_entry(date, _progression[Daily.ATTEMPTS_KEY].get(date, {}))
+	_set_menu_actions_locked(true)
+	chronicle_button.disabled = true
+	_daily_descent_panel = DailyPanel.new()
+	_daily_descent_panel.configure(_progression, _saved_daily_date, boards)
+	_daily_descent_panel.back_requested.connect(_close_daily_descent)
+	_daily_descent_panel.primary_requested.connect(_on_daily_primary)
+	add_child(_daily_descent_panel)
+	if not _daily_descent_panel.visible: return
+	if _controller_prompt_bar != null: move_child(_controller_prompt_bar, -1)
+	_daily_descent_panel.feedback()
+	_refresh_controller_prompts()
+	if boards != null: boards.retry_pending()
+
+func _close_daily_descent(restore_title: bool = true) -> void:
+	if not is_instance_valid(_daily_descent_panel): return
+	remove_child(_daily_descent_panel)
+	_daily_descent_panel.queue_free()
+	_daily_descent_panel = null
+	_replacement_confirmation_open = false
+	chronicle_button.disabled = false
+	if restore_title: _refresh_daily_entry()
+	_set_menu_actions_locked(false)
+	_sync_context_panels()
+	_refresh_controller_prompts()
+	if restore_title:
+		if daily_descent_button.visible: daily_descent_button.grab_focus()
+		else: _focus_default_keyboard_target()
+
+func _on_daily_primary(selection: Dictionary) -> void:
+	_refresh_saved_run_preview()
+	if bool(selection["resume"]):
+		if _saved_daily_date != selection["date"]:
+			_close_daily_descent()
+			_on_run_loading_failed()
+			return
+		_close_daily_descent(false)
+		_on_continue_button_pressed()
+		return
+	if _saved_run_unavailable:
+		_close_daily_descent()
+		_on_run_loading_failed()
+		return
+	_daily_launch = selection
+	_daily_descent_panel.hide()
+	if not _confirm_replacement_if_needed(): _begin_daily_descent()
+
+func _begin_daily_descent() -> void:
+	var recipe: Dictionary = Daily.recipe(_daily_launch["date"])
+	_close_daily_descent(false)
+	_change_scene_to_file("res://scenes/run_scene.tscn", _prepare_daily_descent, recipe["seed"])
+
+func _prepare_daily_descent() -> void:
+	var root := get_tree().root
+	if root.has_meta("labyrinth_resume_saved_run"): root.remove_meta("labyrinth_resume_saved_run")
+	root.set_meta(Daily.MENU_REQUEST, _daily_launch)
+	_daily_launch = {}
 
 func _begin_new_game() -> void:
 	_requested_starter_deck = StarterDecks.DEFAULT
@@ -1173,6 +1301,7 @@ func _begin_new_game() -> void:
 
 func _open_new_descent() -> void:
 	if is_instance_valid(_new_descent_panel): return
+	preload("res://scripts/canvas_pipeline_prewarm.gd").stop(self)
 	_replacement_confirmation_open = false
 	_sync_context_panels()
 	_set_menu_actions_locked(true)
@@ -1249,6 +1378,7 @@ func _close_new_descent() -> void:
 		remove_child(_new_descent_panel)
 		_new_descent_panel.queue_free()
 	_new_descent_panel = null
+	_refresh_daily_entry()
 	_set_menu_actions_locked(false)
 	_refresh_controller_prompts()
 	if _using_keyboard_navigation: start_button.grab_focus()
@@ -1283,6 +1413,7 @@ func _on_chronicle_button_pressed() -> void:
 
 func _on_chronicle_closed() -> void:
 	menu_column.visible = true
+	_refresh_daily_entry()
 	_sync_demo_links_visibility()
 	_sync_context_panels()
 	if _controller_prompt_bar != null:
@@ -1327,6 +1458,7 @@ func _on_grimoire_closed() -> void:
 	if _controller_prompt_bar != null: _controller_prompt_bar.z_index = _grimoire_prompt_z
 	mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
 	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_refresh_daily_entry()
 	_using_keyboard_navigation = true
 
 func _refresh_grimoire_input_wording(_modality: String) -> void:
@@ -1382,6 +1514,7 @@ func _on_settings_back_button_pressed() -> void:
 	if _loading_run:
 		return
 	settings_panel.visible = false
+	_refresh_daily_entry()
 	_sync_demo_links_visibility()
 	_sync_context_panels()
 	_refresh_controller_prompts()
@@ -1424,7 +1557,11 @@ func _change_scene_to_file(path: String, prepare_run: Callable = Callable(), typ
 	var transition := MenuRunTransition.new()
 	transition.failed.connect(_on_run_loading_failed)
 	var new_run_depth: int = ProgressionStore.session_umbra_depth(_progression) if prepare_run == _prepare_new_game else -1
-	transition.begin(self, path, prepare_run, new_run_depth, _saved_seed, typed_seed)
+	var graph_modifiers: Dictionary = {}
+	if prepare_run == _prepare_daily_descent:
+		new_run_depth = 0
+		graph_modifiers = Daily.run_fields(Daily.recipe(_daily_launch["date"]), bool(_daily_launch["practice"]))
+	transition.begin(self, path, prepare_run, new_run_depth, _saved_seed, typed_seed, graph_modifiers)
 
 func _on_run_loading_failed() -> void:
 	if _controller_prompt_bar != null:
@@ -1449,6 +1586,7 @@ func _on_run_loading_failed() -> void:
 		preload("res://scripts/play_stats.gd").notify("load_errors")
 
 func _restore_menu_focus_after_loading_error() -> void:
+	_refresh_daily_entry()
 	if _using_keyboard_navigation:
 		_focus_default_keyboard_target()
 

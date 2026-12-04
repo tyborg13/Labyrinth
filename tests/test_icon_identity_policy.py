@@ -192,6 +192,54 @@ def _gd_function(source: str, function_name: str) -> str:
 
 
 class IconIdentityPolicyTests(unittest.TestCase):
+    def test_steam_achievement_icons_match_approved_sources_and_provenance(self) -> None:
+        from PIL import Image
+
+        catalog = json.loads((REPO_ROOT / "data/achievements.json").read_text(encoding="utf-8"))
+        apis = [entry["api_name"] for entry in catalog["achievements"]]
+        self.assertEqual(len(apis), 29)
+        self.assertEqual(len(set(apis)), 29)
+
+        output_dir = REPO_ROOT / "steam/assets/achievements"
+        source_dir = REPO_ROOT / "steam/source_art/achievements"
+        provenance = (output_dir / "PROVENANCE.md").read_text(encoding="utf-8")
+        rows = {}
+        for line in provenance.splitlines():
+            if line.startswith("| `ACH_"):
+                api, path, source, _, _, _, unlocked, locked = (
+                    cell.strip().strip("`") for cell in line.split("|")[1:-1]
+                )
+                self.assertNotIn(api, rows)
+                rows[api] = (path, source, unlocked, locked)
+        self.assertEqual(list(rows), apis)
+
+        expected_names = {f"{api}{suffix}.png" for api in apis for suffix in ("", "_locked")}
+        self.assertEqual({path.name for path in output_dir.glob("*.png")}, expected_names)
+        hashes = set()
+        for api, (source_path, source_hash, unlocked_hash, locked_hash) in rows.items():
+            with self.subTest(api=api):
+                self.assertEqual(hashlib.sha256((REPO_ROOT / source_path).read_bytes()).hexdigest(), source_hash)
+                for suffix, expected in (("", unlocked_hash), ("_locked", locked_hash)):
+                    path = output_dir / f"{api}{suffix}.png"
+                    with Image.open(path) as icon:
+                        self.assertEqual((icon.format, icon.mode, icon.size), ("PNG", "RGBA", (256, 256)))
+                        icon.verify()
+                    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+                    self.assertEqual(actual, expected, path.name)
+                    self.assertNotIn(actual, hashes, path.name)
+                    hashes.add(actual)
+        self.assertEqual(len(hashes), 58)
+
+        source_hashes = {}
+        for line in (source_dir / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+            digest, name = line.split()
+            self.assertNotIn(name, source_hashes)
+            source_hashes[name] = digest
+        self.assertEqual(len(source_hashes), 25)
+        actual_sources = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in source_dir.glob("*.png")}
+        self.assertEqual(actual_sources, source_hashes)
+        self.assertIn(f"| `steam/source_art/achievements/frame.png` | `{source_hashes['frame.png']}` |", provenance)
+
     def test_battlefield_rule_icon_inventory(self) -> None:
         data = json.loads((REPO_ROOT / "data/battlefield_rules.json").read_text())
         icons = {entry["id"]: entry["icon"] for entry in data["rules"]}

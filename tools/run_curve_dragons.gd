@@ -23,6 +23,7 @@ class CaptureLadder:
 
 var captured := CaptureCombat.new()
 var run_seed_value: int = 1
+var map_revision: int = Graph.LAYOUT_REVISION
 var deadline: float = 0.0
 var directory: String
 var results: FileAccess
@@ -72,6 +73,7 @@ func metadata(section: int, repeat: int) -> Dictionary:
 	var id: String = str(layout["boss_id"])
 	var rng_input: int = run_seed_value + repeat * RNG_SEED_STRIDE
 	return {"ladder_seed": run_seed_value, "section": section, "repeat": repeat,
+		"map_revision": map_revision, "sections_total": Graph.Length.section_count(map_revision),
 		"dragon_id": id, "element": Bosses.element_for_boss(id), "room_coord": str(layout["coord"]),
 		"room_seed": Rooms.new()._room_seed(run_seed_value, layout["coord"], 101),
 		"combat_seed_input": rng_input, "combat_rng_seed": CombatFactory.new()._combat_seed(rng_input, layout["coord"]),
@@ -121,14 +123,16 @@ func _initialize() -> void:
 		return
 	print("DRAGON_RECOVER_START seed=%d started_unix=%.6f" % [run_seed_value, Time.get_unix_time_from_system()])
 	var scores: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Sweep.option(args, "--scores", "")))
-	var recovered: Dictionary = whole_run(run_seed_value, "best", scores, true)
+	map_revision = int(Sweep.option(args, "--map-revision", str(Graph.LAYOUT_REVISION)))
+	var recovered: Dictionary = whole_run(run_seed_value, "best", scores, true, map_revision)
 	var run_file := FileAccess.open(directory.path_join("recovered.json"), FileAccess.WRITE)
 	run_file.store_string(JSON.stringify(Store._sanitize_variant(recovered)))
 	run_file.close()
-	assert(captured.inputs.size() == 6 and bool(recovered["completed_ladder"]))
-	print("DRAGON_RECOVER_DONE seed=%d sections=6" % run_seed_value)
+	var sections_total: int = int(recovered["sections_total"])
+	assert(captured.inputs.size() == sections_total and bool(recovered["completed_ladder"]))
+	print("DRAGON_RECOVER_DONE seed=%d sections=%d" % [run_seed_value, sections_total])
 	for repeat: int in range(1, RNG_REPEATS):
-		for section: int in range(6):
+		for section: int in range(sections_total):
 			if not before_deadline(): break
 			var payload: Dictionary = captured.inputs[section]
 			var rng_input: int = run_seed_value + repeat * RNG_SEED_STRIDE
